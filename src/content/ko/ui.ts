@@ -28,6 +28,7 @@ export const ui = {
   undo: '이전 수',
   redo: '다음 수',
   toStart: '처음으로',
+  reviewing: (i: number, n: number) => `기보 ${i}/${n}`,
   submit: '정답 선택',
   moves: '수순',
   noMoves: '',

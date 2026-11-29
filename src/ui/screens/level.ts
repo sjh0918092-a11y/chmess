@@ -54,6 +54,8 @@ interface Match {
   ref: unknown[] | null;
   deviated: boolean;
   onEnd: (o: Outcome) => void;
+  /** 기보에서 보고 있는 국면 번호 (line의 인덱스). 마지막이면 최신 국면 */
+  view: number;
 }
 
 interface Proof {
@@ -98,7 +100,8 @@ export function levelScreen(lv: LevelDef): Screen {
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
   const bubbleSlot = h('div', { class: 'bubble-slot' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
-  const controls = h('div', { class: 'controls' });
+  const controls = h('div', { class: 'controls' }); // 처음으로 · 이전 수 · 다음 수
+  const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
   const movesEl = h('div', { class: 'moves' });
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
@@ -153,6 +156,7 @@ export function levelScreen(lv: LevelDef): Screen {
           h('div', { class: 'level-head' },
             h('h1', {}, ui.levelLabel(lv.number), ' ', h('span', { class: 'name' }, text.name)),
             lead),
+          actions,
           tabs,
           controls,
           h('figure', { class: 'board-fig' }, h('div', { class: 'board-wrap' }, view.el), status),
@@ -272,11 +276,9 @@ export function levelScreen(lv: LevelDef): Screen {
       animate,
     });
     const atRoot = !node.parent;
-    controls.replaceChildren(
-      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.toStart(); renderSolo(); } }, ui.toStart),
-      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.undo(); renderSolo(); } }, ui.undo),
-      h('button', { class: 'link', disabled: !node.lastChild, onclick: () => { tree.redo(); renderSolo(); } }, ui.redo),
-    );
+    controls.replaceChildren(...navButtons(!atRoot, !!node.lastChild,
+      () => { tree.toStart(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); }));
+    actions.replaceChildren();
     const path = tree.path().slice(1);
     const future = tree.future();
     const item = (n: typeof node, ghost: boolean) => ({
@@ -286,9 +288,17 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMoves([...path.map((n) => item(n, false)), ...future.map((n) => item(n, true))]);
   }
 
+  function navButtons(canBack: boolean, canFwd: boolean, toStart: () => void, back: () => void, fwd: () => void) {
+    return [
+      h('button', { class: 'link', disabled: !canBack, onclick: toStart }, ui.toStart),
+      h('button', { class: 'link', disabled: !canBack, onclick: back }, ui.undo),
+      h('button', { class: 'link', disabled: !canFwd, onclick: fwd }, ui.redo),
+    ];
+  }
+
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
   function newMatch(side: Player, ref: unknown[] | null, onEnd: (o: Outcome) => void): Match {
-    return { side, line: [start], moves: [], effect: null, busy: false, over: false, ref, deviated: false, onEnd };
+    return { side, line: [start], moves: [], effect: null, busy: false, over: false, ref, deviated: false, onEnd, view: 0 };
   }
 
   function startSpar(side: Player) {
@@ -298,9 +308,26 @@ export function levelScreen(lv: LevelDef): Screen {
     maybeAi();
   }
 
+  /** 기보를 넘겨 볼 수 있는가: 대국이 끝났거나, 봇이 생각 중이 아닌 내 차례 */
+  function canReview(g: Match): boolean {
+    if (g.over) return true;
+    const latest = g.line[g.line.length - 1];
+    return !g.busy && fam.toMove(latest) === g.side;
+  }
+
+  function seek(i: number) {
+    const g = match;
+    if (!g || !canReview(g)) return;
+    g.view = Math.max(0, Math.min(g.line.length - 1, i));
+    renderMatch(false);
+  }
+
   function renderMatch(animate: boolean) {
     const g = match!;
-    const state = g.line[g.line.length - 1];
+    const last = g.line.length - 1;
+    const atLatest = g.view === last;
+    const state = g.line[last];
+    const shown = g.line[g.view];
     const o = outcomeWithRepetition(fam, g.line);
     const turn = fam.toMove(state) as Player;
     if (proof) {
@@ -309,24 +336,35 @@ export function levelScreen(lv: LevelDef): Screen {
     } else {
       lead.textContent = ui.leadSpar(sideWord(g.side));
     }
-    status.replaceChildren(o
-      ? h('span', { class: 'result' }, outcomeText(o))
-      : turn === g.side
-        ? h('span', {}, ui.yourTurn)
-        : h('span', { class: 'thinking' }, ui.thinking));
-    view.update(state, {
-      interactive: !o && !g.over && !g.busy && turn === g.side,
+    status.replaceChildren(!atLatest
+      ? h('span', {}, ui.reviewing(g.view, last))
+      : o
+        ? h('span', { class: 'result' }, outcomeText(o))
+        : turn === g.side
+          ? h('span', {}, ui.yourTurn)
+          : h('span', { class: 'thinking' }, ui.thinking));
+    // 지난 국면을 보는 중에는 둘 수 없다
+    const effect = atLatest ? g.effect
+      : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;
+    view.update(shown, {
+      interactive: atLatest && !o && !g.over && !g.busy && turn === g.side,
       onMove: playerMove,
-      effect: g.effect,
-      animate,
+      effect,
+      animate: animate && atLatest,
     });
+    const can = canReview(g);
+    controls.replaceChildren(...navButtons(can && g.view > 0, can && !atLatest,
+      () => seek(0), () => seek(g.view - 1), () => seek(g.view + 1)));
     if (!proof) {
-      controls.replaceChildren(
+      actions.replaceChildren(
         h('button', { class: 'link', onclick: () => startSpar(0) }, ui.sparNew(ui.black)),
         h('button', { class: 'link', onclick: () => startSpar(1) }, ui.sparNew(ui.white)),
       );
     }
-    renderMoves(g.moves.map((m, i) => ({ label: fam.label(g.line[i], m), cur: i === g.moves.length - 1 })));
+    renderMoves(g.moves.map((m, i) => ({
+      label: fam.label(g.line[i], m), cur: i + 1 === g.view,
+      onclick: can ? () => seek(i + 1) : undefined,
+    })));
   }
 
   function push(g: Match, m: unknown) {
@@ -335,11 +373,12 @@ export function levelScreen(lv: LevelDef): Screen {
     g.effect = fam.effect?.(before, m, after) ?? null;
     g.line.push(after);
     g.moves.push(m);
+    g.view = g.line.length - 1;
   }
 
   function playerMove(m: unknown) {
     const g = match;
-    if (!g || g.busy || g.over) return;
+    if (!g || g.busy || g.over || g.view !== g.line.length - 1) return;
     push(g, m);
     renderMatch(true);
     if (!checkEnd(g)) maybeAi();
@@ -442,7 +481,7 @@ export function levelScreen(lv: LevelDef): Screen {
       progress.fail(lv.id);
       showFail();
     });
-    controls.replaceChildren(resign);
+    actions.replaceChildren(resign);
     renderMatch(false);
     maybeAi();
   }
@@ -476,7 +515,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function showFail() {
-    controls.replaceChildren();
+    actions.replaceChildren();
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
       h('p', { class: 'kicker' }, ui.proof),
@@ -490,7 +529,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function solved(verdict: Verdict) {
-    controls.replaceChildren();
+    actions.replaceChildren();
     const got = progress.clear(lv.id);
     const km = keyMoves(fam, solution, start);
     let mini: HTMLElement | null = null;
@@ -518,10 +557,21 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
-    if (proof || mode !== 'solo' || modalOpen) return;
+    if (modalOpen) return;
+    if (proof || mode === 'spar') {
+      // 봇 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
+      const g = match;
+      if (!g) return;
+      if (e.key === 'ArrowLeft') seek(g.view - 1);
+      else if (e.key === 'ArrowRight') seek(g.view + 1);
+      else if (e.key === 'Home') seek(0);
+      else if (e.key === 'End') seek(g.line.length - 1);
+      return;
+    }
     if (e.key === 'ArrowLeft') { tree.undo(); renderSolo(); }
     else if (e.key === 'ArrowRight') { tree.redo(); renderSolo(); }
     else if (e.key === 'Home') { tree.toStart(); renderSolo(); }
+    else if (e.key === 'End') { while (tree.cursor.lastChild) tree.redo(); renderSolo(); }
   };
   window.addEventListener('keydown', onKey);
 

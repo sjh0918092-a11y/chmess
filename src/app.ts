@@ -1,0 +1,39 @@
+// 화면 전환. 주소의 #이름으로 화면을 고른다: (없음)=메인, #contents=목차, #options=설정, #level-<id>=레벨.
+import { levelById } from './levels/levels';
+import { titleScreen } from './ui/screens/title';
+import { contentsScreen } from './ui/screens/contents';
+import { optionsScreen } from './ui/screens/options';
+import { levelScreen, isUnlocked } from './ui/screens/level';
+
+export interface Screen {
+  el: HTMLElement;
+  dispose?(): void;
+}
+
+let current: Screen | null = null;
+
+export function go(hash: string) {
+  if (location.hash.slice(1) === hash) route();
+  else location.hash = hash;
+}
+
+function route() {
+  const root = document.getElementById('app')!;
+  const hash = location.hash.slice(1);
+  let next: Screen;
+  if (hash === 'contents') next = contentsScreen();
+  else if (hash === 'options') next = optionsScreen();
+  else if (hash.startsWith('level-')) {
+    const lv = levelById(hash.slice(6));
+    next = lv && isUnlocked(lv) ? levelScreen(lv) : contentsScreen();
+  } else next = titleScreen();
+  current?.dispose?.();
+  current = next;
+  root.replaceChildren(next.el);
+  window.scrollTo(0, 0);
+}
+
+export function startApp() {
+  window.addEventListener('hashchange', route);
+  route();
+}

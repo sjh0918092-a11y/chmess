@@ -1,0 +1,22 @@
+// 계열별 판 화면. 새 계열이 격자형이면 createGridView를 재사용하고, 아니면 전용 화면을 만든다.
+import type { NmokParams } from '../families/nmok';
+import type { TakeawayParams } from '../families/takeaway';
+import { createGridView } from './gridView';
+import { createTakeView } from './takeView';
+import { createThrowView } from './throwView';
+import type { BoardView } from './types';
+
+export function createView(familyId: string, params: unknown): BoardView {
+  switch (familyId) {
+    case 'nmok': {
+      const p = params as NmokParams;
+      return createGridView(p.rows, p.cols);
+    }
+    case 'takeaway':
+      return createTakeView((params as TakeawayParams).n);
+    case 'stonethrow':
+      return createThrowView();
+    default:
+      throw new Error(`판 화면이 없는 계열: ${familyId}`);
+  }
+}

@@ -103,8 +103,8 @@ export function levelScreen(lv: LevelDef): Screen {
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
-  // 데스크톱(넓은 화면): 상단 바 / [왼쪽: 목차·규칙 | 가운데: 종이 한 장(판) | 오른쪽: 수순·답 고르기] / 상태 표시줄
-  // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·목차·상태 표시줄은 숨겨진다.
+  // 데스크톱(넓은 화면): 상단 바 / [왼쪽: 목차·규칙 | 가운데: 종이 한 장(판) | 오른쪽: 수순·정답 선택]
+  // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·목차는 숨겨진다.
   // 나중에 분기 트리, 주석, 기보 분석은 오른쪽 패널에 붙인다.
   const rulesPanel = h('section', { class: 'panel rules-panel' },
     h('h2', { class: 'panel-title' }, ui.rules),
@@ -136,10 +136,6 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
       h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
 
-  const sbMode = h('span', { class: 'sb-mode' });
-  const sbTurn = h('span', { class: 'sb-turn' });
-  const sbKeys = h('span', { class: 'sb-keys' });
-  const statusbar = h('footer', { class: 'statusbar' }, sbMode, sbTurn, sbKeys);
   const starsLine = h('p', { class: 'stars-line' });
 
   const el = h('div', { class: 'screen level-screen' },
@@ -168,15 +164,9 @@ export function levelScreen(lv: LevelDef): Screen {
         footer,
       ),
     ),
-    statusbar,
     overlay,
   );
 
-  function updateStatusbar() {
-    sbMode.textContent = proof ? `${ui.proof}: ${ui.verdict[proof.answer]}` : mode === 'solo' ? ui.modeSolo : ui.modeSpar;
-    sbTurn.textContent = status.textContent ?? '';
-    sbKeys.textContent = !proof && mode === 'solo' ? ui.shortcuts : '';
-  }
 
   /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
   function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
@@ -283,9 +273,9 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     const atRoot = !node.parent;
     controls.replaceChildren(
-      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.toStart(); renderSolo(); } }, ui.toStart),
-      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.undo(); renderSolo(); } }, ui.undo),
-      h('button', { class: 'link', disabled: !node.lastChild, onclick: () => { tree.redo(); renderSolo(); } }, ui.redo),
+      h('button', { class: 'link', title: ui.keyHome, disabled: atRoot, onclick: () => { tree.toStart(); renderSolo(); } }, ui.toStart),
+      h('button', { class: 'link', title: ui.keyPrev, disabled: atRoot, onclick: () => { tree.undo(); renderSolo(); } }, ui.undo),
+      h('button', { class: 'link', title: ui.keyNext, disabled: !node.lastChild, onclick: () => { tree.redo(); renderSolo(); } }, ui.redo),
     );
     const path = tree.path().slice(1);
     const future = tree.future();
@@ -294,7 +284,6 @@ export function levelScreen(lv: LevelDef): Screen {
       onclick: () => { tree.goTo(n); renderSolo(); },
     });
     renderMoves([...path.map((n) => item(n, false)), ...future.map((n) => item(n, true))]);
-    updateStatusbar();
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
@@ -338,7 +327,6 @@ export function levelScreen(lv: LevelDef): Screen {
       );
     }
     renderMoves(g.moves.map((m, i) => ({ label: fam.label(g.line[i], m), cur: i === g.moves.length - 1 })));
-    updateStatusbar();
   }
 
   function push(g: Match, m: unknown) {

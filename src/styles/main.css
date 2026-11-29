@@ -233,7 +233,7 @@ p { margin: 0; }
 .stone.tiny { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
-.topbar, .statusbar, .toc-panel, .rules-panel, .stars-line { display: none; }
+.topbar, .toc-panel, .rules-panel, .stars-line { display: none; }
 .layout { display: flex; flex-direction: column; }
 .col-left, .col-right, .paper { display: contents; }
 .paper .level-head { order: 0; align-self: stretch; }
@@ -248,14 +248,14 @@ p { margin: 0; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------
    책상(회색) 위에 종이 한 장(흰색)을 올려 둔 작업 화면.
-   상단 바 / 왼쪽 목차·규칙 / 가운데 종이 / 오른쪽 수순·답 고르기 / 상태 표시줄 */
+   상단 바 / 왼쪽 목차·규칙 / 가운데 종이 / 오른쪽 수순·정답 선택 */
 @media (min-width: 1000px) {
   :root { --desk: #ebe9e4; --chrome: #f6f5f2; --edge: #d6d3cc; }
   body { background: var(--desk); }
 
   .level-screen {
     max-width: none; height: 100svh; min-height: 0; padding: 0; overflow: hidden;
-    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
   }
   .level-screen .runhead, .level-screen .topnav { display: none; }
 
@@ -265,9 +265,6 @@ p { margin: 0; }
   .topbar-nav { margin-left: auto; display: flex; gap: 20px; }
   .topbar-nav .link { text-decoration: none; font-size: 14px; }
 
-  .statusbar { display: flex; align-items: center; gap: 24px; height: 30px; padding: 0 24px; background: var(--chrome); border-top: 1px solid var(--edge); font-size: 13px; color: var(--muted); }
-  .sb-mode { color: var(--ink); }
-  .sb-keys { margin-left: auto; }
 
   /* 양옆 패널은 화면 폭에 비례해 넓힌다 (1920px 기준 400 / 440px) */
   .layout { display: grid; grid-template-columns: clamp(260px, 21vw, 400px) minmax(0, 1fr) clamp(280px, 23vw, 440px); min-height: 0; }

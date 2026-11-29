@@ -21,6 +21,7 @@ export const ui = {
   differentReply: '상대는 지난 판과 다르게 받습니다',
   againSame: (side: string) => `${side}으로 한 판 더 이기면 증명됩니다. 상대는 지난 판과 다르게 받습니다.`,
   modeSolo: '혼자 두기',
+  shortcuts: '← 무르기 · → 다시 · Home 처음으로',
   modeSpar: 'AI와 두기',
   proving: (v: string) => `증명 중: ${v}`,
   locked: '잠김',

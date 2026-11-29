@@ -103,36 +103,97 @@ export function levelScreen(lv: LevelDef): Screen {
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
-  // 넓은 화면에서는 3단: 왼쪽(레벨 정보·규칙) | 가운데(판) | 오른쪽(수순·답 고르기)
-  // 좁은 화면에서는 한 열로 쌓이고, 규칙 패널은 숨겨진다 (규칙 버튼으로 본다).
+  // 데스크톱(넓은 화면): 상단 바 / [왼쪽: 목차·규칙 | 가운데: 종이 한 장(판) | 오른쪽: 수순·답 고르기] / 상태 표시줄
+  // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·목차·상태 표시줄은 숨겨진다.
   // 나중에 분기 트리, 주석, 기보 분석은 오른쪽 패널에 붙인다.
   const rulesPanel = h('section', { class: 'panel rules-panel' },
     h('h2', { class: 'panel-title' }, ui.rules),
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
+  const tocPanel = h('nav', { class: 'panel toc-panel', 'aria-label': ui.contents },
+    h('h2', { class: 'panel-title' }, ui.contents),
+    ...chapters.map((ch, ci) => h('div', { class: 'toc-chapter' },
+      h('p', { class: 'toc-ch' }, ui.chapterLabel(ci + 1, chapterTitles[ch.id] ?? '')),
+      ...levels.filter((l) => l.chapter === ch.id).map((l) => {
+        const open = isUnlocked(l);
+        const pr = progress.level(l.id);
+        return h('button', {
+          class: `toc-row${l === lv ? ' cur' : ''}${open ? '' : ' locked'}`,
+          disabled: !open || l === lv,
+          'aria-current': l === lv ? 'page' : undefined,
+          onclick: () => go('level-' + l.id),
+        },
+          h('span', { class: 'toc-num' }, String(l.number)),
+          h('span', { class: 'toc-name' }, levelTexts[l.id]?.name ?? l.id),
+          pr.cleared ? stars(pr.stars) : h('span', { class: 'tag' }, open ? '' : ui.locked));
+      }))));
+
+  const topbar = h('header', { class: 'topbar' },
+    h('button', { class: 'brand', onclick: () => go('') }, ui.title),
+    h('span', { class: 'crumb' },
+      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', ui.levelLabel(lv.number), ' ', text.name),
+    h('nav', { class: 'topbar-nav' },
+      h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
+      h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
+
+  const sbMode = h('span', { class: 'sb-mode' });
+  const sbTurn = h('span', { class: 'sb-turn' });
+  const sbKeys = h('span', { class: 'sb-keys' });
+  const statusbar = h('footer', { class: 'statusbar' }, sbMode, sbTurn, sbKeys);
+  const starsLine = h('p', { class: 'stars-line' });
+
   const el = h('div', { class: 'screen level-screen' },
+    topbar,
     runhead,
     h('nav', { class: 'topnav' }, backBtn, rulesBtn),
     h('div', { class: 'layout' },
       h('aside', { class: 'col-left' },
-        h('div', { class: 'level-head' },
-          h('h1', {}, ui.levelLabel(lv.number), ' ', h('span', { class: 'name' }, text.name)),
-          lead),
+        tocPanel,
         rulesPanel,
         bubbleSlot,
       ),
       h('main', { class: 'stage' },
-        tabs,
-        h('figure', { class: 'board-fig' }, h('div', { class: 'board-wrap' }, view.el), status),
-        controls,
+        h('div', { class: 'paper' },
+          h('div', { class: 'level-head' },
+            h('h1', {}, ui.levelLabel(lv.number), ' ', h('span', { class: 'name' }, text.name)),
+            lead),
+          tabs,
+          controls,
+          h('figure', { class: 'board-fig' }, h('div', { class: 'board-wrap' }, view.el), status),
+        ),
       ),
       h('aside', { class: 'col-right' },
         movesEl,
+        starsLine,
         footer,
       ),
     ),
+    statusbar,
     overlay,
   );
+
+  function updateStatusbar() {
+    sbMode.textContent = proof ? `${ui.proof}: ${ui.verdict[proof.answer]}` : mode === 'solo' ? ui.modeSolo : ui.modeSpar;
+    sbTurn.textContent = status.textContent ?? '';
+    sbKeys.textContent = !proof && mode === 'solo' ? ui.shortcuts : '';
+  }
+
+  /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
+  function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
+    if (!items.length) {
+      movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('span', { class: 'fine' }, ui.noMoves));
+      return;
+    }
+    const rows: HTMLElement[] = [];
+    for (let i = 0; i < items.length; i += 2) {
+      const cell = (it?: typeof items[number]) => !it ? h('span', { class: 'chip empty' })
+        : it.onclick
+          ? h('button', { class: `chip${it.ghost ? ' ghost' : ''}${it.cur ? ' cur' : ''}`, onclick: it.onclick }, it.label)
+          : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
+      rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
+    }
+    movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('div', { class: 'mlist' }, ...rows));
+  }
 
   // ---------- 공용: 모달, 튜토리얼 ----------
   function openModal(content: HTMLElement, opts: { sheet?: boolean; dismissible?: boolean } = {}) {
@@ -189,6 +250,8 @@ export function levelScreen(lv: LevelDef): Screen {
     el.classList.remove('proving');
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
+    tocPanel.classList.remove('disabled');
+    starsLine.textContent = ui.starsNow(progress.potentialStars(lv.id));
     renderTabs();
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
@@ -226,15 +289,12 @@ export function levelScreen(lv: LevelDef): Screen {
     );
     const path = tree.path().slice(1);
     const future = tree.future();
-    const chip = (n: typeof node, i: number, ghost: boolean) =>
-      h('button', { class: `chip${ghost ? ' ghost' : ''}${n === node ? ' cur' : ''}`, onclick: () => { tree.goTo(n); renderSolo(); } },
-        `${i + 1}. ${fam.label(n.parent!.state, n.move)}`);
-    movesEl.replaceChildren(
-      h('span', { class: 'moves-label' }, ui.moves),
-      ...(path.length || future.length
-        ? [...path.map((n, i) => chip(n, i, false)), ...future.map((n, i) => chip(n, path.length + i, true))]
-        : [h('span', { class: 'fine' }, ui.noMoves)]),
-    );
+    const item = (n: typeof node, ghost: boolean) => ({
+      label: fam.label(n.parent!.state, n.move), cur: n === node, ghost,
+      onclick: () => { tree.goTo(n); renderSolo(); },
+    });
+    renderMoves([...path.map((n) => item(n, false)), ...future.map((n) => item(n, true))]);
+    updateStatusbar();
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
@@ -278,13 +338,8 @@ export function levelScreen(lv: LevelDef): Screen {
         h('button', { class: 'link', onclick: () => startSpar(1) }, ui.sparNew(ui.white)),
       );
     }
-    movesEl.replaceChildren(
-      h('span', { class: 'moves-label' }, ui.moves),
-      ...(g.moves.length
-        ? g.moves.map((m, i) => h('span', { class: `chip static${i === g.moves.length - 1 ? ' cur' : ''}` },
-          `${i + 1}. ${fam.label(g.line[i], m)}`))
-        : [h('span', { class: 'fine' }, ui.noMoves)]),
-    );
+    renderMoves(g.moves.map((m, i) => ({ label: fam.label(g.line[i], m), cur: i === g.moves.length - 1 })));
+    updateStatusbar();
   }
 
   function push(g: Match, m: unknown) {
@@ -378,6 +433,8 @@ export function levelScreen(lv: LevelDef): Screen {
     el.classList.add('proving');
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
+    tocPanel.classList.add('disabled'); // 증명 중에는 다른 레벨로 못 간다
+    starsLine.textContent = '';
     bubbleSlot.replaceChildren();
     footer.replaceChildren();
     showBubble('proof');
@@ -485,6 +542,7 @@ export function levelScreen(lv: LevelDef): Screen {
     if (proof || mode !== 'solo' || modalOpen) return;
     if (e.key === 'ArrowLeft') { tree.undo(); renderSolo(); }
     else if (e.key === 'ArrowRight') { tree.redo(); renderSolo(); }
+    else if (e.key === 'Home') { tree.toStart(); renderSolo(); }
   };
   window.addEventListener('keydown', onKey);
 

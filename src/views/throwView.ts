@@ -16,7 +16,7 @@ export function createThrowView(): BoardView {
     const hp = h('span', { class: 'hp', 'aria-label': `체력 ${s.hp[p]}` });
     for (let i = 0; i < s.p.hp; i++)
       hp.append(h('span', { class: `tick${i < s.hp[p] ? ' on' : ''}${hit && i === s.hp[p] ? ' hit' : ''}` }));
-    rows[p].className = `tp-row${s.turn === p ? ' active' : ''}`;
+    rows[p].className = `tp-row tp-p${p}${s.turn === p ? ' active' : ''}`;
     rows[p].replaceChildren(
       h('span', { class: 'tp-name' }, h('span', { class: `stone ${p === 0 ? 'black' : 'white'} tiny` }), ' ', NAME[p]),
       h('span', { class: 'tp-stat' }, h('span', { class: 'tp-label' }, '체력'), hp, h('span', { class: 'tp-num' }, String(s.hp[p]))),

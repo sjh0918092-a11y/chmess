@@ -64,9 +64,9 @@ p { margin: 0; }
 
 /* ---------- 판 ----------
    이탤릭은 판 좌표(a b c, 1 2 3)에만 쓴다. 다른 보조 문구는 회색으로만 구분한다. */
-.board-box { display: grid; grid-template-columns: 16px auto 16px; align-items: stretch; column-gap: 4px; row-gap: 2px; }
+.board-box { display: grid; grid-template-columns: 20px auto 20px; align-items: stretch; column-gap: 4px; row-gap: 2px; }
 .board-box > .coords { grid-column: 2; }
-.rcoords { display: grid; grid-template-rows: repeat(var(--rows, 3), 1fr); align-items: center; text-align: center; font-size: 12px; font-style: italic; color: #777; }
+.rcoords { display: grid; grid-template-rows: repeat(var(--rows, 3), 1fr); align-items: center; text-align: center; font-size: 16px; font-style: italic; color: #666; }
 .board {
   --size: var(--board);
   position: relative; width: var(--size); aspect-ratio: var(--cols) / var(--rows);
@@ -74,7 +74,7 @@ p { margin: 0; }
 }
 .grid-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .grid-lines line { stroke: var(--ink); stroke-width: 1.5px; }
-.coords { width: var(--board); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); text-align: center; font-size: 12px; font-style: italic; color: #777; }
+.coords { width: var(--board); display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); text-align: center; font-size: 16px; font-style: italic; color: #666; }
 .board-box .coords { width: 100%; }
 .board-box > span:empty { display: block; }
 .cell { position: relative; border: 0; padding: 0; background: transparent; cursor: default; display: grid; place-items: center; }
@@ -310,8 +310,8 @@ p { margin: 0; }
   .paper .board-fig {
     grid-area: fig; align-self: stretch; width: 100%; height: 100%; margin: 0; padding-top: 18px; border-top: 1px solid var(--rule);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    /* 판은 남은 칸의 폭과 높이에 딱 맞춘다 (좌표 줄과 캡션 자리 70px 제외): 세로로 넘쳐 스크롤이 생기지 않게 */
-    container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 70px), 600px);
+    /* 판은 남은 칸의 폭과 높이에 딱 맞춘다 (좌표 줄과 캡션 자리 76px 제외): 세로로 넘쳐 스크롤이 생기지 않게 */
+    container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 76px), 600px);
   }
   .paper .board-fig { justify-content: safe center; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */

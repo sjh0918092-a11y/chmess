@@ -273,9 +273,9 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     const atRoot = !node.parent;
     controls.replaceChildren(
-      h('button', { class: 'link', title: ui.keyHome, disabled: atRoot, onclick: () => { tree.toStart(); renderSolo(); } }, ui.toStart),
-      h('button', { class: 'link', title: ui.keyPrev, disabled: atRoot, onclick: () => { tree.undo(); renderSolo(); } }, ui.undo),
-      h('button', { class: 'link', title: ui.keyNext, disabled: !node.lastChild, onclick: () => { tree.redo(); renderSolo(); } }, ui.redo),
+      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.toStart(); renderSolo(); } }, ui.toStart),
+      h('button', { class: 'link', disabled: atRoot, onclick: () => { tree.undo(); renderSolo(); } }, ui.undo),
+      h('button', { class: 'link', disabled: !node.lastChild, onclick: () => { tree.redo(); renderSolo(); } }, ui.redo),
     );
     const path = tree.path().slice(1);
     const future = tree.future();

@@ -34,7 +34,6 @@ p { margin: 0; }
   display: flex; justify-content: space-between; gap: 12px;
   font-size: 13px; color: #555; border-bottom: 1px solid var(--ink); padding-bottom: 8px;
 }
-.it { font-style: italic; }
 .topnav { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
 .page-title { font-size: 26px; margin: 8px 0 16px; }
 
@@ -61,9 +60,10 @@ p { margin: 0; }
 .row > .btn { flex: 1 1 auto; white-space: nowrap; }
 .fine { color: var(--muted); font-size: 14px; }
 .center { text-align: center; }
-.kicker { color: var(--muted); font-size: 14px; font-style: italic; }
+.kicker { color: var(--muted); font-size: 14px; }
 
-/* ---------- 판 ---------- */
+/* ---------- 판 ----------
+   이탤릭은 판 좌표(a b c, 1 2 3)에만 쓴다. 다른 보조 문구는 회색으로만 구분한다. */
 .board-box { display: grid; grid-template-columns: 16px auto 16px; align-items: stretch; column-gap: 4px; row-gap: 2px; }
 .board-box > .coords { grid-column: 2; }
 .rcoords { display: grid; grid-template-rows: repeat(var(--rows, 3), 1fr); align-items: center; text-align: center; font-size: 12px; font-style: italic; color: #777; }
@@ -98,7 +98,7 @@ p { margin: 0; }
 .title-screen { gap: 22px; padding-bottom: 32px; }
 .title-text { padding-top: 28px; }
 .title-text h1 { font-size: clamp(34px, 9vw, 46px); line-height: 1.1; letter-spacing: -.01em; }
-.subtitle { margin-top: 10px; color: var(--soft); font-style: italic; font-size: 17px; }
+.subtitle { margin-top: 10px; color: var(--soft); font-size: 17px; }
 .title-board { margin: 0; --board: min(60vw, 240px, 32svh); display: flex; justify-content: center; padding: 8px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .title-board .board { width: var(--board); }
 .title-board .coords, .title-board .rcoords, .title-board .board-box > span:empty { display: none; }
@@ -110,12 +110,12 @@ p { margin: 0; }
 .page { padding-bottom: 32px; }
 .chapter { display: grid; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
-.ch-num { color: var(--muted); font-weight: 400; font-style: italic; }
+.ch-num { color: var(--muted); font-weight: 400; }
 .level-row {
   display: grid; grid-template-columns: 28px auto 1fr auto; align-items: baseline; gap: 8px;
   min-height: 52px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; cursor: pointer;
 }
-.level-row .num { color: var(--muted); font-style: italic; }
+.level-row .num { color: var(--muted); }
 .level-row .name { font-size: 17px; }
 .level-row .leader { border-bottom: 1.5px dotted #bbb; transform: translateY(-5px); }
 .level-row.locked { color: var(--faint); cursor: default; }
@@ -123,7 +123,7 @@ p { margin: 0; }
 .tag { color: var(--muted); font-size: 14px; }
 .stars { letter-spacing: 1px; white-space: nowrap; }
 .star { color: #cccccc; }
-.star.on { color: var(--accent); }
+.star.on { color: var(--ink); }
 .card { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
 .card h2 { font-size: 16px; }
 .segmented { display: flex; gap: 20px; }
@@ -161,7 +161,7 @@ p { margin: 0; }
 .bubble-slot .bubble { width: 100%; max-width: 472px; background: var(--bg); padding: 12px 0; }
 .bubble-slot:empty { display: none; }
 .bubble { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 10px 0; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
-.bubble p { font-size: 15px; font-style: italic; color: var(--soft); }
+.bubble p { font-size: 15px; color: var(--soft); }
 
 /* ---------- 모달 ---------- */
 .backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .3); opacity: 0; transition: opacity .18s; }
@@ -172,7 +172,7 @@ p { margin: 0; }
 .modal > div, .sheet > div { display: grid; gap: 14px; }
 .modal h2, .sheet h2 { font-size: 22px; }
 .rules { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
-.callout { white-space: pre-line; font-style: italic; color: var(--soft); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 15px; }
+.callout { white-space: pre-line; color: var(--soft); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; font-size: 15px; }
 .verdicts { display: grid; }
 .verdict { display: grid; gap: 2px; text-align: left; padding: 14px 2px; min-height: 64px; border: 0; border-bottom: 1px solid var(--rule); background: transparent; cursor: pointer; }
 .verdicts .verdict:first-child { border-top: 1px solid var(--rule); }
@@ -193,7 +193,7 @@ p { margin: 0; }
 /* ---------- 혼자 두기 / AI와 두기 ---------- */
 .tabs { justify-content: center; border-bottom: 1px solid var(--rule); width: 100%; }
 .tabs button { font-size: 16px; }
-.record { min-height: 22px; font-size: 14px; color: var(--soft); font-style: italic; text-align: center; }
+.record { min-height: 22px; font-size: 14px; color: var(--soft); text-align: center; }
 .status .note { color: var(--soft); }
 .chip.static { cursor: default; display: inline-flex; align-items: center; }
 .footer .row { width: 100%; max-width: 472px; }
@@ -242,7 +242,7 @@ p { margin: 0; }
 .panel-title { font-size: 15px; font-weight: 700; }
 .mlist { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .mpair { display: inline-flex; align-items: baseline; gap: 6px; }
-.mnum { color: var(--muted); font-size: 14px; font-style: italic; }
+.mnum { color: var(--muted); font-size: 14px; }
 .chip.empty { display: none; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------
@@ -260,7 +260,7 @@ p { margin: 0; }
 
   .topbar { display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 24px; background: var(--chrome); border-bottom: 1px solid var(--edge); }
   .brand { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .crumb { font-size: 14px; font-style: italic; color: var(--muted); }
+  .crumb { font-size: 14px; color: var(--muted); }
   .topbar-nav { margin-left: auto; display: flex; gap: 20px; }
   .topbar-nav .link { text-decoration: none; font-size: 14px; }
 
@@ -280,13 +280,13 @@ p { margin: 0; }
   .panel-title { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--ink); }
   .toc-panel, .rules-panel { display: block; }
   .toc-panel.disabled { opacity: .4; pointer-events: none; }
-  .toc-ch { font-size: 13px; font-style: italic; color: var(--muted); margin: 10px 0 2px; }
+  .toc-ch { font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
   .toc-row {
     display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%;
     min-height: 38px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--edge); background: none; text-align: left; font-size: 15px; cursor: pointer;
   }
   .toc-row:disabled { cursor: default; }
-  .toc-num { font-style: italic; color: var(--muted); }
+  .toc-num { color: var(--muted); }
   .toc-row.cur { font-weight: 700; }
   .toc-row.cur .toc-num { color: var(--accent); }
   .toc-row.locked { color: var(--faint); }

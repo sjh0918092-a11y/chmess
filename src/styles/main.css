@@ -139,8 +139,9 @@ p { margin: 0; }
 .lead { color: var(--soft); min-height: 1.6em; } /* 1줄 고정: 문구 유무에 따라 판이 움직이지 않게 */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .board-fig { margin: 4px 0 0; display: grid; justify-items: center; gap: 8px; }
-.status { height: 26px; font-size: 15px; color: var(--soft); text-align: center; white-space: nowrap; }
-.status .result { color: var(--accent); }
+/* 높이는 결과 글자 기준으로 고정: 차례 표시 ↔ 결과가 바뀌어도 판이 움직이지 않게 */
+.status { height: 36px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--soft); white-space: nowrap; }
+.status .result { color: var(--accent); font-size: 24px; font-weight: 700; line-height: 1; }
 .thinking { animation: breathe 1.2s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .4; } }
 .controls { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
@@ -312,8 +313,8 @@ p { margin: 0; }
   .paper .board-fig {
     grid-area: fig; align-self: stretch; width: 100%; height: 100%; margin: 0; padding-top: 18px; border-top: 1px solid var(--rule);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    /* 판은 남은 칸의 폭과 높이에 딱 맞춘다 (좌표 줄과 캡션 자리 60px 제외): 세로로 넘쳐 스크롤이 생기지 않게 */
-    container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 60px), 600px);
+    /* 판은 남은 칸의 폭과 높이에 딱 맞춘다 (좌표 줄과 캡션 자리 70px 제외): 세로로 넘쳐 스크롤이 생기지 않게 */
+    container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 70px), 600px);
   }
   .paper .board-fig { justify-content: safe center; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */

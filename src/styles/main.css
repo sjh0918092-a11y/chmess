@@ -136,7 +136,7 @@ p { margin: 0; }
 .level-head { display: grid; gap: 6px; margin-bottom: 8px; }
 .level-head h1 { font-size: 22px; }
 .level-head .name { font-weight: 400; }
-.lead { color: var(--soft); min-height: 4.8em; } /* 3줄 고정: 문구 길이에 따라 판이 움직이지 않게 */
+.lead { color: var(--soft); min-height: 1.6em; } /* 1줄 고정: 문구 유무에 따라 판이 움직이지 않게 */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .board-fig { margin: 4px 0 0; display: grid; justify-items: center; gap: 8px; }
 .status { height: 26px; font-size: 15px; color: var(--soft); text-align: center; white-space: nowrap; }
@@ -306,7 +306,7 @@ p { margin: 0; }
   .proving .paper { outline: 1.5px solid var(--accent); }
   .paper .level-head { grid-area: head; margin: 0; }
   .paper .level-head h1 { font-size: 26px; }
-  .paper .lead { min-height: 3.2em; }
+  .paper .lead { min-height: 1.6em; }
   .paper .tabs { grid-area: tabs; justify-content: flex-start; width: auto; border: 0; }
   .paper .controls { grid-area: tools; justify-content: flex-end; gap: 18px; }
   .paper .board-fig {

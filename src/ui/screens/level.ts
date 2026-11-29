@@ -251,7 +251,7 @@ export function levelScreen(lv: LevelDef): Screen {
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
     tocPanel.classList.remove('disabled');
-    starsLine.textContent = ui.starsNow(progress.potentialStars(lv.id));
+    starsLine.replaceChildren(stars(progress.potentialStars(lv.id)));
     renderTabs();
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
@@ -316,8 +316,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const turn = fam.toMove(state) as Player;
     if (proof) {
       const n = proof.sides.length;
-      lead.textContent = ui.proofLead(ui.verdict[proof.answer], n > 1 ? ` · ${ui.gameOf(proof.index + 1, n)}` : '', sideFull(g.side))
-        + (g.ref ? ' · ' + ui.differentReply : '');
+      lead.textContent = ui.proofLead(ui.verdict[proof.answer], n > 1 ? ` · ${ui.gameOf(proof.index + 1, n)}` : '', sideFull(g.side));
     } else {
       lead.textContent = ui.leadSpar(sideWord(g.side));
     }
@@ -400,24 +399,19 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 답 고르기 ----------
   function showAnswerSheet() {
-    const tip = tutorialFor('answer');
     let close = () => {};
     const body = h('div', { class: 'answer' });
     const pickView = () => fill(body,
-      h('h2', {}, ui.chooseTitle),
-      tip ? h('p', { class: 'callout' }, tip) : null,
       h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND', 'DRAW'] as Verdict[]).map((v) =>
         h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
           h('span', { class: 'v-name' }, ui.verdict[v]),
           h('span', { class: 'v-hint' }, ui.verdictHint[v])))),
-      h('p', { class: 'fine center' }, ui.starsNow(progress.potentialStars(lv.id))),
+      h('p', { class: 'center' }, stars(progress.potentialStars(lv.id))),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );
     const confirmView = (v: Verdict) => fill(body,
-      h('p', { class: 'kicker' }, ui.proof),
       h('h2', { class: 'big-verdict' }, ui.verdict[v]),
       h('p', {}, ui.verdictHint[v]),
-      h('p', { class: 'fine' }, ui.chooseNote),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } }, ui.beginProof),
         h('button', { class: 'btn', onclick: pickView }, ui.cancel)),
@@ -488,7 +482,7 @@ export function levelScreen(lv: LevelDef): Screen {
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
       h('h2', {}, same ? ui.gameWon : ui.gamePassed),
-      h('p', {}, same ? ui.againSame(sideWord(next)) : ui.nowAs(sideFull(next))),
+      h('p', {}, ui.againSame(sideFull(next))),
       h('button', { class: 'btn primary wide', onclick: () => { close(); p.index++; startProofGame(); } }, ui.nextGame),
     ));
   }
@@ -499,8 +493,7 @@ export function levelScreen(lv: LevelDef): Screen {
     close = openModal(h('div', { class: 'result-card' },
       h('p', { class: 'kicker' }, ui.proof),
       h('h2', {}, ui.failTitle),
-      h('p', {}, ui.failBody),
-      h('p', { class: 'fine' }, ui.failStars(progress.potentialStars(lv.id))),
+      stars(progress.potentialStars(lv.id)),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); enterStudy(); } }, ui.backToResearch),
         h('button', { class: 'btn', onclick: () => { close(); go('contents'); } }, ui.contents)),
@@ -510,7 +503,6 @@ export function levelScreen(lv: LevelDef): Screen {
 
   function solved(verdict: Verdict) {
     controls.replaceChildren();
-    const wasCleared = progress.level(lv.id).cleared;
     const got = progress.clear(lv.id);
     const km = keyMoves(fam, solution, start);
     let mini: HTMLElement | null = null;
@@ -529,7 +521,6 @@ export function levelScreen(lv: LevelDef): Screen {
       h('h2', {}, `${text.name}: ${ui.verdict[verdict]}`),
       h('p', { class: 'explain' }, explanations[lv.id] ? decode(explanations[lv.id]) : ''),
       mini,
-      wasCleared ? h('p', { class: 'fine' }, ui.replayNote) : null,
       nl ? null : h('p', { class: 'fine' }, ui.demoEnd),
       h('div', { class: 'row' },
         nl ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + nl.id); } }, ui.nextLevel) : null,

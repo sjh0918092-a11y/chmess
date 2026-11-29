@@ -4,6 +4,9 @@
 
 `main` 브랜치에 푸시하면 GitHub Actions가 빌드해서 GitHub Pages에 자동 배포합니다 (`.github/workflows/deploy.yml`).
 
+- 진행 현황과 주요 결정: [docs/STATUS.md](docs/STATUS.md)
+- 기획서 원문: [docs/plan-original.md](docs/plan-original.md)
+
 ```
 npm install
 npm run dev     # 개발 서버

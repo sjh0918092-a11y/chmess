@@ -11,7 +11,7 @@ export const ui = {
   options: '설정',
   demoNote: (n: number) => `데모 · ${n}레벨`,
   back: '뒤로',
-  levelLabel: (n: number) => `레벨 ${n}`,
+  levelLabel: (chapter: number, level: number) => `${chapter}-${level}`,
   chapterLabel: (n: number, title: string) => `${n}장 · ${title}`,
   leadSolo: '',
   leadSpar: (side: string) => `연습 대국 · ${side}`,

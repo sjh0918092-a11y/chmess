@@ -10,7 +10,7 @@ import { isUnlocked } from './level';
 export function contentsScreen(): Screen {
   const list = h('div', { class: 'chapters' });
   chapters.forEach((ch, ci) => {
-    const rows = levels.filter((l) => l.chapter === ch.id).map((lv) => {
+    const rows = levels.filter((l) => l.chapter === ch.id).map((lv, li) => {
       const open = isUnlocked(lv);
       const p = progress.level(lv.id);
       return h('button', {
@@ -18,7 +18,7 @@ export function contentsScreen(): Screen {
         disabled: !open,
         onclick: () => go('level-' + lv.id),
       },
-        h('span', { class: 'num' }, String(lv.number)),
+        h('span', { class: 'num' }, ui.levelLabel(ci + 1, li + 1)),
         h('span', { class: 'name' }, levelTexts[lv.id]?.name ?? lv.id),
         h('span', { class: 'leader', 'aria-hidden': 'true' }),
         open ? (p.cleared ? stars(p.stars) : h('span', { class: 'tag' }, '·')) : h('span', { class: 'tag' }, ui.locked),

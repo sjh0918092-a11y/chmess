@@ -91,9 +91,11 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 뼈대 ----------
   const chIndex = chapters.findIndex((c) => c.id === lv.chapter);
+  const chapterLevels = levels.filter((l) => l.chapter === lv.chapter);
+  const levelNumber = ui.levelLabel(chIndex + 1, chapterLevels.indexOf(lv) + 1);
   const runhead = h('div', { class: 'runhead' },
     h('span', { class: 'it' }, ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? '')),
-    h('span', {}, `${lv.number} / ${levels.length}`));
+    h('span', {}, `${levelNumber} / ${chapterLevels.length}`));
   const backBtn = h('button', { class: 'link', onclick: () => go('contents') }, '← ' + ui.contents);
   const rulesBtn = h('button', { class: 'link', onclick: () => showRules(false) }, ui.rules);
   const lead = h('p', { class: 'lead' });
@@ -117,7 +119,7 @@ export function levelScreen(lv: LevelDef): Screen {
     h('h2', { class: 'panel-title' }, ui.contents),
     ...chapters.map((ch, ci) => h('div', { class: 'toc-chapter' },
       h('p', { class: 'toc-ch' }, ui.chapterLabel(ci + 1, chapterTitles[ch.id] ?? '')),
-      ...levels.filter((l) => l.chapter === ch.id).map((l) => {
+      ...levels.filter((l) => l.chapter === ch.id).map((l, li) => {
         const open = isUnlocked(l);
         const pr = progress.level(l.id);
         return h('button', {
@@ -126,14 +128,14 @@ export function levelScreen(lv: LevelDef): Screen {
           'aria-current': l === lv ? 'page' : undefined,
           onclick: () => go('level-' + l.id),
         },
-          h('span', { class: 'toc-num' }, String(l.number)),
+          h('span', { class: 'toc-num' }, ui.levelLabel(ci + 1, li + 1)),
           h('span', { class: 'toc-name' }, levelTexts[l.id]?.name ?? l.id),
           pr.cleared ? stars(pr.stars) : h('span', { class: 'tag' }, open ? '' : ui.locked));
       }))));
 
   const topbar = h('header', { class: 'topbar' },
     h('span', { class: 'crumb' },
-      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', ui.levelLabel(lv.number), ' ', text.name),
+      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', levelNumber, '. ', text.name),
     h('nav', { class: 'topbar-nav' },
       h('button', { class: 'link', onclick: () => go('') }, ui.home),
       h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
@@ -154,7 +156,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
           h('div', { class: 'level-head' },
-            h('h1', {}, ui.levelLabel(lv.number), ' ', h('span', { class: 'name' }, text.name)),
+            h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)),
             lead),
           actions,
           tabs,
@@ -220,8 +222,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const tip = first ? tutorialFor('rules') : null;
     let close = () => {};
     close = openModal(h('div', { class: 'rule-card' },
-      h('p', { class: 'kicker' }, ui.levelLabel(lv.number)),
-      h('h2', {}, text.name),
+      h('h2', {}, `${levelNumber}. ${text.name}`),
       tip ? h('p', { class: 'callout' }, tip) : null,
       h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))),
       h('button', { class: 'btn primary wide', onclick: () => { close(); if (first) showBubble('research'); } },

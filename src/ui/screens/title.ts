@@ -2,7 +2,7 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
-import { levels } from '../../levels/levels';
+import { levelById, levels } from '../../levels/levels';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
 import { h } from '../dom';
@@ -17,7 +17,7 @@ export function titleScreen(): Screen {
   const started = Object.keys(progress.get().levels).length > 0 || progress.get().lastLevel !== null;
 
   // 배경 판: 틱-택틱-토를 무작위로 혼자 두는 연출
-  const lv = levels[1] ?? levels[0];
+  const lv = levelById('tic-tactic-toe') ?? levels[0];
   const fam = getFamily(lv.family);
   const view = createView(lv.family, lv.params);
   let s = fam.init(lv.params);

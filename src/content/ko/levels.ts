@@ -36,7 +36,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'take-12': {
-    name: '돌 가져가기',
+    name: '돌 줍기',
     rules: [
       '돌 12개가 있습니다.',
       '선공과 후공이 번갈아 1개에서 3개까지 가져갑니다.',

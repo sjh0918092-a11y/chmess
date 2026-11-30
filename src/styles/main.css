@@ -262,7 +262,6 @@ p { margin: 0; }
   .level-screen .runhead, .level-screen .topnav { display: none; }
 
   .topbar { display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 24px; background: var(--chrome); border-bottom: 1px solid var(--edge); }
-  .brand { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .crumb { font-size: 14px; color: var(--muted); }
   .topbar-nav { margin-left: auto; display: flex; gap: 20px; }
   .topbar-nav .link { text-decoration: none; font-size: 14px; }

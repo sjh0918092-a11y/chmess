@@ -6,6 +6,7 @@ export const ui = {
   subtitle: '체메스에 관한 고차원적 진리들',
   start: '시작하기',
   continue: '이어하기',
+  home: '메인으로',
   contents: '목차',
   options: '설정',
   demoNote: (n: number) => `데모 · ${n}레벨`,

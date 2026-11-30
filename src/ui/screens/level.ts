@@ -132,10 +132,10 @@ export function levelScreen(lv: LevelDef): Screen {
       }))));
 
   const topbar = h('header', { class: 'topbar' },
-    h('button', { class: 'brand', onclick: () => go('') }, ui.title),
     h('span', { class: 'crumb' },
       ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', ui.levelLabel(lv.number), ' ', text.name),
     h('nav', { class: 'topbar-nav' },
+      h('button', { class: 'link', onclick: () => go('') }, ui.home),
       h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
       h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
 

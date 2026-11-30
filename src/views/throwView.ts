@@ -37,8 +37,9 @@ export function createThrowView(): BoardView {
       playerRow(s, 0, target === 0);
       playerRow(s, 1, target === 1);
 
-      const dots = h('span', { class: 'tp-dots' });
-      for (let i = 0; i < s.ground; i++) dots.append(h('span', { class: 'dot' }));
+      const dots = h('span', { class: 'tp-dots', 'aria-hidden': true });
+      for (let i = 0; i < s.p.ground; i++)
+        dots.append(h('span', { class: `dot${i >= s.ground ? ' spent' : ''}` }));
       ground.className = `tp-ground${fx?.action === 'take' ? ' took' : ''}`;
       ground.replaceChildren(h('span', { class: 'tp-label' }, `땅 ${s.ground}`), dots);
 

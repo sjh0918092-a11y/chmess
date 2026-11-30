@@ -203,10 +203,13 @@ p { margin: 0; }
 /* ---------- 돌 가져가기 ---------- */
 .take-view { width: var(--board); display: grid; justify-items: center; gap: 12px; padding: 8px 0; }
 .pile { display: grid; grid-template-columns: repeat(var(--per-row), 1fr); gap: 10px; width: min(100%, 300px); }
+.pile-slot { aspect-ratio: 1; }
 .pile .stone { width: 100%; }
-.pile-count { font-size: 15px; color: var(--soft); }
+.pile-count { font-size: 15px; color: var(--soft); white-space: nowrap; }
 .take-buttons { display: flex; gap: 8px; width: 100%; }
 .take-buttons[hidden] { display: none; }
+/* 실제 게임판에서는 봇 차례와 종료 후에도 버튼 자리를 남긴다. */
+.board-wrap .take-buttons[hidden] { display: flex; visibility: hidden; }
 .take-buttons .btn { flex: 1; min-height: 48px; }
 .btn.take.key { border-color: var(--accent); color: var(--accent); }
 
@@ -229,6 +232,7 @@ p { margin: 0; }
 .tp-ground .tp-label { width: auto; }
 .tp-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 260px; }
 .tp-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.tp-dots .dot.spent { visibility: hidden; }
 .tp-ground.took .tp-label { color: var(--accent); }
 .stone.tiny { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
 

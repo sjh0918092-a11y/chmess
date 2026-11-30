@@ -18,8 +18,10 @@ export function createTakeView(n: number): BoardView {
       // 방금 가져간 돌은 사라지는 연출로 잠깐 남긴다
       const gone = opts.animate && opts.effect?.captured ? opts.effect.captured.length : 0;
       pile.replaceChildren();
-      for (let i = 0; i < s.left + gone; i++)
-        pile.append(h('span', { class: `stone black${i >= s.left ? ' vanish' : ''}` }));
+      // 빈 자리도 남겨 돌이 줄거나 사라지는 연출이 끝나도 판 높이를 유지한다.
+      for (let i = 0; i < n; i++)
+        pile.append(h('span', { class: 'pile-slot', 'aria-hidden': true },
+          i < s.left + gone ? h('span', { class: `stone black${i >= s.left ? ' vanish' : ''}` }) : null));
       count.textContent = `남은 돌 ${s.left}개`;
       const hl = new Set((opts.highlight ?? []) as number[]);
       buttons.replaceChildren();

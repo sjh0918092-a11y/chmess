@@ -430,9 +430,13 @@ export function levelScreen(lv: LevelDef): Screen {
     const body = h('div', { class: 'answer' });
     const pickView = () => fill(body,
       h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND', 'DRAW'] as Verdict[]).map((v) =>
-        h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
+        h('button', {
+          class: `verdict v-${v.toLowerCase()}`,
+          disabled: v === 'DRAW' && !fam.canDraw,
+          onclick: () => confirmView(v),
+        },
           h('span', { class: 'v-name' }, ui.verdict[v]),
-          h('span', { class: 'v-hint' }, ui.verdictHint[v])))),
+          h('span', { class: 'v-hint' }, v === 'DRAW' && !fam.canDraw ? ui.noDraw : ui.verdictHint[v])))),
       h('p', { class: 'center' }, stars(progress.potentialStars(lv.id))),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );

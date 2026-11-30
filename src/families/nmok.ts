@@ -65,6 +65,7 @@ export function cellName(p: NmokParams, idx: number): string {
 
 export const nmok: GameFamily<NmokState, number, NmokParams> = {
   id: 'nmok',
+  canDraw: true,
   repetitionLimit: 3,
 
   init(p) {

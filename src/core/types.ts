@@ -22,6 +22,8 @@ export interface MoveEffect {
 
 export interface GameFamily<S = unknown, M = unknown, P = unknown> {
   id: string;
+  /** 규칙상 무승부가 가능한 계열인지. 최선 진행의 정답과는 별개다. */
+  canDraw: boolean;
   /** 파라미터로 시작 국면을 만든다. */
   init(params: P): S;
   /** 국면을 유일하게 식별하는 문자열 (같은 국면 = 같은 키). */

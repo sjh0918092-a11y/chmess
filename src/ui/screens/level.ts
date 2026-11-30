@@ -104,19 +104,17 @@ export function levelScreen(lv: LevelDef): Screen {
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
   const controls = h('div', { class: 'controls' }); // 처음으로 · 이전 수 · 다음 수
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
-  const movesEl = h('div', { class: 'moves' });
+  const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves });
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
   // 데스크톱(넓은 화면): 상단 바 / [왼쪽: 목차·규칙 | 가운데: 종이 한 장(판) | 오른쪽: 수순·정답 선택]
   // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·목차는 숨겨진다.
   // 나중에 분기 트리, 주석, 기보 분석은 오른쪽 패널에 붙인다.
-  const rulesPanel = h('section', { class: 'panel rules-panel' },
-    h('h2', { class: 'panel-title' }, ui.rules),
+  const rulesPanel = h('section', { class: 'panel rules-panel', 'aria-label': ui.rules },
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
   const tocPanel = h('nav', { class: 'panel toc-panel', 'aria-label': ui.contents },
-    h('h2', { class: 'panel-title' }, ui.contents),
     ...chapters.map((ch, ci) => h('div', { class: 'toc-chapter' },
       h('p', { class: 'toc-ch' }, ui.chapterLabel(ci + 1, chapterTitles[ch.id] ?? '')),
       ...levels.filter((l) => l.chapter === ch.id).map((l, li) => {
@@ -177,7 +175,7 @@ export function levelScreen(lv: LevelDef): Screen {
   /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
   function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
     if (!items.length) {
-      movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('span', { class: 'fine' }, ui.noMoves));
+      movesEl.replaceChildren();
       return;
     }
     const rows: HTMLElement[] = [];
@@ -188,7 +186,7 @@ export function levelScreen(lv: LevelDef): Screen {
           : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
-    movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('div', { class: 'mlist' }, ...rows));
+    movesEl.replaceChildren(h('div', { class: 'mlist' }, ...rows));
   }
 
   // ---------- 공용: 모달, 튜토리얼 ----------

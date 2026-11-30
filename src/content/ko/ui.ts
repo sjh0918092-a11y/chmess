@@ -32,7 +32,6 @@ export const ui = {
   reviewing: (i: number, n: number) => `기보 ${i}/${n}`,
   submit: '정답 선택',
   moves: '수순',
-  noMoves: '',
   turn: (side: string) => `${side} 차례`,
   win: (side: string) => `${side} 승리`,
   draw: '무승부',

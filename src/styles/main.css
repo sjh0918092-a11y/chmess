@@ -99,7 +99,7 @@ p { margin: 0; }
 .title-text { padding-top: 28px; }
 .title-text h1 { font-size: clamp(34px, 9vw, 46px); line-height: 1.1; letter-spacing: -.01em; }
 .subtitle { margin-top: 10px; color: var(--soft); font-size: 17px; }
-.title-board { margin: 0; --board: min(60vw, 240px, 32svh); display: flex; justify-content: center; padding: 8px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.title-board { margin: 0; --board: min(calc(100vw - 48px), 360px, 42svh); display: flex; justify-content: center; padding: 8px 0; }
 .title-board .board { width: var(--board); }
 .title-board .coords, .title-board .rcoords, .title-board .board-box > span:empty { display: none; }
 .title-board .board-box { display: block; }

@@ -43,6 +43,14 @@ export const levelTexts: Record<string, LevelText> = {
       '마지막 돌을 가져가는 쪽이 이깁니다.',
     ],
   },
+  'take-12-misere': {
+    name: '돌 줍기 2',
+    rules: [
+      '돌 12개가 있습니다.',
+      '선공과 후공이 번갈아 1개에서 3개까지 줍습니다.',
+      '마지막 돌을 줍는 쪽이 집니다.',
+    ],
+  },
   'stone-throw': {
     name: '돌 주워서 던지기',
     rules: [

@@ -27,8 +27,9 @@ const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiago
 export const levels: LevelDef[] = [
   { id: 'tictactoe', number: 1, chapter: 'intro', family: 'nmok', params: ttt },
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
-  { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams },
-  { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic },
+  { id: 'take-12-misere', number: 3, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
+  { id: 'stone-throw', number: 4, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams },
+  { id: 'tic-tactic-toe', number: 5, chapter: 'intro', family: 'nmok', params: tactic },
 ];
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);

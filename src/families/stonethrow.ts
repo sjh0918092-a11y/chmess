@@ -23,7 +23,6 @@ export type StoneThrowMove = 'take' | 'throw';
 
 export const stonethrow: GameFamily<StoneThrowState, StoneThrowMove, StoneThrowParams> = {
   id: 'stonethrow',
-  canDraw: false,
 
   init: (p) => ({ p, ground: p.ground, pocket: [0, 0], hp: [p.hp, p.hp], turn: 0 }),
   key: (s) => `${s.turn}:${s.ground}:${s.pocket[0]},${s.pocket[1]}:${s.hp[0]},${s.hp[1]}`,

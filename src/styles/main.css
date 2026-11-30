@@ -177,8 +177,7 @@ p { margin: 0; }
 .verdicts { display: grid; }
 .verdict { display: grid; gap: 2px; text-align: left; padding: 14px 2px; min-height: 64px; border: 0; border-bottom: 1px solid var(--rule); background: transparent; cursor: pointer; }
 .verdicts .verdict:first-child { border-top: 1px solid var(--rule); }
-.verdict:active:not(:disabled) { background: #f4f4f4; }
-.verdict:disabled { opacity: .35; cursor: default; }
+.verdict:active { background: #f4f4f4; }
 .v-name { font-weight: 700; font-size: 18px; }
 .v-hint { color: var(--muted); font-size: 14px; }
 .big-verdict { font-size: 32px !important; }

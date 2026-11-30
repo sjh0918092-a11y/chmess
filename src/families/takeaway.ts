@@ -16,7 +16,6 @@ export interface TakeawayState {
 
 export const takeaway: GameFamily<TakeawayState, number, TakeawayParams> = {
   id: 'takeaway',
-  canDraw: false,
 
   init: (p) => ({ p, left: p.n, turn: 0 }),
   key: (s) => `${s.turn}:${s.left}`,

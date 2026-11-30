@@ -35,7 +35,6 @@ export const ui = {
   turn: (side: string) => `${side} 차례`,
   win: (side: string) => `${side} 승리`,
   draw: '무승부',
-  noDraw: '무승부가 없는 게임입니다.',
   repetitionDraw: '같은 국면 3회 · 무승부',
   black: '선공',
   white: '후공',

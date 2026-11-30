@@ -28,3 +28,21 @@ export function stone(side: 0 | 1, extra = ''): HTMLElement {
 export function fill(el: Element, ...children: Child[]) {
   el.replaceChildren(...(children.filter((c) => c !== null && c !== undefined && c !== false) as (Node | string)[]));
 }
+
+/** 흰 깃발 아이콘 (포기 버튼용) */
+export function flagIcon(): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const pole = document.createElementNS(NS, 'path');
+  pole.setAttribute('d', 'M3.5 1.5v13');
+  pole.setAttribute('stroke', 'currentColor');
+  pole.setAttribute('stroke-width', '1.6');
+  pole.setAttribute('stroke-linecap', 'round');
+  const cloth = document.createElementNS(NS, 'path');
+  cloth.setAttribute('d', 'M4.3 2.3h8.2l-2 3 2 3H4.3z');
+  cloth.setAttribute('fill', 'currentColor');
+  svg.append(pole, cloth);
+  return svg;
+}

@@ -21,7 +21,7 @@ import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
-import { fill, h, stars } from '../dom';
+import { fill, flagIcon, h, stars } from '../dom';
 
 export function isUnlocked(lv: LevelDef): boolean {
   const i = levels.indexOf(lv);
@@ -469,12 +469,16 @@ export function levelScreen(lv: LevelDef): Screen {
     const ref = p.index > 0 && p.sides[p.index - 1] === side ? p.firstMoves : null;
     match = newMatch(side, ref, (o) => proofGameEnded(o));
     let armed = false;
-    const resign = h('button', { class: 'link danger' }, ui.resign);
+    // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
+    const resignLabel = h('span', { class: 'resign-label' });
+    const resign = h('button', { class: 'resign', type: 'button', 'aria-label': ui.resign }, flagIcon(), resignLabel);
     resign.addEventListener('click', () => {
       if (!proof || !match || match.over) return;
       if (!armed) {
-        armed = true; resign.textContent = ui.resign + '?';
-        later(() => { armed = false; resign.textContent = ui.resign; }, 2500);
+        armed = true;
+        resign.classList.add('armed');
+        resignLabel.textContent = ui.resign + '?';
+        later(() => { armed = false; resign.classList.remove('armed'); resignLabel.textContent = ''; }, 3000);
         return;
       }
       match.over = true;

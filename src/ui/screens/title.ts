@@ -6,11 +6,14 @@ import { levelById, levels } from '../../levels/levels';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
 import { h } from '../dom';
-import { isUnlocked } from './level';
+import { isUnlocked } from '../../levels/progression';
 
 function continueTarget(): string {
+  const last = levels.find((l) => l.id === progress.get().lastLevel);
+  if (last && isUnlocked(last) && !progress.level(last.id).cleared) return last.id;
   const firstOpen = levels.find((l) => isUnlocked(l) && !progress.level(l.id).cleared);
-  return (firstOpen ?? levels[levels.length - 1]).id;
+  const open = levels.filter(isUnlocked);
+  return (firstOpen ?? open[open.length - 1] ?? levels[0]).id;
 }
 
 export function titleScreen(): Screen {

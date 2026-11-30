@@ -2,14 +2,16 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
-import { chapters, levels } from '../../levels/levels';
+import { chapters, levels, levelById, levelCode } from '../../levels/levels';
 import { progress } from '../../store/progress';
 import { h, stars } from '../dom';
-import { isUnlocked } from './level';
+import { isUnlocked, isChapterUnlocked, isChapterComplete } from '../../levels/progression';
+import { principleCard } from '../principleCard';
 
 export function contentsScreen(): Screen {
   const list = h('div', { class: 'chapters' });
   chapters.forEach((ch, ci) => {
+    const gateway = ch.unlockAfter ? levelById(ch.unlockAfter) : undefined;
     const rows = levels.filter((l) => l.chapter === ch.id).map((lv, li) => {
       const open = isUnlocked(lv);
       const p = progress.level(lv.id);
@@ -26,7 +28,11 @@ export function contentsScreen(): Screen {
     });
     list.append(h('section', { class: 'chapter' },
       h('h2', {}, h('span', { class: 'ch-num' }, `${ci + 1}장`), ' ', chapterTitles[ch.id] ?? ch.id),
+      !isChapterUnlocked(ch) && gateway ? h('p', { class: 'chapter-note' },
+        ui.chapterRequirement(levelCode(gateway), levelTexts[gateway.id].name)) : null,
       ...rows,
+      ch.principle && isChapterComplete(ch) ? h('details', { class: 'chapter-card' },
+        h('summary', {}, ui.principleCard), principleCard(ch.principle)) : null,
     ));
   });
 

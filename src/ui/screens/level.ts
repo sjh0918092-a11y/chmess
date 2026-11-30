@@ -15,18 +15,15 @@ import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef, Phase } from '../../levels/levels';
-import { chapters, levels, nextLevel } from '../../levels/levels';
+import { chapters, levels, nextLevel, chapterLevels as levelsInChapter } from '../../levels/levels';
+import { isUnlocked, isChapterComplete } from '../../levels/progression';
 import { keyMoves } from '../../solver/analysis';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
 import { fill, flagIcon, h, stars } from '../dom';
-
-export function isUnlocked(lv: LevelDef): boolean {
-  const i = levels.indexOf(lv);
-  return i <= 0 || progress.level(levels[i - 1].id).cleared;
-}
+import { principleCard } from '../principleCard';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -199,7 +196,7 @@ export function levelScreen(lv: LevelDef): Screen {
     if (opts.dismissible) back.addEventListener('click', (e) => { if (e.target === back) close(); });
     overlay.append(back);
     requestAnimationFrame(() => back.classList.add('in'));
-    (box.querySelector('button.primary') as HTMLElement | null)?.focus();
+    (box.querySelector('button.primary') as HTMLElement | null)?.focus({ preventScroll: true });
     return close;
   }
 
@@ -545,6 +542,11 @@ export function levelScreen(lv: LevelDef): Screen {
         h('figcaption', {}, verdict === 'DRAW' ? ui.keyDraw : ui.keyWin));
     }
     const nl = nextLevel(lv.id);
+    const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
+    const openedLevel = opened ? levelsInChapter(opened.id)[0] : undefined;
+    const chapter = chapters.find((ch) => ch.id === lv.chapter)!;
+    const card = !nl && chapter.principle && isChapterComplete(chapter) ? chapter.principle : null;
+    const target = openedLevel ?? nl;
     proof = null;
     let close = () => {};
     close = openModal(h('div', { class: 'result-card success' },
@@ -553,10 +555,13 @@ export function levelScreen(lv: LevelDef): Screen {
       h('h2', {}, `${text.name}: ${ui.verdict[verdict]}`),
       h('p', { class: 'explain' }, explanations[lv.id] ? decode(explanations[lv.id]) : ''),
       mini,
-      nl ? null : h('p', { class: 'fine' }, ui.demoEnd),
+      opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
+      card ? principleCard(card) : null,
+      !nl && !opened ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },
-        nl ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + nl.id); } }, ui.nextLevel) : null,
-        h('button', { class: nl ? 'btn' : 'btn primary', onclick: () => { close(); go('contents'); } }, ui.contents)),
+        target ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + target.id); } },
+          opened ? ui.enterChapter(chapterTitles[opened.id]) : ui.nextLevel) : null,
+        h('button', { class: target ? 'btn' : 'btn primary', onclick: () => { close(); go('contents'); } }, ui.contents)),
     ));
   }
 

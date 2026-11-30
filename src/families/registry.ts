@@ -3,11 +3,15 @@ import type { AnyFamily } from '../core/types';
 import { nmok } from './nmok';
 import { stonethrow } from './stonethrow';
 import { takeaway } from './takeaway';
+import { twopiles } from './twopiles';
+import { spacing } from './spacing';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
   [takeaway.id]: takeaway,
   [stonethrow.id]: stonethrow,
+  [twopiles.id]: twopiles,
+  [spacing.id]: spacing,
 };
 
 export function getFamily(id: string): AnyFamily {

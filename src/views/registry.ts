@@ -4,6 +4,10 @@ import type { TakeawayParams } from '../families/takeaway';
 import { createGridView } from './gridView';
 import { createTakeView } from './takeView';
 import { createThrowView } from './throwView';
+import type { TwoPilesParams } from '../families/twopiles';
+import type { SpacingParams } from '../families/spacing';
+import { createTwoPilesView } from './twoPilesView';
+import { createSpacingView } from './spacingView';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -16,6 +20,12 @@ export function createView(familyId: string, params: unknown): BoardView {
       return createTakeView((params as TakeawayParams).n);
     case 'stonethrow':
       return createThrowView();
+    case 'twopiles':
+      return createTwoPilesView(params as TwoPilesParams);
+    case 'spacing': {
+      const p = params as SpacingParams;
+      return createSpacingView(p.rows, p.cols);
+    }
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);
   }

@@ -4,6 +4,8 @@
 import type { NmokParams } from '../families/nmok';
 import type { StoneThrowParams } from '../families/stonethrow';
 import type { TakeawayParams } from '../families/takeaway';
+import type { TwoPilesParams } from '../families/twopiles';
+import type { SpacingParams } from '../families/spacing';
 
 export type Phase = 'rules' | 'research' | 'spar' | 'answer' | 'proof';
 
@@ -13,13 +15,20 @@ export interface LevelDef {
   chapter: string;
   family: string;
   params: unknown;
+  /** 지정 레벨을 깨면 다른 입문 문제와 독립적으로 열리는 관문. */
+  unlockAfter?: string;
 }
 
 export interface ChapterDef {
   id: string;
+  unlockAfter?: string;
+  principle?: string;
 }
 
-export const chapters: ChapterDef[] = [{ id: 'intro' }];
+export const chapters: ChapterDef[] = [
+  { id: 'intro' },
+  { id: 'symmetry', unlockAfter: 'two-piles-gate', principle: 'symmetry' },
+];
 
 const ttt: NmokParams = { rows: 3, cols: 3, k: 3 };
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };
@@ -30,7 +39,20 @@ export const levels: LevelDef[] = [
   { id: 'take-12-misere', number: 3, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
   { id: 'stone-throw', number: 4, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams },
   { id: 'tic-tactic-toe', number: 5, chapter: 'intro', family: 'nmok', params: tactic },
+  { id: 'two-piles-gate', number: 6, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams, unlockAfter: 'tictactoe' },
+  { id: 'two-piles-unequal', number: 7, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
+  { id: 'spacing-4x4', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 4 } satisfies SpacingParams },
+  { id: 'spacing-3x3', number: 9, chapter: 'symmetry', family: 'spacing', params: { rows: 3, cols: 3 } satisfies SpacingParams },
 ];
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);
-export const nextLevel = (id: string) => levels[levels.findIndex((l) => l.id === id) + 1];
+export const chapterLevels = (id: string) => levels.filter((l) => l.chapter === id);
+export function nextLevel(id: string): LevelDef | undefined {
+  const current = levelById(id);
+  if (!current) return undefined;
+  const list = chapterLevels(current.chapter);
+  return list[list.indexOf(current) + 1];
+}
+export function levelCode(lv: LevelDef): string {
+  return `${chapters.findIndex((ch) => ch.id === lv.chapter) + 1}-${chapterLevels(lv.chapter).indexOf(lv) + 1}`;
+}

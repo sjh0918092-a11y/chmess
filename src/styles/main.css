@@ -109,6 +109,14 @@ p { margin: 0; }
 /* ---------- 목차, 설정 ---------- */
 .page { padding-bottom: 32px; }
 .chapter { display: grid; }
+.chapter + .chapter { margin-top: 32px; }
+.chapter-note { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+.chapter-card { margin-top: 12px; }
+.chapter-card summary { width: fit-content; cursor: pointer; padding: 8px 0; }
+.principle-card { display: grid; gap: 12px; border-top: 1px solid var(--ink); padding-top: 16px; }
+.principle-card h3 { font-size: 20px; margin: 0; }
+.principle-card p:not(.kicker) { font-size: 15px; }
+.chapter-unlocked { font-weight: 700; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
 .ch-num { color: var(--muted); font-weight: 400; }
 .level-row {
@@ -236,6 +244,16 @@ p { margin: 0; }
 .tp-ground.took .tp-label { color: var(--accent); }
 .stone.tiny { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
 
+/* ---------- 두 무더기 / 따로따로 ---------- */
+.two-pile-view { width: var(--board); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 8px 0; }
+.heap { display: grid; align-content: start; justify-items: center; gap: 12px; }
+.heap-name { font-size: 15px; color: var(--muted); }
+.heap .pile { gap: 8px; }
+.heap-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.heap-buttons .btn { padding: 0; min-height: 40px; font-size: 14px; }
+.cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
+.mini .two-pile-view { width: min(70vw, 300px); }
+
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
 .topbar, .toc-panel, .rules-panel, .stars-line { display: none; }
 .layout { display: flex; flex-direction: column; }
@@ -324,6 +342,7 @@ p { margin: 0; }
   .paper .board-fig { justify-content: safe center; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */
   .paper .take-view { width: min(100cqw, 420px); }
+  .paper .two-pile-view { width: min(100cqw, 420px); }
   .paper .throw-view {
     width: min(100cqw, 680px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 28px;
     grid-template-areas: "p0 ground p1" "btn btn btn"; align-items: center;

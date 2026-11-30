@@ -3,7 +3,8 @@ import { levelById } from './levels/levels';
 import { titleScreen } from './ui/screens/title';
 import { contentsScreen } from './ui/screens/contents';
 import { optionsScreen } from './ui/screens/options';
-import { levelScreen, isUnlocked } from './ui/screens/level';
+import { levelScreen } from './ui/screens/level';
+import { isUnlocked } from './levels/progression';
 
 export interface Screen {
   el: HTMLElement;

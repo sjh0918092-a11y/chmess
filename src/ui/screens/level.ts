@@ -112,6 +112,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·목차는 숨겨진다.
   // 나중에 분기 트리, 주석, 기보 분석은 오른쪽 패널에 붙인다.
   const rulesPanel = h('section', { class: 'panel rules-panel', 'aria-label': ui.rules },
+    h('h2', { class: 'panel-title' }, ui.rules),
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
   const tocPanel = h('nav', { class: 'panel toc-panel', 'aria-label': ui.contents },
@@ -175,7 +176,7 @@ export function levelScreen(lv: LevelDef): Screen {
   /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
   function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
     if (!items.length) {
-      movesEl.replaceChildren();
+      movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves));
       return;
     }
     const rows: HTMLElement[] = [];
@@ -186,7 +187,7 @@ export function levelScreen(lv: LevelDef): Screen {
           : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
-    movesEl.replaceChildren(h('div', { class: 'mlist' }, ...rows));
+    movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('div', { class: 'mlist' }, ...rows));
   }
 
   // ---------- 공용: 모달, 튜토리얼 ----------

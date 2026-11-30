@@ -15,6 +15,10 @@ export function createSpacingView(rows: number, cols: number): BoardView {
         winner: outcome && 'winner' in outcome ? outcome.winner : -1, line: null }, opts);
       view.el.querySelectorAll<HTMLButtonElement>('.cell').forEach((cell, i) => {
         cell.disabled = !opts.interactive || !legal.has(i);
+        if (s.p.preset?.includes(i)) {
+          cell.classList.add('preset');
+          cell.setAttribute('aria-label', `${spacing.label(s, i)} 미리 놓인 돌`);
+        }
         if (s.cells[i] === -1 && !legal.has(i)) {
           cell.classList.add('blocked');
           cell.setAttribute('aria-label', `${spacing.label(s, i)} 놓을 수 없음`);

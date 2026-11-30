@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { twopiles } from '../src/families/twopiles';
-import { spacing } from '../src/families/spacing';
+import { spacing, type SpacingParams, type SpacingState } from '../src/families/spacing';
+import { levelById } from '../src/levels/levels';
 import { solve } from '../src/solver/retrograde';
 import { keyMoves } from '../src/solver/analysis';
 
@@ -43,16 +44,42 @@ test('따로따로는 인접 칸과 판 경계를 구분하고 원래 국면을 
   assert.equal(corner.turn, 1);
 });
 
-test('4×4 후공 필승과 3×3 중앙에서의 선공 필승을 솔버로 확인한다', () => {
-  const even = spacing.init({ rows: 4, cols: 4 });
+test('큰 판은 후공 필승이고, 비대칭 출발에서는 중앙 대신 대칭 복원으로 이긴다', () => {
+  const even = spacing.init(levelById('spacing-4x4')!.params as SpacingParams);
+  assert.deepEqual([even.p.rows, even.p.cols], [4, 6]);
   assert.equal(solve(spacing, even).verdict(even), 'SECOND');
-  const odd = spacing.init({ rows: 3, cols: 3 });
-  const sol = solve(spacing, odd);
-  assert.equal(sol.verdict(odd), 'FIRST');
-  assert.ok(keyMoves(spacing, sol, odd).moves.includes(4));
-  let state = spacing.play(odd, 4);
-  assert.deepEqual(spacing.moves(state), [0, 2, 6, 8]);
-  for (const m of [0, 8, 2, 6]) state = spacing.play(state, m);
-  assert.deepEqual(spacing.moves(state), []);
-  assert.deepEqual(spacing.outcome(state), { winner: 0 });
+  const preset = spacing.init(levelById('spacing-3x3')!.params as SpacingParams);
+  const sol = solve(spacing, preset);
+  assert.equal(sol.verdict(preset), 'FIRST');
+  assert.equal(preset.cells[7], 0);
+  assert.equal(preset.turn, 0);
+  assert.equal(preset.occupied, 1 << 7);
+  assert.ok(!spacing.moves(preset).includes(7));
+  const winning = keyMoves(spacing, sol, preset).moves;
+  assert.ok(winning.includes(16), 'b3와 짝인 e2가 이기는 첫수다');
+  for (const center of [8, 9, 14, 15]) assert.ok(!winning.includes(center), '중앙 네 칸은 이기는 첫수가 아니다');
+});
+
+test('두 변형에서 점대칭 응수는 모든 상대 수에 끝까지 합법적이다', () => {
+  function verify(start: SpacingState, responder: 0 | 1) {
+    const seen = new Set<string>();
+    function visit(s: SpacingState) {
+      if (seen.has(spacing.key(s))) return;
+      seen.add(spacing.key(s));
+      for (const m of spacing.moves(s)) {
+        const next = spacing.play(s, m);
+        const reply = s.p.rows * s.p.cols - 1 - m;
+        assert.ok(spacing.moves(next).includes(reply), '반대편 응수가 항상 남아 있어야 한다');
+        const paired = spacing.play(next, reply);
+        const end = spacing.outcome(paired);
+        if (end) assert.deepEqual(end, { winner: responder });
+        else visit(paired);
+      }
+    }
+    visit(start);
+  }
+  const empty = spacing.init(levelById('spacing-4x4')!.params as SpacingParams);
+  verify(empty, 1);
+  const preset = spacing.init(levelById('spacing-3x3')!.params as SpacingParams);
+  verify(spacing.play(preset, 16), 0);
 });

@@ -1,7 +1,7 @@
 // 빈칸에 놓되, 이미 놓인 돌과 가로·세로로 맞닿을 수 없다.
 import type { GameFamily, Outcome, Player } from '../core/types';
 
-export interface SpacingParams { rows: number; cols: number }
+export interface SpacingParams { rows: number; cols: number; preset?: number[] }
 export interface SpacingState {
   p: SpacingParams;
   cells: Int8Array;
@@ -11,7 +11,12 @@ export interface SpacingState {
 
 export const spacing: GameFamily<SpacingState, number, SpacingParams> = {
   id: 'spacing',
-  init: (p) => ({ p, cells: new Int8Array(p.rows * p.cols).fill(-1), occupied: 0, turn: 0 }),
+  init(p) {
+    const cells = new Int8Array(p.rows * p.cols).fill(-1);
+    let occupied = 0;
+    for (const i of p.preset ?? []) { cells[i] = 0; occupied |= 1 << i; }
+    return { p, cells, occupied, turn: 0 };
+  },
   // 돌의 주인은 합법 수와 승패에 영향을 주지 않는다.
   key: (s) => `${s.turn}:${s.occupied}`,
   toMove: (s) => s.turn,

@@ -41,8 +41,9 @@ export const levels: LevelDef[] = [
   { id: 'tic-tactic-toe', number: 5, chapter: 'intro', family: 'nmok', params: tactic },
   { id: 'two-piles-gate', number: 6, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams, unlockAfter: 'tictactoe' },
   { id: 'two-piles-unequal', number: 7, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
-  { id: 'spacing-4x4', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 4 } satisfies SpacingParams },
-  { id: 'spacing-3x3', number: 9, chapter: 'symmetry', family: 'spacing', params: { rows: 3, cols: 3 } satisfies SpacingParams },
+  // 기존 진행 기록과 주소를 유지하기 위해 판 크기를 바꾸어도 ID는 그대로 둔다.
+  { id: 'spacing-4x4', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6 } satisfies SpacingParams },
+  { id: 'spacing-3x3', number: 9, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6, preset: [7] } satisfies SpacingParams },
 ];
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);

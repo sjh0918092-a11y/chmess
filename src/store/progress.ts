@@ -11,11 +11,13 @@ export interface LevelProgress {
 
 export interface Progress {
   levels: Record<string, LevelProgress>;
+  /** 규칙 팝업을 한 번이라도 본 레벨 */
+  rulesSeen: Record<string, boolean>;
   lastLevel: string | null;
   settings: { aiSpeed: 'normal' | 'fast' };
 }
 
-const empty = (): Progress => ({ levels: {}, lastLevel: null, settings: { aiSpeed: 'normal' } });
+const empty = (): Progress => ({ levels: {}, rulesSeen: {}, lastLevel: null, settings: { aiSpeed: 'normal' } });
 
 function load(): Progress {
   try {
@@ -35,6 +37,12 @@ export const progress = {
   get: () => data,
   level(id: string): LevelProgress {
     return data.levels[id] ?? { cleared: false, stars: 0, fails: 0 };
+  },
+  hasSeenRules(id: string): boolean { return !!data.rulesSeen[id]; },
+  markRulesSeen(id: string) {
+    if (data.rulesSeen[id]) return;
+    data.rulesSeen[id] = true;
+    save();
   },
   /** 현재 시도에서 받을 수 있는 별 */
   potentialStars(id: string): number {

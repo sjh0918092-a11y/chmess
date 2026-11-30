@@ -228,6 +228,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'btn primary wide', onclick: () => { close(); if (first) showBubble('research'); } },
         first ? ui.startResearch : ui.ok),
     ), { dismissible: !first });
+    progress.markRulesSeen(lv.id);
   }
 
   // ---------- 탭 ----------
@@ -581,7 +582,7 @@ export function levelScreen(lv: LevelDef): Screen {
   window.addEventListener('keydown', onKey);
 
   enterStudy();
-  showRules(true);
+  if (!progress.hasSeenRules(lv.id)) showRules(true);
 
   return {
     el,

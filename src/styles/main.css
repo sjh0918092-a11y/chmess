@@ -278,7 +278,8 @@ p { margin: 0; }
   .col-left { gap: 32px; border-right: 1px solid var(--edge); }
   .col-right { gap: 14px; border-left: 1px solid var(--edge); }
 
-  .toc-panel, .rules-panel { display: block; }
+  .toc-panel, .rules-panel { display: block; flex: none; }
+  .rules-panel { margin-top: auto; }
   .toc-panel.disabled { opacity: .4; pointer-events: none; }
   .toc-ch { font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
   .toc-row {

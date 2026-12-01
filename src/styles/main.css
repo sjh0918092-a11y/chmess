@@ -497,7 +497,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .title-board { grid-area: board; align-self: center; justify-content: flex-start; width: 100%; padding: 0; }
   .title-screen .title-board .board-box { width: min(100%, 64svh, 720px); }
   .title-screen .title-board .board { width: 100%; }
-  .title-screen .menu { grid-area: menu; place-self: center; width: min(100%, 360px); margin: 0; gap: 16px; }
+  .title-screen .menu { grid-area: menu; place-self: start center; width: min(100%, 360px); margin: 0; gap: 16px; }
   .title-screen .menu > .btn { min-height: 72px; font-size: 36px; }
   .title-screen .menu-links { justify-content: center; gap: 32px; }
 }

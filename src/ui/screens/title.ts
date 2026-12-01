@@ -39,7 +39,7 @@ export function titleScreen(): Screen {
   const timer = reduce ? 0 : window.setInterval(tick, 1100);
 
   const el = h('div', { class: 'screen title-screen' },
-    h('div', { class: 'runhead' }, h('span', { class: 'it' }, ui.demoNote(levels.length)), h('div', { class: 'title-tools' })),
+    h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),
     h('div', { class: 'title-text' },
       // 'Higher-Order'가 하이픈에서 끊기지 않도록 첫 단어를 묶는다
       h('h1', {}, h('span', { class: 'nowrap' }, ui.title.split(' ')[0]), ' ' + ui.title.split(' ').slice(1).join(' ')),

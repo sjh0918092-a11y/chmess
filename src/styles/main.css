@@ -369,6 +369,11 @@ p { margin: 0; }
 
 /* Pocket LCD theme. Fonts are embedded in the single-file build. */
 @font-face {
+  font-family: 'Kodus Pixel'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/KodusPixel-Regular.woff2') format('woff2');
+}
+
+@font-face {
   font-family: 'Galmuri11'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/Galmuri11.woff2') format('woff2');
 }
@@ -499,7 +504,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .runhead { grid-area: header; align-items: center; border: 0; padding: 0; }
   .title-tools { display: flex; align-items: center; }
   .title-screen .title-text { grid-area: title; align-self: start; padding: 0; }
-  .title-screen .title-text h1 { font-size: 60px; line-height: 1.25; text-wrap: initial; }
+  .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: initial; }
   .title-screen .subtitle { margin-top: 24px; }
   .title-screen .title-board { grid-area: board; align-self: center; justify-content: flex-start; width: 100%; padding: 0; }
   .title-screen .title-board .board-box { width: min(100%, 64svh, 720px); }
@@ -511,11 +516,11 @@ h1, h2, h3 { font-weight: 400; }
 }
 @media (min-width: 1280px) {
   .title-screen { padding: 32px 64px 72px; column-gap: 32px; }
-  .title-screen .title-text h1 { font-size: 72px; }
+  .title-screen .title-text h1 { font-size: 80px; }
 }
 @media (min-width: 1800px) {
   .title-screen { padding: 40px 96px 96px; column-gap: 32px; }
-  .title-screen .title-text h1 { font-size: 96px; }
+  .title-screen .title-text h1 { font-size: 100px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

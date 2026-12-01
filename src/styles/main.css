@@ -290,8 +290,8 @@ p { margin: 0; }
   /* 내용이 넘칠 때만 스크롤되고, 스크롤 막대는 보이지 않게 */
   .col-left, .col-right, .stage { scrollbar-width: none; }
   .col-left::-webkit-scrollbar, .col-right::-webkit-scrollbar, .stage::-webkit-scrollbar { display: none; }
-  .col-left { gap: 32px; border-right: 1px solid var(--edge); }
-  .col-right { gap: 14px; border-left: 1px solid var(--edge); }
+  .col-left { gap: 32px; }
+  .col-right { gap: 14px; }
 
   .toc-panel, .rules-panel { display: block; flex: none; }
   .panel-title { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--ink); }

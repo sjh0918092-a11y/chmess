@@ -432,6 +432,7 @@ h1, h2, h3 { font-weight: 400; }
 .title-screen { box-shadow: none; }
 @media (min-width: 1000px) {
   .fullscreen-control { display: block; }
+  .modal, .sheet { width: min(100%, 720px); padding: 32px; }
   /* Galmuri11은 12px 격자: PC 본문은 2배, 제목은 3·4배로 맞춘다. */
   body { font-size: 24px; line-height: 1.5; }
   .title-text h1 { font-size: 48px; line-height: 1.25; letter-spacing: 0; }

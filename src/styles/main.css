@@ -433,19 +433,44 @@ h1, h2, h3 { font-weight: 400; }
 
 .title-screen { box-shadow: none; }
 @media (min-width: 1000px) {
+  /* PC에서만 본문과 보조 문구를 한 단계 키운다. */
+  body { font-size: 18px; }
+  .title-text h1 { font-size: 48px; }
+  .subtitle { font-size: 19px; }
+  .page-title { font-size: 32px; }
+  .chapter h2 { font-size: 20px; }
+  .principle-card h3 { font-size: 22px; }
+  .modal h2, .sheet h2 { font-size: 24px; }
+  .runhead { font-size: 13px; }
+  .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
+  .v-hint, .mini figcaption, .record, .tp-stat, .tp-label,
+  .heap-buttons .btn, .mnum, .stars-line { font-size: 16px; }
+  .link, .btn.small, .principle-card p:not(.kicker), .level-row .name,
+  .status, .moves, .bubble p, .callout, .pile-count, .heap-name,
+  .panel-title, .col-right .moves-label { font-size: 17px; }
+  .btn, .rcoords, .coords, .card h2 { font-size: 18px; }
+  .tabs button { font-size: 16px; }
+  .v-name { font-size: 20px; }
   .topbar { border-bottom: 2px solid var(--ink); height: 60px; }
   .stage { padding: 24px; }
   .paper { background: var(--bg); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 24px; }
   .col-left, .col-right { padding: 24px 20px; }
-  .toc-row { font-size: 13px; min-height: 42px; }
-  .toc-row .stars { font-size: 11px; }
-  .toc-ch { font-size: 11px; margin-top: 18px; }
-  .rules-panel .rules { font-size: 13px; }
+  .toc-row { font-size: 15px; min-height: 42px; }
+  .toc-row .stars { font-size: 13px; }
+  .toc-ch { font-size: 13px; margin-top: 18px; }
+  .rules-panel .rules { font-size: 15px; }
   .panel-title, .col-right .moves-label { border-bottom-width: 2px; }
-  .paper .level-head h1 { font-size: 22px; }
+  .paper .level-head h1 { font-size: 24px; }
   .paper .controls { gap: 8px; }
-  .paper .controls .link { font-size: 12px; }
+  .paper .controls .link { font-size: 14px; }
   .screen.page { margin: 40px auto; min-height: calc(100svh - 80px); padding: 32px 40px; max-width: 680px; border: 2px solid var(--ink); }
+}
+/* 좁은 PC 창에서는 조작부를 다음 줄에 두어 탭 글자가 갈라지지 않게 한다. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .paper {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "head act" "tabs tabs" "tools tools" "fig fig";
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

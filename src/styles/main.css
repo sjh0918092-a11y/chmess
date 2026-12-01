@@ -307,7 +307,7 @@ p { margin: 0; }
   .toc-row.cur { font-weight: 700; }
   .toc-row.cur .toc-num { color: var(--accent); }
   .toc-row.locked { color: var(--faint); }
-  .toc-row .stars { font-size: 13px; }
+  .toc-row .stars { font-size: 24px; }
   .rules-panel .rules { font-size: 14.5px; line-height: 1.6; }
   .bubble-slot { position: static; padding: 0; }
   .bubble-slot .bubble { max-width: none; background: none; }
@@ -445,37 +445,54 @@ h1, h2, h3 { font-weight: 400; }
 .title-screen { box-shadow: none; }
 @media (min-width: 1000px) {
   .fullscreen-control { display: block; }
-  /* PC에서만 본문과 보조 문구를 한 단계 키운다. */
-  body { font-size: 18px; }
-  .title-text h1 { font-size: 48px; }
-  .subtitle { font-size: 19px; }
-  .page-title { font-size: 32px; }
-  .chapter h2 { font-size: 20px; }
-  .principle-card h3 { font-size: 22px; }
-  .modal h2, .sheet h2 { font-size: 24px; }
-  .runhead { font-size: 13px; }
-  .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
+  /* Galmuri11은 12px 격자: PC 본문은 2배, 제목은 3·4배로 맞춘다. */
+  body { font-size: 24px; line-height: 1.5; }
+  .title-text h1 { font-size: 48px; line-height: 1.25; letter-spacing: 0; }
+  .page-title { font-size: 36px; }
+  .subtitle, .chapter h2, .principle-card h3, .modal h2, .sheet h2,
+  .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
   .v-hint, .mini figcaption, .record, .tp-stat, .tp-label,
-  .heap-buttons .btn, .mnum, .stars-line { font-size: 16px; }
-  .link, .btn.small, .principle-card p:not(.kicker), .level-row .name,
-  .status, .moves, .bubble p, .callout, .pile-count, .heap-name,
-  .panel-title, .col-right .moves-label { font-size: 17px; }
-  .btn, .rcoords, .coords, .card h2 { font-size: 18px; }
-  .tabs button { font-size: 16px; }
-  .v-name { font-size: 20px; }
+  .heap-buttons .btn, .mnum, .stars-line, .link, .btn.small,
+  .principle-card p:not(.kicker), .level-row .name, .status, .moves,
+  .bubble p, .callout, .pile-count, .heap-name, .panel-title,
+  .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
+  .tabs button, .v-name, .fullscreen-message, .resign { font-size: 24px; }
+  .big-verdict { font-size: 36px !important; }
+  .result-card .stars { font-size: 36px; }
+  /* 열의 소수점 좌표와 행의 반 픽셀 정렬도 글자 윤곽을 흐리지 않게 한다. */
+  .layout {
+    grid-template-columns: clamp(320px, round(down, 21vw, 1px), 400px)
+      minmax(0, 1fr) clamp(280px, round(down, 23vw, 1px), 440px);
+  }
   .topbar { border-bottom: 2px solid var(--ink); height: 60px; }
   .stage { padding: 24px; }
   .paper { background: var(--bg); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 24px; }
   .col-left, .col-right { padding: 24px 20px; }
-  .toc-row { font-size: 15px; min-height: 42px; }
-  .toc-row .stars { font-size: 13px; }
-  .toc-ch { font-size: 13px; margin-top: 18px; }
-  .rules-panel .rules { font-size: 15px; }
+  .toc-row { font-size: 24px; min-height: 49px; }
+  .toc-name { word-break: keep-all; overflow-wrap: anywhere; }
+  .toc-row .stars { font-size: 24px; }
+  .toc-ch { font-size: 24px; margin-top: 18px; }
+  .rules-panel .rules { font-size: 24px; line-height: 1.5; }
   .panel-title, .col-right .moves-label { border-bottom-width: 2px; }
   .paper .level-head h1 { font-size: 24px; }
   .paper .controls { gap: 8px; }
-  .paper .controls .link { font-size: 14px; }
+  .tabs button, .controls .link { white-space: nowrap; }
+  .paper .controls .link { font-size: 24px; }
   .screen.page { margin: 40px auto; min-height: calc(100svh - 80px); padding: 32px 40px; max-width: 680px; border: 2px solid var(--ink); }
+}
+/* 작은 PC 패널에서는 장식 별을 기본 배율로 줄여 이름 자리를 확보한다. */
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .toc-row .stars { font-size: 12px; }
+}
+@media (min-width: 1000px) {
+  @container (max-width: 760px) {
+    .paper .throw-view {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "p0 p1" "ground ground" "btn btn";
+    }
+    .paper .throw-view .tp-stat { flex-wrap: wrap; }
+    .paper .take-buttons .btn { padding-inline: 12px; }
+  }
 }
 /* 좁은 PC 창에서는 조작부를 다음 줄에 두어 탭 글자가 갈라지지 않게 한다. */
 @media (min-width: 1000px) and (max-width: 1199px) {

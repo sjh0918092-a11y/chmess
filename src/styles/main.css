@@ -250,7 +250,7 @@ p { margin: 0; }
 .mini .two-pile-view { width: min(70vw, 300px); }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
-.topbar, .toc-panel, .rules-panel, .stars-line { display: none; }
+.topbar, .rules-panel, .stars-line { display: none; }
 .layout { display: flex; flex-direction: column; }
 .col-left, .col-right, .paper { display: contents; }
 .paper .level-head { order: 0; align-self: stretch; }
@@ -267,7 +267,7 @@ p { margin: 0; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------
    책상(회색) 위에 종이 한 장(흰색)을 올려 둔 작업 화면.
-   상단 바 / 왼쪽 목차·규칙 / 가운데 종이 / 오른쪽 수순·정답 선택 */
+   상단 바 / 왼쪽 규칙 / 가운데 종이 / 오른쪽 수순·정답 선택 */
 @media (min-width: 1000px) {
   :root { --desk: #87a451; --chrome: #87a451; --edge: #607b3e; }
   body { background: var(--desk); }
@@ -293,21 +293,8 @@ p { margin: 0; }
   .col-left { gap: 32px; }
   .col-right { gap: 14px; }
 
-  .toc-panel, .rules-panel { display: block; flex: none; }
+  .rules-panel { display: block; flex: none; }
   .panel-title { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--ink); }
-  .rules-panel { margin-top: auto; }
-  .toc-panel.disabled { opacity: .4; pointer-events: none; }
-  .toc-ch { font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
-  .toc-row {
-    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%;
-    min-height: 38px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--edge); background: none; text-align: left; font-size: 15px; cursor: pointer;
-  }
-  .toc-row:disabled { cursor: default; }
-  .toc-num { color: var(--muted); white-space: nowrap; }
-  .toc-row.cur { font-weight: 700; }
-  .toc-row.cur .toc-num { color: var(--accent); }
-  .toc-row.locked { color: var(--faint); }
-  .toc-row .stars { font-size: 24px; }
   .rules-panel .rules { font-size: 14.5px; line-height: 1.6; }
   .bubble-slot { position: static; padding: 0; }
   .bubble-slot .bubble { max-width: none; background: none; }
@@ -417,8 +404,8 @@ h1, h2, h3 { font-weight: 400; }
 .level-row { padding: 12px 8px; align-items: center; }
 .level-row .leader { border: 0; }
 .level-row .name { font-size: 15px; }
-.level-row:not(:disabled):hover, .toc-row.cur, .toc-row:not(:disabled):hover { background: var(--ink); color: var(--bg); }
-.level-row:not(:disabled):hover :is(.num,.tag,.star), .toc-row.cur .toc-num, .toc-row:hover:not(:disabled) .toc-num { color: inherit; }
+.level-row:not(:disabled):hover { background: var(--ink); color: var(--bg); }
+.level-row:not(:disabled):hover :is(.num,.tag,.star) { color: inherit; }
 .segmented { gap: 4px; }
 .segmented button { padding: 0 14px; }
 .segmented button.on { background: var(--ink); color: var(--bg); text-decoration: none; }
@@ -468,10 +455,6 @@ h1, h2, h3 { font-weight: 400; }
   .stage { padding: 24px; }
   .paper { background: var(--bg); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 24px; }
   .col-left, .col-right { padding: 24px 20px; }
-  .toc-row { font-size: 24px; min-height: 49px; }
-  .toc-name { word-break: keep-all; overflow-wrap: anywhere; }
-  .toc-row .stars { font-size: 24px; }
-  .toc-ch { font-size: 24px; margin-top: 18px; }
   .rules-panel .rules { font-size: 24px; line-height: 1.5; }
   .panel-title, .col-right .moves-label { border-bottom-width: 2px; }
   .paper .level-head h1 { font-size: 24px; }
@@ -479,10 +462,6 @@ h1, h2, h3 { font-weight: 400; }
   .tabs button, .controls .link { white-space: nowrap; }
   .paper .controls .link { font-size: 24px; }
   .screen.page { margin: 40px auto; min-height: calc(100svh - 80px); padding: 32px 40px; max-width: 680px; border: 2px solid var(--ink); }
-}
-/* 작은 PC 패널에서는 장식 별을 기본 배율로 줄여 이름 자리를 확보한다. */
-@media (min-width: 1000px) and (max-width: 1599px) {
-  .toc-row .stars { font-size: 12px; }
 }
 @media (min-width: 1000px) {
   @container (max-width: 760px) {

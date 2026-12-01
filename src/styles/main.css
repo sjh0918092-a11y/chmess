@@ -8,7 +8,7 @@
   --rule: #607b3e;
   --accent: #11190e;
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
-  --cursor-pointer: url('../assets/cursors/hand.svg') 10 0, pointer;
+  --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;
   --board: min(calc(100vw - 96px), 340px, 46svh); /* 좌우 좌표 칸(40px)과 여백을 뺀 크기 */
 }
 * { box-sizing: border-box; min-width: 0; }

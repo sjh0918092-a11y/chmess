@@ -99,9 +99,12 @@ export function levelScreen(lv: LevelDef): Screen {
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
   const bubbleSlot = h('div', { class: 'bubble-slot' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
-  const controls = h('div', { class: 'controls' }); // 처음으로 · 이전 수 · 다음 수
+  const controls = h('div', { class: 'controls' }); // 판과 수순 초기화
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
-  const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves });
+  const movesList = h('div', { class: 'mlist' });
+  const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
+  const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
+    h('span', { class: 'moves-label' }, ui.moves), movesList, moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
@@ -154,10 +157,6 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
   function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
-    if (!items.length) {
-      movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves));
-      return;
-    }
     const rows: HTMLElement[] = [];
     for (let i = 0; i < items.length; i += 2) {
       const cell = (it?: typeof items[number]) => !it ? h('span', { class: 'chip empty' })
@@ -166,7 +165,7 @@ export function levelScreen(lv: LevelDef): Screen {
           : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
-    movesEl.replaceChildren(h('span', { class: 'moves-label' }, ui.moves), h('div', { class: 'mlist' }, ...rows));
+    movesList.replaceChildren(...rows);
   }
 
   // ---------- 공용: 모달, 튜토리얼 ----------
@@ -255,8 +254,8 @@ export function levelScreen(lv: LevelDef): Screen {
       animate,
     });
     const atRoot = !node.parent;
-    controls.replaceChildren(...navButtons(!atRoot, !!node.lastChild,
-      () => { tree.toStart(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); }));
+    renderNavigation(tree.root.children.length > 0, !atRoot, !!node.lastChild,
+      () => { tree.reset(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
     actions.replaceChildren();
     const path = tree.path().slice(1);
     const future = tree.future();
@@ -267,12 +266,21 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMoves([...path.map((n) => item(n, false)), ...future.map((n) => item(n, true))]);
   }
 
-  function navButtons(canBack: boolean, canFwd: boolean, toStart: () => void, back: () => void, fwd: () => void) {
-    return [
-      h('button', { class: 'link', disabled: !canBack, onclick: toStart }, ui.toStart),
-      h('button', { class: 'link', disabled: !canBack, onclick: back }, ui.undo),
-      h('button', { class: 'link', disabled: !canFwd, onclick: fwd }, ui.redo),
-    ];
+  function renderNavigation(canReset: boolean, canBack: boolean, canFwd: boolean,
+    reset: () => void, back: () => void, fwd: () => void) {
+    controls.replaceChildren(h('button', {
+      class: 'link', type: 'button', disabled: !canReset, title: ui.resetMovesHint, onclick: reset,
+    }, ui.resetMoves));
+    moveNav.replaceChildren(
+      h('button', {
+        class: 'btn small', type: 'button', disabled: !canBack,
+        'aria-label': ui.undo, title: ui.undo, onclick: back,
+      }, '<'),
+      h('button', {
+        class: 'btn small', type: 'button', disabled: !canFwd,
+        'aria-label': ui.redo, title: ui.redo, onclick: fwd,
+      }, '>'),
+    );
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
@@ -332,8 +340,8 @@ export function levelScreen(lv: LevelDef): Screen {
       animate: animate && atLatest,
     });
     const can = canReview(g);
-    controls.replaceChildren(...navButtons(can && g.view > 0, can && !atLatest,
-      () => seek(0), () => seek(g.view - 1), () => seek(g.view + 1)));
+    renderNavigation(!proof && g.moves.length > 0, can && g.view > 0, can && !atLatest,
+      () => { if (!proof) startSpar(g.side); }, () => seek(g.view - 1), () => seek(g.view + 1));
     if (!proof) {
       actions.replaceChildren(
         h('button', { class: 'link', onclick: () => startSpar(0) }, ui.sparNew(ui.black)),

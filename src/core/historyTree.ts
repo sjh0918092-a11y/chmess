@@ -43,6 +43,14 @@ export class HistoryTree {
   undo() { if (this.cursor.parent) this.cursor = this.cursor.parent; }
   redo() { if (this.cursor.lastChild) this.cursor = this.cursor.lastChild; }
   toStart() { this.cursor = this.root; }
+
+  /** 시작 국면으로 돌아가면서 모든 분기와 다시하기 기록을 비운다. */
+  reset() {
+    this.root.children.length = 0;
+    this.root.lastChild = null;
+    this.cursor = this.root;
+  }
+
   goTo(n: HistoryNode) { this.cursor = n; }
 
   /** 루트부터 커서까지 */

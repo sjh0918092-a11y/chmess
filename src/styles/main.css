@@ -431,8 +431,20 @@ h1, h2, h3 { font-weight: 400; }
 .tp-dots .dot { clip-path: var(--pixel-cut); }
 .cell .blocked-mark { font-family: inherit; }
 
+/* 전체화면 버튼은 PC 내비게이션에만 표시한다. */
+.fullscreen-control { display: none; position: relative; }
+.fullscreen-control .link { white-space: nowrap; }
+.fullscreen-message {
+  position: absolute; right: 0; top: 100%; z-index: 20;
+  width: 260px; padding: 10px; border: 2px solid var(--ink);
+  background: var(--bg); color: var(--ink); font-size: 15px;
+  text-align: left;
+}
+.fullscreen-message[hidden] { display: none; }
+
 .title-screen { box-shadow: none; }
 @media (min-width: 1000px) {
+  .fullscreen-control { display: block; }
   /* PC에서만 본문과 보조 문구를 한 단계 키운다. */
   body { font-size: 18px; }
   .title-text h1 { font-size: 48px; }

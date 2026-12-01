@@ -5,6 +5,7 @@ import { contentsScreen } from './ui/screens/contents';
 import { optionsScreen } from './ui/screens/options';
 import { levelScreen } from './ui/screens/level';
 import { isUnlocked } from './levels/progression';
+import { createFullscreenControl } from './ui/fullscreen';
 
 export interface Screen {
   el: HTMLElement;
@@ -12,6 +13,7 @@ export interface Screen {
 }
 
 let current: Screen | null = null;
+let fullscreen: HTMLElement | null = null;
 
 export function go(hash: string) {
   if (location.hash.slice(1) === hash) route();
@@ -31,10 +33,14 @@ function route() {
   current?.dispose?.();
   current = next;
   root.replaceChildren(next.el);
+  if (fullscreen) {
+    next.el.querySelector('.topbar-nav, .menu-links, .topnav')?.append(fullscreen);
+  }
   window.scrollTo(0, 0);
 }
 
 export function startApp() {
+  fullscreen = createFullscreenControl();
   window.addEventListener('hashchange', route);
   route();
 }

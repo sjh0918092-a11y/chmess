@@ -373,8 +373,8 @@ p { margin: 0; }
 :root { --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%); }
 body { background: var(--bg); font-synthesis: none; }
 body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: .025;
-  background: repeating-linear-gradient(0deg, transparent 0 2px, #11190e 2px 3px);
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: .1;
+  background: repeating-linear-gradient(0deg, transparent 0 7px, #11190e 7px 8px);
 }
 button, a { touch-action: manipulation; }
 button { border-radius: 0; }

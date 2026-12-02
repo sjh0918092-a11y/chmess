@@ -116,7 +116,6 @@ p { margin: 0; }
   display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
 }
 .king-destination::before { content: ''; width: 24%; height: 24%; background: var(--ink); clip-path: var(--pixel-cut); }
-.king-destination:hover { background: rgb(17 25 14 / 12%); }
 .king-destination:hover::before { background: #d8e6ad; }
 .king-destination:focus-visible { outline-offset: -6px; }
 .king-destination.has-menu::before { display: none; }

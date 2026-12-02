@@ -46,7 +46,6 @@ export const ui = {
   moves: '수순',
   takeAmount: '가져갈 개수',
   takeAction: '줍기',
-  takeRange: (max: number) => `1~${max.toLocaleString('ko-KR')}개`,
   turn: (side: string) => `${side} 차례`,
   win: (side: string) => `${side} 승리`,
   draw: '무승부',

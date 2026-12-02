@@ -48,10 +48,9 @@ function createLargeTakeView(n: number): BoardView {
     type: 'number', min: 1, step: 1, value: 1, required: true,
     inputmode: 'numeric', 'aria-label': ui.takeAmount,
   });
-  const range = h('span', { class: 'take-range' });
   const submit = h('button', { class: 'btn primary', type: 'submit' }, ui.takeAction);
   const form = h('form', { class: 'take-amount' },
-    h('label', {}, h('span', {}, ui.takeAmount), input, range), submit);
+    h('label', {}, h('span', {}, ui.takeAmount), input), submit);
   const el = h('div', { class: 'take-view large-take-view' }, pile, count, form);
   let options: ViewOptions = { interactive: false };
   let max = 0;
@@ -76,7 +75,6 @@ function createLargeTakeView(n: number): BoardView {
       if (Number.isFinite(input.valueAsNumber) && input.valueAsNumber > max && max > 0) input.value = String(max);
       input.disabled = !opts.interactive || max === 0;
       submit.disabled = input.disabled || !valid();
-      range.textContent = max > 0 ? ui.takeRange(max) : '—';
     },
   };
 }

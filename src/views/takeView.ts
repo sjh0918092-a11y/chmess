@@ -15,13 +15,11 @@ export function createTakeView(n: number): BoardView {
       const s = raw as TakeawayState;
       el.dataset.left = String(s.left);
       el.dataset.turn = String(s.turn);
-      // 방금 가져간 돌은 사라지는 연출로 잠깐 남긴다
-      const gone = opts.animate && opts.effect?.captured ? opts.effect.captured.length : 0;
       pile.replaceChildren();
-      // 빈 자리도 남겨 돌이 줄거나 사라지는 연출이 끝나도 판 높이를 유지한다.
+      // 빈 자리는 남겨 돌이 줄어도 판 높이를 유지한다.
       for (let i = 0; i < n; i++)
         pile.append(h('span', { class: 'pile-slot', 'aria-hidden': true },
-          i < s.left + gone ? h('span', { class: `stone black${i >= s.left ? ' vanish' : ''}` }) : null));
+          i < s.left ? h('span', { class: 'stone black' }) : null));
       count.textContent = `남은 돌 ${s.left}개`;
       const hl = new Set((opts.highlight ?? []) as number[]);
       buttons.replaceChildren();

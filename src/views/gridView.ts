@@ -47,7 +47,6 @@ export function createGridView(rows: number, cols: number): BoardView {
       handler = opts.onMove;
       const fx = opts.effect;
       const placed = new Set(fx?.placed ?? []);
-      const captured = new Set(fx?.captured ?? []);
       const line = new Set(fx?.line ?? []);
       const hl = new Set((opts.highlight ?? []) as number[]);
       el.classList.toggle('interactive', opts.interactive);
@@ -63,13 +62,9 @@ export function createGridView(rows: number, cols: number): BoardView {
         b.replaceChildren();
         const name = cellName(s.p, i);
         if (!empty) {
-          b.append(h('span', { class: `stone ${v === 0 ? 'black' : 'white'}${opts.animate && placed.has(i) ? ' pop' : ''}` }));
+          b.append(h('span', { class: `stone ${v === 0 ? 'black' : 'white'}` }));
           b.setAttribute('aria-label', `${name} ${v === 0 ? '선공' : '후공'}`);
         } else {
-          if (opts.animate && captured.has(i)) {
-            // 잡힌 돌: 직전 주인은 지금 둘 차례인 쪽
-            b.append(h('span', { class: `stone ${s.turn === 0 ? 'black' : 'white'} vanish` }));
-          }
           b.append(h('span', { class: `stone ghost ${s.turn === 0 ? 'black' : 'white'}` }));
           b.setAttribute('aria-label', `${name} 빈칸`);
         }

@@ -18,7 +18,7 @@ export function createKingDemo() {
   });
   const piece = h('button', {
     class: 'king-piece', type: 'button', 'aria-label': ui.kingPiece,
-    'aria-expanded': 'false', 'aria-controls': 'king-move-range', title: ui.kingShowMoves,
+    'aria-expanded': 'false', 'aria-controls': 'king-move-range',
   }, h('img', { src: kingSprite, alt: '', draggable: 'false' }));
   const windowEl = h('div', { class: 'king-window' }, surface, piece, range);
   const el = h('div', { class: 'king-demo', role: 'group', 'aria-label': ui.kingDemo }, windowEl);
@@ -36,7 +36,6 @@ export function createKingDemo() {
     selected = value;
     range.hidden = !value;
     piece.setAttribute('aria-expanded', String(value));
-    piece.title = value ? ui.kingHideMoves : ui.kingShowMoves;
   }
 
   function cancelAnimation() {
@@ -88,7 +87,7 @@ export function createKingDemo() {
   for (const [x, y, direction] of DIRECTIONS) {
     const label = ui.kingMove(ui.kingDirections[direction]);
     range.append(h('button', {
-      class: 'king-destination', type: 'button', 'aria-label': label, title: label,
+      class: 'king-destination', type: 'button', 'aria-label': label,
       style: `--king-col:${2 + x * 2};--king-row:${2 + y * 2}`,
       onclick: () => move(x, y),
     }));

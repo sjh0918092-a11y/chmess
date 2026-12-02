@@ -3,6 +3,7 @@ import { go } from '../../app';
 import { ui } from '../../content/ko/ui';
 import { levels } from '../../levels/levels';
 import { progress } from '../../store/progress';
+import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
 import { isUnlocked } from '../../levels/progression';
 
@@ -17,6 +18,8 @@ function continueTarget(): string {
 export function titleScreen(): Screen {
   const started = Object.keys(progress.get().levels).length > 0 || progress.get().lastLevel !== null;
 
+  const demo = createKingDemo();
+
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),
     h('div', { class: 'title-text' },
@@ -24,13 +27,13 @@ export function titleScreen(): Screen {
       h('h1', {}, h('span', { class: 'nowrap' }, ui.title.split(' ')[0]), ' ' + ui.title.split(' ').slice(1).join(' ')),
       h('p', { class: 'subtitle' }, ui.subtitle),
     ),
+    h('figure', { class: 'title-board' }, demo.el),
     h('nav', { class: 'menu' },
-      h('button', { class: 'btn primary menu-button', onclick: () => go('level-' + continueTarget()) },
-        h('span', { class: 'menu-label' }, started ? ui.continue : ui.start)),
+      h('button', { class: 'btn primary', onclick: () => go('level-' + continueTarget()) }, started ? ui.continue : ui.start),
       h('div', { class: 'menu-links' },
-        h('button', { class: 'link menu-button', onclick: () => go('contents') }, h('span', { class: 'menu-label' }, ui.contents)),
-        h('button', { class: 'link menu-button', onclick: () => go('options') }, h('span', { class: 'menu-label' }, ui.options))),
+        h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
+        h('button', { class: 'link', onclick: () => go('options') }, ui.options)),
     ),
   );
-  return { el };
+  return { el, dispose: demo.dispose };
 }

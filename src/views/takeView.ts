@@ -48,7 +48,7 @@ function createLargeTakeView(n: number): BoardView {
     type: 'number', min: 1, step: 1, value: 1,
     inputmode: 'numeric', 'aria-label': ui.takeAmount,
   });
-  const submit = h('button', { class: 'btn primary', type: 'submit' }, ui.takeAction);
+  const submit = h('button', { class: 'btn take', type: 'submit' }, ui.takeAction);
   const form = h('form', { class: 'take-amount', novalidate: true },
     h('label', {}, h('span', {}, ui.takeAmount), input), submit);
   const el = h('div', { class: 'take-view large-take-view' }, pile, count, form);

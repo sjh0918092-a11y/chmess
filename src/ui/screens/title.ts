@@ -16,9 +16,12 @@ function continueTarget(): string {
 }
 
 export function titleScreen(): Screen {
-  const started = Object.keys(progress.get().levels).length > 0 || progress.get().lastLevel !== null;
-
-  const demo = createKingDemo();
+  const demo = createKingDemo((direction) => {
+    if (direction === 'n') go('level-' + continueTarget());
+    else if (direction === 'e') go('contents');
+    else if (direction === 'w') go('options');
+    // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
+  });
 
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),
@@ -28,12 +31,6 @@ export function titleScreen(): Screen {
       h('p', { class: 'subtitle' }, ui.subtitle),
     ),
     h('figure', { class: 'title-board' }, demo.el),
-    h('nav', { class: 'menu' },
-      h('button', { class: 'btn primary', onclick: () => go('level-' + continueTarget()) }, started ? ui.continue : ui.start),
-      h('div', { class: 'menu-links' },
-        h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
-        h('button', { class: 'link', onclick: () => go('options') }, ui.options)),
-    ),
   );
   return { el, dispose: demo.dispose };
 }

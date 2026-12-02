@@ -14,6 +14,7 @@ export const ui = {
   home: '메인으로',
   contents: '목차',
   options: '설정',
+  quitGame: '게임 종료',
   fullscreen: '전체화면',
   exitFullscreen: '전체화면 해제',
   exitFullscreenHint: '전체화면 해제 (Esc)',

@@ -8,9 +8,14 @@ const DIRECTIONS = [
   [-1, 1, 'sw'], [0, 1, 's'], [1, 1, 'se'],
 ] as const;
 const MOVE_MS = 900;
+const MENU_MOVE_MS = 320;
+export type KingMenuDirection = 'n' | 's' | 'e' | 'w';
+const MENU_LABELS: Record<KingMenuDirection, string> = {
+  n: ui.continue, s: ui.quitGame, e: ui.contents, w: ui.options,
+};
 
 /** Click the centered king, then choose a two-square move on the infinite board. */
-export function createKingDemo() {
+export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
   const surface = h('div', { class: 'king-surface' });
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
@@ -27,7 +32,7 @@ export function createKingDemo() {
   let cameraX = 0;
   let cameraY = 0;
   let selected = false;
-  let pending: { dx: number; dy: number } | null = null;
+  let pending: { dx: number; dy: number; menu?: KingMenuDirection } | null = null;
   let animation: Animation | null = null;
   let restoreFocus = false;
   let disposed = false;
@@ -53,6 +58,7 @@ export function createKingDemo() {
     cameraY += pending.dy;
     el.dataset.cameraX = String(cameraX);
     el.dataset.cameraY = String(cameraY);
+    const menu = pending.menu;
     pending = null;
     piece.disabled = false;
     el.setAttribute('aria-busy', 'false');
@@ -62,15 +68,16 @@ export function createKingDemo() {
       piece.focus({ preventScroll: true });
     }
     restoreFocus = false;
+    if (menu) onMenu(menu);
   }
 
-  function move(x: number, y: number) {
+  function move(x: number, y: number, menu?: KingMenuDirection) {
     if (!selected || pending || disposed || tile === 0) return;
     restoreFocus = range.contains(document.activeElement);
     select(false);
     piece.disabled = true;
     el.setAttribute('aria-busy', 'true');
-    pending = { dx: x * 2, dy: y * 2 };
+    pending = { dx: x * 2, dy: y * 2, menu };
     if (reduce.matches) {
       finishMove();
       return;
@@ -79,18 +86,19 @@ export function createKingDemo() {
     animation = surface.animate([
       { transform: 'translate(0px, 0px)' },
       { transform: `translate(${-pending.dx * tile}px, ${-pending.dy * tile}px)` },
-    ], { duration: MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    ], { duration: menu ? MENU_MOVE_MS : MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     // The checker repeats every two squares, so resetting its layer is seamless.
     animation.onfinish = finishMove;
   }
 
   for (const [x, y, direction] of DIRECTIONS) {
-    const label = ui.kingMove(ui.kingDirections[direction]);
+    const menu = direction in MENU_LABELS ? direction as KingMenuDirection : undefined;
+    const label = menu ? MENU_LABELS[menu] : ui.kingMove(ui.kingDirections[direction]);
     range.append(h('button', {
-      class: 'king-destination', type: 'button', 'aria-label': label,
+      class: `king-destination${menu ? ' has-menu' : ''}`, type: 'button', 'aria-label': label,
       style: `--king-col:${2 + x * 2};--king-row:${2 + y * 2}`,
-      onclick: () => move(x, y),
-    }));
+      onclick: () => move(x, y, menu),
+    }, menu ? h('span', { class: 'king-menu-label' }, label) : null));
   }
   piece.addEventListener('click', () => { if (!pending) select(!selected); });
   windowEl.addEventListener('click', (event) => {

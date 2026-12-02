@@ -12,10 +12,10 @@ export function createThrowView(): BoardView {
   const buttons = h('div', { class: 'take-buttons' });
   const el = h('div', { class: 'throw-view' }, rows[1], ground, rows[0], buttons);
 
-  function playerRow(s: StoneThrowState, p: Player, hit: boolean) {
+  function playerRow(s: StoneThrowState, p: Player) {
     const hp = h('span', { class: 'hp', 'aria-label': `체력 ${s.hp[p]}` });
     for (let i = 0; i < s.p.hp; i++)
-      hp.append(h('span', { class: `tick${i < s.hp[p] ? ' on' : ''}${hit && i === s.hp[p] ? ' hit' : ''}` }));
+      hp.append(h('span', { class: `tick${i < s.hp[p] ? ' on' : ''}` }));
     rows[p].className = `tp-row tp-p${p}${s.turn === p ? ' active' : ''}`;
     rows[p].replaceChildren(
       h('span', { class: 'tp-name' }, h('span', { class: `stone ${p === 0 ? 'black' : 'white'} tiny` }), ' ', NAME[p]),
@@ -33,9 +33,8 @@ export function createThrowView(): BoardView {
         h0: String(s.hp[0]), h1: String(s.hp[1]), turn: String(s.turn),
       });
       const fx = opts.animate ? opts.effect : null;
-      const target = fx?.action === 'throw' && fx.by !== undefined ? ((1 - fx.by) as Player) : null;
-      playerRow(s, 0, target === 0);
-      playerRow(s, 1, target === 1);
+      playerRow(s, 0);
+      playerRow(s, 1);
 
       const dots = h('span', { class: 'tp-dots', 'aria-hidden': true });
       for (let i = 0; i < s.p.ground; i++)

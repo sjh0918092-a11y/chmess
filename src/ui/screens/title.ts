@@ -29,10 +29,10 @@ export function titleScreen(): Screen {
     ),
     h('figure', { class: 'title-board' }, demo.el),
     h('nav', { class: 'menu' },
-      h('button', { class: 'btn primary', onclick: () => go('level-' + continueTarget()) }, started ? ui.continue : ui.start),
+      h('button', { class: 'btn primary menu-button', onclick: () => go('level-' + continueTarget()) }, started ? ui.continue : ui.start),
       h('div', { class: 'menu-links' },
-        h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
-        h('button', { class: 'link', onclick: () => go('options') }, ui.options)),
+        h('button', { class: 'link menu-button', onclick: () => go('contents') }, ui.contents),
+        h('button', { class: 'link menu-button', onclick: () => go('options') }, ui.options)),
     ),
   );
   return { el, dispose: demo.dispose };

@@ -520,8 +520,8 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .title-board .king-demo { width: min(100%, 64svh, 720px); }
   .title-screen .menu { grid-area: menu; place-self: start; width: min(100%, 360px); margin: 0; gap: 16px; }
   .title-screen .menu > .btn { min-height: 72px; font-size: 36px; }
-  .title-screen .menu-links { justify-content: flex-start; gap: 32px; }
-  .title-screen .menu-links .link { padding-inline: 0; }
+  .title-screen .menu-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 0; }
+  .title-screen .menu-links .link { width: fit-content; padding-inline: 0; }
 }
 @media (min-width: 1280px) {
   .title-screen { padding: 32px 64px 72px; column-gap: 32px; }

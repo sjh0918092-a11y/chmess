@@ -106,7 +106,20 @@ p { margin: 0; }
   background: conic-gradient(var(--rule) 25%, var(--bg) 0 50%, var(--rule) 0 75%, var(--bg) 0);
   background-size: calc(2 * var(--king-tile)) calc(2 * var(--king-tile));
 }
-.king-piece { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; pointer-events: none; }
+.king-piece { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; cursor: var(--cursor-pointer); }
+.king-piece:disabled { cursor: var(--cursor-default); }
+.king-piece img { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.king-move-range { position: absolute; inset: 0; pointer-events: none; }
+.king-move-range[hidden] { display: none; }
+.king-destination {
+  position: absolute; left: calc(var(--king-col) * var(--king-tile)); top: calc(var(--king-row) * var(--king-tile));
+  width: var(--king-tile); height: var(--king-tile); padding: 0; border: 0; background: transparent;
+  display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
+}
+.king-destination::before { content: ''; width: 24%; height: 24%; background: var(--ink); clip-path: var(--pixel-cut); }
+.king-destination:hover { background: rgb(17 25 14 / 12%); }
+.king-destination:hover::before { background: #d8e6ad; }
+.king-destination:focus-visible { outline-offset: -6px; }
 .menu { display: grid; gap: 6px; margin-top: auto; }
 .menu-links { display: flex; justify-content: center; gap: 24px; }
 
@@ -499,7 +512,7 @@ h1, h2, h3 { font-weight: 400; }
     grid-template-areas: "head act" "tabs tabs" "tools tools" "fig fig";
   }
 }
-/* PC 메인: 화면 전체를 쓰는 게임 타이틀과 메뉴, 자동 진행 게임판. */
+/* PC 메인: 화면 전체를 쓰는 게임 타이틀과 메뉴, 직접 움직이는 킹 체스판. */
 @media (min-width: 1000px) {
   .title-screen {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));

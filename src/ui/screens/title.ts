@@ -27,7 +27,7 @@ export function titleScreen(): Screen {
       h('h1', {}, h('span', { class: 'nowrap' }, ui.title.split(' ')[0]), ' ' + ui.title.split(' ').slice(1).join(' ')),
       h('p', { class: 'subtitle' }, ui.subtitle),
     ),
-    h('figure', { class: 'title-board', 'aria-hidden': 'true' }, demo.el),
+    h('figure', { class: 'title-board' }, demo.el),
     h('nav', { class: 'menu' },
       h('button', { class: 'btn primary', onclick: () => go('level-' + continueTarget()) }, started ? ui.continue : ui.start),
       h('div', { class: 'menu-links' },

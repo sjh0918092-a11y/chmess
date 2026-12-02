@@ -391,7 +391,11 @@ p { margin: 0; }
   font-family: 'Galmuri11'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('../assets/fonts/Galmuri11-Bold.woff2') format('woff2');
 }
-:root { --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%); }
+:root {
+  --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%);
+  /* 16칸 격자의 원형 윤곽을 모든 돌과 흰 돌의 안쪽 면에 함께 쓴다. */
+  --stone-shape: polygon(31.25% 0,68.75% 0,68.75% 6.25%,81.25% 6.25%,81.25% 12.5%,87.5% 12.5%,87.5% 18.75%,93.75% 18.75%,93.75% 31.25%,100% 31.25%,100% 68.75%,93.75% 68.75%,93.75% 81.25%,87.5% 81.25%,87.5% 87.5%,81.25% 87.5%,81.25% 93.75%,68.75% 93.75%,68.75% 100%,31.25% 100%,31.25% 93.75%,18.75% 93.75%,18.75% 87.5%,12.5% 87.5%,12.5% 81.25%,6.25% 81.25%,6.25% 68.75%,0 68.75%,0 31.25%,6.25% 31.25%,6.25% 18.75%,12.5% 18.75%,12.5% 12.5%,18.75% 12.5%,18.75% 6.25%,31.25% 6.25%);
+}
 body { background: var(--bg); font-synthesis: none; }
 body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: .1;
@@ -410,9 +414,9 @@ h1, h2, h3 { font-weight: 400; }
   .link:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
   .btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
 }
-.stone { clip-path: var(--pixel-cut); }
+.stone { clip-path: var(--stone-shape); }
 .stone.white { background: var(--ink); box-shadow: none; position: relative; }
-.stone.white::before { content: ''; position: absolute; inset: 3px; background: var(--bg); clip-path: var(--pixel-cut); }
+.stone.white::before { content: ''; position: absolute; inset: 3px; background: var(--bg); clip-path: var(--stone-shape); }
 .grid-lines { shape-rendering: crispEdges; }
 .grid-lines line { stroke-width: 2px; }
 .cell.last::after, .cell.key::after { background: var(--bg); box-shadow: 0 0 0 2px var(--ink); min-width: 5px; }
@@ -436,7 +440,7 @@ h1, h2, h3 { font-weight: 400; }
 .status { color: var(--ink); }
 .status .result { background: var(--ink); color: var(--bg); padding: 6px 12px; }
 .tabs button { font-size: 14px; }
-.tp-dots .dot { clip-path: var(--pixel-cut); }
+.tp-dots .dot { clip-path: var(--stone-shape); }
 .cell .blocked-mark { font-family: inherit; }
 
 /* 전체화면 버튼은 PC 내비게이션에만 표시한다. */

@@ -8,22 +8,20 @@ const DIRECTIONS = [
   [-1, 1, 'sw'], [0, 1, 's'], [1, 1, 'se'],
 ] as const;
 const MOVE_MS = 900;
-const MENU_MOVE_MS = 320;
 export type KingMenuDirection = 'n' | 's' | 'e' | 'w';
 const MENU_LABELS: Record<KingMenuDirection, string> = {
   n: ui.continue, s: ui.quitGame, e: ui.contents, w: ui.options,
 };
 
-/** Click the centered king, then choose a two-square move on the infinite board. */
+/** Two-square moves and directional menus stay visible whenever the king is idle. */
 export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
   const surface = h('div', { class: 'king-surface' });
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
-    'aria-label': ui.kingMoveRange, hidden: true,
+    'aria-label': ui.kingMoveRange,
   });
-  const piece = h('button', {
-    class: 'king-piece', type: 'button', 'aria-label': ui.kingPiece,
-    'aria-expanded': 'false', 'aria-controls': 'king-move-range',
+  const piece = h('span', {
+    class: 'king-piece', role: 'img', 'aria-label': ui.kingPiece,
   }, h('img', { src: kingSprite, alt: '', draggable: 'false' }));
   const windowEl = h('div', { class: 'king-window' }, surface, piece, range);
   const el = h('div', { class: 'king-demo', role: 'group', 'aria-label': ui.kingDemo }, windowEl);
@@ -31,17 +29,10 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
   let tile = 0;
   let cameraX = 0;
   let cameraY = 0;
-  let selected = false;
   let pending: { dx: number; dy: number; menu?: KingMenuDirection } | null = null;
   let animation: Animation | null = null;
-  let restoreFocus = false;
+  let restoreFocus: HTMLElement | null = null;
   let disposed = false;
-
-  function select(value: boolean) {
-    selected = value;
-    range.hidden = !value;
-    piece.setAttribute('aria-expanded', String(value));
-  }
 
   function cancelAnimation() {
     if (animation) {
@@ -60,22 +51,21 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
     el.dataset.cameraY = String(cameraY);
     const menu = pending.menu;
     pending = null;
-    piece.disabled = false;
+    range.hidden = false;
     el.setAttribute('aria-busy', 'false');
     // Restore keyboard focus unless the user has already moved to another control.
     if (restoreFocus && !document.hidden &&
       (document.activeElement === document.body || range.contains(document.activeElement))) {
-      piece.focus({ preventScroll: true });
+      restoreFocus.focus({ preventScroll: true });
     }
-    restoreFocus = false;
+    restoreFocus = null;
     if (menu) onMenu(menu);
   }
 
   function move(x: number, y: number, menu?: KingMenuDirection) {
-    if (!selected || pending || disposed || tile === 0) return;
-    restoreFocus = range.contains(document.activeElement);
-    select(false);
-    piece.disabled = true;
+    if (pending || disposed || tile === 0) return;
+    restoreFocus = range.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+    range.hidden = true;
     el.setAttribute('aria-busy', 'true');
     pending = { dx: x * 2, dy: y * 2, menu };
     if (reduce.matches) {
@@ -86,7 +76,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
     animation = surface.animate([
       { transform: 'translate(0px, 0px)' },
       { transform: `translate(${-pending.dx * tile}px, ${-pending.dy * tile}px)` },
-    ], { duration: menu ? MENU_MOVE_MS : MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    ], { duration: MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     // The checker repeats every two squares, so resetting its layer is seamless.
     animation.onfinish = finishMove;
   }
@@ -100,17 +90,6 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
       onclick: () => move(x, y, menu),
     }, menu ? h('span', { class: 'king-menu-label' }, label) : null));
   }
-  piece.addEventListener('click', () => { if (!pending) select(!selected); });
-  windowEl.addEventListener('click', (event) => {
-    if (!(event.target as Element).closest('button')) select(false);
-  });
-  windowEl.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && selected) {
-      select(false);
-      piece.focus({ preventScroll: true });
-    }
-  });
-
   const resize = new ResizeObserver(([entry]) => {
     if (disposed) return;
     const nextTile = Math.floor(entry.contentRect.width / 10) * 2;

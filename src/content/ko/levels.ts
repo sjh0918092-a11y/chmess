@@ -1,4 +1,4 @@
-// 레벨 문구 (한국어). 해설은 explanations.json 에 따로 두고 빌드할 때 인코딩한다.
+// 레벨 이름·규칙·튜토리얼 (한국어).
 import type { Phase } from '../../levels/levels';
 
 export interface LevelText {

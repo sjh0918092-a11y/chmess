@@ -128,11 +128,6 @@ p { margin: 0; }
 .chapter { display: grid; }
 .chapter + .chapter { margin-top: 32px; }
 .chapter-note { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
-.chapter-card { margin-top: 12px; }
-.chapter-card summary { width: fit-content; cursor: var(--cursor-pointer); padding: 8px 0; }
-.principle-card { display: grid; gap: 12px; border-top: 1px solid var(--ink); padding-top: 16px; }
-.principle-card h3 { font-size: 20px; margin: 0; }
-.principle-card p:not(.kicker) { font-size: 15px; }
 .chapter-unlocked { font-weight: 700; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
 .ch-num { color: var(--muted); font-weight: 400; }
@@ -213,10 +208,6 @@ p { margin: 0; }
 .result-card.success .stars .star.on { animation: pop .4s ease-out backwards; }
 .result-card.success .stars .star:nth-child(2) { animation-delay: .12s; }
 .result-card.success .stars .star:nth-child(3) { animation-delay: .24s; }
-.mini { margin: 0; display: grid; justify-items: center; gap: 6px; }
-.mini .board { --board: min(46vw, 170px); width: var(--board); }
-.mini figcaption { font-size: 14px; color: var(--soft); }
-.mini figcaption::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 0; background: var(--accent); margin-right: 6px; vertical-align: 2px; }
 .nowrap { white-space: nowrap; }
 
 /* ---------- 혼자 두기 / AI와 두기 ---------- */
@@ -273,7 +264,6 @@ p { margin: 0; }
 .heap-buttons .btn { padding: 0; min-height: 40px; font-size: 14px; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 .cell.preset .stone { background: var(--muted); box-shadow: none; }
-.mini .two-pile-view { width: min(70vw, 300px); }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
 .topbar, .rules-panel, .stars-line { display: none; }
@@ -468,11 +458,11 @@ h1, h2, h3 { font-weight: 400; }
   body { font-size: 24px; line-height: 1.5; }
   .title-text h1 { font-size: 48px; line-height: 1.25; letter-spacing: 0; }
   .page-title { font-size: 36px; }
-  .subtitle, .chapter h2, .principle-card h3, .modal h2, .sheet h2,
+  .subtitle, .chapter h2, .modal h2, .sheet h2,
   .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
-  .v-hint, .mini figcaption, .record, .tp-stat, .tp-label,
+  .v-hint, .record, .tp-stat, .tp-label,
   .heap-buttons .btn, .mnum, .stars-line, .link, .btn.small,
-  .principle-card p:not(.kicker), .level-row .name, .status, .moves,
+  .level-row .name, .status, .moves,
   .bubble p, .callout, .pile-count, .heap-name, .panel-title,
   .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
   .tabs button, .v-name, .fullscreen-message, .resign { font-size: 24px; }

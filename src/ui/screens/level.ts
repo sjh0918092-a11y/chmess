@@ -1,4 +1,4 @@
-// 레벨 화면: 규칙 카드 → [혼자 두기 | AI와 두기(연습)] → 답 고르기 → 증명 모드 → 해설
+// 레벨 화면: 규칙 카드 → [혼자 두기 | AI와 두기(연습)] → 답 고르기 → 증명 모드 → 클리어
 //
 // 증명 (완벽한 AI 상대):
 // - 선공 필승 / 후공 필승: 그 진영으로 한 판을 이긴다.
@@ -9,21 +9,16 @@ import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { outcomeWithRepetition, HistoryTree } from '../../core/historyTree';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
-import { decode } from '../../content/codec';
-import explanations from '../../content/ko/explanations.json?encoded';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef, Phase } from '../../levels/levels';
 import { chapters, levels, nextLevel, chapterLevels as levelsInChapter } from '../../levels/levels';
-import { isChapterComplete } from '../../levels/progression';
-import { keyMoves } from '../../solver/analysis';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
 import { fill, flagIcon, h, stars } from '../dom';
-import { principleCard } from '../principleCard';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -498,19 +493,9 @@ export function levelScreen(lv: LevelDef): Screen {
   function solved(verdict: Verdict) {
     actions.replaceChildren();
     const got = progress.clear(lv.id);
-    const km = keyMoves(fam, solution, start);
-    let mini: HTMLElement | null = null;
-    if (!km.all && km.moves.length) {
-      const mv = createView(lv.family, lv.params);
-      mv.update(start, { interactive: false, highlight: km.moves });
-      mini = h('figure', { class: 'mini' }, mv.el,
-        h('figcaption', {}, verdict === 'DRAW' ? ui.keyDraw : ui.keyWin));
-    }
     const nl = nextLevel(lv.id);
     const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
     const openedLevel = opened ? levelsInChapter(opened.id)[0] : undefined;
-    const chapter = chapters.find((ch) => ch.id === lv.chapter)!;
-    const card = !nl && chapter.principle && isChapterComplete(chapter) ? chapter.principle : null;
     const target = openedLevel ?? nl;
     proof = null;
     let close = () => {};
@@ -518,10 +503,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('p', { class: 'kicker' }, ui.successTitle),
       stars(got),
       h('h2', {}, `${text.name}: ${ui.verdict[verdict]}`),
-      h('p', { class: 'explain' }, explanations[lv.id] ? decode(explanations[lv.id]) : ''),
-      mini,
       opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
-      card ? principleCard(card) : null,
       !nl && !opened ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },
         target ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + target.id); } },

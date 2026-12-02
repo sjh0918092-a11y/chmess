@@ -22,12 +22,11 @@ export interface LevelDef {
 export interface ChapterDef {
   id: string;
   unlockAfter?: string;
-  principle?: string;
 }
 
 export const chapters: ChapterDef[] = [
   { id: 'intro' },
-  { id: 'symmetry', unlockAfter: 'two-piles-gate', principle: 'symmetry' },
+  { id: 'symmetry', unlockAfter: 'two-piles-gate' },
 ];
 
 const ttt: NmokParams = { rows: 3, cols: 3, k: 3 };

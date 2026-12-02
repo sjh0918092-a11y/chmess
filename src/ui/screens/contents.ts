@@ -5,8 +5,7 @@ import { ui } from '../../content/ko/ui';
 import { chapters, levels, levelById, levelCode } from '../../levels/levels';
 import { progress } from '../../store/progress';
 import { h, stars } from '../dom';
-import { isUnlocked, isChapterUnlocked, isChapterComplete } from '../../levels/progression';
-import { principleCard } from '../principleCard';
+import { isUnlocked, isChapterUnlocked } from '../../levels/progression';
 
 export function contentsScreen(): Screen {
   const list = h('div', { class: 'chapters' });
@@ -31,8 +30,6 @@ export function contentsScreen(): Screen {
       !isChapterUnlocked(ch) && gateway ? h('p', { class: 'chapter-note' },
         ui.chapterRequirement(levelCode(gateway), levelTexts[gateway.id].name)) : null,
       ...rows,
-      ch.principle && isChapterComplete(ch) ? h('details', { class: 'chapter-card' },
-        h('summary', {}, ui.principleCard), principleCard(ch.principle)) : null,
     ));
   });
 

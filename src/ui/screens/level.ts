@@ -1,12 +1,12 @@
 // 레벨 화면: 규칙 카드 → [혼자 두기 | AI와 두기(연습)] → 답 고르기 → 증명 모드 → 해설
 //
 // 증명 (완벽한 AI 상대):
-// - 선공 필승 / 후공 필승: 그 진영으로 두 판을 이긴다. 두 번째 판에서 AI는 첫 판과 다른 갈래로 받는다.
+// - 선공 필승 / 후공 필승: 그 진영으로 한 판을 이긴다.
 // - 무승부: 선공으로 한 판, 후공으로 한 판, 둘 다 지지 않는다.
 // 실패해도 답이 틀렸는지 수를 잘못 뒀는지는 알려 주지 않는다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
-import { candidates, chooseMove, pick } from '../../ai/tenacious';
+import { chooseMove } from '../../ai/tenacious';
 import { outcomeWithRepetition, HistoryTree } from '../../core/historyTree';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { decode } from '../../content/codec';
@@ -30,7 +30,6 @@ const solutions = new Map<string, Solution>();
 
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
 const sideFull = (p: Player) => (p === 0 ? ui.blackFull : ui.whiteFull);
-const moveKey = (m: unknown) => JSON.stringify(m);
 
 function outcomeText(o: Outcome & { repetition?: boolean }): string {
   if ('winner' in o) return ui.win(sideWord(o.winner));
@@ -47,9 +46,6 @@ interface Match {
   effect: MoveEffect | null;
   busy: boolean;
   over: boolean;
-  /** 이 수순을 따라오는 동안 AI가 처음 고를 수 있는 지점에서 다르게 받는다 */
-  ref: unknown[] | null;
-  deviated: boolean;
   onEnd: (o: Outcome) => void;
   /** 기보에서 보고 있는 국면 번호 (line의 인덱스). 마지막이면 최신 국면 */
   view: number;
@@ -59,7 +55,6 @@ interface Proof {
   answer: Verdict;
   sides: Player[];
   index: number;
-  firstMoves: unknown[] | null;
 }
 
 export function levelScreen(lv: LevelDef): Screen {
@@ -232,7 +227,7 @@ export function levelScreen(lv: LevelDef): Screen {
       renderSolo();
     } else {
       showBubble('spar');
-      if (!spar) spar = newMatch(0, null, () => {});
+      if (!spar) spar = newMatch(0, () => {});
       match = spar;
       renderMatch(false);
       maybeAi();
@@ -284,12 +279,12 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
-  function newMatch(side: Player, ref: unknown[] | null, onEnd: (o: Outcome) => void): Match {
-    return { side, line: [start], moves: [], effect: null, busy: false, over: false, ref, deviated: false, onEnd, view: 0 };
+  function newMatch(side: Player, onEnd: (o: Outcome) => void): Match {
+    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0 };
   }
 
   function startSpar(side: Player) {
-    spar = newMatch(side, null, () => {});
+    spar = newMatch(side, () => {});
     match = spar;
     renderMatch(false);
     maybeAi();
@@ -371,21 +366,6 @@ export function levelScreen(lv: LevelDef): Screen {
     if (!checkEnd(g)) maybeAi();
   }
 
-  function aiMove(g: Match, state: unknown): unknown {
-    if (g.ref && !g.deviated) {
-      const ply = g.moves.length;
-      const same = g.moves.every((m, i) => moveKey(m) === moveKey(g.ref![i]));
-      if (same && ply < g.ref.length) {
-        const prev = moveKey(g.ref[ply]);
-        const c = candidates(fam, solution, state);
-        const alt = c.best.filter((m) => moveKey(m) !== prev);
-        const alt2 = c.equal.filter((m) => moveKey(m) !== prev);
-        if (alt.length || alt2.length) { g.deviated = true; return pick(alt.length ? alt : alt2); }
-      } else g.deviated = true;
-    }
-    return chooseMove(fam, solution, state);
-  }
-
   function maybeAi() {
     const g = match;
     if (!g || g.over || g.busy) return;
@@ -396,7 +376,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const delay = progress.get().settings.aiSpeed === 'fast' ? 220 : 600;
     later(() => {
       if (match !== g) { g.busy = false; return; }
-      push(g, aiMove(g, state));
+      push(g, chooseMove(fam, solution, state));
       g.busy = false;
       renderMatch(true);
       checkEnd(g);
@@ -436,8 +416,8 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 증명 모드 ----------
   function startProof(answer: Verdict) {
-    const sides: Player[] = answer === 'FIRST' ? [0, 0] : answer === 'SECOND' ? [1, 1] : [0, 1];
-    proof = { answer, sides, index: 0, firstMoves: null };
+    const sides: Player[] = answer === 'FIRST' ? [0] : answer === 'SECOND' ? [1] : [0, 1];
+    proof = { answer, sides, index: 0 };
     el.classList.add('proving');
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
@@ -451,9 +431,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function startProofGame() {
     const p = proof!;
     const side = p.sides[p.index];
-    // 같은 진영으로 두 번째 판이면 첫 판과 다른 갈래로 받는다
-    const ref = p.index > 0 && p.sides[p.index - 1] === side ? p.firstMoves : null;
-    match = newMatch(side, ref, (o) => proofGameEnded(o));
+    match = newMatch(side, (o) => proofGameEnded(o));
     let armed = false;
     // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
     const resignLabel = h('span', { class: 'resign-label' });
@@ -486,7 +464,6 @@ export function levelScreen(lv: LevelDef): Screen {
     later(() => {
       if (proof !== p) return;
       if (!pass) { showFail(); return; }
-      if (p.index === 0) p.firstMoves = g.moves.slice();
       if (p.index + 1 < p.sides.length) showBreak();
       else solved(p.answer);
     }, 900);

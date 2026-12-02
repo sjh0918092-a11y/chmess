@@ -22,7 +22,7 @@ npm test        # 게임 규칙과 챕터 개방·완료 조건 검사
 | `src/core/types.ts` | 게임 계열 공통 인터페이스 `GameFamily` |
 | `src/families/` | 게임 계열 구현과 등록소 (`nmok`: n목 + 끼워 잡기 옵션) |
 | `src/solver/` | 범용 후퇴 분석 솔버, 해설용 분석(결정적 첫수) |
-| `src/ai/tenacious.ts` | 끈질긴 AI (솔버 값 기반, 동률은 무작위) |
+| `src/ai/tenacious.ts` | 봇 수 선택 (필승은 최단 승리, 무승부·필패는 계속 진행하는 수 우선 균등 무작위) |
 | `src/core/historyTree.ts` | 연구 모드 기록(트리), 반복 무승부 판정 |
 | `src/levels/levels.ts` | 레벨 데이터: 계열 ID + 파라미터. 정답은 적지 않음 |
 | `src/levels/progression.ts` | 관문·챕터별 개방과 완료 판정 |

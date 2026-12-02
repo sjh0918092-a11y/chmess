@@ -53,8 +53,8 @@ export const ui = {
   whiteFull: '후공',
   verdict: { FIRST: '선공 필승', SECOND: '후공 필승', DRAW: '무승부' } as Record<Verdict, string>,
   verdictHint: {
-    FIRST: '증명: 선공으로 2승',
-    SECOND: '증명: 후공으로 2승',
+    FIRST: '증명: 선공으로 1승',
+    SECOND: '증명: 후공으로 1승',
     DRAW: '증명: 선공·후공 각 1판 무패',
   } as Record<Verdict, string>,
   beginProof: '증명 시작',

@@ -96,30 +96,6 @@ p { margin: 0; }
 .title-text { padding-top: 28px; }
 .title-text h1 { font-size: clamp(34px, 9vw, 46px); line-height: 1.1; letter-spacing: -.01em; }
 .subtitle { margin-top: 10px; color: var(--soft); font-size: 17px; }
-.title-board { margin: 0; --board: min(calc(100vw - 48px), 360px, 42svh); display: flex; justify-content: center; padding: 8px 0; }
-/* The checker extends two tiles beyond each edge; only the central 5×5 is visible. */
-.king-demo { width: var(--board); max-width: 100%; aspect-ratio: 1; display: grid; place-items: center; --king-tile: 1px; }
-.king-window { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
-.king-surface {
-  position: absolute; left: calc(-2 * var(--king-tile)); top: calc(-2 * var(--king-tile));
-  width: calc(9 * var(--king-tile)); height: calc(9 * var(--king-tile));
-  background: conic-gradient(var(--rule) 25%, var(--bg) 0 50%, var(--rule) 0 75%, var(--bg) 0);
-  background-size: calc(2 * var(--king-tile)) calc(2 * var(--king-tile));
-}
-.king-piece { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; cursor: var(--cursor-pointer); }
-.king-piece:disabled { cursor: var(--cursor-default); }
-.king-piece img { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
-.king-move-range { position: absolute; inset: 0; pointer-events: none; }
-.king-move-range[hidden] { display: none; }
-.king-destination {
-  position: absolute; left: calc(var(--king-col) * var(--king-tile)); top: calc(var(--king-row) * var(--king-tile));
-  width: var(--king-tile); height: var(--king-tile); padding: 0; border: 0; background: transparent;
-  display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
-}
-.king-destination::before { content: ''; width: 24%; height: 24%; background: var(--ink); clip-path: var(--pixel-cut); }
-.king-destination:hover { background: rgb(17 25 14 / 12%); }
-.king-destination:hover::before { background: #d8e6ad; }
-.king-destination:focus-visible { outline-offset: -6px; }
 .menu { display: grid; gap: 6px; margin-top: auto; }
 .menu-links { display: flex; justify-content: center; gap: 24px; }
 
@@ -502,7 +478,7 @@ h1, h2, h3 { font-weight: 400; }
     grid-template-areas: "head act" "tabs tabs" "tools tools" "fig fig";
   }
 }
-/* PC 메인: 타이틀, 부제, 킹 체스판, 메뉴를 한 열로 가운데 정렬한다. */
+/* PC 메인: 타이틀, 부제, 메뉴를 한 열로 가운데 정렬한다. */
 @media (min-width: 1000px) {
   .title-screen {
     display: flex; flex-direction: column; align-items: center;
@@ -514,8 +490,6 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .title-text { width: min(100%, 1500px); padding: 0; text-align: center; }
   .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: balance; }
   .title-screen .subtitle { margin-top: 12px; font-size: 36px; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
-  .title-screen .title-board { justify-content: center; width: 100%; padding: 0; }
-  .title-screen .title-board .king-demo { width: clamp(160px, calc(100svh - 680px), 360px); }
   .title-screen .menu { justify-items: center; width: fit-content; margin: 0; gap: 8px; }
   .title-screen .menu-links { display: contents; }
   .title-screen .menu-button {

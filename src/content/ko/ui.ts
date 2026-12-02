@@ -4,11 +4,6 @@ import type { Verdict } from '../../core/types';
 export const ui = {
   title: 'Higher-Order Truths about Chmess',
   subtitle: '체메스에 관한 고차원적 진리들',
-  kingDemo: '킹 체스판',
-  kingPiece: '킹',
-  kingMoveRange: '이동 가능한 칸',
-  kingDirections: { nw: '왼쪽 위', n: '위', ne: '오른쪽 위', w: '왼쪽', e: '오른쪽', sw: '왼쪽 아래', s: '아래', se: '오른쪽 아래' },
-  kingMove: (direction: string) => `${direction}${direction.endsWith('쪽') ? '으로' : '로'} 두 칸 이동`,
   start: '시작하기',
   continue: '이어하기',
   home: '메인으로',

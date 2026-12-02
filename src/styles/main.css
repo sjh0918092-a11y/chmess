@@ -51,7 +51,7 @@ p { margin: 0; }
 .btn.wide { width: 100%; }
 .btn.danger { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn:active:not(:disabled), .link:active:not(:disabled) { opacity: .7; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus, :focus-visible { outline: none; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 auto; white-space: nowrap; }
 .fine { color: var(--muted); font-size: 14px; }
@@ -113,7 +113,6 @@ p { margin: 0; }
 }
 .king-destination::before { content: ''; width: 24%; height: 24%; background: var(--ink); clip-path: var(--pixel-cut); }
 .king-destination:hover::before { background: #d8e6ad; }
-.king-destination:focus-visible { outline-offset: -6px; }
 .king-destination.has-menu::before { display: none; }
 .king-menu-label { width: max-content; padding: 2px 4px; background: var(--bg); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
 .king-destination:hover .king-menu-label { background: var(--ink); color: var(--bg); }
@@ -396,7 +395,6 @@ body::after {
 }
 button, a { touch-action: manipulation; }
 button { border-radius: 0; }
-:focus-visible { outline: 3px dashed var(--ink); outline-offset: 5px; }
 h1, h2, h3 { font-weight: 400; }
 .btn { border-width: 2px; box-shadow: 3px 3px 0 var(--ink); }
 .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); opacity: 1; }

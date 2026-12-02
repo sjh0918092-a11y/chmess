@@ -505,7 +505,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-tools { display: flex; align-items: center; }
   .title-screen .title-text { grid-area: title; align-self: start; padding: 0; }
   .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: initial; }
-  .title-screen .subtitle { margin-top: 24px; }
+  .title-screen .subtitle { margin-top: 24px; font-size: 36px; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
   .title-screen .title-board { grid-area: board; align-self: center; justify-content: flex-start; width: 100%; padding: 0; }
   .title-screen .title-board .board-box { width: min(100%, 64svh, 720px); }
   .title-screen .title-board .board { width: 100%; }

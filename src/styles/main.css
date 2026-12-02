@@ -481,11 +481,14 @@ h1, h2, h3 { font-weight: 400; }
 /* PC 메인: 타이틀, 부제, 메뉴를 한 열로 가운데 정렬한다. */
 @media (min-width: 1000px) {
   .title-screen {
-    display: flex; flex-direction: column; align-items: center;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
     width: 100%; max-width: none; min-height: 100svh;
-    margin: 0; padding: 24px 48px 40px; gap: 24px;
+    margin: 0; padding: 80px 48px; gap: 48px;
   }
-  .title-screen .runhead { align-self: stretch; align-items: center; border: 0; padding: 0; }
+  .title-screen .runhead {
+    position: absolute; top: 24px; left: 48px; right: 48px;
+    align-items: center; border: 0; padding: 0;
+  }
   .title-tools { display: flex; align-items: center; }
   .title-screen .title-text { width: min(100%, 1500px); padding: 0; text-align: center; }
   .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: balance; }

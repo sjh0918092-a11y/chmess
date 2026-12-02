@@ -528,3 +528,43 @@ h1, h2, h3 { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 큰 돌 무더기: 화면의 돌은 묶음 표시, 정확한 개수는 숫자로 표시한다. */
+.large-take-view { max-width: calc(100vw - 48px); }
+.large-pile { width: min(100%, 300px); }
+.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; width: 100%; }
+.take-amount label { display: grid; gap: 6px; font-size: 16px; }
+.take-amount input {
+  width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink);
+  border-radius: 0; background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
+}
+.take-amount input:disabled { opacity: .5; }
+.take-amount .btn { align-self: center; }
+.take-range { color: var(--muted); font-size: 14px; min-height: 1.6em; }
+.large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
+.keyhole-board { border: 2px solid var(--ink); }
+.keyhole-cell svg { width: 62%; height: 62%; pointer-events: none; shape-rendering: crispEdges; }
+.keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
+.keyhole-cell .keyhole-lock { width: 48%; height: 48%; color: var(--ink); }
+.keyhole-cell.goal { background: rgb(17 25 14 / 12%); }
+.keyhole-cell.destination { cursor: var(--cursor-pointer); }
+.key-destination { width: 14%; aspect-ratio: 1; border: 2px solid var(--ink); pointer-events: none; }
+.keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
+@media (hover: hover) { .keyhole-cell.destination:not(:disabled):hover { background: rgb(17 25 14 / 16%); } }
+.key-moved .shared-key { animation: pop .18s ease-out; }
+.keyhole-board.key-arrived .shared-key { opacity: 0; }
+.keyhole-board.key-arrived .unlocking .shared-key { animation: insert-key .45s ease-in both; }
+.keyhole-board.key-arrived .keyhole-lock { outline: 2px solid var(--ink); outline-offset: 4px; }
+@keyframes insert-key {
+  from { opacity: 1; transform: translateX(-12%) scale(1); }
+  to { opacity: 0; transform: translateX(0) scale(.25); }
+}
+@media (min-width: 1000px) {
+  .take-amount label, .take-amount input, .take-range { font-size: 24px; }
+  .paper .large-pile { width: min(300px, max(120px, calc(100cqh - 250px))); gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-moved .shared-key, .keyhole-board.key-arrived .unlocking .shared-key { animation: none; }
+}

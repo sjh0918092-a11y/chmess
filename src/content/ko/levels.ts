@@ -10,6 +10,7 @@ export interface LevelText {
 export const chapterTitles: Record<string, string> = {
   intro: '입문',
   symmetry: '대칭',
+  np: 'N/P 국면',
 };
 
 export const levelTexts: Record<string, LevelText> = {
@@ -50,6 +51,22 @@ export const levelTexts: Record<string, LevelText> = {
       '돌 12개가 있습니다.',
       '선공과 후공이 번갈아 1개에서 3개까지 줍습니다.',
       '마지막 돌을 줍는 쪽이 집니다.',
+    ],
+  },
+  'take-30000': {
+    name: '아주 많은 돌 줍기',
+    rules: [
+      '돌 30,000개가 있습니다.',
+      '선공과 후공이 번갈아 1개에서 5,000개까지 줍습니다. 남은 돌보다 많이 주울 수는 없습니다.',
+      '마지막 돌을 줍는 쪽이 이깁니다.',
+    ],
+  },
+  'keyhole-5x5': {
+    name: '열쇠와 구멍',
+    rules: [
+      '5×5 판의 왼쪽 아래에 열쇠 하나가 있습니다. 두 사람이 같은 열쇠를 움직입니다.',
+      '선공부터 번갈아 오른쪽, 위쪽, 오른쪽 위 대각선 중 한 방향으로 정확히 한 칸 옮깁니다. 판 밖으로 나갈 수는 없습니다.',
+      '오른쪽 위 열쇠구멍에 열쇠를 넣는 쪽이 이깁니다.',
     ],
   },
   'two-piles-gate': {

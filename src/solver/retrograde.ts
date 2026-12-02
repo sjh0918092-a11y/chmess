@@ -1,36 +1,18 @@
 // 범용 솔버: 시작 국면에서 닿는 모든 국면을 열거한 뒤 후퇴 분석으로 값을 정한다.
 // 순환(반복 국면)이 있어도 동작하며, 끝까지 결정되지 않는 국면은 무승부로 판정한다.
-import type { AnyFamily, Player, Verdict } from '../core/types';
-
-export interface Value {
-  /** -1 = 무승부, 0 = 선공 승, 1 = 후공 승 */
-  winner: -1 | Player;
-  /** 결정까지 남은 수 (최선 진행 기준). 무승부는 -1 */
-  depth: number;
-}
-
-export class Solution {
-  constructor(
-    private family: AnyFamily,
-    private index: Map<string, number>,
-    private winner: Int8Array,
-    private depth: Int32Array,
-    readonly stateCount: number,
-  ) {}
-
-  value(s: unknown): Value {
-    const i = this.index.get(this.family.key(s));
-    if (i === undefined) throw new Error('솔버가 모르는 국면입니다');
-    return { winner: this.winner[i] as Value['winner'], depth: this.depth[i] };
-  }
-
-  verdict(start: unknown): Verdict {
-    const v = this.value(start);
-    return v.winner === -1 ? 'DRAW' : v.winner === 0 ? 'FIRST' : 'SECOND';
-  }
-}
+import type { AnyFamily } from '../core/types';
+import { takeaway, type TakeawayState } from '../families/takeaway';
+import { Solution } from './solution';
+import { solveTakeaway } from './takeaway';
+export { Solution, type Value } from './solution';
 
 export function solve(family: AnyFamily, start: unknown): Solution {
+  if (family === takeaway && (start as TakeawayState).left > 256)
+    return solveTakeaway(start as TakeawayState);
+  return solveRetrograde(family, start);
+}
+
+export function solveRetrograde(family: AnyFamily, start: unknown): Solution {
   const index = new Map<string, number>();
   const states: unknown[] = [];
   const children: number[][] = [];

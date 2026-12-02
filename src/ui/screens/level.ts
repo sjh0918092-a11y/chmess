@@ -515,6 +515,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (modalOpen) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
       // 봇 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
       const g = match;

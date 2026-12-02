@@ -8,6 +8,8 @@ import type { TwoPilesParams } from '../families/twopiles';
 import type { SpacingParams } from '../families/spacing';
 import { createTwoPilesView } from './twoPilesView';
 import { createSpacingView } from './spacingView';
+import { createKeyholeView } from './keyholeView';
+import type { KeyholeParams } from '../families/keyhole';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -25,6 +27,10 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'spacing': {
       const p = params as SpacingParams;
       return createSpacingView(p.rows, p.cols);
+    }
+    case 'keyhole': {
+      const p = params as KeyholeParams;
+      return createKeyholeView(p.rows, p.cols);
     }
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);

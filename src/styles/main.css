@@ -521,7 +521,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .menu { grid-area: menu; place-self: start; width: min(100%, 360px); margin: 0; gap: 16px; }
   .title-screen .menu-links { display: contents; }
   .title-screen .menu-button {
-    width: 100%; min-height: 72px; padding: 0; border: 0;
+    width: fit-content; justify-self: start; min-height: 72px; padding: 0; border: 0;
     background: transparent; color: var(--ink); box-shadow: none;
     font-size: 36px; text-align: left;
     text-decoration: none;

@@ -21,6 +21,8 @@ export function titleScreen(): Screen {
     else if (direction === 'e') go('contents');
     else if (direction === 'w') go('options');
     // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
+    else return false;
+    return true;
   });
 
   const el = h('div', { class: 'screen title-screen' },

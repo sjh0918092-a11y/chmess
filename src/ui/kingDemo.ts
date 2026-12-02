@@ -14,7 +14,7 @@ const MENU_LABELS: Record<KingMenuDirection, string> = {
 };
 
 /** Two-square moves and directional menus stay visible whenever the king is idle. */
-export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
+export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean) {
   const surface = h('div', { class: 'king-surface' });
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
@@ -33,6 +33,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
   let animation: Animation | null = null;
   let restoreFocus: HTMLElement | null = null;
   let disposed = false;
+  let leaving = false;
 
   function cancelAnimation() {
     if (animation) {
@@ -51,19 +52,23 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => void) {
     el.dataset.cameraY = String(cameraY);
     const menu = pending.menu;
     pending = null;
+    const focus = restoreFocus;
+    restoreFocus = null;
+    if (menu && onMenu(menu)) {
+      leaving = true;
+      return;
+    }
     range.hidden = false;
     el.setAttribute('aria-busy', 'false');
     // Restore keyboard focus unless the user has already moved to another control.
-    if (restoreFocus && !document.hidden &&
+    if (focus && !document.hidden &&
       (document.activeElement === document.body || range.contains(document.activeElement))) {
-      restoreFocus.focus({ preventScroll: true });
+      focus.focus({ preventScroll: true });
     }
-    restoreFocus = null;
-    if (menu) onMenu(menu);
   }
 
   function move(x: number, y: number, menu?: KingMenuDirection) {
-    if (pending || disposed || tile === 0) return;
+    if (pending || disposed || leaving || tile === 0) return;
     restoreFocus = range.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     range.hidden = true;
     el.setAttribute('aria-busy', 'true');

@@ -50,7 +50,7 @@ function createLargeTakeView(n: number): BoardView {
   });
   const submit = h('button', { class: 'btn take', type: 'submit' }, ui.takeAction);
   const keypad = h('div', { class: 'take-keypad', role: 'group', 'aria-label': ui.takeKeypad });
-  const digits = '1234567890'.split('').map((digit) => h('button', {
+  const digits = '7894561230'.split('').map((digit) => h('button', {
     class: 'btn take', type: 'button',
     onclick: () => {
       if (!options.interactive || input.value.length >= String(n).length) return;

@@ -538,8 +538,8 @@ h1, h2, h3 { font-weight: 400; }
 }
 .take-amount input:disabled { opacity: .5; }
 .take-amount .btn { align-self: end; }
-.take-keypad { --key-size: 44px; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, var(--key-size)); justify-content: center; gap: 6px; }
-.take-keypad .btn { width: var(--key-size); height: var(--key-size); min-height: 0; padding: 0; }
+.take-keypad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.take-keypad .btn { min-height: 44px; padding: 0; }
 .take-keypad .btn:nth-child(10) { grid-column: 2; }
 .take-backspace svg { display: block; width: 24px; height: 20px; margin: auto; }
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -571,7 +571,7 @@ h1, h2, h3 { font-weight: 400; }
   .paper .large-pile { --per-row: 10; gap: 4px; }
   .paper .take-amount { row-gap: 6px; }
   .paper .take-amount input { min-height: 48px; padding-block: 4px; }
-  .paper .take-keypad { --key-size: 40px; }
+  .paper .take-keypad .btn { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .key-moved .shared-key, .keyhole-board.key-arrived .unlocking .shared-key { animation: none; }

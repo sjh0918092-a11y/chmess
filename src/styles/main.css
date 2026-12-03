@@ -593,6 +593,31 @@ h1, h2, h3 { font-weight: 400; }
 .calculator-zero { grid-column: span 3; }
 .calculator-backspace svg { display: block; width: 24px; height: 20px; margin: auto; }
 @media (min-width: 1000px) {
-  .col-right .calculator { margin: 0 auto; }
   .calculator-keys .btn { min-height: 40px; }
+}
+
+/* 보조 계산기는 메인 게임판과 같은 영역에 둔다. */
+.board-fig.with-calculator {
+  display: grid; width: 100%; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "board" "status" "calculator"; gap: 16px;
+}
+.board-fig.with-calculator > .board-wrap {
+  grid-area: board; width: 100%; display: flex; justify-content: center; container-type: inline-size;
+}
+.board-fig.with-calculator > .status { grid-area: status; }
+.board-fig.with-calculator > .calculator { grid-area: calculator; margin: 8px auto 0; }
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .level-screen.with-calculator .paper { height: auto; min-height: 100%; }
+  .board-fig.with-calculator { height: auto; container-type: inline-size; grid-template-rows: auto auto auto; }
+  .board-fig.with-calculator .large-pile { width: min(100%, 180px); }
+}
+@media (min-width: 1280px) {
+  .board-fig.with-calculator {
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 35%, 280px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "board calculator" "status calculator";
+    column-gap: 24px; row-gap: 8px; align-items: center;
+  }
+  .board-fig.with-calculator .take-view { width: min(100%, 420px); }
+  .board-fig.with-calculator > .calculator { margin: 0; align-self: center; }
 }

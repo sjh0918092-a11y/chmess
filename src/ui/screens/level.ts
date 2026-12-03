@@ -116,7 +116,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   const starsLine = h('p', { class: 'stars-line' });
 
-  const el = h('div', { class: 'screen level-screen' },
+  const el = h('div', { class: `screen level-screen${lv.calculator ? ' with-calculator' : ''}` },
     topbar,
     runhead,
     h('nav', { class: 'topnav' }, backBtn, rulesBtn),
@@ -133,12 +133,13 @@ export function levelScreen(lv: LevelDef): Screen {
           actions,
           tabs,
           controls,
-          h('figure', { class: 'board-fig' }, h('div', { class: 'board-wrap' }, view.el), status),
+          h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
+            h('div', { class: 'board-wrap' }, view.el), status,
+            lv.calculator ? createCalculator() : null),
         ),
       ),
       h('aside', { class: 'col-right' },
         movesEl,
-        lv.calculator ? createCalculator() : null,
         starsLine,
         footer,
       ),

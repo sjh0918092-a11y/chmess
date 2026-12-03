@@ -40,7 +40,7 @@ export function createTakeView(n: number): BoardView {
 
 function createLargeTakeView(n: number): BoardView {
   const slots = 30;
-  const pile = h('div', { class: 'pile large-pile', style: '--per-row:6', 'aria-hidden': true });
+  const pile = h('div', { class: 'pile large-pile', 'aria-hidden': true });
   const stones = Array.from({ length: slots }, () => h('span', { class: 'stone black' }));
   stones.forEach((stone) => pile.append(h('span', { class: 'pile-slot' }, stone)));
   const count = h('p', { class: 'pile-count', 'aria-live': 'polite' });

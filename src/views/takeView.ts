@@ -45,6 +45,7 @@ function createLargeTakeView(n: number): BoardView {
   stones.forEach((stone) => pile.append(h('span', { class: 'pile-slot' }, stone)));
   const count = h('p', { class: 'pile-count', 'aria-live': 'polite' });
   const input = h('input', {
+    id: 'take-amount-input',
     type: 'text', readonly: true, inputmode: 'none', autocomplete: 'off',
     'aria-label': ui.takeAmount,
   });
@@ -68,7 +69,7 @@ function createLargeTakeView(n: number): BoardView {
   }, backspaceIcon());
   keypad.append(...digits, backspace);
   const form = h('form', { class: 'take-amount', novalidate: true },
-    h('label', {}, h('span', {}, ui.takeAmount), input), submit, keypad);
+    h('label', { for: 'take-amount-input' }, ui.takeAmount), input, submit, keypad);
   const el = h('div', { class: 'take-view large-take-view' }, pile, count, form);
   let options: ViewOptions = { interactive: false };
   let max = 0;

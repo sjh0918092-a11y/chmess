@@ -31,7 +31,10 @@ export function createCalculator(): HTMLElement {
     key(ui.calculatorEquals, () => model.equals(), '='),
   );
   const el = h('section', { class: 'calculator', 'aria-label': ui.calculator },
-    h('h2', { class: 'panel-title' }, ui.calculator), expression, display, keys);
+    h('div', { class: 'calculator-readout' },
+      h('div', { class: 'calculator-head' }, h('h2', { class: 'panel-title' }, ui.calculator), expression),
+      display),
+    keys);
   // 계산기 안에서 누른 방향키 등이 게임 기보를 움직이지 않게 한다.
   el.addEventListener('keydown', (event) => event.stopPropagation());
   refresh();

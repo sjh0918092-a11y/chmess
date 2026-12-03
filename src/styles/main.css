@@ -535,6 +535,7 @@ h1, h2, h3 { font-weight: 400; }
 .take-amount input {
   width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink);
   border-radius: 0; background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
+  cursor: var(--cursor-default); caret-color: transparent;
 }
 .take-amount input:disabled { opacity: .5; }
 .take-amount .btn { align-self: end; }

@@ -528,19 +528,23 @@ h1, h2, h3 { font-weight: 400; }
 }
 
 /* 큰 돌 무더기: 화면의 돌은 묶음 표시, 정확한 개수는 숫자로 표시한다. */
-.large-take-view { max-width: calc(100vw - 48px); }
+.large-take-view { max-width: calc(100vw - 48px); gap: 8px; padding: 4px 0; }
 .large-pile { width: min(100%, 300px); }
-.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; width: 100%; }
+.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; width: 100%; }
 .take-amount label { display: grid; gap: 6px; font-size: 16px; }
 .take-amount input {
   width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink);
   border-radius: 0; background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
-  appearance: textfield;
 }
-.take-amount input::-webkit-inner-spin-button,
-.take-amount input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .take-amount input:disabled { opacity: .5; }
 .take-amount .btn { align-self: end; }
+.take-keypad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.take-keypad .btn { min-height: 44px; padding: 0; }
+.take-keypad .take-backspace { grid-column: span 2; }
+.take-backspace svg { display: block; width: 24px; height: 20px; margin: auto; }
+@media (max-width: 480px) {
+  .take-keypad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
@@ -563,7 +567,7 @@ h1, h2, h3 { font-weight: 400; }
 }
 @media (min-width: 1000px) {
   .take-amount label, .take-amount input { font-size: 24px; }
-  .paper .large-pile { width: min(300px, max(120px, calc(100cqh - 250px))); gap: 8px; }
+  .paper .large-pile { width: min(300px, max(90px, calc(100cqh - 360px))); gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .key-moved .shared-key, .keyhole-board.key-arrived .unlocking .shared-key { animation: none; }

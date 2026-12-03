@@ -46,6 +46,8 @@ export const ui = {
   moves: '수순',
   takeAmount: '가져갈 개수',
   takeAction: '줍기',
+  takeKeypad: '숫자 키패드',
+  takeBackspace: '한 자리 지우기',
   turn: (side: string) => `${side} 차례`,
   win: (side: string) => `${side} 승리`,
   draw: '무승부',

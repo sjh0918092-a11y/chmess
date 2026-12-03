@@ -1,7 +1,7 @@
 // 돌 가져가기 화면: 남은 돌을 늘어놓고, 가져갈 개수를 버튼으로 고른다.
 import type { TakeawayState } from '../families/takeaway';
 import { ui } from '../content/ko/ui';
-import { h } from '../ui/dom';
+import { backspaceIcon, h } from '../ui/dom';
 import type { BoardView, ViewOptions } from './types';
 
 export function createTakeView(n: number): BoardView {
@@ -45,20 +45,49 @@ function createLargeTakeView(n: number): BoardView {
   stones.forEach((stone) => pile.append(h('span', { class: 'pile-slot' }, stone)));
   const count = h('p', { class: 'pile-count', 'aria-live': 'polite' });
   const input = h('input', {
-    type: 'number', min: 1, step: 1, value: 1,
-    inputmode: 'numeric', 'aria-label': ui.takeAmount,
+    type: 'text', readonly: true, inputmode: 'none', autocomplete: 'off',
+    'aria-label': ui.takeAmount,
   });
   const submit = h('button', { class: 'btn take', type: 'submit' }, ui.takeAction);
+  const keypad = h('div', { class: 'take-keypad', role: 'group', 'aria-label': ui.takeKeypad });
+  const digits = '1234567890'.split('').map((digit) => h('button', {
+    class: 'btn take', type: 'button',
+    onclick: () => {
+      if (!options.interactive || input.value.length >= String(n).length) return;
+      input.value = (input.value + digit).replace(/^0+(?=\d)/, '');
+      refreshControls();
+    },
+  }, digit));
+  const backspace = h('button', {
+    class: 'btn take take-backspace', type: 'button', 'aria-label': ui.takeBackspace,
+    onclick: () => {
+      if (!options.interactive) return;
+      input.value = input.value.slice(0, -1);
+      refreshControls();
+    },
+  }, backspaceIcon());
+  keypad.append(...digits, backspace);
   const form = h('form', { class: 'take-amount', novalidate: true },
-    h('label', {}, h('span', {}, ui.takeAmount), input), submit);
+    h('label', {}, h('span', {}, ui.takeAmount), input), submit, keypad);
   const el = h('div', { class: 'take-view large-take-view' }, pile, count, form);
   let options: ViewOptions = { interactive: false };
   let max = 0;
-  const valid = () => Number.isInteger(input.valueAsNumber) && input.valueAsNumber >= 1 && input.valueAsNumber <= max;
-  input.addEventListener('input', () => { submit.disabled = !options.interactive || !valid(); });
+  let previousState = '';
+  const valid = () => /^\d+$/.test(input.value) && Number(input.value) >= 1 && Number(input.value) <= max;
+  function refreshControls() {
+    const enabled = options.interactive && max > 0;
+    input.disabled = !enabled;
+    submit.disabled = !enabled || !valid();
+    digits.forEach((button) => { button.disabled = !enabled || input.value.length >= String(n).length; });
+    backspace.disabled = !enabled || input.value.length === 0;
+  }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (options.interactive && valid()) options.onMove?.(input.valueAsNumber);
+    if (!options.interactive || !valid()) return;
+    const amount = Number(input.value);
+    input.value = '';
+    refreshControls();
+    options.onMove?.(amount);
   });
   return {
     el,
@@ -66,15 +95,15 @@ function createLargeTakeView(n: number): BoardView {
       const s = raw as TakeawayState;
       options = opts;
       max = Math.min(s.left, s.p.maxTake);
+      const state = `${s.turn}:${s.left}`;
+      if (state !== previousState || !opts.interactive) input.value = '';
+      previousState = state;
       el.dataset.left = String(s.left);
       el.dataset.turn = String(s.turn);
       count.textContent = `남은 돌 ${s.left.toLocaleString('ko-KR')}개`;
       const visible = Math.ceil(s.left / n * slots);
       stones.forEach((stone, i) => { stone.style.visibility = i < visible ? '' : 'hidden'; });
-      input.max = String(max);
-      if (Number.isFinite(input.valueAsNumber) && input.valueAsNumber > max && max > 0) input.value = String(max);
-      input.disabled = !opts.interactive || max === 0;
-      submit.disabled = input.disabled || !valid();
+      refreshControls();
     },
   };
 }

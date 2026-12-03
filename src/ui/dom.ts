@@ -50,13 +50,12 @@ export function flagIcon(): SVGSVGElement {
 export function backspaceIcon(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 16');
+  svg.setAttribute('viewBox', '0 0 12 8');
   svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('shape-rendering', 'crispEdges');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M8 1H23V15H8L1 8ZM12 5L18 11M18 5L12 11');
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '2');
+  path.setAttribute('d', 'M3 0H5V1H4V2H3V3H12V5H3V6H4V7H5V8H3V7H2V6H1V5H0V3H1V2H2V1H3Z');
+  path.setAttribute('fill', 'currentColor');
   svg.append(path);
   return svg;
 }

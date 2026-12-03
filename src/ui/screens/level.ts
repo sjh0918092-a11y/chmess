@@ -19,6 +19,7 @@ import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
 import { fill, flagIcon, h, stars } from '../dom';
+import { createCalculator } from '../calculator';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -137,6 +138,7 @@ export function levelScreen(lv: LevelDef): Screen {
       ),
       h('aside', { class: 'col-right' },
         movesEl,
+        lv.calculator ? createCalculator() : null,
         starsLine,
         footer,
       ),

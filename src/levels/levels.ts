@@ -16,6 +16,8 @@ export interface LevelDef {
   chapter: string;
   family: string;
   params: unknown;
+  /** 이 레벨에 상시 표시할 보조 계산기. */
+  calculator?: boolean;
   /** 지정 레벨을 깨면 다른 입문 문제와 독립적으로 열리는 관문. */
   unlockAfter?: string;
 }
@@ -46,7 +48,7 @@ export const levels: LevelDef[] = [
   { id: 'spacing-3x3', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6, preset: [7] } satisfies SpacingParams },
   // 기존 ID를 유지해 이동 전의 진행 기록과 주소를 이어받는다.
   { id: 'take-12-misere', number: 9, chapter: 'np', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
-  { id: 'take-30000', number: 10, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams },
+  { id: 'take-30000', number: 10, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams, calculator: true },
   { id: 'keyhole-5x5', number: 11, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
 ];
 

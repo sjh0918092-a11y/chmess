@@ -530,8 +530,9 @@ h1, h2, h3 { font-weight: 400; }
 /* 큰 돌 무더기: 화면의 돌은 묶음 표시, 정확한 개수는 숫자로 표시한다. */
 .large-take-view { max-width: calc(100vw - 48px); gap: 8px; padding: 4px 0; }
 .large-pile { --per-row: 6; width: min(100%, 300px); }
-.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; width: 85%; }
+.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; width: 80%; }
 .take-amount label { display: grid; gap: 6px; font-size: 16px; }
+.take-amount label > span { white-space: nowrap; }
 .take-amount input {
   width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink);
   border-radius: 0; background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
@@ -628,13 +629,13 @@ h1, h2, h3 { font-weight: 400; }
     max-width: 724px; justify-self: center;
     grid-template-columns: minmax(0, 1fr) clamp(200px, calc(100% - 444px), 280px);
     grid-template-rows: auto auto auto auto; align-content: safe center;
-    grid-template-areas: "pile ." "count ." "entry calculator" "status status";
+    grid-template-areas: "pile pile" "count count" "entry calculator" "status status";
   }
   .board-fig.with-calculator:has(.large-take-view) > .board-wrap,
   .board-fig.with-calculator .large-take-view { display: contents; container-type: normal; }
   .board-fig.with-calculator .large-take-view > .large-pile { grid-area: pile; align-self: end; }
   .board-fig.with-calculator .large-take-view > .pile-count { grid-area: count; }
-  .board-fig.with-calculator .large-take-view > .take-amount { grid-area: entry; max-width: 357px; }
+  .board-fig.with-calculator .large-take-view > .take-amount { grid-area: entry; max-width: 336px; }
   .board-fig.with-calculator:has(.large-take-view) > .calculator { align-self: start; gap: 8px; }
   .board-fig.with-calculator:has(.large-take-view) .calculator-head { height: 36px; padding: 0; border: 0; }
   .board-fig.with-calculator:has(.large-take-view) .calculator .panel-title { font-weight: 400; line-height: 36px; }

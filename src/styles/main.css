@@ -530,7 +530,7 @@ h1, h2, h3 { font-weight: 400; }
 /* 큰 돌 무더기: 화면의 돌은 묶음 표시, 정확한 개수는 숫자로 표시한다. */
 .large-take-view { max-width: calc(100vw - 48px); gap: 8px; padding: 4px 0; }
 .large-pile { --per-row: 6; width: min(100%, 300px); }
-.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; width: 100%; }
+.take-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; width: 90%; }
 .take-amount label { display: grid; gap: 6px; font-size: 16px; }
 .take-amount input {
   width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--ink);

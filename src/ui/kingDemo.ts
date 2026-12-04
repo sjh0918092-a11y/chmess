@@ -105,9 +105,10 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     windowEl.style.width = `${size}px`;
     windowEl.style.height = `${size}px`;
     el.style.setProperty('--king-tile', `${tile}px`);
-    const scale = Math.max(1, Math.floor(tile * 0.9 / 30));
+    // 짝수 크기 캔버스를 정수 배율로 표시해 반 픽셀 위치를 피한다.
+    const scale = Math.max(1, Math.floor(tile * 0.9 / 32));
     piece.style.width = `${24 * scale}px`;
-    piece.style.height = `${30 * scale}px`;
+    piece.style.height = `${32 * scale}px`;
   });
   const onMotionChange = () => { if (reduce.matches) finishMove(); };
   const onVisibilityChange = () => { if (document.hidden) finishMove(); };

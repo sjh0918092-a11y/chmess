@@ -62,31 +62,42 @@ test('따로따로는 32칸까지 키를 구분하고 33칸 이상의 판을 거
     });
 });
 
-test('큰 판은 후공 필승이고, 비대칭 출발에서는 중앙 대신 대칭 복원으로 이긴다', () => {
-  const even = spacing.init(levelById('spacing-4x4')!.params as SpacingParams);
+const params = (id: string) => levelById(id)!.params as SpacingParams;
+
+test('대칭 장의 따로따로는 따라 두기의 성립 여부에 따라 정답과 이기는 첫수가 정해진다', () => {
+  const even = spacing.init(params('spacing-4x4'));
   assert.deepEqual([even.p.rows, even.p.cols], [4, 6]);
   assert.equal(solve(spacing, even).verdict(even), 'SECOND');
-  const preset = spacing.init(levelById('spacing-3x3')!.params as SpacingParams);
-  const sol = solve(spacing, preset);
-  assert.equal(sol.verdict(preset), 'FIRST');
-  assert.equal(preset.cells[7], 0);
-  assert.equal(preset.turn, 0);
-  assert.equal(preset.occupied, 1 << 7);
-  assert.ok(!spacing.moves(preset).includes(7));
-  const winning = keyMoves(spacing, sol, preset).moves;
-  assert.ok(winning.includes(16), 'b3와 짝인 e2가 이기는 첫수다');
-  for (const center of [8, 9, 14, 15]) assert.ok(!winning.includes(center), '중앙 네 칸은 이기는 첫수가 아니다');
+
+  const center = spacing.init(params('spacing-3x3'));
+  assert.deepEqual([center.p.rows, center.p.cols], [3, 5]);
+  const centerSol = solve(spacing, center);
+  assert.equal(centerSol.verdict(center), 'FIRST');
+  assert.deepEqual(keyMoves(spacing, centerSol, center).moves.map((m) => spacing.label(center, m as number)), ['c2'], '정중앙만 이긴다');
+
+  const strip = spacing.init(params('spacing-2x5'));
+  assert.deepEqual([strip.p.rows, strip.p.cols], [2, 5]);
+  const stripSol = solve(spacing, strip);
+  assert.equal(stripSol.verdict(strip), 'FIRST');
+  assert.deepEqual(keyMoves(spacing, stripSol, strip).moves.map((m) => spacing.label(strip, m as number)).sort(), ['c1', 'c2'], '가운데 열만 이긴다');
+
+  const broken = spacing.init(params('spacing-4x5'));
+  assert.deepEqual([broken.p.rows, broken.p.cols], [4, 5]);
+  assert.equal(solve(spacing, broken).verdict(broken), 'SECOND');
+  const c3 = 7, c2 = 12;
+  assert.equal(broken.p.rows * broken.p.cols - 1 - c3, c2, 'c3와 c2는 점대칭 짝이다');
+  assert.ok(!spacing.moves(spacing.play(broken, c3)).includes(c2), '짝 칸이 맞닿아 따라 둘 수 없다');
 });
 
-test('두 변형에서 점대칭 응수는 모든 상대 수에 끝까지 합법적이다', () => {
-  function verify(start: SpacingState, responder: 0 | 1) {
+test('따라 두기 응수는 모든 상대 수에 끝까지 합법적이다', () => {
+  function verify(start: SpacingState, responder: 0 | 1, mirror: (s: SpacingState, m: number) => number) {
     const seen = new Set<string>();
     function visit(s: SpacingState) {
       if (seen.has(spacing.key(s))) return;
       seen.add(spacing.key(s));
       for (const m of spacing.moves(s)) {
         const next = spacing.play(s, m);
-        const reply = s.p.rows * s.p.cols - 1 - m;
+        const reply = mirror(s, m);
         assert.ok(spacing.moves(next).includes(reply), '반대편 응수가 항상 남아 있어야 한다');
         const paired = spacing.play(next, reply);
         const end = spacing.outcome(paired);
@@ -96,8 +107,11 @@ test('두 변형에서 점대칭 응수는 모든 상대 수에 끝까지 합법
     }
     visit(start);
   }
-  const empty = spacing.init(levelById('spacing-4x4')!.params as SpacingParams);
-  verify(empty, 1);
-  const preset = spacing.init(levelById('spacing-3x3')!.params as SpacingParams);
-  verify(spacing.play(preset, 16), 0);
+  const rotate = (s: SpacingState, m: number) => s.p.rows * s.p.cols - 1 - m;
+  const flip = (s: SpacingState, m: number) => m - (m % s.p.cols) + (s.p.cols - 1 - (m % s.p.cols));
+  verify(spacing.init(params('spacing-4x4')), 1, rotate);
+  verify(spacing.play(spacing.init(params('spacing-3x3')), 7), 0, rotate);
+  const strip = spacing.init(params('spacing-2x5'));
+  verify(spacing.play(strip, 2), 0, flip);
+  verify(spacing.play(strip, 7), 0, flip);
 });

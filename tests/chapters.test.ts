@@ -27,6 +27,12 @@ test('관문은 튜토리얼 뒤에 열리고, 챕터는 나머지 입문 진행
   assert.equal(isUnlocked(levelById('spacing-3x3')!), true);
   assert.equal(isChapterComplete(symmetry), false);
   progress.clear('spacing-3x3');
+  assert.equal(isUnlocked(levelById('spacing-2x5')!), true);
+  assert.equal(isUnlocked(levelById('spacing-4x5')!), false);
+  progress.clear('spacing-2x5');
+  assert.equal(isUnlocked(levelById('spacing-4x5')!), true);
+  assert.equal(isChapterComplete(symmetry), false);
+  progress.clear('spacing-4x5');
   assert.equal(isChapterComplete(symmetry), true);
   assert.equal(progress.level('take-12').cleared, false);
   progress.reset();
@@ -35,9 +41,10 @@ test('관문은 튜토리얼 뒤에 열리고, 챕터는 나머지 입문 진행
 });
 
 test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 넘어가지 않는다', () => {
-  assert.deepEqual(chapterLevels('symmetry').map(levelCode), ['2-1', '2-2', '2-3']);
+  assert.deepEqual(chapterLevels('symmetry').map(levelCode), ['2-1', '2-2', '2-3', '2-4', '2-5']);
   assert.equal(nextLevel('two-piles-unequal')?.id, 'spacing-4x4');
   assert.equal(nextLevel('two-piles-gate'), undefined);
-  assert.equal(nextLevel('spacing-3x3'), undefined);
+  assert.equal(nextLevel('spacing-3x3')?.id, 'spacing-2x5');
+  assert.equal(nextLevel('spacing-4x5'), undefined);
   assert.equal(nextLevel('missing'), undefined);
 });

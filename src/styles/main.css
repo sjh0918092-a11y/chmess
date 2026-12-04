@@ -83,7 +83,6 @@ p { margin: 0; }
 @media (hover: hover) { .board.interactive .cell:not(:disabled):hover .stone.ghost { opacity: .25; } }
 .cell.last::after, .cell.key::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 0; background: var(--accent); pointer-events: none; }
 .cell.last::after { width: 7%; }
-.cell.in-line .stone { outline: 2px solid var(--accent); outline-offset: 4px; }
 .cell.key::after { width: 14%; }
 @keyframes pop { from { transform: scale(.5); opacity: .2; } }
 
@@ -396,7 +395,6 @@ h1, h2, h3 { font-weight: 400; }
 .grid-lines line { stroke-width: 2px; }
 .cell.last::after, .cell.key::after { background: var(--bg); box-shadow: 0 0 0 2px var(--ink); min-width: 5px; }
 .cell.last:has(.white)::after { background: var(--ink); }
-.cell.in-line .stone { filter: drop-shadow(3px 3px 0 var(--muted)); }
 .runhead { color: var(--ink); border-bottom: 2px solid var(--ink); font-size: 11px; }
 .screen.page { background: var(--bg); box-shadow: none; }
 .page-title { margin: 16px 0 28px; font-size: 30px; }

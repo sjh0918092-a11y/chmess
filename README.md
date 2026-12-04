@@ -4,15 +4,19 @@
 
 `main` 브랜치에 푸시하면 GitHub Actions가 빌드해서 GitHub Pages에 자동 배포합니다 (`.github/workflows/deploy.yml`).
 
-- 진행 현황과 주요 결정: [docs/STATUS.md](docs/STATUS.md)
-- 기획서 원문: [docs/plan-original.md](docs/plan-original.md)
+- 현재 구현·레벨 구성·주요 결정: [docs/STATUS.md](docs/STATUS.md)
+- 초기 아이디어 보관본: [docs/plan-original.md](docs/plan-original.md) (현재 사양과 다른 부분은 문서 첫머리에 안내)
+
+현재는 입문 5개, 대칭 3개, N/P 국면 3개로 총 11개 레벨을 제공합니다. 규칙 확인 → 연구(혼자 두기·봇과 연습) → 정답 선택 → 봇을 상대로 증명 → 클리어 순서입니다. 필승을 선택하면 해당 진영으로 1승, 무승부를 선택하면 선공·후공 각 1판 무패가 필요합니다.
+
+화면은 녹색 LCD·픽셀 스타일이며 Galmuri11·Kodus Pixel 폰트를 빌드에 포함합니다. PC에서는 규칙·판·수순을 세 열로 배치하고, 전체화면을 지원하는 브라우저에는 전체화면 버튼을 제공합니다.
 
 ```
 npm install
 npm run dev     # 개발 서버
 npm run build   # dist/index.html 한 파일로 빌드 (itch 업로드용)
 npm run solve   # 모든 레벨을 솔버로 풀어 정답·상태 수·결정적 첫수 출력
-npm test        # 게임 규칙과 챕터 개방·완료 조건 검사
+npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 솔버 상태 수 한도 검사
 ```
 
 ## 구조
@@ -29,7 +33,9 @@ npm test        # 게임 규칙과 챕터 개방·완료 조건 검사
 | `src/content/ko/` | 한국어 이름·규칙·튜토리얼과 화면 문구 |
 | `src/views/` | 판 화면. 격자형 계열은 `gridView` 재사용 |
 | `src/ui/screens/` | 메인, 목차, 설정, 레벨 화면 |
+| `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |
 | `src/store/progress.ts` | 진행 저장 (localStorage) |
+| `tests/solverBudget.test.ts` | 모든 등록 레벨의 솔버 상태 수가 500,000 이하인지 검사 |
 
 클리어 화면에는 결과·별·다음 레벨 이동을 표시합니다. 해설과 원리 카드 UI는 없습니다. 기존 `explanations.json`과 `principles.json` 원문은 소스에만 보관하며 앱 빌드에는 포함하지 않습니다.
 
@@ -38,6 +44,11 @@ npm test        # 게임 규칙과 챕터 개방·완료 조건 검사
 1. 기존 계열이면 `levels.ts`에 `{ id, number, chapter, family, params }` 한 줄 추가
 2. `content/ko/levels.ts`에 이름·규칙 추가
 3. `npm run solve`로 정답과 상태 수 확인
+4. `npm test`, `npm run build`로 회귀 검사와 빌드 확인
+
+각 레벨의 솔버 상태 수는 500,000 이하로 유지합니다. 이 한도는 테스트로 검사하며 실행 중 탐색을 중단하는 제한은 아닙니다. 현재 레벨별 상태 수는 [진행 현황](docs/STATUS.md#현재-레벨과-계산-규모)에 정리되어 있습니다. GitHub Pages 배포 워크플로는 빌드만 실행하므로 테스트는 별도로 실행해야 합니다.
+
+`spacing`(따로따로)은 32비트 점유 마스크를 유지하며 `rows * cols > 32`이면 `init`에서 이유를 적은 오류를 냅니다. 정확히 32칸인 판은 마지막 비트가 음수여도 키가 구분됩니다. 이는 키 표현의 한도이며, 32칸 이하라고 계산 시간·메모리가 보장되지는 않습니다. 현재 따로따로 두 레벨은 모두 4×6이고, `spacing-4x4`·`spacing-3x3` ID는 진행 기록과 주소 호환을 위해 유지합니다.
 
 ## 챕터 추가
 

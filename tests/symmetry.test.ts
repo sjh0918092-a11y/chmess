@@ -44,6 +44,24 @@ test('따로따로는 인접 칸과 판 경계를 구분하고 원래 국면을 
   assert.equal(corner.turn, 1);
 });
 
+test('따로따로는 32칸까지 키를 구분하고 33칸 이상의 판을 거부한다', () => {
+  const p = { rows: 4, cols: 8 };
+  const start = spacing.init(p);
+  const keys = new Set<string>();
+  for (let i = 0; i < 32; i++) {
+    keys.add(spacing.key(spacing.play(start, i)));
+    const preset = spacing.init({ ...p, preset: [i] });
+    assert.equal(preset.occupied, spacing.play(start, i).occupied);
+  }
+  assert.equal(keys.size, 32);
+  assert.equal(spacing.play(start, 31).occupied, -2147483648);
+  for (const params of [{ rows: 3, cols: 11 }, { rows: 6, cols: 6 }])
+    assert.throws(() => spacing.init(params), {
+      name: 'RangeError',
+      message: /32비트.*32칸.*국면 키가 충돌/,
+    });
+});
+
 test('큰 판은 후공 필승이고, 비대칭 출발에서는 중앙 대신 대칭 복원으로 이긴다', () => {
   const even = spacing.init(levelById('spacing-4x4')!.params as SpacingParams);
   assert.deepEqual([even.p.rows, even.p.cols], [4, 6]);

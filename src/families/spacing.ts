@@ -12,6 +12,8 @@ export interface SpacingState {
 export const spacing: GameFamily<SpacingState, number, SpacingParams> = {
   id: 'spacing',
   init(p) {
+    if (p.rows * p.cols > 32)
+      throw new RangeError('따로따로는 32비트 점유 마스크를 사용하므로 32칸 이하의 판만 지원합니다. 33칸 이상에서는 국면 키가 충돌합니다.');
     const cells = new Int8Array(p.rows * p.cols).fill(-1);
     let occupied = 0;
     for (const i of p.preset ?? []) { cells[i] = 0; occupied |= 1 << i; }

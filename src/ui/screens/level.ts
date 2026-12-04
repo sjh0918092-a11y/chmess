@@ -373,7 +373,8 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMatch(false);
     const delay = progress.get().settings.aiSpeed === 'fast' ? 220 : 600;
     later(() => {
-      if (match !== g) { g.busy = false; return; }
+      // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
+      if (match !== g || g.over) { g.busy = false; return; }
       push(g, chooseMove(fam, solution, state));
       g.busy = false;
       renderMatch(true);
@@ -458,7 +459,9 @@ export function levelScreen(lv: LevelDef): Screen {
     const won = 'winner' in o && o.winner === g.side;
     const lost = 'winner' in o && o.winner !== g.side;
     const pass = p.answer === 'DRAW' ? !lost : won;
-    if (!pass) progress.fail(lv.id); // 바로 기록: 결과 화면 전에 빠져나가도 실패로 남는다
+    // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
+    if (!pass) progress.fail(lv.id);
+    else if (p.index + 1 === p.sides.length) progress.clear(lv.id);
     later(() => {
       if (proof !== p) return;
       if (!pass) { showFail(); return; }

@@ -111,7 +111,7 @@ p { margin: 0; }
   width: var(--king-tile); height: var(--king-tile); padding: 0; border: 0; background: transparent;
   display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
 }
-.king-destination::before { content: ''; width: 24%; height: 24%; background: var(--ink); clip-path: var(--pixel-cut); }
+.king-destination::before { content: ''; width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; background: var(--ink); }
 .king-destination:hover::before { background: #d8e6ad; }
 .king-destination.has-menu::before { display: none; }
 .king-menu-label { width: max-content; padding: 2px 4px; background: var(--bg); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }

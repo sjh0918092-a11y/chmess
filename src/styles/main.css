@@ -103,7 +103,7 @@ p { margin: 0; }
   background-size: calc(2 * var(--king-tile)) calc(2 * var(--king-tile));
 }
 .king-piece { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; pointer-events: none; }
-.king-piece img { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.king-piece canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .king-move-range { position: absolute; inset: 0; pointer-events: none; }
 .king-move-range[hidden] { display: none; }
 .king-destination {

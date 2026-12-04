@@ -15,6 +15,13 @@ const MENU_LABELS: Record<KingMenuDirection, string> = {
 
 /** Two-square moves and directional menus stay visible whenever the king is idle. */
 export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean) {
+  // SVG의 면과 윤곽을 원본 격자에서 합친 뒤 확대해 소수 배율에서도 경계가 갈라지지 않게 한다.
+  const sprite = h('canvas', { width: 24, height: 32, 'aria-hidden': 'true' });
+  const image = new Image();
+  image.addEventListener('load', () => {
+    sprite.getContext('2d')?.drawImage(image, 0, 0, sprite.width, sprite.height);
+  }, { once: true });
+  image.src = kingSprite;
   const surface = h('div', { class: 'king-surface' });
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
@@ -22,7 +29,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   });
   const piece = h('span', {
     class: 'king-piece', role: 'img', 'aria-label': ui.kingPiece,
-  }, h('img', { src: kingSprite, alt: '', draggable: 'false' }));
+  }, sprite);
   const windowEl = h('div', { class: 'king-window' }, surface, piece, range);
   const el = h('div', { class: 'king-demo', role: 'group', 'aria-label': ui.kingDemo }, windowEl);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');

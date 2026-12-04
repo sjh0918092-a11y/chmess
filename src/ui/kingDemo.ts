@@ -15,7 +15,7 @@ const MENU_LABELS: Record<KingMenuDirection, string> = {
 
 /** Two-square moves and directional menus stay visible whenever the king is idle. */
 export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean) {
-  // SVG의 면과 윤곽을 원본 격자에서 합친 뒤 확대해 소수 배율에서도 경계가 갈라지지 않게 한다.
+  // SVG의 면과 윤곽을 원본 격자에서 합친 뒤 확대해 경계가 갈라지지 않게 한다.
   const sprite = h('canvas', { width: 24, height: 32, 'aria-hidden': 'true' });
   const image = new Image();
   image.addEventListener('load', () => {
@@ -41,6 +41,15 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   let restoreFocus: HTMLElement | null = null;
   let disposed = false;
   let leaving = false;
+
+  function alignToPixels() {
+    // 홀수 너비의 화면에서 가운데 정렬이 반 픽셀에 걸리지 않게 판 전체를 맞춘다.
+    windowEl.style.left = '';
+    windowEl.style.top = '';
+    const { x, y } = windowEl.getBoundingClientRect();
+    windowEl.style.left = `${Math.round(x) - x}px`;
+    windowEl.style.top = `${Math.round(y) - y}px`;
+  }
 
   function cancelAnimation() {
     if (animation) {
@@ -112,16 +121,18 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     windowEl.style.width = `${size}px`;
     windowEl.style.height = `${size}px`;
     el.style.setProperty('--king-tile', `${tile}px`);
-    // 원본 비율을 유지하면서 기존 표시 크기보다 12.5% 확대한다.
-    const scale = Math.max(1, Math.floor(tile * 0.9 / 32)) * 1.125;
+    // 칸 높이의 90% 안에서 정수 배율로만 확대해 모든 원본 픽셀의 크기를 맞춘다.
+    const scale = Math.max(1, Math.floor(tile * 0.9 / 32));
     piece.style.width = `${24 * scale}px`;
     piece.style.height = `${32 * scale}px`;
+    alignToPixels();
   });
   const onMotionChange = () => { if (reduce.matches) finishMove(); };
   const onVisibilityChange = () => { if (document.hidden) finishMove(); };
   el.dataset.cameraX = '0';
   el.dataset.cameraY = '0';
   resize.observe(el);
+  window.addEventListener('resize', alignToPixels);
   reduce.addEventListener('change', onMotionChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -132,6 +143,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
       cancelAnimation();
       pending = null;
       resize.disconnect();
+      window.removeEventListener('resize', alignToPixels);
       reduce.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     },

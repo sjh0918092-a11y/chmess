@@ -93,27 +93,16 @@ p { margin: 0; }
 .title-text h1 { font-size: clamp(34px, 9vw, 46px); line-height: 1.1; letter-spacing: -.01em; }
 .subtitle { margin-top: 10px; color: var(--soft); font-size: 17px; }
 .title-board { margin: 0; --board: min(calc(100vw - 48px), 360px, 42svh); display: flex; justify-content: center; padding: 8px 0; }
-/* The checker extends two tiles beyond each edge; only the central 5×5 is visible. */
-.king-demo { width: var(--board); min-width: 180px; max-width: 100%; aspect-ratio: 1; display: grid; place-items: center; --king-tile: 1px; }
-.king-window { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
-.king-surface {
-  position: absolute; left: calc(-2 * var(--king-tile)); top: calc(-2 * var(--king-tile));
-  width: calc(9 * var(--king-tile)); height: calc(9 * var(--king-tile));
-  background: conic-gradient(var(--rule) 25%, var(--bg) 0 50%, var(--rule) 0 75%, var(--bg) 0);
-  background-size: calc(2 * var(--king-tile)) calc(2 * var(--king-tile));
-}
-.king-piece { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 0; padding: 0; background: transparent; pointer-events: none; }
-.king-piece canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+/* 판과 킹은 고정된 180×180 좌표계에서 함께 그린 뒤 통째로 확대한다. */
+.king-demo { width: var(--board); max-width: 100%; aspect-ratio: 1; position: relative; }
+.king-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; pointer-events: none; }
 .king-move-range { position: absolute; inset: 0; pointer-events: none; }
 .king-move-range[hidden] { display: none; }
 .king-destination {
-  position: absolute; left: calc(var(--king-col) * var(--king-tile)); top: calc(var(--king-row) * var(--king-tile));
-  width: var(--king-tile); height: var(--king-tile); padding: 0; border: 0; background: transparent;
+  position: absolute; left: calc(var(--king-col) * 20%); top: calc(var(--king-row) * 20%);
+  width: 20%; height: 20%; padding: 0; border: 0; background: transparent;
   display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
 }
-.king-destination::before { content: ''; width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; background: var(--ink); }
-.king-destination:hover::before { background: #d8e6ad; }
-.king-destination.has-menu::before { display: none; }
 .king-menu-label { width: max-content; padding: 2px 4px; background: var(--bg); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
 .king-destination:hover .king-menu-label { background: var(--ink); color: var(--bg); }
 

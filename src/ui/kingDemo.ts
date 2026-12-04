@@ -2,104 +2,130 @@ import kingSprite from '../assets/king.svg';
 import { ui } from '../content/ko/ui';
 import { h } from './dom';
 
+// 판·킹·목적지는 이 좌표계에서만 배치하고 완성된 판 전체를 확대한다.
+const CELL = 36;
+const BOARD = CELL * 5;
+const KING_WIDTH = 24;
+const KING_HEIGHT = 32;
+const MOVE_MS = 900;
 const DIRECTIONS = [
   [-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'],
   [-1, 0, 'w'], [1, 0, 'e'],
   [-1, 1, 'sw'], [0, 1, 's'], [1, 1, 'se'],
 ] as const;
-const MOVE_MS = 900;
 export type KingMenuDirection = 'n' | 's' | 'e' | 'w';
 const MENU_LABELS: Record<KingMenuDirection, string> = {
   n: ui.continue, s: ui.quitGame, e: ui.contents, w: ui.options,
 };
 
-/** Two-square moves and directional menus stay visible whenever the king is idle. */
+/** 고정된 가상 해상도의 판과 같은 칸 좌표를 사용하는 접근 가능한 메뉴. */
 export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean) {
-  // SVG의 면과 윤곽을 원본 격자에서 합친 뒤 확대해 경계가 갈라지지 않게 한다.
-  const sprite = h('canvas', { width: 24, height: 32, 'aria-hidden': 'true' });
-  const image = new Image();
-  image.addEventListener('load', () => {
-    sprite.getContext('2d')?.drawImage(image, 0, 0, sprite.width, sprite.height);
-  }, { once: true });
-  image.src = kingSprite;
-  const surface = h('div', { class: 'king-surface' });
+  const canvas = h('canvas', {
+    class: 'king-canvas', width: BOARD, height: BOARD, role: 'img', 'aria-label': ui.kingPiece,
+  });
+  const context = canvas.getContext('2d')!;
+  context.imageSmoothingEnabled = false;
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
     'aria-label': ui.kingMoveRange,
   });
-  const piece = h('span', {
-    class: 'king-piece', role: 'img', 'aria-label': ui.kingPiece,
-  }, sprite);
-  const windowEl = h('div', { class: 'king-window' }, surface, piece, range);
-  const el = h('div', { class: 'king-demo', role: 'group', 'aria-label': ui.kingDemo }, windowEl);
+  const el = h('div', { class: 'king-demo', role: 'group', 'aria-label': ui.kingDemo }, canvas, range);
+  const theme = getComputedStyle(document.documentElement);
+  const background = theme.getPropertyValue('--bg').trim();
+  const dark = theme.getPropertyValue('--rule').trim();
+  const ink = theme.getPropertyValue('--ink').trim();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let tile = 0;
+  const image = new Image();
+  let imageReady = false;
   let cameraX = 0;
   let cameraY = 0;
-  let pending: { dx: number; dy: number; menu?: KingMenuDirection } | null = null;
-  let animation: Animation | null = null;
+  let offsetX = 0;
+  let offsetY = 0;
+  let pending: { dx: number; dy: number; menu?: KingMenuDirection; started: number } | null = null;
+  let frame = 0;
+  let hovered: string | null = null;
   let restoreFocus: HTMLElement | null = null;
   let disposed = false;
   let leaving = false;
 
-  function alignToPixels() {
-    // 홀수 너비의 화면에서 가운데 정렬이 반 픽셀에 걸리지 않게 판 전체를 맞춘다.
-    windowEl.style.left = '';
-    windowEl.style.top = '';
-    const { x, y } = windowEl.getBoundingClientRect();
-    windowEl.style.left = `${Math.round(x) - x}px`;
-    windowEl.style.top = `${Math.round(y) - y}px`;
+  function draw() {
+    if (disposed) return;
+    context.fillStyle = background;
+    context.fillRect(0, 0, BOARD, BOARD);
+    context.fillStyle = dark;
+    // 주변 2칸도 그려 어느 방향으로 2칸 이동해도 판 전체를 채운다.
+    for (let row = -2; row < 7; row++) {
+      for (let col = -2; col < 7; col++) {
+        if ((row + col) % 2 !== 0)
+          context.fillRect(col * CELL - offsetX, row * CELL - offsetY, CELL, CELL);
+      }
+    }
+    if (imageReady)
+      context.drawImage(image, (BOARD - KING_WIDTH) / 2, (BOARD - KING_HEIGHT) / 2, KING_WIDTH, KING_HEIGHT);
+    if (!pending && !leaving) {
+      for (const [x, y, direction] of DIRECTIONS) {
+        if (direction in MENU_LABELS) continue;
+        context.fillStyle = hovered === direction ? '#d8e6ad' : ink;
+        context.fillRect((2 + x * 2) * CELL + CELL / 2 - 1, (2 + y * 2) * CELL + CELL / 2 - 1, 2, 2);
+      }
+    }
   }
 
   function cancelAnimation() {
-    if (animation) {
-      animation.onfinish = null;
-      animation.cancel();
-      animation = null;
-    }
+    cancelAnimationFrame(frame);
+    frame = 0;
   }
 
   function finishMove() {
     cancelAnimation();
     if (!pending || disposed) return;
-    cameraX += pending.dx;
-    cameraY += pending.dy;
+    cameraX += pending.dx * 2;
+    cameraY += pending.dy * 2;
     el.dataset.cameraX = String(cameraX);
     el.dataset.cameraY = String(cameraY);
     const menu = pending.menu;
     pending = null;
+    // 2칸 이동하면 체크 무늬가 같으므로 원래 좌표로 돌아와도 이어진다.
+    offsetX = offsetY = 0;
     const focus = restoreFocus;
     restoreFocus = null;
     if (menu && onMenu(menu)) {
       leaving = true;
+      draw();
       return;
     }
     range.hidden = false;
     el.setAttribute('aria-busy', 'false');
-    // Restore keyboard focus unless the user has already moved to another control.
+    draw();
     if (focus && !document.hidden &&
       (document.activeElement === document.body || range.contains(document.activeElement))) {
       focus.focus({ preventScroll: true });
     }
   }
 
-  function move(x: number, y: number, menu?: KingMenuDirection) {
-    if (pending || disposed || leaving || tile === 0) return;
+  function animate(now: number) {
+    frame = 0;
+    if (!pending || disposed) return;
+    const progress = Math.min((now - pending.started) / MOVE_MS, 1);
+    const eased = progress * progress * (3 - 2 * progress);
+    offsetX = Math.round(pending.dx * 2 * CELL * eased);
+    offsetY = Math.round(pending.dy * 2 * CELL * eased);
+    draw();
+    if (progress < 1) frame = requestAnimationFrame(animate);
+    else finishMove();
+  }
+
+  function move(dx: number, dy: number, menu?: KingMenuDirection) {
+    if (pending || disposed || leaving) return;
     restoreFocus = range.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     range.hidden = true;
     el.setAttribute('aria-busy', 'true');
-    pending = { dx: x * 2, dy: y * 2, menu };
-    if (reduce.matches) {
-      finishMove();
-      return;
+    pending = { dx, dy, menu, started: performance.now() };
+    if (reduce.matches) finishMove();
+    else {
+      draw();
+      frame = requestAnimationFrame(animate);
     }
-    // Two-square overscan keeps the entire 5×5 window covered during movement.
-    animation = surface.animate([
-      { transform: 'translate(0px, 0px)' },
-      { transform: `translate(${-pending.dx * tile}px, ${-pending.dy * tile}px)` },
-    ], { duration: MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    // The checker repeats every two squares, so resetting its layer is seamless.
-    animation.onfinish = finishMove;
   }
 
   for (const [x, y, direction] of DIRECTIONS) {
@@ -109,31 +135,18 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
       class: `king-destination${menu ? ' has-menu' : ''}`, type: 'button', 'aria-label': label,
       style: `--king-col:${2 + x * 2};--king-row:${2 + y * 2}`,
       onclick: () => move(x, y, menu),
+      onpointerenter: () => { hovered = direction; draw(); },
+      onpointerleave: () => { hovered = null; draw(); },
     }, menu ? h('span', { class: 'king-menu-label' }, label) : null));
   }
-  const resize = new ResizeObserver(([entry]) => {
-    if (disposed) return;
-    // 최소 상하 2px 여백을 포함해 배율을 고르고, 여유가 있으면 원본 2픽셀씩 띄운다.
-    const maxTile = Math.floor(entry.contentRect.width / 10) * 2;
-    const scale = Math.max(1, Math.floor((maxTile - 4) / sprite.height));
-    const nextTile = Math.min(maxTile, (sprite.height + 4) * scale);
-    if (nextTile === tile) return;
-    finishMove();
-    tile = nextTile;
-    const size = tile * 5;
-    windowEl.style.width = `${size}px`;
-    windowEl.style.height = `${size}px`;
-    el.style.setProperty('--king-tile', `${tile}px`);
-    piece.style.width = `${sprite.width * scale}px`;
-    piece.style.height = `${sprite.height * scale}px`;
-    alignToPixels();
-  });
+  const onLoad = () => { imageReady = true; draw(); };
   const onMotionChange = () => { if (reduce.matches) finishMove(); };
   const onVisibilityChange = () => { if (document.hidden) finishMove(); };
+  image.addEventListener('load', onLoad, { once: true });
+  image.src = kingSprite;
   el.dataset.cameraX = '0';
   el.dataset.cameraY = '0';
-  resize.observe(el);
-  window.addEventListener('resize', alignToPixels);
+  draw();
   reduce.addEventListener('change', onMotionChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -143,8 +156,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
       disposed = true;
       cancelAnimation();
       pending = null;
-      resize.disconnect();
-      window.removeEventListener('resize', alignToPixels);
+      image.removeEventListener('load', onLoad);
       reduce.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     },

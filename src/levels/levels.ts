@@ -45,17 +45,12 @@ export const levels: LevelDef[] = [
   { id: 'two-piles-unequal', number: 6, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
   // 기존 진행 기록과 주소를 유지하기 위해 판 크기를 바꾸어도 ID는 그대로 둔다.
   { id: 'spacing-4x4', number: 7, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6 } satisfies SpacingParams },
-  // 대칭 장: 따라 두기가 언제 성립하는지를 묻는다.
-  // 후공이 따라 두기(4×6) → 선공이 중앙을 차지하고 따라 두기(3×5) → 짝이 없는 가운데 열을 먼저 막고 좌우로 따라 두기(2×5)
-  // → 따라 두기가 깨지는데도 후공 필승(4×5).
-  // spacing-3x3은 이전 2-3 자리의 진행 기록과 주소를 이어받는다.
-  { id: 'spacing-3x3', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 3, cols: 5 } satisfies SpacingParams },
-  { id: 'spacing-2x5', number: 9, chapter: 'symmetry', family: 'spacing', params: { rows: 2, cols: 5 } satisfies SpacingParams },
-  { id: 'spacing-4x5', number: 10, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 5 } satisfies SpacingParams },
+  // 4×5 판은 가운데 열의 점대칭 짝 칸이 맞닿아 후공의 따라 두기가 깨지지만, 그래도 후공 필승이다.
+  { id: 'spacing-3x3', number: 8, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 5 } satisfies SpacingParams },
   // 기존 ID를 유지해 이동 전의 진행 기록과 주소를 이어받는다.
-  { id: 'take-12-misere', number: 11, chapter: 'np', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
-  { id: 'take-30000', number: 12, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams, calculator: true },
-  { id: 'keyhole-5x5', number: 13, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
+  { id: 'take-12-misere', number: 9, chapter: 'np', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
+  { id: 'take-30000', number: 10, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams, calculator: true },
+  { id: 'keyhole-5x5', number: 11, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
 ];
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);

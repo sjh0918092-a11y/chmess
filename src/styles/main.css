@@ -76,9 +76,9 @@ p { margin: 0; }
 .cell { position: relative; border: 0; padding: 0; background: transparent; cursor: var(--cursor-default); display: grid; place-items: center; }
 .cell > * { grid-area: 1 / 1; }
 .board.interactive .cell:not(:disabled) { cursor: var(--cursor-pointer); }
-.stone { width: 52%; aspect-ratio: 1; border-radius: 0; display: block; }
-.stone.black { background: var(--ink); }
-.stone.white { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.stone { width: 52%; aspect-ratio: 1; border-radius: 0; display: block; image-rendering: pixelated; }
+.stone.black { background: url('../assets/stone-black.svg') center / contain no-repeat; }
+.stone.white { background: url('../assets/stone-white.svg') center / contain no-repeat; box-shadow: none; }
 .stone.ghost { opacity: 0; }
 @media (hover: hover) { .board.interactive .cell:not(:disabled):hover .stone.ghost { opacity: .25; } }
 .cell.last::after, .cell.key::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 0; background: var(--accent); pointer-events: none; }
@@ -231,7 +231,7 @@ p { margin: 0; }
 .tp-ground { display: grid; gap: 6px; justify-items: center; padding: 6px 0; }
 .tp-ground .tp-label { width: auto; }
 .tp-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 260px; }
-.tp-dots .dot { width: 10px; height: 10px; border-radius: 0; background: var(--ink); }
+.tp-dots .dot { width: 10px; height: 10px; border-radius: 0; background: url('../assets/stone-black.svg') center / contain no-repeat; image-rendering: pixelated; }
 .tp-dots .dot.spent { visibility: hidden; }
 .tp-ground.took .tp-label { color: var(--accent); }
 .stone.tiny { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
@@ -244,7 +244,7 @@ p { margin: 0; }
 .heap-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .heap-buttons .btn { padding: 0; min-height: 40px; font-size: 14px; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
-.cell.preset .stone { background: var(--muted); box-shadow: none; }
+.cell.preset .stone { background: var(--muted); box-shadow: none; mask: url('../assets/stone-black.svg') center / contain no-repeat; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
 .topbar, .rules-panel, .stars-line { display: none; }
@@ -374,8 +374,6 @@ p { margin: 0; }
 }
 :root {
   --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%);
-  /* 16칸 격자의 원형 윤곽을 모든 돌과 흰 돌의 안쪽 면에 함께 쓴다. */
-  --stone-shape: polygon(31.25% 0,68.75% 0,68.75% 6.25%,81.25% 6.25%,81.25% 12.5%,87.5% 12.5%,87.5% 18.75%,93.75% 18.75%,93.75% 31.25%,100% 31.25%,100% 68.75%,93.75% 68.75%,93.75% 81.25%,87.5% 81.25%,87.5% 87.5%,81.25% 87.5%,81.25% 93.75%,68.75% 93.75%,68.75% 100%,31.25% 100%,31.25% 93.75%,18.75% 93.75%,18.75% 87.5%,12.5% 87.5%,12.5% 81.25%,6.25% 81.25%,6.25% 68.75%,0 68.75%,0 31.25%,6.25% 31.25%,6.25% 18.75%,12.5% 18.75%,12.5% 12.5%,18.75% 12.5%,18.75% 6.25%,31.25% 6.25%);
 }
 body { background: var(--bg); font-synthesis: none; }
 body::after {
@@ -394,9 +392,6 @@ h1, h2, h3 { font-weight: 400; }
   .link:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
   .btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
 }
-.stone { clip-path: var(--stone-shape); }
-.stone.white { background: var(--ink); box-shadow: none; position: relative; }
-.stone.white::before { content: ''; position: absolute; inset: 3px; background: var(--bg); clip-path: var(--stone-shape); }
 .grid-lines { shape-rendering: crispEdges; }
 .grid-lines line { stroke-width: 2px; }
 .cell.last::after, .cell.key::after { background: var(--bg); box-shadow: 0 0 0 2px var(--ink); min-width: 5px; }
@@ -420,7 +415,6 @@ h1, h2, h3 { font-weight: 400; }
 .status { color: var(--ink); }
 .status .result { background: var(--ink); color: var(--bg); padding: 6px 12px; }
 .tabs button { font-size: 14px; }
-.tp-dots .dot { clip-path: var(--stone-shape); }
 .cell .blocked-mark { font-family: inherit; }
 
 /* 전체화면 버튼은 PC 내비게이션에만 표시한다. */

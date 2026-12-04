@@ -547,14 +547,16 @@ h1, h2, h3 { font-weight: 400; }
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
-.keyhole-board { border: 2px solid var(--ink); }
+.keyhole-board { border: 0; }
 .keyhole-cell { background: var(--bg); }
 .keyhole-cell.dark { background: var(--rule); }
 .keyhole-cell svg { width: 62%; height: 62%; pointer-events: none; shape-rendering: crispEdges; }
 .keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
 .keyhole-cell .keyhole-lock { width: 48%; height: 48%; color: var(--ink); }
 .keyhole-cell.destination { cursor: var(--cursor-pointer); }
-.key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--ink); pointer-events: none; }
+.key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--ink); pointer-events: none;
+  clip-path: polygon(25% 0,75% 0,75% 12.5%,87.5% 12.5%,87.5% 25%,100% 25%,100% 75%,87.5% 75%,87.5% 87.5%,75% 87.5%,75% 100%,25% 100%,25% 87.5%,12.5% 87.5%,12.5% 75%,0 75%,0 25%,12.5% 25%,12.5% 12.5%,25% 12.5%);
+}
 .keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
 .keyhole-board.key-arrived .shared-key { opacity: 0; }
 .keyhole-board.key-arrived .keyhole-lock { outline: 2px solid var(--ink); outline-offset: 4px; }

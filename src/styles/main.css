@@ -548,22 +548,16 @@ h1, h2, h3 { font-weight: 400; }
 
 /* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
 .keyhole-board { border: 2px solid var(--ink); }
+.keyhole-cell { background: var(--bg); }
+.keyhole-cell.dark { background: var(--rule); }
 .keyhole-cell svg { width: 62%; height: 62%; pointer-events: none; shape-rendering: crispEdges; }
 .keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
 .keyhole-cell .keyhole-lock { width: 48%; height: 48%; color: var(--ink); }
-.keyhole-cell.goal { background: rgb(17 25 14 / 12%); }
 .keyhole-cell.destination { cursor: var(--cursor-pointer); }
-.key-destination { width: 14%; aspect-ratio: 1; border: 2px solid var(--ink); pointer-events: none; }
+.key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--ink); pointer-events: none; }
 .keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
-@media (hover: hover) { .keyhole-cell.destination:not(:disabled):hover { background: rgb(17 25 14 / 16%); } }
-.key-moved .shared-key { animation: pop .18s ease-out; }
 .keyhole-board.key-arrived .shared-key { opacity: 0; }
-.keyhole-board.key-arrived .unlocking .shared-key { animation: insert-key .45s ease-in both; }
 .keyhole-board.key-arrived .keyhole-lock { outline: 2px solid var(--ink); outline-offset: 4px; }
-@keyframes insert-key {
-  from { opacity: 1; transform: translateX(-12%) scale(1); }
-  to { opacity: 0; transform: translateX(0) scale(.25); }
-}
 @media (min-width: 1000px) {
   .take-amount label, .take-amount input { font-size: 24px; }
   .paper .large-pile { width: min(300px, max(90px, calc(100cqh - 360px))); gap: 8px; }
@@ -574,9 +568,6 @@ h1, h2, h3 { font-weight: 400; }
   .paper .take-amount { row-gap: 6px; }
   .paper .take-amount input { min-height: 48px; padding-block: 4px; }
   .paper .take-keypad .btn { min-height: 40px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .key-moved .shared-key, .keyhole-board.key-arrived .unlocking .shared-key { animation: none; }
 }
 
 /* 레벨 데이터에서 선택적으로 켜는 공용 계산기. */

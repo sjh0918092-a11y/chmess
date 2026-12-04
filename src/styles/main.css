@@ -80,8 +80,7 @@ p { margin: 0; }
 .cell > * { grid-area: 1 / 1; }
 .board.interactive .cell:not(:disabled) { cursor: var(--cursor-pointer); }
 .stone { width: 52%; aspect-ratio: 1; border-radius: 0; display: block; image-rendering: pixelated; }
-.stone.black { background: url('../assets/stone-black.svg') center / contain no-repeat; }
-.stone.white { background: url('../assets/stone-white.svg') center / contain no-repeat; box-shadow: none; }
+.stone.white { box-shadow: none; }
 .stone.ghost { opacity: 0; }
 @media (hover: hover) { .board.interactive .cell:not(:disabled):hover .stone.ghost { opacity: .25; } }
 .cell.last::after, .cell.key::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 0; background: var(--accent); pointer-events: none; }
@@ -232,11 +231,13 @@ p { margin: 0; }
 .tp-row:not(.active) .tick.on { background: var(--muted); }
 .tp-ground { display: grid; gap: 6px; justify-items: center; padding: 6px 0; }
 .tp-ground .tp-label { width: auto; }
-.tp-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 260px; }
-.tp-dots .dot { width: 10px; height: 10px; border-radius: 0; background: url('../assets/stone-black.svg') center / contain no-repeat; image-rendering: pixelated; }
-.tp-dots .dot.spent { visibility: hidden; }
+.tp-dots { width: 100%; max-width: 260px; }
 .tp-ground.took .tp-label { color: var(--accent); }
-.stone.tiny { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
+.pixel-stones { position: relative; }
+.pile.pixel-stones, .tp-dots.pixel-stones { display: block; }
+.pixel-frame { display: block; position: relative; margin-inline: auto; }
+.stone-canvas { display: block; position: absolute; pointer-events: none; }
+.stone-icon { display: inline-block; width: 17px; vertical-align: -1px; }
 
 /* ---------- 두 무더기 / 따로따로 ---------- */
 .two-pile-view { width: var(--board); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 8px 0; }
@@ -246,7 +247,6 @@ p { margin: 0; }
 .heap-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .heap-buttons .btn { padding: 0; min-height: 40px; font-size: 14px; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
-.cell.preset .stone { background: var(--muted); box-shadow: none; mask: url('../assets/stone-black.svg') center / contain no-repeat; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
 .topbar, .rules-panel, .stars-line { display: none; }

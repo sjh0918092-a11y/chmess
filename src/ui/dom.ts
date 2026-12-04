@@ -20,10 +20,6 @@ export function stars(n: number, total = 3): HTMLElement {
   return wrap;
 }
 
-export function stone(side: 0 | 1, extra = ''): HTMLElement {
-  return h('span', { class: `stone ${side === 0 ? 'black' : 'white'} ${extra}`, 'aria-hidden': 'true' });
-}
-
 /** null을 걸러 내고 자식을 교체한다. */
 export function fill(el: Element, ...children: Child[]) {
   el.replaceChildren(...(children.filter((c) => c !== null && c !== undefined && c !== false) as (Node | string)[]));

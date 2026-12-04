@@ -2,6 +2,7 @@
 import type { Player } from '../core/types';
 import type { StoneThrowState } from '../families/stonethrow';
 import { h } from '../ui/dom';
+import { createStonePile } from '../ui/stonePile';
 import type { BoardView, ViewOptions } from './types';
 
 const NAME = ['선공', '후공'];
@@ -11,6 +12,8 @@ export function createThrowView(): BoardView {
   const ground = h('div', { class: 'tp-ground' });
   const buttons = h('div', { class: 'take-buttons' });
   const el = h('div', { class: 'throw-view' }, rows[1], ground, rows[0], buttons);
+  const icons = ([0, 1] as const).map((side) => createStonePile({ slots: 1, columns: 1, side, inline: true, className: 'stone-icon' }));
+  let dots: ReturnType<typeof createStonePile> | null = null;
 
   function playerRow(s: StoneThrowState, p: Player) {
     const hp = h('span', { class: 'hp', 'aria-label': `체력 ${s.hp[p]}` });
@@ -18,7 +21,7 @@ export function createThrowView(): BoardView {
       hp.append(h('span', { class: `tick${i < s.hp[p] ? ' on' : ''}` }));
     rows[p].className = `tp-row tp-p${p}${s.turn === p ? ' active' : ''}`;
     rows[p].replaceChildren(
-      h('span', { class: 'tp-name' }, h('span', { class: `stone ${p === 0 ? 'black' : 'white'} tiny` }), ' ', NAME[p]),
+      h('span', { class: 'tp-name' }, icons[p].el, ' ', NAME[p]),
       h('span', { class: 'tp-stat' }, h('span', { class: 'tp-label' }, '체력'), hp, h('span', { class: 'tp-num' }, String(s.hp[p]))),
       h('span', { class: 'tp-stat' }, h('span', { class: 'tp-label' }, '주머니'), h('span', { class: 'tp-num' }, String(s.pocket[p]))),
     );
@@ -26,6 +29,7 @@ export function createThrowView(): BoardView {
 
   return {
     el,
+    dispose() { dots?.dispose(); icons.forEach((icon) => icon.dispose()); },
     update(raw, opts: ViewOptions) {
       const s = raw as StoneThrowState;
       Object.assign(el.dataset, {
@@ -36,11 +40,10 @@ export function createThrowView(): BoardView {
       playerRow(s, 0);
       playerRow(s, 1);
 
-      const dots = h('span', { class: 'tp-dots', 'aria-hidden': true });
-      for (let i = 0; i < s.p.ground; i++)
-        dots.append(h('span', { class: `dot${i >= s.ground ? ' spent' : ''}` }));
+      if (!dots) dots = createStonePile({ slots: s.p.ground, columns: 12, gap: 1, maxStoneSize: 10, className: 'tp-dots' });
+      dots.update(s.ground);
       ground.className = `tp-ground${fx?.action === 'take' ? ' took' : ''}`;
-      ground.replaceChildren(h('span', { class: 'tp-label' }, `땅 ${s.ground}`), dots);
+      ground.replaceChildren(h('span', { class: 'tp-label' }, `땅 ${s.ground}`), dots.el);
 
       const hl = new Set((opts.highlight ?? []) as string[]);
       const legal = new Set(opts.interactive ? (['take', 'throw'] as const).filter((m) =>

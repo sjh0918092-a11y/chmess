@@ -2,9 +2,10 @@
 import type { NmokState } from '../families/nmok';
 import blackUrl from '../assets/stone-black.svg';
 import whiteUrl from '../assets/stone-white.svg';
-import { pixelScale, pixelUnit } from '../core/pixelScale';
+import { pixelScale } from '../core/pixelScale';
 import { cellName } from '../families/nmok';
 import { h } from '../ui/dom';
+import { alignPixelCanvas, paintPixelCanvas } from '../ui/pixelCanvas';
 import type { BoardView, ViewOptions } from './types';
 
 export function createGridView(rows: number, cols: number, options: { raster?: boolean } = {}): BoardView & { redraw(): void } {
@@ -50,8 +51,9 @@ export function createGridView(rows: number, cols: number, options: { raster?: b
   let state: NmokState | null = null;
   let hovered = -1;
   let disposed = false;
-  let pixelWidth = raster.width, pixelHeight = raster.height;
-  let paddingLeft = 0, paddingTop = 0;
+  let physicalScale = 1;
+  let dpr = window.devicePixelRatio || 1;
+  let cssUnit = 1;
   const images = [new Image(), new Image()];
   const neutral = h('canvas', { width: 17, height: 17 });
   const theme = getComputedStyle(document.documentElement);
@@ -74,12 +76,7 @@ export function createGridView(rows: number, cols: number, options: { raster?: b
         (i % cols) * cellSize + 8, Math.floor(i / cols) * cellSize + 8, 17, 17);
     }
     context.globalAlpha = 1;
-    // 완성된 가상 판을 화면의 물리 픽셀 크기로 한 번만 정수 확대한다.
-    const output = canvas.getContext('2d')!;
-    output.imageSmoothingEnabled = false;
-    output.fillStyle = background;
-    output.fillRect(0, 0, canvas.width, canvas.height);
-    output.drawImage(raster, paddingLeft, paddingTop, pixelWidth, pixelHeight);
+    paintPixelCanvas(raster, canvas, physicalScale, dpr, background);
   }
 
   function loaded() {
@@ -97,34 +94,18 @@ export function createGridView(rows: number, cols: number, options: { raster?: b
 
   function resize() {
     if (!canvas || disposed) return;
-    const dpr = window.devicePixelRatio || 1;
+    dpr = window.devicePixelRatio || 1;
     const scale = pixelScale(raster.width, sizer.getBoundingClientRect().width, dpr);
-    const physicalScale = Math.round(scale * dpr);
-    pixelWidth = raster.width * physicalScale;
-    pixelHeight = raster.height * physicalScale;
-    const unit = pixelUnit(dpr);
-    // 분수 DPR에서도 출력 캔버스의 CSS 크기와 물리 크기가 모두 정수가 되게 한다.
-    const width = Math.ceil(pixelWidth / unit.physical) * unit.physical;
-    const height = Math.ceil(pixelHeight / unit.physical) * unit.physical;
-    paddingLeft = Math.floor((width - pixelWidth) / 2);
-    paddingTop = Math.floor((height - pixelHeight) / 2);
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-    canvas.style.width = `${width / unit.physical * unit.css}px`;
-    canvas.style.height = `${height / unit.physical * unit.css}px`;
-    canvas.style.left = `${-paddingLeft / dpr}px`;
-    canvas.style.top = `${-paddingTop / dpr}px`;
-    Object.assign(canvas.dataset, { pixelScale: String(physicalScale), paddingLeft: String(paddingLeft), paddingTop: String(paddingTop) });
+    physicalScale = Math.round(scale * dpr);
+    const frame = paintPixelCanvas(raster, canvas, physicalScale, dpr, background);
+    cssUnit = frame.unit;
     el.style.width = `${raster.width * scale}px`;
-    // 좌표 라벨을 포함한 판 전체를 같은 출력 격자에 정렬한다.
-    wrap.style.left = wrap.style.top = '';
-    const rect = canvas.getBoundingClientRect();
-    wrap.style.left = `${Math.round(rect.left / unit.css) * unit.css - rect.left}px`;
-    wrap.style.top = `${Math.round(rect.top / unit.css) * unit.css - rect.top}px`;
+    alignPixelCanvas(canvas, wrap, frame.unit);
     redraw();
   }
 
   const observer = canvas ? new ResizeObserver(resize) : null;
+  const align = () => { if (canvas && !disposed) alignPixelCanvas(canvas, wrap, cssUnit); };
   if (canvas) {
     images.forEach((image) => image.addEventListener('load', loaded));
     images[0].src = blackUrl;
@@ -132,6 +113,7 @@ export function createGridView(rows: number, cols: number, options: { raster?: b
     observer!.observe(sizer);
     observer!.observe(wrap);
     window.addEventListener('resize', resize);
+    window.addEventListener('scroll', align, true);
   }
   for (let i = 0; i < rows * cols; i++) {
     const b = h('button', { class: 'cell', type: 'button', role: 'gridcell' });
@@ -149,6 +131,7 @@ export function createGridView(rows: number, cols: number, options: { raster?: b
       disposed = true;
       observer?.disconnect();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', align, true);
       images.forEach((image) => image.removeEventListener('load', loaded));
     },
     update(raw, opts: ViewOptions) {

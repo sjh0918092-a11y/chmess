@@ -2,26 +2,24 @@
 import type { TakeawayState } from '../families/takeaway';
 import { ui } from '../content/ko/ui';
 import { backspaceIcon, h } from '../ui/dom';
+import { createStonePile } from '../ui/stonePile';
 import type { BoardView, ViewOptions } from './types';
 
 export function createTakeView(n: number): BoardView {
   if (n > 60) return createLargeTakeView(n);
-  const pile = h('div', { class: 'pile', style: `--per-row:${Math.min(n, 6)}` });
+  const pile = createStonePile({ slots: n, columns: Math.min(n, 6), className: 'pile' });
   const count = h('p', { class: 'pile-count' });
   const buttons = h('div', { class: 'take-buttons' });
-  const el = h('div', { class: 'take-view' }, pile, count, buttons);
+  const el = h('div', { class: 'take-view' }, pile.el, count, buttons);
 
   return {
     el,
+    dispose: pile.dispose,
     update(raw, opts: ViewOptions) {
       const s = raw as TakeawayState;
       el.dataset.left = String(s.left);
       el.dataset.turn = String(s.turn);
-      pile.replaceChildren();
-      // 빈 자리는 남겨 돌이 줄어도 판 높이를 유지한다.
-      for (let i = 0; i < n; i++)
-        pile.append(h('span', { class: 'pile-slot', 'aria-hidden': true },
-          i < s.left ? h('span', { class: 'stone black' }) : null));
+      pile.update(s.left);
       count.textContent = `남은 돌 ${s.left}개`;
       const hl = new Set((opts.highlight ?? []) as number[]);
       buttons.replaceChildren();
@@ -40,9 +38,7 @@ export function createTakeView(n: number): BoardView {
 
 function createLargeTakeView(n: number): BoardView {
   const slots = 30;
-  const pile = h('div', { class: 'pile large-pile', 'aria-hidden': true });
-  const stones = Array.from({ length: slots }, () => h('span', { class: 'stone black' }));
-  stones.forEach((stone) => pile.append(h('span', { class: 'pile-slot' }, stone)));
+  const pile = createStonePile({ slots, className: 'pile large-pile' });
   const count = h('p', { class: 'pile-count', 'aria-live': 'polite' });
   const input = h('input', {
     type: 'text', readonly: true, inputmode: 'none', autocomplete: 'off',
@@ -69,7 +65,7 @@ function createLargeTakeView(n: number): BoardView {
   keypad.append(...digits, backspace);
   const form = h('form', { class: 'take-amount', novalidate: true },
     h('label', {}, h('span', {}, ui.takeAmount), input), submit, keypad);
-  const el = h('div', { class: 'take-view large-take-view' }, pile, count, form);
+  const el = h('div', { class: 'take-view large-take-view' }, pile.el, count, form);
   let options: ViewOptions = { interactive: false };
   let max = 0;
   let previousState = '';
@@ -91,6 +87,7 @@ function createLargeTakeView(n: number): BoardView {
   });
   return {
     el,
+    dispose: pile.dispose,
     update(raw, opts) {
       const s = raw as TakeawayState;
       options = opts;
@@ -102,7 +99,7 @@ function createLargeTakeView(n: number): BoardView {
       el.dataset.turn = String(s.turn);
       count.textContent = `남은 돌 ${s.left.toLocaleString('ko-KR')}개`;
       const visible = Math.ceil(s.left / n * slots);
-      stones.forEach((stone, i) => { stone.style.visibility = i < visible ? '' : 'hidden'; });
+      pile.update(visible);
       refreshControls();
     },
   };

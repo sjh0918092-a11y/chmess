@@ -113,7 +113,9 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   }
   const resize = new ResizeObserver(([entry]) => {
     if (disposed) return;
-    const nextTile = Math.floor(entry.contentRect.width / 10) * 2;
+    // 킹의 정수 배율을 먼저 정하고 칸도 같은 높이로 맞춰 항상 중앙 칸 안에 둔다.
+    const scale = Math.max(1, Math.floor(entry.contentRect.width / (5 * sprite.height)));
+    const nextTile = sprite.height * scale;
     if (nextTile === tile) return;
     finishMove();
     tile = nextTile;
@@ -121,10 +123,8 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     windowEl.style.width = `${size}px`;
     windowEl.style.height = `${size}px`;
     el.style.setProperty('--king-tile', `${tile}px`);
-    // 기존보다 한 단계 큰 정수 배율로 표시한다. 중앙 칸 밖도 비어 있어 메뉴와 겹치지 않는다.
-    const scale = Math.max(1, Math.floor(tile * 0.9 / 32)) + 1;
-    piece.style.width = `${24 * scale}px`;
-    piece.style.height = `${32 * scale}px`;
+    piece.style.width = `${sprite.width * scale}px`;
+    piece.style.height = `${sprite.height * scale}px`;
     alignToPixels();
   });
   const onMotionChange = () => { if (reduce.matches) finishMove(); };

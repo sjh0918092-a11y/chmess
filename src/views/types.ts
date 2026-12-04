@@ -13,4 +13,5 @@ export interface ViewOptions {
 export interface BoardView {
   el: HTMLElement;
   update(state: unknown, opts: ViewOptions): void;
+  dispose?(): void;
 }

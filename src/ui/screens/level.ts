@@ -545,6 +545,7 @@ export function levelScreen(lv: LevelDef): Screen {
   return {
     el,
     dispose() {
+      view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
       // 증명 도중에 나가면 실패로 친다

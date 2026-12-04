@@ -20,7 +20,7 @@ function icon(kind: 'key' | 'lock'): SVGSVGElement {
 }
 
 export function createKeyholeView(rows: number, cols: number): BoardView {
-  const view = createGridView(rows, cols);
+  const view = createGridView(rows, cols, { raster: false });
   view.el.classList.add('keyhole-view');
   const board = view.el.querySelector<HTMLElement>('.board')!;
   board.classList.add('keyhole-board');
@@ -28,6 +28,7 @@ export function createKeyholeView(rows: number, cols: number): BoardView {
   const blank = new Int8Array(rows * cols).fill(-1);
   return {
     el: view.el,
+    dispose: () => view.dispose?.(),
     update(raw, opts: ViewOptions) {
       const s = raw as KeyholeState;
       const finished = !!keyhole.outcome(s);

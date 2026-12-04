@@ -7,6 +7,7 @@ export function createSpacingView(rows: number, cols: number): BoardView {
   const view = createGridView(rows, cols);
   return {
     el: view.el,
+    dispose: () => view.dispose?.(),
     update(raw, opts: ViewOptions) {
       const s = raw as SpacingState;
       const outcome = spacing.outcome(s);
@@ -25,6 +26,7 @@ export function createSpacingView(rows: number, cols: number): BoardView {
           cell.append(h('span', { class: 'blocked-mark', 'aria-hidden': true }, '×'));
         }
       });
+      view.redraw();
     },
   };
 }

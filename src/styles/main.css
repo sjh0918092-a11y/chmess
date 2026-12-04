@@ -94,7 +94,7 @@ p { margin: 0; }
 .subtitle { margin-top: 10px; color: var(--soft); font-size: 17px; }
 .title-board { margin: 0; --board: min(calc(100vw - 48px), 360px, 42svh); display: flex; justify-content: center; padding: 8px 0; }
 /* The checker extends two tiles beyond each edge; only the central 5×5 is visible. */
-.king-demo { width: var(--board); min-width: 160px; max-width: 100%; aspect-ratio: 1; display: grid; place-items: center; --king-tile: 1px; }
+.king-demo { width: var(--board); min-width: 180px; max-width: 100%; aspect-ratio: 1; display: grid; place-items: center; --king-tile: 1px; }
 .king-window { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
 .king-surface {
   position: absolute; left: calc(-2 * var(--king-tile)); top: calc(-2 * var(--king-tile));
@@ -512,7 +512,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: initial; }
   .title-screen .subtitle { margin-top: 24px; font-size: 36px; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
   .title-screen .title-board { grid-area: board; align-self: center; justify-content: flex-start; width: 100%; padding: 0; }
-  .title-screen .title-board .king-demo { width: min(100%, 64svh, 720px); }
+  .title-screen .title-board .king-demo { width: min(100%, 72svh, 720px); }
   .king-menu-label { font-size: 24px; }
 }
 @media (min-width: 1280px) {

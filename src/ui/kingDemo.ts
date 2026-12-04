@@ -113,9 +113,10 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   }
   const resize = new ResizeObserver(([entry]) => {
     if (disposed) return;
-    // 킹의 정수 배율을 먼저 정하고 칸도 같은 높이로 맞춰 항상 중앙 칸 안에 둔다.
-    const scale = Math.max(1, Math.floor(entry.contentRect.width / (5 * sprite.height)));
-    const nextTile = sprite.height * scale;
+    // 최소 상하 2px 여백을 포함해 배율을 고르고, 여유가 있으면 원본 2픽셀씩 띄운다.
+    const maxTile = Math.floor(entry.contentRect.width / 10) * 2;
+    const scale = Math.max(1, Math.floor((maxTile - 4) / sprite.height));
+    const nextTile = Math.min(maxTile, (sprite.height + 4) * scale);
     if (nextTile === tile) return;
     finishMove();
     tile = nextTile;

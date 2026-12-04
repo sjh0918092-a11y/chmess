@@ -121,8 +121,8 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     windowEl.style.width = `${size}px`;
     windowEl.style.height = `${size}px`;
     el.style.setProperty('--king-tile', `${tile}px`);
-    // 칸 높이의 90% 안에서 정수 배율로만 확대해 모든 원본 픽셀의 크기를 맞춘다.
-    const scale = Math.max(1, Math.floor(tile * 0.9 / 32));
+    // 기존보다 한 단계 큰 정수 배율로 표시한다. 중앙 칸 밖도 비어 있어 메뉴와 겹치지 않는다.
+    const scale = Math.max(1, Math.floor(tile * 0.9 / 32)) + 1;
     piece.style.width = `${24 * scale}px`;
     piece.style.height = `${32 * scale}px`;
     alignToPixels();

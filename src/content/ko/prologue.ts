@@ -32,5 +32,5 @@ export const prologue: PrologueStep[] = [
   { face: 'pouty', text: '그리고 하나 확실히 해 두면, 공짜는 없어. 나는 악마지 자원봉사자가 아니거든.' },
   { face: 'confident', text: '네가 질 때마다, 네 영혼의 일부를 가져갈 거야. 괜찮지?' },
   { choice: ['네', '좋아요', '그럼요'] },
-  { face: 'laugh', text: '그럼 계약 성사네! 첫 게임부터 가 볼까?' },
+  { face: 'normal', text: '그럼 계약 성사네! 첫 게임부터 가 볼까?' },
 ];

@@ -7,7 +7,7 @@ import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
 import { isUnlocked } from '../../levels/progression';
 
-function continueTarget(): string {
+export function continueTarget(): string {
   const last = levels.find((l) => l.id === progress.get().lastLevel);
   if (last && isUnlocked(last) && !progress.level(last.id).cleared) return last.id;
   const firstOpen = levels.find((l) => isUnlocked(l) && !progress.level(l.id).cleared);
@@ -17,7 +17,7 @@ function continueTarget(): string {
 
 export function titleScreen(): Screen {
   const demo = createKingDemo((direction) => {
-    if (direction === 'n') go('level-' + continueTarget());
+    if (direction === 'n') go(progress.get().prologueSeen ? 'level-' + continueTarget() : 'prologue');
     else if (direction === 'e') go('contents');
     else if (direction === 'w') go('options');
     // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.

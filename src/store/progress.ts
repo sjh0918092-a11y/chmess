@@ -14,10 +14,16 @@ export interface Progress {
   /** 규칙 팝업을 한 번이라도 본 레벨 */
   rulesSeen: Record<string, boolean>;
   lastLevel: string | null;
+  /** 프롤로그를 끝까지 보거나 건너뛰었는지 */
+  prologueSeen: boolean;
+  /** 프롤로그에서 라플라스에게 한 질문. 엔딩에서 다시 쓴다. */
+  question: string | null;
   settings: { aiSpeed: 'normal' | 'fast' };
 }
 
-const empty = (): Progress => ({ levels: {}, rulesSeen: {}, lastLevel: null, settings: { aiSpeed: 'normal' } });
+const empty = (): Progress => ({
+  levels: {}, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, settings: { aiSpeed: 'normal' },
+});
 
 function load(): Progress {
   try {
@@ -63,6 +69,8 @@ export const progress = {
     save();
     return stars;
   },
+  setQuestion(question: string) { data.question = question; save(); },
+  markPrologueSeen() { data.prologueSeen = true; save(); },
   setLast(id: string) { data.lastLevel = id; save(); },
   setSetting<K extends keyof Progress['settings']>(k: K, v: Progress['settings'][K]) {
     data.settings[k] = v; save();

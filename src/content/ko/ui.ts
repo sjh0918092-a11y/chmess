@@ -98,4 +98,7 @@ export const ui = {
   resetConfirm: '모든 레벨 기록과 별이 지워집니다.',
   resetDo: '초기화',
   resetDone: '초기화했습니다',
+  laplace: '라플라스',
+  skip: '건너뛰기',
+  confirm: '확인',
 };

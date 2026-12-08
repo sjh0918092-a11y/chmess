@@ -1,0 +1,140 @@
+// 프롤로그: 가운데 라플라스 전신 입상, 아래 대화창.
+// 클릭·Enter·Space로 넘기고, 건너뛰기는 아직 질문을 받지 않았으면 질문 입력으로 간다.
+import type { Screen } from '../../app';
+import { go } from '../../app';
+import { prologue, questionMaxLength, speaker, type PrologueStep } from '../../content/ko/prologue';
+import { ui } from '../../content/ko/ui';
+import { progress } from '../../store/progress';
+import { h } from '../dom';
+import { standing } from '../laplace';
+import { createSpriteView } from '../sprite';
+import { continueTarget } from './title';
+
+const TYPE_MS = 35;
+/** 입상은 대화창이 다리 쪽을 덮으므로, 작게 줄이는 대신 무릎 아래까지는 잘라도 된다. */
+const STANDING_CROP = .15;
+
+export function prologueScreen(): Screen {
+  const stage = h('div', { class: 'prologue-stage' });
+  const sprite = createSpriteView(stage, ui.laplace, STANDING_CROP);
+  const name = h('p', { class: 'dialog-name' });
+  const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
+  const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
+  const box = h('section', { class: 'dialog-box' }, name, body, next);
+  const skip = h('button', { class: 'link', onclick: () => skipAhead() }, ui.skip);
+  const el = h('div', { class: 'screen prologue-screen' },
+    h('div', { class: 'prologue-tools' }, skip),
+    stage, box);
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const inputIndex = prologue.findIndex((s) => 'input' in s);
+  let index = -1;
+  let typing = 0;
+  let shown = 0;
+  let fullText = '';
+  let textNode: Text | null = null;
+
+  function stopTyping() {
+    clearInterval(typing);
+    typing = 0;
+    if (textNode) textNode.data = fullText;
+    box.classList.remove('typing');
+  }
+
+  function say(step: Extract<PrologueStep, { text: string }>) {
+    sprite.show(standing[step.face]);
+    name.textContent = speaker;
+    fullText = step.text;
+    textNode = document.createTextNode('');
+    body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));
+    box.classList.add('waiting');
+    if (reduce.matches) { textNode.data = fullText; return; }
+    shown = 0;
+    box.classList.add('typing');
+    typing = window.setInterval(() => {
+      shown++;
+      textNode!.data = fullText.slice(0, shown);
+      if (shown >= fullText.length) stopTyping();
+    }, TYPE_MS);
+  }
+
+  function ask(prompt: string) {
+    name.textContent = '';
+    box.classList.remove('waiting');
+    const input = h('input', {
+      class: 'dialog-input', type: 'text', maxlength: questionMaxLength, autocomplete: 'off',
+      'aria-label': prompt,
+    });
+    const submit = h('button', { class: 'btn primary small', type: 'submit', disabled: true }, ui.confirm);
+    input.addEventListener('input', () => { submit.disabled = !input.value.trim(); });
+    const form = h('form', { class: 'dialog-form' }, input, submit);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      progress.setQuestion(question);
+      advance();
+    });
+    body.replaceChildren(h('p', { class: 'dialog-text' }, prompt), form);
+    input.focus();
+  }
+
+  function choose(options: string[]) {
+    box.classList.remove('waiting');
+    const buttons = options.map((label) => h('button', { class: 'btn small', type: 'button', onclick: () => advance() }, label));
+    body.replaceChildren(h('div', { class: 'dialog-choices' }, ...buttons));
+    buttons[0]?.focus();
+  }
+
+  function show(i: number) {
+    stopTyping();
+    index = i;
+    const step = prologue[i];
+    if (!step) return finish();
+    if ('text' in step) say(step);
+    else if ('input' in step) ask(step.input);
+    else choose(step.choice);
+  }
+
+  function advance() { show(index + 1); }
+
+  function finish() {
+    progress.markPrologueSeen();
+    go('level-' + continueTarget());
+  }
+
+  function skipAhead() {
+    if (inputIndex > index && !progress.get().question) show(inputIndex);
+    else finish();
+  }
+
+  /** 대사를 넘긴다. 글자가 나오는 중이면 먼저 문장을 다 보여 준다. */
+  function proceed() {
+    const step = prologue[index];
+    if (!step || !('text' in step)) return;
+    if (typing) stopTyping();
+    else advance();
+  }
+
+  box.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('button, input, form')) return;
+    proceed();
+  });
+  stage.addEventListener('click', proceed);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.isComposing || e.repeat) return;
+    if ((e.target as HTMLElement).closest?.('input, button')) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); proceed(); }
+  };
+  window.addEventListener('keydown', onKey);
+
+  show(0);
+  return {
+    el,
+    dispose() {
+      stopTyping();
+      sprite.dispose();
+      window.removeEventListener('keydown', onKey);
+    },
+  };
+}

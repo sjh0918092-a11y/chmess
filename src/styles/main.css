@@ -650,14 +650,25 @@ h1, h2, h3 { font-weight: 400; }
   background: var(--bg); border: 1.5px solid var(--ink); border-radius: 0;
 }
 .dialog-input:focus { outline: 2px solid var(--ink); outline-offset: -3px; }
-.dialog-choices { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; cursor: var(--cursor-default); }
-.dialog-choices .btn { min-width: 160px; text-align: left; }
-.dialog-choices .btn:focus-visible { background: var(--ink); color: var(--bg); }
+.choice-window {
+  position: absolute; right: -2px; bottom: calc(100% + 10px); z-index: 2;
+  display: flex; flex-direction: column; padding: 8px 0; min-width: 180px;
+  background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  cursor: var(--cursor-default);
+}
+.choice-item {
+  display: block; width: 100%; min-height: 40px; padding: 0 20px 0 40px; position: relative;
+  border: 0; background: transparent; text-align: left; white-space: nowrap; cursor: var(--cursor-pointer);
+}
+.choice-item.on::before { content: '▶'; position: absolute; left: 14px; font-size: .75em; top: 50%; transform: translateY(-50%); }
 @media (min-width: 1000px) {
   .prologue-tools { padding: 16px 32px; }
   .dialog-box { bottom: 32px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); }
   .dialog-next { font-size: 24px; right: 20px; bottom: 8px; }
   .dialog-input { min-height: 56px; }
+  .choice-window { min-width: 240px; padding: 12px 0; box-shadow: 5px 5px 0 var(--ink); }
+  .choice-item { min-height: 52px; padding: 0 32px 0 56px; }
+  .choice-item.on::before { left: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dialog-box.waiting .dialog-next { animation: none; }

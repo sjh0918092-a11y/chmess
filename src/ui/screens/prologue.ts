@@ -39,6 +39,8 @@ export function prologueScreen(): Screen {
   let shown = 0;
   let fullText = '';
   let textNode: Text | null = null;
+  let choiceWindow: HTMLElement | null = null;
+  let choiceKey: ((e: KeyboardEvent) => void) | null = null;
 
   function stopTyping() {
     clearInterval(typing);
@@ -85,15 +87,37 @@ export function prologueScreen(): Screen {
     input.focus();
   }
 
+  /** 대화창의 마지막 대사는 그대로 두고, 대화창 오른쪽 위에 작은 선택 창을 띄운다. */
   function choose(options: string[]) {
     box.classList.remove('waiting');
-    const buttons = options.map((label) => h('button', { class: 'btn small', type: 'button', onclick: () => advance() }, label));
-    body.replaceChildren(h('div', { class: 'dialog-choices' }, ...buttons));
-    buttons[0]?.focus();
+    let selected = 0;
+    const items = options.map((label, i) => h('button', {
+      class: 'choice-item', type: 'button', role: 'menuitem',
+      onclick: () => advance(),
+      onmouseenter: () => select(i),
+      onfocus: () => select(i),
+    }, label));
+    const select = (i: number) => {
+      selected = (i + items.length) % items.length;
+      items.forEach((item, j) => item.classList.toggle('on', j === selected));
+    };
+    choiceKey = (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        select(selected + (e.key === 'ArrowDown' ? 1 : -1));
+        items[selected].focus();
+      }
+    };
+    choiceWindow = h('div', { class: 'choice-window', role: 'menu' }, ...items);
+    box.append(choiceWindow);
+    select(0);
+    items[0].focus();
   }
 
   function show(i: number) {
     stopTyping();
+    choiceWindow?.remove();
+    choiceWindow = choiceKey = null;
     index = i;
     const step = prologue[i];
     if (!step) return finish();
@@ -128,7 +152,9 @@ export function prologueScreen(): Screen {
   });
   stage.addEventListener('click', proceed);
   const onKey = (e: KeyboardEvent) => {
-    if (e.isComposing || e.repeat) return;
+    if (e.isComposing) return;
+    if (choiceKey) return choiceKey(e);
+    if (e.repeat) return;
     if ((e.target as HTMLElement).closest?.('input, button')) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); proceed(); }
   };

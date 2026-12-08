@@ -634,7 +634,7 @@ h1, h2, h3 { font-weight: 400; }
 .sprite-frame { margin: 0; flex: none; }
 .sprite-canvas { display: block; position: absolute; }
 .dialog-box {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1;
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1;
   width: min(calc(100% - 32px), 760px); min-height: 140px; padding: 12px 16px 28px;
   background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
   cursor: var(--cursor-pointer);
@@ -663,7 +663,7 @@ h1, h2, h3 { font-weight: 400; }
 .choice-item.on::before { content: '▶'; position: absolute; left: 14px; font-size: .75em; top: 50%; transform: translateY(-50%); }
 @media (min-width: 1000px) {
   .prologue-tools { padding: 16px 32px; }
-  .dialog-box { bottom: 32px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); }
+  .dialog-box { bottom: 8px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); }
   .dialog-next { font-size: 24px; right: 20px; bottom: 8px; }
   .dialog-input { min-height: 56px; }
   .choice-window { min-width: 240px; padding: 12px 0; box-shadow: 5px 5px 0 var(--ink); }

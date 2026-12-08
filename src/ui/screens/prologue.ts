@@ -11,8 +11,8 @@ import { createSpriteView } from '../sprite';
 import { continueTarget } from './title';
 
 const TYPE_MS = 35;
-/** 입상에서 대화창 위로 꼭 보여야 하는 높이 (원본 픽셀). 허리띠 아래까지다. */
-const STANDING_VISIBLE = 240;
+/** 입상에서 대화창 위로 꼭 보여야 하는 높이 (원본 픽셀). 허리띠와 허리에 올린 손까지다. */
+const STANDING_VISIBLE = 250;
 
 export function prologueScreen(): Screen {
   const stage = h('div', { class: 'prologue-stage' });

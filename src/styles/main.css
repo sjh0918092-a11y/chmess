@@ -663,7 +663,9 @@ h1, h2, h3 { font-weight: 400; }
 .choice-item.on::before { content: '▶'; position: absolute; left: 14px; font-size: .75em; top: 50%; transform: translateY(-50%); }
 @media (min-width: 1000px) {
   .prologue-tools { padding: 16px 32px; }
-  .dialog-box { bottom: 8px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); }
+  /* 대화창 글자는 본문(24px)보다 한 단계 크게 */
+  .dialog-box { bottom: 8px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); font-size: 28px; }
+  .dialog-box .btn.small, .dialog-input, .choice-item { font-size: 28px; }
   .dialog-next { font-size: 24px; right: 20px; bottom: 8px; }
   .dialog-input { min-height: 56px; }
   .choice-window { min-width: 240px; padding: 12px 0; box-shadow: 5px 5px 0 var(--ink); }

@@ -11,12 +11,18 @@ import { createSpriteView } from '../sprite';
 import { continueTarget } from './title';
 
 const TYPE_MS = 35;
-/** 입상은 대화창이 다리 쪽을 덮으므로, 작게 줄이는 대신 무릎 아래까지는 잘라도 된다. */
-const STANDING_CROP = .15;
+/** 입상에서 대화창 위로 꼭 보여야 하는 높이 (원본 픽셀). 허리띠 아래까지다. */
+const STANDING_VISIBLE = 240;
 
 export function prologueScreen(): Screen {
   const stage = h('div', { class: 'prologue-stage' });
-  const sprite = createSpriteView(stage, ui.laplace, STANDING_CROP);
+  // 대화창이 다리 쪽을 덮으므로, 허리띠까지 대화창 위에 보이는 가장 큰 배율로 그린다.
+  // 대화창 높이는 대사 길이에 따라 바뀌므로 최소 높이로 계산해 대사마다 배율이 흔들리지 않게 한다.
+  const sprite = createSpriteView(stage, ui.laplace, (s, content, dpr) => {
+    const boxStyle = getComputedStyle(box);
+    const above = content.height - parseFloat(boxStyle.bottom) - parseFloat(boxStyle.minHeight);
+    return Math.min(Math.floor(content.width * dpr / s.width), Math.floor(above * dpr / STANDING_VISIBLE));
+  });
   const name = h('p', { class: 'dialog-name' });
   const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');

@@ -627,11 +627,10 @@ h1, h2, h3 { font-weight: 400; }
    전신 입상은 화면 아래에 붙여 세우고, 대화창이 다리 쪽을 덮는다. */
 .screen.prologue-screen {
   position: relative; max-width: none; height: 100svh; min-height: 0; padding: 0; overflow: hidden;
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
 }
-.prologue-tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 16px; position: relative; z-index: 2; }
+.prologue-tools { position: absolute; top: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
 .prologue-tools .link { text-decoration: none; }
-.prologue-stage { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.prologue-stage { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding-top: 24px; }
 .sprite-frame { margin: 0; flex: none; }
 .sprite-canvas { display: block; position: absolute; }
 .dialog-box {

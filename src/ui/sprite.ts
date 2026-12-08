@@ -21,12 +21,18 @@ function rasterize(sprite: Sprite, ink: string, background: string): HTMLCanvasE
   return canvas;
 }
 
+/** 원본 한 픽셀을 몇 물리 픽셀로 그릴지 고른다. height는 상자의 내용 높이다. */
+export type SpriteFit = (sprite: Sprite, box: { width: number; height: number }, dpr: number) => number;
+
+/** 상자 안에 다 들어가는 가장 큰 배율 */
+export const containFit: SpriteFit = (sprite, box, dpr) => Math.min(
+  Math.floor(box.width * dpr / sprite.width), Math.floor(box.height * dpr / sprite.height));
+
 /**
- * 상자 안에 들어가는 가장 큰 정수 물리 배율로 스프라이트를 그린다.
+ * 정수 물리 배율로 스프라이트를 그린다. 상자보다 크면 위쪽에 맞추고 아래를 자른다.
  * 같은 크기의 스프라이트끼리는 show()로 바꿔 끼워도 배율과 위치가 그대로다.
- * cropBottom: 배율을 키우려고 아래쪽을 잘라도 되는 비율 (0~1). 잘릴 때는 위쪽에 맞춘다.
  */
-export function createSpriteView(box: HTMLElement, label: string, cropBottom = 0) {
+export function createSpriteView(box: HTMLElement, label: string, fit: SpriteFit = containFit) {
   const canvas = h('canvas', { class: 'sprite-canvas', role: 'img', 'aria-label': label });
   const frame = h('span', { class: 'pixel-frame sprite-frame' }, canvas);
   box.append(frame);
@@ -44,14 +50,16 @@ export function createSpriteView(box: HTMLElement, label: string, cropBottom = 0
     let source = cache.get(current);
     if (!source) cache.set(current, source = rasterize(current, ink, background));
     const dpr = window.devicePixelRatio || 1;
-    const rect = box.getBoundingClientRect();
-    const scale = Math.max(1, Math.min(
-      Math.floor(rect.width * dpr / current.width),
-      Math.floor(rect.height * dpr / (current.height * (1 - cropBottom)))));
+    const style = getComputedStyle(box);
+    const content = {
+      width: box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      height: box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+    };
+    const scale = Math.max(1, fit(current, content, dpr));
     const size = paintPixelCanvas(source, canvas, scale, dpr, background);
     frame.style.width = `${size.width}px`;
     frame.style.height = `${size.height}px`;
-    frame.style.alignSelf = size.height > rect.height ? 'flex-start' : '';
+    frame.style.alignSelf = size.height > content.height ? 'flex-start' : '';
     unit = size.unit;
     alignPixelCanvas(canvas, frame, unit);
   }

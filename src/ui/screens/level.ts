@@ -191,16 +191,12 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 탭 ----------
-  const TAB_ICON = 19;
   function renderTabs() {
-    const tab = (m: Mode, ...label: (string | Node)[]) => h('button', {
+    const tab = (m: Mode, label: string) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { mode = m; enterStudy(); },
-    }, ...label);
-    // 연습 대국 탭에는 한 판 값(영혼 1)을 붙인다. 아이콘은 탭 글자색을 따른다.
-    const cost = soulBadge(1, { label: ui.sparCost, size: TAB_ICON });
-    cost.classList.add('tab-cost');
-    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar, cost));
+    }, label);
+    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
   }
 
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
@@ -273,6 +269,13 @@ export function levelScreen(lv: LevelDef): Screen {
     return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0 };
   }
 
+  /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
+  function startButton(side: Player): HTMLElement {
+    const cost = soulBadge(1, { label: ui.sparCost });
+    cost.classList.add('btn-cost');
+    return h('button', { class: 'btn', type: 'button', onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
+  }
+
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
   function renderSparPicker() {
     spar = null;
@@ -283,8 +286,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const can = progress.canSpar();
     status.replaceChildren(can
       ? h('span', { class: 'spar-pick' },
-        h('button', { class: 'btn', type: 'button', onclick: () => startSpar(0) }, ui.sparStart(ui.black)),
-        h('button', { class: 'btn', type: 'button', onclick: () => startSpar(1) }, ui.sparStart(ui.white)))
+        startButton(0), startButton(1))
       : h('span', {}, ui.noSoul));
     renderNavigation(false, false, false, () => {}, () => {}, () => {});
     actions.replaceChildren();

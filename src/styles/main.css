@@ -133,8 +133,8 @@ p { margin: 0; }
 }
 .soul-from { color: var(--soft); }
 .soul-value.changed { display: inline-block; }
-.tab-cost { margin-left: .5em; gap: .25em; color: inherit; }
-.tabs button:has(.tab-cost) { display: inline-flex; align-items: center; }
+.btn-cost { margin-left: .5em; gap: .25em; color: inherit; }
+.btn:has(.btn-cost) { display: inline-flex; align-items: center; justify-content: center; }
 .spar-pick { display: inline-flex; gap: 12px; }
 .card { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
 .card h2 { font-size: 16px; }

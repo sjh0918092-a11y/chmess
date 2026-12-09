@@ -203,12 +203,12 @@ export function levelScreen(lv: LevelDef): Screen {
     return close;
   }
 
-  function showRules(first: boolean) {
+  function showRules(first: boolean, onClose = () => {}) {
     let close = () => {};
     close = openModal(h('div', { class: 'rule-card' },
       h('h2', {}, `${levelNumber}. ${text.name}`),
       h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))),
-      h('button', { class: 'btn primary wide', onclick: () => close() },
+      h('button', { class: 'btn primary wide', onclick: () => { close(); onClose(); } },
         first ? ui.startResearch : ui.ok),
     ), { dismissible: !first });
     progress.markRulesSeen(lv.id);
@@ -305,7 +305,10 @@ export function levelScreen(lv: LevelDef): Screen {
   function talk(lines: TalkLine[], onDone = () => {}) {
     if (!lines.length) return;
     closeTalk?.();
-    closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); });
+    closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); }, {
+      rules: rulesPanel, soul: soulLine, solo: tabs.children[0], spar: tabs.children[1],
+      challenge: footer.querySelector('button'),
+    });
   }
 
   /** 연습 대국 탭에 들어왔을 때: 처음이면 값을 받는다는 말, 영혼이 없으면 돌려보내는 말 */
@@ -563,7 +566,14 @@ export function levelScreen(lv: LevelDef): Screen {
   window.addEventListener('keydown', onKey);
 
   enterStudy();
-  if (!progress.hasSeenRules(lv.id)) showRules(true);
+  // 처음 레벨에 들어오면 규칙 카드를 닫은 뒤 라플라스가 화면을 짚으며 시스템을 알려 준다.
+  const introTalk = () => {
+    if (progress.hasSeenTalk('intro')) return;
+    progress.markTalkSeen('intro');
+    talk(talks.intro);
+  };
+  if (!progress.hasSeenRules(lv.id)) showRules(true, introTalk);
+  else introTalk();
 
   return {
     el,

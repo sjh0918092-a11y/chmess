@@ -3,7 +3,7 @@
 // 머리 위에 여백을 두어 창 아래 끝에서 목이 잘리게 한다(창 크기와 여백은 CSS).
 // 화면을 어둡게 덮지 않아 판은 보이지만, 대사가 떠 있는 동안에는 판과 버튼을 누를 수 없다.
 import { speaker } from '../content/ko/prologue';
-import type { TalkLine } from '../content/ko/talks';
+import type { TalkLine, TalkTarget } from '../content/ko/talks';
 import { ui } from '../content/ko/ui';
 import { h } from './dom';
 import { portraits } from './laplace';
@@ -12,8 +12,12 @@ import { createVirtualScreen } from './virtualScreen';
 
 const TYPE_MS = 35;
 
-/** 대사를 차례로 보여 주고, 마지막 대사를 넘기면 끝난다. 돌려준 함수로 중간에 닫을 수 있다. */
-export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => void): () => void {
+/**
+ * 대사를 차례로 보여 주고, 마지막 대사를 넘기면 끝난다. 돌려준 함수로 중간에 닫을 수 있다.
+ * 대사에 target이 있으면 targets에서 그 요소를 찾아 점선 테두리로 짚는다.
+ */
+export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => void,
+  targets: Partial<Record<TalkTarget, Element | null>> = {}): () => void {
   const screen = createVirtualScreen('talk-overlay');
   const portrait = createSprite('talk-portrait', ui.laplace);
   const name = h('p', { class: 'dialog-name' }, speaker);
@@ -22,7 +26,23 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const box = h('section', { class: 'dialog-box waiting' }, name, body, next);
   const face = h('div', { class: 'talk-face' }, portrait.el);
   screen.stage.append(face, box);
-  parent.append(screen.el);
+  // 점선 표시는 가상 화면이 아니라 실제 화면 좌표로 그린다(레벨 화면은 반응형).
+  const highlight = h('div', { class: 'talk-highlight', 'aria-hidden': 'true', hidden: true });
+  parent.append(highlight, screen.el);
+  let pointed: Element | null = null;
+  let frame = 0;
+  function place() {
+    frame = 0;
+    const r = pointed?.getBoundingClientRect();
+    if (!r || !r.width) { highlight.hidden = true; return; }
+    highlight.hidden = false;
+    Object.assign(highlight.style, {
+      left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`,
+      width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px`,
+    });
+  }
+  const onResize = () => { if (!frame) frame = requestAnimationFrame(place); };
+  window.addEventListener('resize', onResize);
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let index = -1;
@@ -44,6 +64,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     const line = lines[i];
     if (!line) { close(); onDone(); return; }
     portrait.show(portraits[line.face]);
+    pointed = line.target ? targets[line.target] ?? null : null;
+    place();
     fullText = line.text;
     textNode = document.createTextNode('');
     body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));
@@ -80,7 +102,10 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     stopTyping();
     screen.dispose();
     window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', onResize);
+    cancelAnimationFrame(frame);
     screen.el.remove();
+    highlight.remove();
   }
 
   show(0);

@@ -1,18 +1,16 @@
 // 레벨 화면 위에 띄우는 라플라스 대화. 프롤로그와 같은 640×360 가상 화면·대화창을 쓰고,
-// 스탠딩 대신 초상화(좌우반전, 위에서 124줄)를 대화창 왼쪽에 세운다.
+// 스탠딩 대신 초상화를 대화창 왼쪽의 테두리 창(얼굴창) 안에 넣는다. 초상화는 좌우반전해 대화창 쪽을 보게 하고,
+// 머리 위에 여백을 두어 창 아래 끝에서 목이 잘리게 한다(창 크기와 여백은 CSS).
 // 화면을 어둡게 덮지 않아 판은 보이지만, 대사가 떠 있는 동안에는 판과 버튼을 누를 수 없다.
 import { speaker } from '../content/ko/prologue';
 import type { TalkLine } from '../content/ko/talks';
 import { ui } from '../content/ko/ui';
 import { h } from './dom';
 import { portraits } from './laplace';
-import { createSprite, type Sprite } from './sprite';
+import { createSprite } from './sprite';
 import { createVirtualScreen } from './virtualScreen';
 
 const TYPE_MS = 35;
-/** 초상화는 턱 밑 그림자까지만 쓴다. 비트열은 행 순서라 높이만 줄이면 위쪽만 그려진다. */
-const PORTRAIT_ROWS = 124;
-const cropped = (sprite: Sprite): Sprite => ({ ...sprite, height: Math.min(sprite.height, PORTRAIT_ROWS) });
 
 /** 대사를 차례로 보여 주고, 마지막 대사를 넘기면 끝난다. 돌려준 함수로 중간에 닫을 수 있다. */
 export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => void): () => void {
@@ -22,7 +20,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
   const box = h('section', { class: 'dialog-box waiting' }, name, body, next);
-  screen.stage.append(portrait.el, box);
+  const face = h('div', { class: 'talk-face' }, portrait.el);
+  screen.stage.append(face, box);
   parent.append(screen.el);
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -44,7 +43,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     index = i;
     const line = lines[i];
     if (!line) { close(); onDone(); return; }
-    portrait.show(cropped(portraits[line.face]));
+    portrait.show(portraits[line.face]);
     fullText = line.text;
     textNode = document.createTextNode('');
     body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));

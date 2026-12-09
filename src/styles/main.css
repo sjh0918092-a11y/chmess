@@ -671,8 +671,13 @@ h1, h2, h3 { font-weight: 400; }
 
 /* ---------- 레벨 화면의 라플라스 대화 ----------
    화면은 어둡게 덮지 않는다(판이 보이게). 덮개는 투명하지만 클릭을 받아 판과 버튼을 막는다.
-   초상화는 좌우반전해 대화창(판) 쪽을 보게 하고, 대화창과 바닥을 맞춘다. */
+   초상화는 대화창과 같은 테두리·그림자의 얼굴창(안쪽 134×134) 안에 좌우반전해 넣고, 대화창과 바닥을 맞춘다.
+   초상화 전체(112×131)를 양옆 11줄, 위 3줄 여백을 두고 넣어 아래 끝이 창 바닥에 닿는다. */
 .screen.virtual-screen.talk-overlay { z-index: 20; background: transparent; cursor: var(--cursor-pointer); }
-.talk-portrait { left: 8px; bottom: 3px; width: 112px; height: 124px; transform: scaleX(-1); }
-/* 프롤로그보다 16줄 왼쪽: 오른쪽 칸의 도전 버튼에 닿지 않게 */
-.talk-overlay .dialog-box { left: 124px; }
+.talk-face {
+  position: absolute; left: 6px; bottom: 3px; width: 136px; height: 136px; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+}
+.talk-portrait { left: 11px; top: 3px; width: 112px; height: 131px; transform: scaleX(-1); }
+/* 얼굴창 오른쪽에 붙이고, 폭을 줄여 오른쪽 칸의 도전 버튼에 닿지 않게 한다. */
+.talk-overlay .dialog-box { left: 148px; width: 336px; }

@@ -679,5 +679,14 @@ h1, h2, h3 { font-weight: 400; }
   background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
 }
 .talk-portrait { left: 11px; top: 3px; width: 112px; height: 131px; transform: scaleX(-1); }
+/* 대사가 짚는 화면 요소: 요소 바깥 6px에 네모난 점선(3px 두께, 6px 간격). 움직임 없음 */
+.talk-highlight {
+  position: fixed; z-index: 19; margin: -9px 0 0 -9px; padding: 9px; box-sizing: content-box; pointer-events: none;
+  --dot: linear-gradient(90deg, var(--ink) 50%, transparent 0);
+  --dot-v: linear-gradient(180deg, var(--ink) 50%, transparent 0);
+  background: var(--dot) top / 6px 3px repeat-x, var(--dot) bottom / 6px 3px repeat-x,
+    var(--dot-v) left / 3px 6px repeat-y, var(--dot-v) right / 3px 6px repeat-y;
+}
+.talk-highlight[hidden] { display: none; }
 /* 얼굴창 오른쪽에 붙이고, 폭을 줄여 오른쪽 칸의 도전 버튼에 닿지 않게 한다. */
 .talk-overlay .dialog-box { left: 148px; width: 336px; }

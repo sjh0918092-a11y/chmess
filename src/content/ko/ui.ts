@@ -51,7 +51,7 @@ export const ui = {
   resetMovesHint: "판과 수순을 초기 상태로 되돌립니다.",
   moveNavigation: "수순 이동",
   reviewing: (i: number, n: number) => `기보 ${i}/${n}`,
-  submit: "정답 선택",
+  submit: "도전",
   moves: "수순",
   takeAmount: "가져갈 개수",
   takeAction: "줍기",

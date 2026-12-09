@@ -207,7 +207,7 @@ export function levelScreen(lv: LevelDef): Screen {
     let close = () => {};
     close = openModal(h('div', { class: 'rule-card' },
       h('h2', {}, `${levelNumber}. ${text.name}`),
-      h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))),
+      h('ol', { class: 'rules' }, ...(text.card ?? text.rules).map((r) => h('li', {}, r))),
       h('button', { class: 'btn primary wide', onclick: () => { close(); onClose(); } },
         first ? ui.startResearch : ui.ok),
     ), { dismissible: !first });

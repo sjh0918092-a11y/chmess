@@ -20,6 +20,8 @@ import { createView } from '../../views/registry';
 import { fill, flagIcon, h } from '../dom';
 import { soulBadge, soulNumber } from '../soul';
 import { createCalculator } from '../calculator';
+import { talks, type TalkLine } from '../../content/ko/talks';
+import { showTalk } from '../talk';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -236,7 +238,7 @@ export function levelScreen(lv: LevelDef): Screen {
       renderSolo();
     } else {
       match = spar;
-      if (!spar) { renderSparPicker(); return; }
+      if (!spar) { renderSparPicker(); sparTalk(); return; }
       renderMatch(false);
       maybeAi();
     }
@@ -298,6 +300,22 @@ export function levelScreen(lv: LevelDef): Screen {
     return h('button', { class: 'btn', type: 'button', onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
   }
 
+  // ---------- 라플라스 대사 ----------
+  let closeTalk: (() => void) | null = null;
+  function talk(lines: TalkLine[], onDone = () => {}) {
+    if (!lines.length) return;
+    closeTalk?.();
+    closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); });
+  }
+
+  /** 연습 대국 탭에 들어왔을 때: 처음이면 값을 받는다는 말, 영혼이 없으면 돌려보내는 말 */
+  function sparTalk() {
+    const first = !progress.hasSeenTalk('firstSpar');
+    if (first) progress.markTalkSeen('firstSpar');
+    const broke = !progress.canSpar();
+    talk(first ? [...talks.firstSpar, ...(broke ? talks.firstSparNoSoul : [])] : broke ? talks.noSoul : []);
+  }
+
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
   function renderSparPicker() {
     spar = null;
@@ -306,10 +324,8 @@ export function levelScreen(lv: LevelDef): Screen {
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const can = progress.canSpar();
-    status.replaceChildren(can
-      ? h('span', { class: 'spar-pick' },
-        startButton(0), startButton(1))
-      : h('span', {}, ui.noSoul));
+    // 영혼이 없으면 시작 버튼을 두지 않는다. 이유는 라플라스가 말해 준다(sparTalk).
+    fill(status, can ? h('span', { class: 'spar-pick' }, startButton(0), startButton(1)) : null);
     renderNavigation(false, false, false, () => {}, () => {}, () => {});
     actions.replaceChildren();
     renderMoves([]);
@@ -556,6 +572,7 @@ export function levelScreen(lv: LevelDef): Screen {
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
       window.clearTimeout(soulTimer);
+      closeTalk?.();
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) progress.fail(lv.id);
     },

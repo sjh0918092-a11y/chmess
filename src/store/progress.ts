@@ -25,10 +25,12 @@ export interface Progress {
   prologueSeen: boolean;
   /** 프롤로그에서 라플라스에게 한 질문. 엔딩에서 다시 쓴다. */
   question: string | null;
+  /** 처음 한 번만 나오는 라플라스 대사 중 이미 본 것 */
+  talksSeen: Record<string, boolean>;
 }
 
 const empty = (): Progress => ({
-  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null,
+  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, talksSeen: {},
 });
 
 function load(): Progress {
@@ -95,6 +97,8 @@ export const progress = {
     return data.soul - before;
   },
   setQuestion(question: string) { data.question = question; save(); },
+  hasSeenTalk(id: string): boolean { return !!data.talksSeen[id]; },
+  markTalkSeen(id: string) { data.talksSeen[id] = true; save(); },
   markPrologueSeen() { data.prologueSeen = true; save(); },
   setLast(id: string) { data.lastLevel = id; save(); },
   reset() { data = empty(); save(); },

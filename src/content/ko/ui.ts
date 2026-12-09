@@ -104,7 +104,6 @@ export const ui = {
   soul: (n: string) => `영혼 ${n}`,
   soulChange: (from: string, to: string) => `영혼 ${from}에서 ${to}로`,
   sparCost: "한 판에 영혼 1",
-  noSoul: "지금 영혼이 없네. 영혼이 있을 때 다시 와.",
   skip: "건너뛰기",
   confirm: "확인",
 };

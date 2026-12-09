@@ -18,7 +18,8 @@ import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { createView } from '../../views/registry';
-import { fill, flagIcon, h, stars } from '../dom';
+import { fill, flagIcon, h } from '../dom';
+import { soulBadge, soulNumber } from '../soul';
 import { createCalculator } from '../calculator';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
@@ -45,6 +46,8 @@ interface Match {
   onEnd: (o: Outcome) => void;
   /** 기보에서 보고 있는 국면 번호 (line의 인덱스). 마지막이면 최신 국면 */
   view: number;
+  /** 연습 대국 값(영혼 1)을 냈는가. 첫 수가 놓일 때 낸다. 증명 대국은 처음부터 true */
+  paid: boolean;
 }
 
 interface Proof {
@@ -114,7 +117,11 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
       h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
 
-  const starsLine = h('p', { class: 'stars-line' });
+  const soulLine = h('p', { class: 'soul-line' });
+  const soulLabel = (n: number) => ui.soul(soulNumber(n));
+  function renderSoul() {
+    soulLine.replaceChildren(soulBadge(progress.soul(), { label: soulLabel(progress.soul()) }));
+  }
 
   const el = h('div', { class: `screen level-screen${lv.calculator ? ' with-calculator' : ''}` },
     topbar,
@@ -140,7 +147,7 @@ export function levelScreen(lv: LevelDef): Screen {
       ),
       h('aside', { class: 'col-right' },
         movesEl,
-        starsLine,
+        soulLine,
         footer,
       ),
     ),
@@ -216,7 +223,7 @@ export function levelScreen(lv: LevelDef): Screen {
     el.classList.remove('proving');
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
-    starsLine.replaceChildren(stars(progress.potentialStars(lv.id)));
+    renderSoul();
     renderTabs();
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
@@ -225,7 +232,7 @@ export function levelScreen(lv: LevelDef): Screen {
       renderSolo();
     } else {
       showBubble('spar');
-      if (!spar) spar = newMatch(0, () => {});
+      if (!spar) spar = newMatch(0, () => {}, false);
       match = spar;
       renderMatch(false);
       maybeAi();
@@ -277,12 +284,15 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
-  function newMatch(side: Player, onEnd: (o: Outcome) => void): Match {
-    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0 };
+  function newMatch(side: Player, onEnd: (o: Outcome) => void, paid: boolean): Match {
+    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0, paid };
   }
 
+  /** 값을 아직 안 낸 연습 대국인데 영혼이 모자라 시작할 수 없는가 */
+  const blocked = (g: Match) => !g.paid && !progress.canSpar();
+
   function startSpar(side: Player) {
-    spar = newMatch(side, () => {});
+    spar = newMatch(side, () => {}, false);
     match = spar;
     renderMatch(false);
     maybeAi();
@@ -314,9 +324,12 @@ export function levelScreen(lv: LevelDef): Screen {
       const n = proof.sides.length;
       lead.textContent = ui.proofLead(ui.verdict[proof.answer], n > 1 ? ` · ${ui.gameOf(proof.index + 1, n)}` : '', sideFull(g.side));
     } else {
-      lead.textContent = ui.leadSpar(sideWord(g.side));
+      lead.textContent = ui.leadSpar(sideWord(g.side)) + (g.paid ? '' : ` · ${ui.sparCost}`);
     }
-    status.replaceChildren(!atLatest
+    renderSoul();
+    status.replaceChildren(blocked(g)
+      ? h('span', {}, ui.noSoul)
+      : !atLatest
       ? h('span', {}, ui.reviewing(g.view, last))
       : o
         ? h('span', { class: 'result' }, outcomeText(o))
@@ -327,7 +340,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const effect = atLatest ? g.effect
       : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;
     view.update(shown, {
-      interactive: atLatest && !o && !g.over && !g.busy && turn === g.side,
+      interactive: atLatest && !o && !g.over && !g.busy && turn === g.side && !blocked(g),
       onMove: playerMove,
       effect,
       animate: animate && atLatest,
@@ -348,18 +361,24 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function push(g: Match, m: unknown) {
+    // 연습 대국은 첫 수가 놓일 때 영혼 1을 낸다.
+    if (!g.paid) {
+      if (!progress.paySpar()) return false;
+      g.paid = true;
+    }
     const before = g.line[g.line.length - 1];
     const after = fam.play(before, m);
     g.effect = fam.effect?.(before, m, after) ?? null;
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
+    return true;
   }
 
   function playerMove(m: unknown) {
     const g = match;
     if (!g || g.busy || g.over || g.view !== g.line.length - 1) return;
-    push(g, m);
+    if (!push(g, m)) { renderMatch(false); return; }
     renderMatch(true);
     if (!checkEnd(g)) maybeAi();
   }
@@ -368,15 +387,16 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match;
     if (!g || g.over || g.busy) return;
     const state = g.line[g.line.length - 1];
-    if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side) return;
+    if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side || blocked(g)) return;
     g.busy = true;
     renderMatch(false);
     const delay = progress.get().settings.aiSpeed === 'fast' ? 220 : 600;
     later(() => {
       // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
       if (match !== g || g.over) { g.busy = false; return; }
-      push(g, chooseMove(fam, solution, state));
+      const moved = push(g, chooseMove(fam, solution, state));
       g.busy = false;
+      if (!moved) { renderMatch(false); return; }
       renderMatch(true);
       checkEnd(g);
     }, delay);
@@ -399,7 +419,7 @@ export function levelScreen(lv: LevelDef): Screen {
         h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
           h('span', { class: 'v-name' }, ui.verdict[v]),
           h('span', { class: 'v-hint' }, ui.verdictHint[v])))),
-      h('p', { class: 'center' }, stars(progress.potentialStars(lv.id))),
+      h('p', { class: 'center fine' }, progress.level(lv.id).cleared ? ui.proofStakesCleared : ui.proofStakes),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );
     const confirmView = (v: Verdict) => fill(body,
@@ -420,7 +440,6 @@ export function levelScreen(lv: LevelDef): Screen {
     el.classList.add('proving');
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
-    starsLine.textContent = '';
     bubbleSlot.replaceChildren();
     footer.replaceChildren();
     showBubble('proof');
@@ -430,7 +449,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function startProofGame() {
     const p = proof!;
     const side = p.sides[p.index];
-    match = newMatch(side, (o) => proofGameEnded(o));
+    match = newMatch(side, (o) => proofGameEnded(o), true);
     let armed = false;
     // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
     const resignLabel = h('span', { class: 'resign-label' });
@@ -445,8 +464,7 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
-      progress.fail(lv.id);
-      showFail();
+      showFail(progress.fail(lv.id));
     });
     actions.replaceChildren(resign);
     renderMatch(false);
@@ -460,13 +478,14 @@ export function levelScreen(lv: LevelDef): Screen {
     const lost = 'winner' in o && o.winner !== g.side;
     const pass = p.answer === 'DRAW' ? !lost : won;
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
-    if (!pass) progress.fail(lv.id);
-    else if (p.index + 1 === p.sides.length) progress.clear(lv.id);
+    const last = p.index + 1 === p.sides.length;
+    const soulLost = !pass ? progress.fail(lv.id) : 0;
+    const gained = pass && last ? progress.clear(lv.id) : 0;
     later(() => {
       if (proof !== p) return;
-      if (!pass) { showFail(); return; }
-      if (p.index + 1 < p.sides.length) showBreak();
-      else solved(p.answer);
+      if (!pass) { showFail(soulLost); return; }
+      if (!last) showBreak();
+      else solved(p.answer, gained);
     }, 900);
   }
 
@@ -482,13 +501,23 @@ export function levelScreen(lv: LevelDef): Screen {
     ));
   }
 
-  function showFail() {
+  /** 영혼 값과 이번 변화. delta는 이번에 바뀐 양 */
+  function soulResult(delta: number): HTMLElement {
+    renderSoul();
+    const n = progress.soul();
+    return h('p', { class: 'center' }, soulBadge(n, {
+      label: delta ? ui.soulChange(soulNumber(n - delta), soulNumber(n)) : soulLabel(n),
+      from: n - delta, size: 57,
+    }));
+  }
+
+  function showFail(lost: number) {
     actions.replaceChildren();
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
       h('p', { class: 'kicker' }, ui.proof),
       h('h2', {}, ui.failTitle),
-      stars(progress.potentialStars(lv.id)),
+      soulResult(-lost),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); enterStudy(); } }, ui.backToResearch),
         h('button', { class: 'btn', onclick: () => { close(); go('contents'); } }, ui.contents)),
@@ -496,9 +525,8 @@ export function levelScreen(lv: LevelDef): Screen {
     proof = null;
   }
 
-  function solved(verdict: Verdict) {
+  function solved(verdict: Verdict, gained: number) {
     actions.replaceChildren();
-    const got = progress.clear(lv.id);
     const nl = nextLevel(lv.id);
     const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
     const openedLevel = opened ? levelsInChapter(opened.id)[0] : undefined;
@@ -507,7 +535,7 @@ export function levelScreen(lv: LevelDef): Screen {
     let close = () => {};
     close = openModal(h('div', { class: 'result-card success' },
       h('p', { class: 'kicker' }, ui.successTitle),
-      stars(got),
+      soulResult(gained),
       h('h2', {}, `${text.name}: ${ui.verdict[verdict]}`),
       opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
       !nl && !opened ? h('p', { class: 'fine' }, ui.chapterEnd) : null,

@@ -14,12 +14,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   return el;
 }
 
-export function stars(n: number, total = 3): HTMLElement {
-  const wrap = h('span', { class: 'stars', 'aria-label': `별 ${n}개` });
-  for (let i = 0; i < total; i++) wrap.append(h('span', { class: i < n ? 'star on' : 'star' }, '★'));
-  return wrap;
-}
-
 /** null을 걸러 내고 자식을 교체한다. */
 export function fill(el: Element, ...children: Child[]) {
   el.replaceChildren(...(children.filter((c) => c !== null && c !== undefined && c !== false) as (Node | string)[]));

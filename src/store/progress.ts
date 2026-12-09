@@ -3,14 +3,21 @@ const STORAGE_KEY = 'chmess.progress.v1';
 
 export interface LevelProgress {
   cleared: boolean;
-  /** 첫 클리어 때의 별 (1~3) */
-  stars: number;
-  /** 클리어 전까지 누적 실패 횟수 */
-  fails: number;
 }
+
+/** 영혼: 라플라스와의 계약에서 거는 값. 레벨마다가 아니라 하나를 공유한다. */
+export const SOUL_MIN = -8;
+export const SOUL_MAX = 8;
+export const SOUL_START = 3;
+export const SOUL_SPAR_COST = 1;
+export const SOUL_CLEAR_REWARD = 3;
+export const SOUL_FAIL_COST = 2;
+
+const clampSoul = (n: number) => Math.max(SOUL_MIN, Math.min(SOUL_MAX, n));
 
 export interface Progress {
   levels: Record<string, LevelProgress>;
+  soul: number;
   /** 규칙 팝업을 한 번이라도 본 레벨 */
   rulesSeen: Record<string, boolean>;
   lastLevel: string | null;
@@ -22,13 +29,22 @@ export interface Progress {
 }
 
 const empty = (): Progress => ({
-  levels: {}, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, settings: { aiSpeed: 'normal' },
+  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, settings: { aiSpeed: 'normal' },
 });
 
 function load(): Progress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...empty(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Progress>;
+      const loaded = { ...empty(), ...saved };
+      // 별 시절 기록: 이미 깬 레벨마다 첫 클리어 보상을 준 것으로 친다.
+      if (typeof saved.soul !== 'number') {
+        const cleared = Object.values(loaded.levels).filter((l) => l.cleared).length;
+        loaded.soul = clampSoul(SOUL_START + cleared * SOUL_CLEAR_REWARD);
+      }
+      return loaded;
+    }
   } catch { /* 저장소 사용 불가 */ }
   return empty();
 }
@@ -42,7 +58,7 @@ function save() {
 export const progress = {
   get: () => data,
   level(id: string): LevelProgress {
-    return data.levels[id] ?? { cleared: false, stars: 0, fails: 0 };
+    return data.levels[id] ?? { cleared: false };
   },
   hasSeenRules(id: string): boolean { return !!data.rulesSeen[id]; },
   markRulesSeen(id: string) {
@@ -50,24 +66,32 @@ export const progress = {
     data.rulesSeen[id] = true;
     save();
   },
-  /** 현재 시도에서 받을 수 있는 별 */
-  potentialStars(id: string): number {
-    const p = this.level(id);
-    return p.cleared ? p.stars : Math.max(1, 3 - p.fails);
-  },
-  fail(id: string) {
-    const p = this.level(id);
-    if (p.cleared) return;
-    data.levels[id] = { ...p, fails: p.fails + 1 };
+  soul(): number { return data.soul; },
+  /** 연습 대국은 영혼이 1 이상일 때만 둘 수 있다. */
+  canSpar(): boolean { return data.soul >= SOUL_SPAR_COST; },
+  /** 연습 대국 한 판 값을 낸다. 낼 수 없으면 false */
+  paySpar(): boolean {
+    if (!this.canSpar()) return false;
+    data.soul -= SOUL_SPAR_COST;
     save();
+    return true;
   },
+  /** 증명 실패. 이미 깬 레벨이면 영혼을 잃지 않는다. 잃은 양을 돌려준다. */
+  fail(id: string): number {
+    if (this.level(id).cleared) return 0;
+    const before = data.soul;
+    data.soul = clampSoul(data.soul - SOUL_FAIL_COST);
+    save();
+    return before - data.soul;
+  },
+  /** 증명 성공. 첫 클리어에만 영혼을 받는다 (8을 넘는 몫은 버린다). 받은 양을 돌려준다. */
   clear(id: string): number {
-    const p = this.level(id);
-    if (p.cleared) return p.stars;
-    const stars = Math.max(1, 3 - p.fails);
-    data.levels[id] = { cleared: true, stars, fails: p.fails };
+    if (this.level(id).cleared) return 0;
+    const before = data.soul;
+    data.levels[id] = { cleared: true };
+    data.soul = clampSoul(data.soul + SOUL_CLEAR_REWARD);
     save();
-    return stars;
+    return data.soul - before;
   },
   setQuestion(question: string) { data.question = question; save(); },
   markPrologueSeen() { data.prologueSeen = true; save(); },

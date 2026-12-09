@@ -125,9 +125,11 @@ p { margin: 0; }
 .level-row.locked { color: var(--faint); cursor: var(--cursor-default); }
 .level-row.locked .num { color: var(--faint); }
 .tag { color: var(--muted); font-size: 14px; }
-.stars { letter-spacing: 1px; white-space: nowrap; }
-.star { color: var(--faint); }
-.star.on { color: var(--ink); }
+/* 영혼: 사용자가 그린 혼 아이콘 + 숫자 */
+.soul { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
+.soul-icon { display: block; image-rendering: pixelated; }
+.soul-from { color: var(--soft); }
+.soul-value.changed { display: inline-block; }
 .card { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
 .card h2 { font-size: 16px; }
 .segmented { display: flex; gap: 20px; }
@@ -188,10 +190,8 @@ p { margin: 0; }
 .v-name { font-weight: 700; font-size: 18px; }
 .v-hint { color: var(--muted); font-size: 14px; }
 .big-verdict { font-size: 32px !important; }
-.result-card .stars { font-size: 30px; letter-spacing: 4px; }
-.result-card.success .stars .star.on { animation: pop .4s ease-out backwards; }
-.result-card.success .stars .star:nth-child(2) { animation-delay: .12s; }
-.result-card.success .stars .star:nth-child(3) { animation-delay: .24s; }
+.result-card .soul { font-size: 30px; }
+.result-card .soul-value.changed { animation: pop .4s ease-out .12s backwards; }
 .nowrap { white-space: nowrap; }
 
 /* ---------- 혼자 두기 / AI와 두기 ---------- */
@@ -249,7 +249,7 @@ p { margin: 0; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
-.topbar, .rules-panel, .stars-line { display: none; }
+.topbar, .rules-panel, .soul-line { display: none; }
 .layout { display: flex; flex-direction: column; }
 .col-left, .col-right, .paper { display: contents; }
 .paper .level-head { order: 0; align-self: stretch; }
@@ -339,7 +339,7 @@ p { margin: 0; }
   .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }
   .mpair .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
   .chip.empty { display: block; }
-  .stars-line { display: block; flex: none; text-align: center; font-size: 14px; color: var(--muted); }
+  .soul-line { display: flex; flex: none; justify-content: center; }
   .col-right .footer { position: static; flex: none; padding: 0; background: none; }
   .col-right .footer > .btn { max-width: none; }
 
@@ -406,7 +406,7 @@ h1, h2, h3 { font-weight: 400; }
 .level-row .leader { border: 0; }
 .level-row .name { font-size: 15px; }
 .level-row:not(:disabled):hover { background: var(--ink); color: var(--bg); }
-.level-row:not(:disabled):hover :is(.num,.tag,.star) { color: inherit; }
+.level-row:not(:disabled):hover :is(.num,.tag) { color: inherit; }
 .segmented { gap: 4px; }
 .segmented button { padding: 0 14px; }
 .segmented button.on { background: var(--ink); color: var(--bg); text-decoration: none; }
@@ -440,13 +440,13 @@ h1, h2, h3 { font-weight: 400; }
   .subtitle, .chapter h2, .modal h2, .sheet h2,
   .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
   .v-hint, .record, .tp-stat, .tp-label,
-  .heap-buttons .btn, .mnum, .stars-line, .link, .btn.small,
+  .heap-buttons .btn, .mnum, .link, .btn.small,
   .level-row .name, .status, .moves,
   .bubble p, .callout, .pile-count, .heap-name, .panel-title,
   .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
   .tabs button, .v-name, .fullscreen-message, .resign { font-size: 24px; }
   .big-verdict { font-size: 36px !important; }
-  .result-card .stars { font-size: 36px; }
+  .result-card .soul { font-size: 36px; }
   /* 열의 소수점 좌표와 행의 반 픽셀 정렬도 글자 윤곽을 흐리지 않게 한다. */
   .layout {
     grid-template-columns: clamp(320px, round(down, 21vw, 1px), 400px)

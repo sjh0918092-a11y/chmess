@@ -4,7 +4,7 @@ import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { chapters, levels, levelById, levelCode } from '../../levels/levels';
 import { progress } from '../../store/progress';
-import { h, stars } from '../dom';
+import { h } from '../dom';
 import { isUnlocked, isChapterUnlocked } from '../../levels/progression';
 
 export function contentsScreen(): Screen {
@@ -22,7 +22,7 @@ export function contentsScreen(): Screen {
         h('span', { class: 'num' }, ui.levelLabel(ci + 1, li + 1)),
         h('span', { class: 'name' }, levelTexts[lv.id]?.name ?? lv.id),
         h('span', { class: 'leader', 'aria-hidden': 'true' }),
-        open ? (p.cleared ? stars(p.stars) : h('span', { class: 'tag' }, '·')) : h('span', { class: 'tag' }, ui.locked),
+        open ? h('span', { class: 'tag' }, p.cleared ? ui.cleared : '·') : h('span', { class: 'tag' }, ui.locked),
       );
     });
     list.append(h('section', { class: 'chapter' },

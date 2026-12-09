@@ -42,12 +42,12 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   progress.reset();
 });
 
-test('이동한 문제의 기존 클리어와 별 기록이 유지된다', () => {
+test('이동한 문제의 기존 클리어 기록이 유지된다', () => {
   progress.reset();
   progress.fail('take-12-misere');
   progress.clear('take-12-misere');
   assert.equal(isUnlocked(levelById('take-12-misere')!), true);
-  assert.equal(progress.level('take-12-misere').stars, 2);
+  assert.equal(progress.level('take-12-misere').cleared, true);
   progress.clear('take-12');
   assert.equal(isUnlocked(levelById('take-30000')!), true);
   progress.reset();

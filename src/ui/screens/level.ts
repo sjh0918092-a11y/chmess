@@ -1,8 +1,7 @@
 // 레벨 화면: 규칙 카드 → [혼자 두기 | AI와 두기(연습)] → 답 고르기 → 증명 모드 → 클리어
 //
-// 증명 (완벽한 AI 상대):
-// - 선공 필승 / 후공 필승: 그 진영으로 한 판을 이긴다.
-// - 무승부: 선공으로 한 판, 후공으로 한 판, 둘 다 지지 않는다.
+// 증명 (완벽한 상대, 라플라스): 고른 쪽(선공 필승 / 후공 필승)으로 한 판을 이긴다.
+// 무승부는 답으로 고를 수 없다. 보이는 레벨은 모두 어느 한쪽의 필승이다.
 // 실패해도 답이 틀렸는지 수를 잘못 뒀는지는 알려 주지 않는다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
@@ -51,10 +50,11 @@ interface Match {
   view: number;
 }
 
+/** 고를 수 있는 답 */
+type Answer = Exclude<Verdict, 'DRAW'>;
+
 interface Proof {
-  answer: Verdict;
-  sides: Player[];
-  index: number;
+  answer: Answer;
 }
 
 export function levelScreen(lv: LevelDef): Screen {
@@ -324,8 +324,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const o = outcomeWithRepetition(fam, g.line);
     const turn = fam.toMove(state) as Player;
     if (proof) {
-      const n = proof.sides.length;
-      lead.textContent = ui.proofLead(ui.verdict[proof.answer], n > 1 ? ` · ${ui.gameOf(proof.index + 1, n)}` : '', sideFull(g.side));
+      lead.textContent = ui.proofLead(ui.verdict[proof.answer], sideFull(g.side));
     } else {
       lead.textContent = ui.leadSpar(sideWord(g.side));
     }
@@ -404,13 +403,13 @@ export function levelScreen(lv: LevelDef): Screen {
     let close = () => {};
     const body = h('div', { class: 'answer' });
     const pickView = () => fill(body,
-      h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND', 'DRAW'] as Verdict[]).map((v) =>
+      h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND'] as Answer[]).map((v) =>
         h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
           h('span', { class: 'v-name' }, ui.verdict[v]),
           h('span', { class: 'v-hint' }, ui.verdictHint[v])))),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );
-    const confirmView = (v: Verdict) => fill(body,
+    const confirmView = (v: Answer) => fill(body,
       h('h2', { class: 'big-verdict' }, ui.verdict[v]),
       h('p', {}, ui.verdictHint[v]),
       h('div', { class: 'row' },
@@ -422,9 +421,8 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 증명 모드 ----------
-  function startProof(answer: Verdict) {
-    const sides: Player[] = answer === 'FIRST' ? [0] : answer === 'SECOND' ? [1] : [0, 1];
-    proof = { answer, sides, index: 0 };
+  function startProof(answer: Answer) {
+    proof = { answer };
     el.classList.add('proving');
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
@@ -433,8 +431,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function startProofGame() {
-    const p = proof!;
-    const side = p.sides[p.index];
+    const side: Player = proof!.answer === 'FIRST' ? 0 : 1;
     match = newMatch(side, (o) => proofGameEnded(o));
     let armed = false;
     // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
@@ -460,31 +457,15 @@ export function levelScreen(lv: LevelDef): Screen {
   function proofGameEnded(o: Outcome) {
     const p = proof!;
     const g = match!;
-    const won = 'winner' in o && o.winner === g.side;
-    const lost = 'winner' in o && o.winner !== g.side;
-    const pass = p.answer === 'DRAW' ? !lost : won;
+    const pass = 'winner' in o && o.winner === g.side;
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
-    const last = p.index + 1 === p.sides.length;
     const soulLost = !pass ? progress.fail(lv.id) : 0;
-    const gained = pass && last ? progress.clear(lv.id) : 0;
+    const gained = pass ? progress.clear(lv.id) : 0;
     later(() => {
       if (proof !== p) return;
-      if (!pass) { showFail(soulLost); return; }
-      if (!last) showBreak();
+      if (!pass) showFail(soulLost);
       else solved(p.answer, gained);
     }, 900);
-  }
-
-  function showBreak() {
-    const p = proof!;
-    const next = p.sides[p.index + 1];
-    const same = next === p.sides[p.index];
-    let close = () => {};
-    close = openModal(h('div', { class: 'result-card' },
-      h('h2', {}, same ? ui.gameWon : ui.gamePassed),
-      h('p', {}, ui.againSame(sideFull(next))),
-      h('button', { class: 'btn primary wide', onclick: () => { close(); p.index++; startProofGame(); } }, ui.nextGame),
-    ));
   }
 
   /** 영혼 값과 이번 변화. delta는 이번에 바뀐 양 */
@@ -511,7 +492,7 @@ export function levelScreen(lv: LevelDef): Screen {
     proof = null;
   }
 
-  function solved(verdict: Verdict, gained: number) {
+  function solved(verdict: Answer, gained: number) {
     actions.replaceChildren();
     const nl = nextLevel(lv.id);
     const opened = chapters.find((ch) => ch.unlockAfter === lv.id);

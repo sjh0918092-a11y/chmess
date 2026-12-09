@@ -26,6 +26,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
+const SOUL_DELTA_HOLD = 700;
 
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
 const sideFull = (p: Player) => (p === 0 ? ui.blackFull : ui.whiteFull);
@@ -110,8 +112,28 @@ export function levelScreen(lv: LevelDef): Screen {
 
   const soulLine = h('div', { class: 'soul-line' });
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
+  // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 켜 두고, 잠시 뒤 숫자를 바꾸며 끈다.
+  let shownSoul = progress.soul();
+  let soulTimer = 0;
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paintSoul = (n: number, ...extra: HTMLElement[]) =>
+    soulLine.replaceChildren(soulBadge(n, { label: soulLabel(n) }), ...extra);
   function renderSoul() {
-    soulLine.replaceChildren(soulBadge(progress.soul(), { label: soulLabel(progress.soul()) }));
+    const target = progress.soul();
+    if (target === shownSoul) {
+      if (!soulTimer) paintSoul(target);
+      return;
+    }
+    const delta = target - shownSoul;
+    const from = shownSoul;
+    shownSoul = target;
+    window.clearTimeout(soulTimer);
+    if (reduceMotion()) { soulTimer = 0; paintSoul(target); return; }
+    // 숫자는 그대로 두고 변화량만 먼저 띄운다.
+    paintSoul(from, h('span', { class: 'soul-delta', 'aria-hidden': 'true' },
+      delta > 0 ? `+${delta}` : soulNumber(delta)));
+    // 움직임 없이: 숫자가 바뀌는 순간 변화량도 꺼진다.
+    soulTimer = window.setTimeout(() => { soulTimer = 0; paintSoul(shownSoul); }, SOUL_DELTA_HOLD);
   }
 
   const topbar = h('header', { class: 'topbar' },
@@ -399,26 +421,15 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 답 고르기 ----------
-  /** 답은 이기는 쪽 이름(선공, 후공)만 적는다. */
-  const answerLabel = (v: Answer) => sideWord(v === 'FIRST' ? 0 : 1);
-
+  /** 고르는 즉시 증명이 시작된다. 이 창을 여는 것(정답 선택)이 한 번 더 누르는 확인 역할을 한다. */
   function showAnswerSheet() {
     let close = () => {};
-    const body = h('div', { class: 'answer' });
-    const pickView = () => fill(body,
-      h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND'] as Answer[]).map((v) =>
-        h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
-          h('span', { class: 'v-name' }, answerLabel(v))))),
+    const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } },
+      ui.challenge(sideWord(v === 'FIRST' ? 0 : 1)));
+    close = openModal(h('div', { class: 'answer' },
+      h('div', { class: 'row' }, pick('FIRST'), pick('SECOND')),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
-    );
-    const confirmView = (v: Answer) => fill(body,
-      h('h2', {}, ui.confirmAnswer(answerLabel(v))),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } }, ui.beginProof),
-        h('button', { class: 'btn', onclick: pickView }, ui.cancel)),
-    );
-    pickView();
-    close = openModal(body, { sheet: true, dismissible: true });
+    ), { sheet: true, dismissible: true });
   }
 
   // ---------- 증명 모드 ----------
@@ -544,6 +555,7 @@ export function levelScreen(lv: LevelDef): Screen {
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
+      window.clearTimeout(soulTimer);
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) progress.fail(lv.id);
     },

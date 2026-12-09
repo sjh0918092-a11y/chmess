@@ -681,7 +681,10 @@ h1, h2, h3 { font-weight: 400; }
 .talk-portrait { left: 11px; top: 3px; width: 112px; height: 131px; transform: scaleX(-1); }
 /* 대사가 짚는 화면 요소: 요소 바깥 6px에 네모난 점선(3px 두께, 6px 간격). 움직임 없음 */
 /* 대사가 짚는 요소. 예전 포커스 테두리와 같은 굵은 점선. 탭은 사이 간격(4px)이 좁아 옆 탭을 넘지 않게 붙여 그린다. */
-.talk-target { outline: 3px dashed var(--ink) !important; outline-offset: 5px; }
+.talk-target { outline: 3px dashed var(--ink); outline-offset: 5px; animation: talk-blink 1s steps(1) infinite; }
+/* 부드럽게 흐려지지 않고 켜졌다 꺼졌다만 한다(LCD 느낌). 동작 줄이기 설정에서는 켜 둔 채로 둔다. */
+@keyframes talk-blink { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .talk-target { animation: none; } }
 .tabs .talk-target { outline-offset: 1px; }
 .rules-panel.talk-target { outline-offset: 10px; }
 /* 얼굴창 오른쪽에 붙이고, 폭을 줄여 오른쪽 칸의 도전 버튼에 닿지 않게 한다. */

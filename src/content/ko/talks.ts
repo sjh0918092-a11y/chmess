@@ -41,6 +41,10 @@ export const talks = {
       face: "normal",
       text: "이기면 영혼 3을 돌려줄게. 대신 지면 2를 가져간다?",
     },
+    {
+      face: "normal",
+      text: "그럼, 건투를 빌게!",
+    },
   ],
   /** 연습 대국 탭에 처음 들어왔을 때 */
   firstSpar: [

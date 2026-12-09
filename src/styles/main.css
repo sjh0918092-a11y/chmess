@@ -188,7 +188,6 @@ p { margin: 0; }
 .verdicts .verdict:first-child { border-top: 1px solid var(--rule); }
 .verdict:active { background: var(--rule); }
 .v-name { font-weight: 700; font-size: 18px; }
-.v-hint { color: var(--muted); font-size: 14px; }
 .big-verdict { font-size: 32px !important; }
 .result-card .soul { font-size: 30px; }
 .result-card .soul-value.changed { animation: pop .4s ease-out .12s backwards; }
@@ -437,7 +436,7 @@ h1, h2, h3 { font-weight: 400; }
   .page-title { font-size: 36px; }
   .subtitle, .chapter h2, .modal h2, .sheet h2,
   .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
-  .v-hint, .record, .tp-stat, .tp-label,
+  .record, .tp-stat, .tp-label,
   .heap-buttons .btn, .mnum, .link, .btn.small,
   .level-row .name, .status, .moves,
   .pile-count, .heap-name, .panel-title,

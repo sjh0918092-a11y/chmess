@@ -78,10 +78,6 @@ export const ui = {
     FIRST: "선공 필승",
     SECOND: "후공 필승",
   } as Record<Exclude<Verdict, "DRAW">, string>,
-  verdictHint: {
-    FIRST: "증명: 선공으로 1승",
-    SECOND: "증명: 후공으로 1승",
-  } as Record<Exclude<Verdict, "DRAW">, string>,
   beginProof: "증명 시작",
   cancel: "취소",
   proof: "증명",

@@ -12,7 +12,10 @@ export const questionMaxLength = 60;
 export const prologue: PrologueStep[] = [
   { face: "normal", text: "어서 와, 기다리고 있었어." },
   { face: "confident", text: "뭘 그렇게 놀란 표정이야?" },
-  { face: "confident", text: "응. 내가 바로 전지의 악마, 라플라스야." },
+  {
+    face: "confident",
+    text: "응. 내가 바로 모든 걸 알려준다는 전지의 악마, 라플라스야.",
+  },
   { face: "normal", text: "나를 찾아왔다는 건, 알고 싶은 게 있다는 거겠지?" },
   { face: "normal", text: "시시한 게 아니었으면 좋겠네. 말해 봐." },
   { input: "알고 싶은 것을 입력하세요:" },

@@ -303,10 +303,11 @@ p { margin: 0; }
   .paper .level-head { grid-area: head; margin: 0; }
   .paper .actions { grid-area: act; justify-self: end; align-self: end; }
   /* 영혼 보유량: 종이 오른쪽 위, 제목 줄. 그 아래 줄의 새 게임·포기와 겹치지 않는다 */
-  .paper .soul-line { grid-area: act; display: flex; position: relative; justify-self: end; align-self: start; margin-top: -8px; }
-  /* 변화량은 아이콘 왼쪽에 떠서 자리를 밀지 않는다. 숫자가 바뀌면 위로 사라진다. */
+  .paper .soul-line { grid-area: act; display: flex; position: relative; justify-self: end; align-self: start; margin-top: -8px; margin-right: 2.2em; }
+  /* 변화량은 숫자 오른쪽에 뜬다. 그 자리(2.2em)를 늘 비워 두어 보유량이 움직이지 않는다.
+     숫자가 바뀌면 위로 사라진다. */
   .paper .soul-delta {
-    position: absolute; right: 100%; top: 50%; margin-right: .5em; transform: translateY(-50%);
+    position: absolute; left: 100%; top: 50%; margin-left: .4em; transform: translateY(-50%);
     white-space: nowrap; animation: soul-delta-in .18s ease-out;
   }
   .paper .soul-delta.out { animation: soul-delta-out .45s ease-in forwards; }

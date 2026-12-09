@@ -191,7 +191,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 탭 ----------
-  const TAB_ICON = 19;
+  const TAB_ICON = 38;
   function renderTabs() {
     const tab = (m: Mode, ...label: (string | Node)[]) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),

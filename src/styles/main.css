@@ -188,7 +188,6 @@ p { margin: 0; }
 .verdicts .verdict:first-child { border-top: 1px solid var(--rule); }
 .verdict:active { background: var(--rule); }
 .v-name { font-weight: 700; font-size: 18px; }
-.big-verdict { font-size: 32px !important; }
 .result-card .soul { font-size: 30px; }
 .result-card .soul-value.changed { animation: pop .4s ease-out .12s backwards; }
 .nowrap { white-space: nowrap; }
@@ -442,7 +441,6 @@ h1, h2, h3 { font-weight: 400; }
   .pile-count, .heap-name, .panel-title,
   .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
   .tabs button, .v-name, .fullscreen-message, .resign { font-size: 24px; }
-  .big-verdict { font-size: 36px !important; }
   .result-card .soul { font-size: 36px; }
   /* 열의 소수점 좌표와 행의 반 픽셀 정렬도 글자 윤곽을 흐리지 않게 한다. */
   .layout {

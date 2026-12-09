@@ -412,7 +412,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );
     const confirmView = (v: Answer) => fill(body,
-      h('h2', { class: 'big-verdict' }, answerLabel(v)),
+      h('h2', {}, ui.confirmAnswer(answerLabel(v))),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } }, ui.beginProof),
         h('button', { class: 'btn', onclick: pickView }, ui.cancel)),

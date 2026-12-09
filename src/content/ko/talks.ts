@@ -16,7 +16,6 @@ export const talks = {
     {
       face: "normal",
       text: "첫 게임이야. 준비됐지?",
-      target: "rules",
     },
     {
       face: "confident",
@@ -41,7 +40,6 @@ export const talks = {
     {
       face: "normal",
       text: "이기면 영혼 3을 돌려줄게. 대신 지면 2를 가져갈 거야. 영혼은 8보다 많이 가지고있을 수 없으니, 참고해.",
-      target: "soul",
     },
   ],
   /** 연습 대국 탭에 처음 들어왔을 때 */

@@ -26,23 +26,14 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const box = h('section', { class: 'dialog-box waiting' }, name, body, next);
   const face = h('div', { class: 'talk-face' }, portrait.el);
   screen.stage.append(face, box);
-  // 점선 표시는 가상 화면이 아니라 실제 화면 좌표로 그린다(레벨 화면은 반응형).
-  const highlight = h('div', { class: 'talk-highlight', 'aria-hidden': 'true', hidden: true });
-  parent.append(highlight, screen.el);
+  parent.append(screen.el);
+  // 짚는 요소에 직접 점선 테두리(outline)를 씌운다.
   let pointed: Element | null = null;
-  let frame = 0;
-  function place() {
-    frame = 0;
-    const r = pointed?.getBoundingClientRect();
-    if (!r || !r.width) { highlight.hidden = true; return; }
-    highlight.hidden = false;
-    Object.assign(highlight.style, {
-      left: `${Math.round(r.left)}px`, top: `${Math.round(r.top)}px`,
-      width: `${Math.round(r.width)}px`, height: `${Math.round(r.height)}px`,
-    });
+  function point(el: Element | null) {
+    pointed?.classList.remove('talk-target');
+    pointed = el;
+    pointed?.classList.add('talk-target');
   }
-  const onResize = () => { if (!frame) frame = requestAnimationFrame(place); };
-  window.addEventListener('resize', onResize);
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let index = -1;
@@ -64,8 +55,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     const line = lines[i];
     if (!line) { close(); onDone(); return; }
     portrait.show(portraits[line.face]);
-    pointed = line.target ? targets[line.target] ?? null : null;
-    place();
+    point(line.target ? targets[line.target] ?? null : null);
     fullText = line.text;
     textNode = document.createTextNode('');
     body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));
@@ -102,10 +92,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     stopTyping();
     screen.dispose();
     window.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', onResize);
-    cancelAnimationFrame(frame);
     screen.el.remove();
-    highlight.remove();
+    point(null);
   }
 
   show(0);

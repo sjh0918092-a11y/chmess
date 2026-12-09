@@ -279,9 +279,7 @@ p { margin: 0; }
 
   .topbar { display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 24px; background: var(--chrome); border-bottom: 1px solid var(--edge); }
   .crumb { font-size: 14px; color: var(--muted); }
-  .topbar-nav { display: flex; gap: 20px; }
-  /* 영혼 보유량: 상단 바 오른쪽, 메뉴와 세로줄로 나눈다 */
-  .topbar .soul-line { display: flex; margin-left: auto; padding-right: 24px; border-right: 2px solid var(--ink); }
+  .topbar-nav { margin-left: auto; display: flex; gap: 20px; }
   .topbar-nav .link { text-decoration: none; font-size: 14px; }
 
 
@@ -311,6 +309,8 @@ p { margin: 0; }
   .proving .paper { outline: 1.5px solid var(--accent); }
   .paper .level-head { grid-area: head; margin: 0; }
   .paper .actions { grid-area: act; justify-self: end; align-self: end; }
+  /* 영혼 보유량: 종이 오른쪽 위, 제목 줄. 그 아래 줄의 새 게임·포기와 겹치지 않는다 */
+  .paper .soul-line { grid-area: act; display: flex; justify-self: end; align-self: start; margin-top: -8px; }
   .actions:empty { display: flex; }
   .paper .level-head h1 { font-size: 26px; }
   .paper .lead { min-height: 1.6em; }

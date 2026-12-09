@@ -17,7 +17,7 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   assert.equal(list.length, 3);
   assert.deepEqual(list.map(levelCode), ['3-1', '3-2', '3-3']);
   assert.equal(isChapterUnlocked(chapter), false);
-  progress.clear('tictactoe');
+  progress.clear('two-piles-gate');
   assert.equal(isUnlocked(list[0]), false);
   progress.clear('take-12');
   assert.equal(isChapterUnlocked(chapter), true);
@@ -25,7 +25,6 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   assert.equal(isUnlocked(list[1]), false);
   // 돌 주워서 던지기는 중반으로 옮기려고 숨겨 두었다.
   assert.equal(levelById('stone-throw'), undefined);
-  assert.equal(progress.level('two-piles-gate').cleared, false);
   progress.fail(list[0].id);
   progress.clear(list[0].id);
   const saved = { ...progress.level('take-12-misere') };

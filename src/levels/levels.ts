@@ -18,7 +18,7 @@ export interface LevelDef {
   params: unknown;
   /** 이 레벨에 상시 표시할 보조 계산기. */
   calculator?: boolean;
-  /** 지정 레벨을 깨면 다른 입문 문제와 독립적으로 열리는 관문. */
+  /** 장 안의 앞 레벨 대신 이 레벨을 깨면 열린다. 다른 입문 문제와 독립적으로 여는 관문에 쓴다. */
   unlockAfter?: string;
   /** 나중에 다른 자리에 넣을 레벨. 목차·진행에서 빠지고, 솔버 검사에만 남는다. */
   hidden?: boolean;
@@ -35,17 +35,16 @@ export const chapters: ChapterDef[] = [
   { id: 'np', unlockAfter: 'take-12' },
 ];
 
-const ttt: NmokParams = { rows: 3, cols: 3, k: 3 };
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };
 
 /** 숨긴 레벨까지 포함한 전체 목록. 솔버 검사용이다. */
 export const allLevels: LevelDef[] = [
-  { id: 'tictactoe', number: 1, chapter: 'intro', family: 'nmok', params: ttt },
+  // 첫 문제. 후공이 따라 두기로 이기며, 깨면 대칭 장이 열린다.
+  { id: 'two-piles-gate', number: 1, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams },
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
   { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic },
-  { id: 'two-piles-gate', number: 5, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams, unlockAfter: 'tictactoe' },
   { id: 'two-piles-unequal', number: 6, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
   // 기존 진행 기록과 주소를 유지하기 위해 판 크기를 바꾸어도 ID는 그대로 둔다.
   { id: 'spacing-4x4', number: 7, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6 } satisfies SpacingParams },

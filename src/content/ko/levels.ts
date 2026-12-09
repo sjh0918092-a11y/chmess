@@ -66,7 +66,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
     tutorial: {
       research: '혼자 두기: 양쪽을 직접 둡니다.',
-      spar: '봇과 두기: 실수하지 않는 봇과 연습합니다. 기록되지 않습니다.',
+      spar: '연습 대국: 라플라스와 연습합니다. 기록되지 않습니다.',
       proof: '증명: 필승이면 그쪽으로 1승, 무승부면 선공·후공 각 1판 무패.',
     },
   },

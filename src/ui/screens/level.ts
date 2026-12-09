@@ -213,7 +213,7 @@ export function levelScreen(lv: LevelDef): Screen {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { mode = m; enterStudy(); },
     }, ...label);
-    // 봇과 두기에는 한 판 값(영혼 1)을 붙인다. 아이콘은 탭 글자색을 따른다.
+    // 연습 대국 탭에는 한 판 값(영혼 1)을 붙인다. 아이콘은 탭 글자색을 따른다.
     const cost = soulBadge(1, { label: ui.sparCost, size: TAB_ICON });
     cost.classList.add('tab-cost');
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar, cost));
@@ -294,7 +294,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderSparPicker() {
     spar = null;
     match = null;
-    lead.textContent = ui.sparLead;
+    lead.textContent = '';
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const can = progress.canSpar();
@@ -316,7 +316,7 @@ export function levelScreen(lv: LevelDef): Screen {
     maybeAi();
   }
 
-  /** 기보를 넘겨 볼 수 있는가: 대국이 끝났거나, 봇이 생각 중이 아닌 내 차례 */
+  /** 기보를 넘겨 볼 수 있는가: 대국이 끝났거나, 라플라스가 생각 중이 아닌 내 차례 */
   function canReview(g: Match): boolean {
     if (g.over) return true;
     const latest = g.line[g.line.length - 1];
@@ -555,7 +555,7 @@ export function levelScreen(lv: LevelDef): Screen {
     if (modalOpen) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
-      // 봇 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
+      // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
       const g = match;
       if (!g) return;
       if (e.key === 'ArrowLeft') seek(g.view - 1);

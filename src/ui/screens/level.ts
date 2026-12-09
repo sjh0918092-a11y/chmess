@@ -207,14 +207,14 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 탭 ----------
+  const TAB_ICON = 19;
   function renderTabs() {
     const tab = (m: Mode, ...label: (string | Node)[]) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { mode = m; enterStudy(); },
     }, ...label);
-    // 봇과 두기에는 한 판 값(영혼 1)을 붙인다. 선택된 탭은 바탕이 어두워 아이콘을 밝게 칠한다.
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    const cost = soulBadge(1, { label: ui.sparCost, size: 19, ...(mode === 'spar' ? { ink: bg } : {}) });
+    // 봇과 두기에는 한 판 값(영혼 1)을 붙인다. 아이콘은 탭 글자색을 따른다.
+    const cost = soulBadge(1, { label: ui.sparCost, size: TAB_ICON });
     cost.classList.add('tab-cost');
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar, cost));
   }

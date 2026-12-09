@@ -127,10 +127,14 @@ p { margin: 0; }
 .tag { color: var(--muted); font-size: 14px; }
 /* 영혼: 사용자가 그린 혼 아이콘 + 숫자 */
 .soul { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
-.soul-icon { display: block; image-rendering: pixelated; }
+.soul-icon {
+  display: block; flex: none; background: currentColor;
+  mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat;
+}
 .soul-from { color: var(--soft); }
 .soul-value.changed { display: inline-block; }
 .tab-cost { margin-left: .5em; gap: .25em; color: inherit; }
+.tabs button:has(.tab-cost) { display: inline-flex; align-items: center; }
 .spar-pick { display: inline-flex; gap: 12px; }
 .card { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
 .card h2 { font-size: 16px; }

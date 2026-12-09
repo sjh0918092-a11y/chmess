@@ -22,7 +22,7 @@ export function optionsScreen(): Screen {
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, ui.title), h('span', {}, '')),
     h('nav', { class: 'topnav' }, h('button', { class: 'link', onclick: () => go('') }, '← ' + ui.back), h('span', {})),
     h('h1', { class: 'page-title' }, ui.options),
-    h('section', { class: 'card' }, h('h2', {}, ui.resetProgress), resetArea),
+    h('section', { class: 'card' }, resetArea),
   );
   return { el };
 }

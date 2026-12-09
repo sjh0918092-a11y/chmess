@@ -15,34 +15,41 @@ export const talks = {
   intro: [
     {
       face: "normal",
-      text: "첫 게임이야. 규칙은 여기 적어 뒀어.",
+      text: "첫 게임이야. 준비됐지?",
       target: "rules",
     },
-    { face: "confident", text: "이게 지금 네 영혼이야.", target: "soul" },
+    {
+      face: "confident",
+      text: "여기 보이는 게 지금 네 영혼 수치야.",
+      target: "soul",
+    },
     {
       face: "normal",
-      text: "혼자 연구하는 건 공짜야. 양쪽 다 마음대로 둬 봐.",
+      text: "나랑 두기 전에는 혼자 연구해볼 시간을 줄게. 친절하지?",
       target: "solo",
     },
     {
       face: "normal",
-      text: "나랑 연습하려면 한 판에 영혼 1이야.",
+      text: "그리고, 연습해보고 싶으면 말해. 영혼 1을 주면 상대해 줄테니까.",
       target: "spar",
     },
     {
       face: "confident",
-      text: "이기는 쪽을 알았으면 여기서 도전해. 그쪽을 잡고 나를 한 번 이기면 돼.",
+      text: "필승 전략을 알았으면 여기서 나한테 도전해.",
       target: "challenge",
     },
     {
-      face: "scary",
-      text: "처음 이기면 영혼 3을 돌려줄게. 대신 지면 2를 가져간다?",
+      face: "normal",
+      text: "이기면 영혼 3을 돌려줄게. 대신 지면 2를 가져간다?",
       target: "soul",
     },
   ],
   /** 연습 대국 탭에 처음 들어왔을 때 */
   firstSpar: [
-    { face: "normal", text: "나랑 그냥 둬 보고 싶다고? 그것도 공짜는 아니야." },
+    {
+      face: "normal",
+      text: "나랑 연습하고 싶구나. 선공이랑 후공 중에, 어디 한 번 골라 봐.",
+    },
   ],
   /** 첫 연습 대국인데 영혼이 1보다 적을 때 firstSpar에 이어 붙는다 */
   firstSparNoSoul: [

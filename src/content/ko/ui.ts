@@ -38,7 +38,7 @@ export const ui = {
   proofLead: (verdict: string, game: string, side: string) =>
     `증명 · ${verdict}${game} · ${side}`,
   sparNew: "새 게임",
-  sparStart: (side: string) => `${side}으로 시작`,
+  sparStart: (side: string) => `${side}`,
   gameWon: "1승",
   againSame: (side: string) => `다음: ${side}`,
   modeSolo: "혼자 두기",

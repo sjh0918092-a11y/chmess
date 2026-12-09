@@ -23,7 +23,8 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   assert.equal(isChapterUnlocked(chapter), true);
   assert.equal(isUnlocked(list[0]), true);
   assert.equal(isUnlocked(list[1]), false);
-  assert.equal(isUnlocked(levelById('stone-throw')!), true);
+  // 돌 주워서 던지기는 중반으로 옮기려고 숨겨 두었다.
+  assert.equal(levelById('stone-throw'), undefined);
   assert.equal(progress.level('two-piles-gate').cleared, false);
   progress.fail(list[0].id);
   progress.clear(list[0].id);

@@ -20,6 +20,8 @@ export interface LevelDef {
   calculator?: boolean;
   /** 지정 레벨을 깨면 다른 입문 문제와 독립적으로 열리는 관문. */
   unlockAfter?: string;
+  /** 나중에 다른 자리에 넣을 레벨. 목차·진행에서 빠지고, 솔버 검사에만 남는다. */
+  hidden?: boolean;
 }
 
 export interface ChapterDef {
@@ -36,10 +38,12 @@ export const chapters: ChapterDef[] = [
 const ttt: NmokParams = { rows: 3, cols: 3, k: 3 };
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };
 
-export const levels: LevelDef[] = [
+/** 숨긴 레벨까지 포함한 전체 목록. 솔버 검사용이다. */
+export const allLevels: LevelDef[] = [
   { id: 'tictactoe', number: 1, chapter: 'intro', family: 'nmok', params: ttt },
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
-  { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams },
+  // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
+  { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
   { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic },
   { id: 'two-piles-gate', number: 5, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams, unlockAfter: 'tictactoe' },
   { id: 'two-piles-unequal', number: 6, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
@@ -52,6 +56,9 @@ export const levels: LevelDef[] = [
   { id: 'take-30000', number: 10, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams, calculator: true },
   { id: 'keyhole-5x5', number: 11, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
 ];
+
+/** 플레이어에게 보이는 레벨 */
+export const levels: LevelDef[] = allLevels.filter((l) => !l.hidden);
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);
 export const chapterLevels = (id: string) => levels.filter((l) => l.chapter === id);

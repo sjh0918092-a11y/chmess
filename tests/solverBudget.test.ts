@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getFamily } from '../src/families/registry';
-import { levels } from '../src/levels/levels';
+import { allLevels } from '../src/levels/levels';
 import { solve } from '../src/solver/retrograde';
 
-for (const level of levels) {
+for (const level of allLevels) {
   test(`${level.id}: 솔버 상태 수는 500,000 이하이다`, (t) => {
     const family = getFamily(level.family);
     const solution = solve(family, family.init(level.params));

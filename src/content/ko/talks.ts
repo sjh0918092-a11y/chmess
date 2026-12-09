@@ -1,9 +1,13 @@
 // 레벨 화면에서 라플라스가 하는 말. 대사 한 줄은 표정과 글. 대사 묶음마다 처음 한 번만 나오는지는 화면 코드가 정한다.
 import type { Face } from "../../ui/laplace";
 
+/** 대사와 함께 점선으로 짚는 화면 요소 */
+export type TalkTarget = "rules" | "soul" | "solo" | "spar" | "challenge";
+
 export interface TalkLine {
   face: Face;
   text: string;
+  target?: TalkTarget;
 }
 
 export const talks = {

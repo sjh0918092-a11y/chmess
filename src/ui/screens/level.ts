@@ -46,8 +46,6 @@ interface Match {
   onEnd: (o: Outcome) => void;
   /** 기보에서 보고 있는 국면 번호 (line의 인덱스). 마지막이면 최신 국면 */
   view: number;
-  /** 연습 대국 값(영혼 1)을 냈는가. 첫 수가 놓일 때 낸다. 증명 대국은 처음부터 true */
-  paid: boolean;
 }
 
 interface Proof {
@@ -210,11 +208,15 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 탭 ----------
   function renderTabs() {
-    const tab = (m: Mode, label: string) => h('button', {
+    const tab = (m: Mode, ...label: (string | Node)[]) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { mode = m; enterStudy(); },
-    }, label);
-    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
+    }, ...label);
+    // 봇과 두기에는 한 판 값(영혼 1)을 붙인다. 선택된 탭은 바탕이 어두워 아이콘을 밝게 칠한다.
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    const cost = soulBadge(1, { label: ui.sparCost, size: 19, ...(mode === 'spar' ? { ink: bg } : {}) });
+    cost.classList.add('tab-cost');
+    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar, cost));
   }
 
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
@@ -232,8 +234,8 @@ export function levelScreen(lv: LevelDef): Screen {
       renderSolo();
     } else {
       showBubble('spar');
-      if (!spar) spar = newMatch(0, () => {}, false);
       match = spar;
+      if (!spar) { renderSparPicker(); return; }
       renderMatch(false);
       maybeAi();
     }
@@ -284,15 +286,31 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
-  function newMatch(side: Player, onEnd: (o: Outcome) => void, paid: boolean): Match {
-    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0, paid };
+  function newMatch(side: Player, onEnd: (o: Outcome) => void): Match {
+    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0 };
   }
 
-  /** 값을 아직 안 낸 연습 대국인데 영혼이 모자라 시작할 수 없는가 */
-  const blocked = (g: Match) => !g.paid && !progress.canSpar();
+  /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
+  function renderSparPicker() {
+    spar = null;
+    match = null;
+    lead.textContent = ui.sparPick;
+    renderSoul();
+    view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
+    const can = progress.canSpar();
+    status.replaceChildren(can
+      ? h('span', { class: 'spar-pick' },
+        h('button', { class: 'btn', type: 'button', onclick: () => startSpar(0) }, ui.sparStart(ui.black)),
+        h('button', { class: 'btn', type: 'button', onclick: () => startSpar(1) }, ui.sparStart(ui.white)))
+      : h('span', {}, ui.noSoul));
+    renderNavigation(false, false, false, () => {}, () => {}, () => {});
+    actions.replaceChildren();
+    renderMoves([]);
+  }
 
   function startSpar(side: Player) {
-    spar = newMatch(side, () => {}, false);
+    if (!progress.paySpar()) { renderSparPicker(); return; }
+    spar = newMatch(side, () => {});
     match = spar;
     renderMatch(false);
     maybeAi();
@@ -324,12 +342,10 @@ export function levelScreen(lv: LevelDef): Screen {
       const n = proof.sides.length;
       lead.textContent = ui.proofLead(ui.verdict[proof.answer], n > 1 ? ` · ${ui.gameOf(proof.index + 1, n)}` : '', sideFull(g.side));
     } else {
-      lead.textContent = ui.leadSpar(sideWord(g.side)) + (g.paid ? '' : ` · ${ui.sparCost}`);
+      lead.textContent = ui.leadSpar(sideWord(g.side));
     }
     renderSoul();
-    status.replaceChildren(blocked(g)
-      ? h('span', {}, ui.noSoul)
-      : !atLatest
+    status.replaceChildren(!atLatest
       ? h('span', {}, ui.reviewing(g.view, last))
       : o
         ? h('span', { class: 'result' }, outcomeText(o))
@@ -340,20 +356,16 @@ export function levelScreen(lv: LevelDef): Screen {
     const effect = atLatest ? g.effect
       : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;
     view.update(shown, {
-      interactive: atLatest && !o && !g.over && !g.busy && turn === g.side && !blocked(g),
+      interactive: atLatest && !o && !g.over && !g.busy && turn === g.side,
       onMove: playerMove,
       effect,
       animate: animate && atLatest,
     });
     const can = canReview(g);
-    renderNavigation(!proof && g.moves.length > 0, can && g.view > 0, can && !atLatest,
-      () => { if (!proof) startSpar(g.side); }, () => seek(g.view - 1), () => seek(g.view + 1));
-    if (!proof) {
-      actions.replaceChildren(
-        h('button', { class: 'link', onclick: () => startSpar(0) }, ui.sparNew(ui.black)),
-        h('button', { class: 'link', onclick: () => startSpar(1) }, ui.sparNew(ui.white)),
-      );
-    }
+    // 연습 대국의 초기화는 새 판이므로 두지 않는다. 새 게임은 선후공 고르기로 돌아간다(값은 거기서 낸다).
+    renderNavigation(false, can && g.view > 0, can && !atLatest,
+      () => {}, () => seek(g.view - 1), () => seek(g.view + 1));
+    if (!proof) actions.replaceChildren(h('button', { class: 'link', onclick: renderSparPicker }, ui.sparNew));
     renderMoves(g.moves.map((m, i) => ({
       label: fam.label(g.line[i], m), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
@@ -361,24 +373,18 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function push(g: Match, m: unknown) {
-    // 연습 대국은 첫 수가 놓일 때 영혼 1을 낸다.
-    if (!g.paid) {
-      if (!progress.paySpar()) return false;
-      g.paid = true;
-    }
     const before = g.line[g.line.length - 1];
     const after = fam.play(before, m);
     g.effect = fam.effect?.(before, m, after) ?? null;
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
-    return true;
   }
 
   function playerMove(m: unknown) {
     const g = match;
     if (!g || g.busy || g.over || g.view !== g.line.length - 1) return;
-    if (!push(g, m)) { renderMatch(false); return; }
+    push(g, m);
     renderMatch(true);
     if (!checkEnd(g)) maybeAi();
   }
@@ -387,16 +393,15 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match;
     if (!g || g.over || g.busy) return;
     const state = g.line[g.line.length - 1];
-    if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side || blocked(g)) return;
+    if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side) return;
     g.busy = true;
     renderMatch(false);
     const delay = progress.get().settings.aiSpeed === 'fast' ? 220 : 600;
     later(() => {
       // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
       if (match !== g || g.over) { g.busy = false; return; }
-      const moved = push(g, chooseMove(fam, solution, state));
+      push(g, chooseMove(fam, solution, state));
       g.busy = false;
-      if (!moved) { renderMatch(false); return; }
       renderMatch(true);
       checkEnd(g);
     }, delay);
@@ -449,7 +454,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function startProofGame() {
     const p = proof!;
     const side = p.sides[p.index];
-    match = newMatch(side, (o) => proofGameEnded(o), true);
+    match = newMatch(side, (o) => proofGameEnded(o));
     let armed = false;
     // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
     const resignLabel = h('span', { class: 'resign-label' });

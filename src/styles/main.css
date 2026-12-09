@@ -367,6 +367,10 @@ p { margin: 0; }
 }
 
 @font-face {
+  font-family: 'Galmuri9'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/Galmuri9.woff2') format('woff2');
+}
+@font-face {
   font-family: 'Galmuri11'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/Galmuri11.woff2') format('woff2');
 }
@@ -623,55 +627,50 @@ h1, h2, h3 { font-weight: 400; }
   .board-fig.with-calculator:has(.large-take-view) .calculator-keys { height: 178px; row-gap: 7px; }
 }
 
-/* ---------- 프롤로그 ----------
-   전신 입상은 화면 아래에 붙여 세우고, 대화창이 다리 쪽을 덮는다. */
-.screen.prologue-screen {
-  position: relative; max-width: none; height: 100svh; min-height: 0; padding: 0; overflow: hidden;
+/* ---------- 가상 화면 (640×360을 정수배로 확대) ----------
+   안쪽 치수는 모두 가상 픽셀이다. 글자는 Galmuri9가 선명한 10px을 쓴다. */
+.screen.virtual-screen { position: fixed; inset: 0; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; display: block; }
+.virtual-stage {
+  position: absolute; left: 0; top: 0; width: 640px; height: 360px; overflow: hidden;
+  transform-origin: 0 0; font: 10px/15px 'Galmuri9', 'Galmuri11', monospace;
 }
-.prologue-tools { position: absolute; top: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+.virtual-stage .link, .virtual-stage .btn, .virtual-stage input { font: inherit; }
+.virtual-stage .link { min-height: 15px; padding: 0 2px; text-underline-offset: 2px; }
+.virtual-stage .btn { min-height: 16px; padding: 0 6px; border-width: 1px; }
+.sprite { display: block; position: absolute; image-rendering: pixelated; pointer-events: none; }
+
+/* ---------- 프롤로그 ----------
+   입상은 원본 크기로 위에 붙여 세우고, 허리 아래는 대화창과 화면 아래 끝에 가린다. */
+.prologue-standing { left: 220px; top: 8px; width: 199px; height: 406px; }
+.prologue-tools { position: absolute; top: 3px; right: 5px; z-index: 2; display: flex; align-items: center; gap: 6px; }
 .prologue-tools .link { text-decoration: none; }
-.prologue-stage { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding-top: 24px; }
-.sprite-frame { margin: 0; flex: none; }
-.sprite-canvas { display: block; position: absolute; }
+.prologue-tools .fullscreen-control { display: block; }
+.prologue-tools .fullscreen-message { width: 110px; padding: 3px; border-width: 1px; font-size: 10px; }
 .dialog-box {
-  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 1;
-  width: min(calc(100% - 32px), 760px); min-height: 140px; padding: 12px 16px 28px;
-  background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  position: absolute; left: 188px; bottom: 3px; z-index: 1; width: 264px; min-height: 68px; padding: 6px 9px 10px;
+  background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
   cursor: var(--cursor-pointer);
 }
-.dialog-name { font-weight: 700; min-height: 1.6em; }
+.dialog-name { display: inline-block; margin-bottom: 2px; padding: 0 3px; background: var(--ink); color: var(--bg); }
+.dialog-name[hidden] { display: none; }
 .dialog-text { white-space: pre-wrap; word-break: keep-all; }
-.dialog-next { position: absolute; right: 14px; bottom: 6px; font-size: 14px; visibility: hidden; }
+.dialog-next { position: absolute; right: 5px; bottom: 1px; visibility: hidden; }
 .dialog-box.waiting:not(.typing) .dialog-next { visibility: visible; animation: dialog-blink 1s steps(2, jump-none) infinite; }
 @keyframes dialog-blink { 50% { opacity: 0; } }
-.dialog-form { display: flex; gap: 8px; margin-top: 8px; cursor: var(--cursor-default); }
-.dialog-input {
-  flex: 1; min-height: 44px; padding: 0 10px; font: inherit; color: var(--ink);
-  background: var(--bg); border: 1.5px solid var(--ink); border-radius: 0;
-}
-.dialog-input:focus { outline: 2px solid var(--ink); outline-offset: -3px; }
+.dialog-form { display: flex; gap: 3px; margin-top: 3px; cursor: var(--cursor-default); }
+.dialog-input { flex: 1; height: 17px; padding: 0 3px; color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 0; }
+.dialog-input:focus { outline: 1px solid var(--ink); outline-offset: -2px; }
 .choice-window {
-  position: absolute; right: -2px; bottom: calc(100% + 10px); z-index: 2;
-  display: flex; flex-direction: column; padding: 8px 0; min-width: 180px;
-  background: var(--bg); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+  position: absolute; right: -1px; bottom: calc(100% + 4px); z-index: 2;
+  display: flex; flex-direction: column; min-width: 76px; padding: 3px 0;
+  background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
   cursor: var(--cursor-default);
 }
 .choice-item {
-  display: block; width: 100%; min-height: 40px; padding: 0 20px 0 40px; position: relative;
-  border: 0; background: transparent; text-align: left; white-space: nowrap; cursor: var(--cursor-pointer);
+  display: block; width: 100%; height: 16px; padding: 0 9px 0 19px; position: relative;
+  border: 0; background: transparent; font: inherit; text-align: left; white-space: nowrap; cursor: var(--cursor-pointer);
 }
-.choice-item.on::before { content: '▶'; position: absolute; left: 14px; font-size: .75em; top: 50%; transform: translateY(-50%); }
-@media (min-width: 1000px) {
-  .prologue-tools { padding: 16px 32px; }
-  /* 대화창 글자는 본문(24px)보다 한 단계 크게 */
-  .dialog-box { bottom: 8px; min-height: 200px; padding: 20px 28px 36px; box-shadow: 5px 5px 0 var(--ink); font-size: 28px; }
-  .dialog-box .btn.small, .dialog-input, .choice-item { font-size: 28px; }
-  .dialog-next { font-size: 24px; right: 20px; bottom: 8px; }
-  .dialog-input { min-height: 56px; }
-  .choice-window { min-width: 240px; padding: 12px 0; box-shadow: 5px 5px 0 var(--ink); }
-  .choice-item { min-height: 52px; padding: 0 32px 0 56px; }
-  .choice-item.on::before { left: 20px; }
-}
+.choice-item.on::before { content: '▶'; position: absolute; left: 6px; top: 0; font-size: 7px; }
 @media (prefers-reduced-motion: reduce) {
   .dialog-box.waiting .dialog-next { animation: none; }
 }

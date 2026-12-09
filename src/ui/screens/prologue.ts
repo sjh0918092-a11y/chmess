@@ -1,4 +1,4 @@
-// 프롤로그: 가운데 라플라스 전신 입상, 아래 대화창.
+// 프롤로그: 640×360 가상 화면 가운데 라플라스 전신 입상, 아래 대화창.
 // 클릭·Enter·Space로 넘기고, 건너뛰기는 아직 질문을 받지 않았으면 질문 입력으로 간다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
@@ -7,30 +7,23 @@ import { ui } from '../../content/ko/ui';
 import { progress } from '../../store/progress';
 import { h } from '../dom';
 import { standing } from '../laplace';
-import { createSpriteView } from '../sprite';
+import { createSprite } from '../sprite';
+import { createVirtualScreen } from '../virtualScreen';
 import { continueTarget } from './title';
 
 const TYPE_MS = 35;
-/** 입상에서 대화창 위로 꼭 보여야 하는 높이 (원본 픽셀). 허리띠와 허리에 올린 손까지다. */
-const STANDING_VISIBLE = 250;
 
 export function prologueScreen(): Screen {
-  const stage = h('div', { class: 'prologue-stage' });
-  // 대화창이 다리 쪽을 덮으므로, 허리띠까지 대화창 위에 보이는 가장 큰 배율로 그린다.
-  // 대화창 높이는 대사 길이에 따라 바뀌므로 최소 높이로 계산해 대사마다 배율이 흔들리지 않게 한다.
-  const sprite = createSpriteView(stage, ui.laplace, (s, content, dpr) => {
-    const boxStyle = getComputedStyle(box);
-    const above = content.height - parseFloat(boxStyle.bottom) - parseFloat(boxStyle.minHeight);
-    return Math.min(Math.floor(content.width * dpr / s.width), Math.floor(above * dpr / STANDING_VISIBLE));
-  });
+  const screen = createVirtualScreen('prologue-screen');
+  const sprite = createSprite('prologue-standing', ui.laplace);
   const name = h('p', { class: 'dialog-name' });
   const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
   const box = h('section', { class: 'dialog-box' }, name, body, next);
   const skip = h('button', { class: 'link', onclick: () => skipAhead() }, ui.skip);
-  const el = h('div', { class: 'screen prologue-screen' },
-    h('div', { class: 'prologue-tools' }, skip),
-    stage, box);
+  const tools = h('div', { class: 'prologue-tools' }, skip);
+  screen.stage.append(sprite.el, box, tools);
+  const { el, stage } = screen;
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const inputIndex = prologue.findIndex((s) => 'input' in s);
@@ -52,6 +45,7 @@ export function prologueScreen(): Screen {
   function say(step: Extract<PrologueStep, { text: string }>) {
     sprite.show(standing[step.face]);
     name.textContent = speaker;
+    name.hidden = false;
     fullText = step.text;
     textNode = document.createTextNode('');
     body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));
@@ -67,7 +61,7 @@ export function prologueScreen(): Screen {
   }
 
   function ask(prompt: string) {
-    name.textContent = '';
+    name.hidden = true;
     box.classList.remove('waiting');
     const input = h('input', {
       class: 'dialog-input', type: 'text', maxlength: questionMaxLength, autocomplete: 'off',
@@ -106,6 +100,10 @@ export function prologueScreen(): Screen {
         e.preventDefault();
         select(selected + (e.key === 'ArrowDown' ? 1 : -1));
         items[selected].focus();
+      } else if ((e.key === 'Enter' || e.key === ' ') && !items.includes(e.target as HTMLButtonElement)) {
+        // 다른 곳을 눌러 선택지에서 포커스가 빠졌어도 키보드로 고를 수 있게 한다.
+        e.preventDefault();
+        items[selected].click();
       }
     };
     choiceWindow = h('div', { class: 'choice-window', role: 'menu' }, ...items);
@@ -150,7 +148,12 @@ export function prologueScreen(): Screen {
     if ((e.target as HTMLElement).closest('button, input, form')) return;
     proceed();
   });
-  stage.addEventListener('click', proceed);
+  // 선택지를 고르면 선택 창이 바로 사라지므로, 지금 위치가 아니라 클릭이 시작된 경로로 판단한다.
+  stage.addEventListener('click', (e) => {
+    const path = e.composedPath();
+    if (path.includes(box) || path.includes(tools)) return;
+    proceed();
+  });
   const onKey = (e: KeyboardEvent) => {
     if (e.isComposing) return;
     if (choiceKey) return choiceKey(e);
@@ -165,7 +168,7 @@ export function prologueScreen(): Screen {
     el,
     dispose() {
       stopTyping();
-      sprite.dispose();
+      screen.dispose();
       window.removeEventListener('keydown', onKey);
     },
   };

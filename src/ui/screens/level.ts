@@ -112,7 +112,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   const soulLine = h('div', { class: 'soul-line' });
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
-  // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 띄우고, 잠시 뒤 숫자를 바꾼다.
+  // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 켜 두고, 잠시 뒤 숫자를 바꾸며 끈다.
   let shownSoul = progress.soul();
   let soulTimer = 0;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -132,13 +132,8 @@ export function levelScreen(lv: LevelDef): Screen {
     // 숫자는 그대로 두고 변화량만 먼저 띄운다.
     paintSoul(from, h('span', { class: 'soul-delta', 'aria-hidden': 'true' },
       delta > 0 ? `+${delta}` : soulNumber(delta)));
-    soulTimer = window.setTimeout(() => {
-      soulTimer = 0;
-      const pop = soulLine.querySelector('.soul-delta');
-      paintSoul(shownSoul, ...(pop ? [pop as HTMLElement] : []));
-      pop?.classList.add('out');
-      soulLine.querySelector('.soul-value')?.classList.add('changed');
-    }, SOUL_DELTA_HOLD);
+    // 움직임 없이: 숫자가 바뀌는 순간 변화량도 꺼진다.
+    soulTimer = window.setTimeout(() => { soulTimer = 0; paintSoul(shownSoul); }, SOUL_DELTA_HOLD);
   }
 
   const topbar = h('header', { class: 'topbar' },

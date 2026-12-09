@@ -12,7 +12,7 @@ import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
-import type { LevelDef, Phase } from '../../levels/levels';
+import type { LevelDef } from '../../levels/levels';
 import { chapters, levels, nextLevel, chapterLevels as levelsInChapter } from '../../levels/levels';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -65,7 +65,6 @@ export function levelScreen(lv: LevelDef): Screen {
 
   const tree = new HistoryTree(fam, start);
   const view = createView(lv.family, lv.params);
-  const shown = new Set<Phase>();
   const timers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
     const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms);
@@ -89,7 +88,6 @@ export function levelScreen(lv: LevelDef): Screen {
   const rulesBtn = h('button', { class: 'link', onclick: () => showRules(false) }, ui.rules);
   const lead = h('p', { class: 'lead' });
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
-  const bubbleSlot = h('div', { class: 'bubble-slot' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
   const controls = h('div', { class: 'controls' }); // 판과 수순 초기화
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
@@ -128,7 +126,6 @@ export function levelScreen(lv: LevelDef): Screen {
     h('div', { class: 'layout' },
       h('aside', { class: 'col-left' },
         rulesPanel,
-        bubbleSlot,
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
@@ -179,28 +176,12 @@ export function levelScreen(lv: LevelDef): Screen {
     return close;
   }
 
-  function tutorialFor(phase: Phase): string | null {
-    const t = text.tutorial?.[phase];
-    if (!t || shown.has(phase)) return null;
-    shown.add(phase);
-    return t;
-  }
-
-  function showBubble(phase: Phase) {
-    const t = tutorialFor(phase);
-    if (!t) return;
-    bubbleSlot.replaceChildren(h('div', { class: 'bubble' }, h('p', {}, t),
-      h('button', { class: 'link', onclick: () => bubbleSlot.replaceChildren() }, ui.ok)));
-  }
-
   function showRules(first: boolean) {
-    const tip = first ? tutorialFor('rules') : null;
     let close = () => {};
     close = openModal(h('div', { class: 'rule-card' },
       h('h2', {}, `${levelNumber}. ${text.name}`),
-      tip ? h('p', { class: 'callout' }, tip) : null,
       h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))),
-      h('button', { class: 'btn primary wide', onclick: () => { close(); if (first) showBubble('research'); } },
+      h('button', { class: 'btn primary wide', onclick: () => close() },
         first ? ui.startResearch : ui.ok),
     ), { dismissible: !first });
     progress.markRulesSeen(lv.id);
@@ -233,7 +214,6 @@ export function levelScreen(lv: LevelDef): Screen {
       lead.textContent = ui.leadSolo;
       renderSolo();
     } else {
-      showBubble('spar');
       match = spar;
       if (!spar) { renderSparPicker(); return; }
       renderMatch(false);
@@ -444,9 +424,7 @@ export function levelScreen(lv: LevelDef): Screen {
     el.classList.add('proving');
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
-    bubbleSlot.replaceChildren();
     footer.replaceChildren();
-    showBubble('proof');
     startProofGame();
   }
 

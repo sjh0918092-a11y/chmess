@@ -30,7 +30,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/core/historyTree.ts` | 연구 모드 기록(트리), 반복 무승부 판정 |
 | `src/levels/levels.ts` | 레벨 데이터: 계열 ID + 파라미터. 정답은 적지 않음 |
 | `src/levels/progression.ts` | 관문·챕터별 개방과 완료 판정 |
-| `src/content/ko/` | 한국어 이름·규칙·튜토리얼과 화면 문구 |
+| `src/content/ko/` | 한국어 이름·규칙·프롤로그와 화면 문구 |
 | `src/views/` | 판 화면. 격자형 계열은 `gridView` 재사용 |
 | `src/ui/screens/` | 메인, 목차, 설정, 레벨 화면 |
 | `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |

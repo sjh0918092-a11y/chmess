@@ -1,10 +1,8 @@
 // 레벨 이름·규칙·튜토리얼 (한국어).
-import type { Phase } from '../../levels/levels';
 
 export interface LevelText {
   name: string;
   rules: string[];
-  tutorial?: Partial<Record<Phase, string>>;
 }
 
 export const chapterTitles: Record<string, string> = {
@@ -64,11 +62,6 @@ export const levelTexts: Record<string, LevelText> = {
       '자기 차례에 한 무더기를 골라 돌을 1개 이상 원하는 만큼 줍습니다. 두 무더기를 한꺼번에 건드릴 수는 없습니다.',
       '마지막 돌을 줍는 쪽이 이깁니다.',
     ],
-    tutorial: {
-      research: '혼자 두기: 양쪽을 직접 둡니다.',
-      spar: '연습 대국: 라플라스와 연습합니다. 기록되지 않습니다.',
-      proof: '증명: 필승이면 그쪽으로 1승, 무승부면 선공·후공 각 1판 무패.',
-    },
   },
   'two-piles-unequal': {
     name: '두 무더기 2',

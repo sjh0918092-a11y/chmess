@@ -8,7 +8,6 @@ import type { TwoPilesParams } from '../families/twopiles';
 import type { SpacingParams } from '../families/spacing';
 import type { KeyholeParams } from '../families/keyhole';
 
-export type Phase = 'rules' | 'research' | 'spar' | 'answer' | 'proof';
 
 export interface LevelDef {
   id: string;

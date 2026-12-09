@@ -399,26 +399,15 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 답 고르기 ----------
-  /** 답은 이기는 쪽 이름(선공, 후공)만 적는다. */
-  const answerLabel = (v: Answer) => sideWord(v === 'FIRST' ? 0 : 1);
-
+  /** 고르는 즉시 증명이 시작된다. 이 창을 여는 것(정답 선택)이 한 번 더 누르는 확인 역할을 한다. */
   function showAnswerSheet() {
     let close = () => {};
-    const body = h('div', { class: 'answer' });
-    const pickView = () => fill(body,
-      h('div', { class: 'verdicts' }, ...(['FIRST', 'SECOND'] as Answer[]).map((v) =>
-        h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
-          h('span', { class: 'v-name' }, answerLabel(v))))),
+    const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } },
+      ui.challenge(sideWord(v === 'FIRST' ? 0 : 1)));
+    close = openModal(h('div', { class: 'answer' },
+      h('div', { class: 'row' }, pick('FIRST'), pick('SECOND')),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
-    );
-    const confirmView = (v: Answer) => fill(body,
-      h('h2', {}, ui.confirmAnswer(answerLabel(v))),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } }, ui.beginProof),
-        h('button', { class: 'btn', onclick: pickView }, ui.cancel)),
-    );
-    pickView();
-    close = openModal(body, { sheet: true, dismissible: true });
+    ), { sheet: true, dismissible: true });
   }
 
   // ---------- 증명 모드 ----------

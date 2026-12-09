@@ -183,11 +183,6 @@ p { margin: 0; }
 .modal > div, .sheet > div { display: grid; gap: 14px; }
 .modal h2, .sheet h2 { font-size: 22px; }
 .rules { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
-.verdicts { display: grid; }
-.verdict { display: grid; gap: 2px; text-align: left; padding: 14px 2px; min-height: 64px; border: 0; border-bottom: 1px solid var(--rule); background: transparent; cursor: var(--cursor-pointer); }
-.verdicts .verdict:first-child { border-top: 1px solid var(--rule); }
-.verdict:active { background: var(--rule); }
-.v-name { font-weight: 700; font-size: 18px; }
 .result-card .soul { font-size: 30px; }
 .result-card .soul-value.changed { animation: pop .4s ease-out .12s backwards; }
 .nowrap { white-space: nowrap; }
@@ -440,7 +435,7 @@ h1, h2, h3 { font-weight: 400; }
   .level-row .name, .status, .moves,
   .pile-count, .heap-name, .panel-title,
   .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
-  .tabs button, .v-name, .fullscreen-message, .resign { font-size: 24px; }
+  .tabs button, .fullscreen-message, .resign { font-size: 24px; }
   .result-card .soul { font-size: 36px; }
   /* 열의 소수점 좌표와 행의 반 픽셀 정렬도 글자 윤곽을 흐리지 않게 한다. */
   .layout {

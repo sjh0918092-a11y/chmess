@@ -279,7 +279,9 @@ p { margin: 0; }
 
   .topbar { display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 24px; background: var(--chrome); border-bottom: 1px solid var(--edge); }
   .crumb { font-size: 14px; color: var(--muted); }
-  .topbar-nav { margin-left: auto; display: flex; gap: 20px; }
+  .topbar-nav { display: flex; gap: 20px; }
+  /* 영혼 보유량: 상단 바 오른쪽, 메뉴와 세로줄로 나눈다 */
+  .topbar .soul-line { display: flex; margin-left: auto; padding-right: 24px; border-right: 2px solid var(--ink); }
   .topbar-nav .link { text-decoration: none; font-size: 14px; }
 
 
@@ -339,7 +341,6 @@ p { margin: 0; }
   .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }
   .mpair .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
   .chip.empty { display: block; }
-  .soul-line { display: flex; flex: none; justify-content: center; }
   .col-right .footer { position: static; flex: none; padding: 0; background: none; }
   .col-right .footer > .btn { max-width: none; }
 

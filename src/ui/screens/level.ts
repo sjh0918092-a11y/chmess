@@ -109,19 +109,20 @@ export function levelScreen(lv: LevelDef): Screen {
     h('h2', { class: 'panel-title' }, ui.rules),
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
-  const topbar = h('header', { class: 'topbar' },
-    h('span', { class: 'crumb' },
-      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', levelNumber, '. ', text.name),
-    h('nav', { class: 'topbar-nav' },
-      h('button', { class: 'link', onclick: () => go('') }, ui.home),
-      h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
-      h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
-
-  const soulLine = h('p', { class: 'soul-line' });
+  const soulLine = h('div', { class: 'soul-line' });
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
   function renderSoul() {
     soulLine.replaceChildren(soulBadge(progress.soul(), { label: soulLabel(progress.soul()) }));
   }
+
+  const topbar = h('header', { class: 'topbar' },
+    h('span', { class: 'crumb' },
+      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', levelNumber, '. ', text.name),
+    soulLine,
+    h('nav', { class: 'topbar-nav' },
+      h('button', { class: 'link', onclick: () => go('') }, ui.home),
+      h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
+      h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
 
   const el = h('div', { class: `screen level-screen${lv.calculator ? ' with-calculator' : ''}` },
     topbar,
@@ -147,7 +148,6 @@ export function levelScreen(lv: LevelDef): Screen {
       ),
       h('aside', { class: 'col-right' },
         movesEl,
-        soulLine,
         footer,
       ),
     ),

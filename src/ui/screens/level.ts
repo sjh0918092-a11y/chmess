@@ -294,7 +294,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderSparPicker() {
     spar = null;
     match = null;
-    lead.textContent = ui.sparPick;
+    lead.textContent = ui.sparLead;
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const can = progress.canSpar();
@@ -424,7 +424,6 @@ export function levelScreen(lv: LevelDef): Screen {
         h('button', { class: `verdict v-${v.toLowerCase()}`, onclick: () => confirmView(v) },
           h('span', { class: 'v-name' }, ui.verdict[v]),
           h('span', { class: 'v-hint' }, ui.verdictHint[v])))),
-      h('p', { class: 'center fine' }, progress.level(lv.id).cleared ? ui.proofStakesCleared : ui.proofStakes),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     );
     const confirmView = (v: Verdict) => fill(body,

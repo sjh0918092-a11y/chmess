@@ -35,7 +35,7 @@ export const talks = {
     },
     {
       face: "confident",
-      text: "필승 전략을 알았으면 여기서 나한테 도전해. 이기는 쪽을 잡고 나를 이기면 돼.",
+      text: "필승 전략을 알았으면 여기서 나한테 도전해.",
       target: "challenge",
     },
     {

@@ -632,7 +632,13 @@ h1, h2, h3 { font-weight: 400; }
 }
 .virtual-stage .link, .virtual-stage .btn, .virtual-stage input { font: inherit; }
 .virtual-stage .link { min-height: 18px; padding: 0 2px; text-underline-offset: 2px; }
-.virtual-stage .btn { min-height: 20px; padding: 0 6px; border-width: 1px; }
+/* 일반 버튼(테두리 2px, 그림자 3px)을 1080p(3배)에서 비슷하게 보이도록 가상 1픽셀로 줄인다. */
+.virtual-stage .btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 20px; min-height: 0; padding: 0 7px; border-width: 1px; box-shadow: 1px 1px 0 var(--ink);
+}
+.virtual-stage .btn:disabled { box-shadow: none; }
+.virtual-stage .btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; }
 .sprite { display: block; position: absolute; image-rendering: pixelated; pointer-events: none; }
 
 /* ---------- 프롤로그 ----------

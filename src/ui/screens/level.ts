@@ -26,6 +26,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
+const SOUL_DELTA_HOLD = 700;
 
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
 const sideFull = (p: Player) => (p === 0 ? ui.blackFull : ui.whiteFull);
@@ -110,8 +112,33 @@ export function levelScreen(lv: LevelDef): Screen {
 
   const soulLine = h('div', { class: 'soul-line' });
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
+  // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 띄우고, 잠시 뒤 숫자를 바꾼다.
+  let shownSoul = progress.soul();
+  let soulTimer = 0;
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paintSoul = (n: number, ...extra: HTMLElement[]) =>
+    soulLine.replaceChildren(soulBadge(n, { label: soulLabel(n) }), ...extra);
   function renderSoul() {
-    soulLine.replaceChildren(soulBadge(progress.soul(), { label: soulLabel(progress.soul()) }));
+    const target = progress.soul();
+    if (target === shownSoul) {
+      if (!soulTimer) paintSoul(target);
+      return;
+    }
+    const delta = target - shownSoul;
+    const from = shownSoul;
+    shownSoul = target;
+    window.clearTimeout(soulTimer);
+    if (reduceMotion()) { soulTimer = 0; paintSoul(target); return; }
+    // 숫자는 그대로 두고 변화량만 먼저 띄운다.
+    paintSoul(from, h('span', { class: 'soul-delta', 'aria-hidden': 'true' },
+      delta > 0 ? `+${delta}` : soulNumber(delta)));
+    soulTimer = window.setTimeout(() => {
+      soulTimer = 0;
+      const pop = soulLine.querySelector('.soul-delta');
+      paintSoul(shownSoul, ...(pop ? [pop as HTMLElement] : []));
+      pop?.classList.add('out');
+      soulLine.querySelector('.soul-value')?.classList.add('changed');
+    }, SOUL_DELTA_HOLD);
   }
 
   const topbar = h('header', { class: 'topbar' },
@@ -533,6 +560,7 @@ export function levelScreen(lv: LevelDef): Screen {
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
+      window.clearTimeout(soulTimer);
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) progress.fail(lv.id);
     },

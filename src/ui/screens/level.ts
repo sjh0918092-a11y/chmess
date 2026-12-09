@@ -25,6 +25,9 @@ import { createCalculator } from '../calculator';
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
 
+/** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
+const AI_DELAY = 600;
+
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
 const sideFull = (p: Player) => (p === 0 ? ui.blackFull : ui.whiteFull);
 
@@ -376,7 +379,6 @@ export function levelScreen(lv: LevelDef): Screen {
     if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side) return;
     g.busy = true;
     renderMatch(false);
-    const delay = progress.get().settings.aiSpeed === 'fast' ? 220 : 600;
     later(() => {
       // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
       if (match !== g || g.over) { g.busy = false; return; }
@@ -384,7 +386,7 @@ export function levelScreen(lv: LevelDef): Screen {
       g.busy = false;
       renderMatch(true);
       checkEnd(g);
-    }, delay);
+    }, AI_DELAY);
   }
 
   function checkEnd(g: Match): boolean {

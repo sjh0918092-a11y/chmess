@@ -25,11 +25,10 @@ export interface Progress {
   prologueSeen: boolean;
   /** 프롤로그에서 라플라스에게 한 질문. 엔딩에서 다시 쓴다. */
   question: string | null;
-  settings: { aiSpeed: 'normal' | 'fast' };
 }
 
 const empty = (): Progress => ({
-  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, settings: { aiSpeed: 'normal' },
+  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null,
 });
 
 function load(): Progress {
@@ -38,6 +37,8 @@ function load(): Progress {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Progress>;
       const loaded = { ...empty(), ...saved };
+      // 없앤 설정(착수 속도)은 버린다.
+      delete (loaded as Partial<Progress> & { settings?: unknown }).settings;
       // 별 시절 기록: 이미 깬 레벨마다 첫 클리어 보상을 준 것으로 친다.
       if (typeof saved.soul !== 'number') {
         const cleared = Object.values(loaded.levels).filter((l) => l.cleared).length;
@@ -96,8 +97,5 @@ export const progress = {
   setQuestion(question: string) { data.question = question; save(); },
   markPrologueSeen() { data.prologueSeen = true; save(); },
   setLast(id: string) { data.lastLevel = id; save(); },
-  setSetting<K extends keyof Progress['settings']>(k: K, v: Progress['settings'][K]) {
-    data.settings[k] = v; save();
-  },
   reset() { data = empty(); save(); },
 };

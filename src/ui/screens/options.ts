@@ -5,17 +5,6 @@ import { progress } from '../../store/progress';
 import { h } from '../dom';
 
 export function optionsScreen(): Screen {
-  const speed = h('div', { class: 'segmented', role: 'group', 'aria-label': ui.aiSpeed });
-  const renderSpeed = () => {
-    const cur = progress.get().settings.aiSpeed;
-    speed.replaceChildren(...(['normal', 'fast'] as const).map((v) =>
-      h('button', {
-        class: cur === v ? 'on' : '', 'aria-pressed': String(cur === v),
-        onclick: () => { progress.setSetting('aiSpeed', v); renderSpeed(); },
-      }, v === 'normal' ? ui.speedNormal : ui.speedFast)));
-  };
-  renderSpeed();
-
   const resetArea = h('div', { class: 'reset' });
   const renderReset = (stage: 'idle' | 'confirm' | 'done') => {
     if (stage === 'idle') resetArea.replaceChildren(h('button', { class: 'link', onclick: () => renderReset('confirm') }, ui.resetProgress));
@@ -33,7 +22,6 @@ export function optionsScreen(): Screen {
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, ui.title), h('span', {}, '')),
     h('nav', { class: 'topnav' }, h('button', { class: 'link', onclick: () => go('') }, '← ' + ui.back), h('span', {})),
     h('h1', { class: 'page-title' }, ui.options),
-    h('section', { class: 'card' }, h('h2', {}, ui.aiSpeed), speed),
     h('section', { class: 'card' }, h('h2', {}, ui.resetProgress), resetArea),
   );
   return { el };

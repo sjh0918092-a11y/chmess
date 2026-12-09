@@ -43,7 +43,8 @@ export const allLevels: LevelDef[] = [
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
-  { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic },
+  // 무승부가 나는 게임이라 규칙을 정할 때까지 숨긴다.
+  { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic, hidden: true },
   { id: 'two-piles-unequal', number: 6, chapter: 'symmetry', family: 'twopiles', params: { piles: [3, 5] } satisfies TwoPilesParams },
   // 기존 진행 기록과 주소를 유지하기 위해 판 크기를 바꾸어도 ID는 그대로 둔다.
   { id: 'spacing-4x4', number: 7, chapter: 'symmetry', family: 'spacing', params: { rows: 4, cols: 6 } satisfies SpacingParams },

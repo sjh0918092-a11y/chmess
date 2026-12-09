@@ -9,7 +9,8 @@ test('첫 문제 두 무더기는 처음부터 열려 있고, 깨면 대칭 장�
   const gateway = levelById('two-piles-gate')!;
   const symmetry = chapters.find((ch) => ch.id === 'symmetry')!;
   const first = levelById('two-piles-unequal')!;
-  assert.deepEqual(chapterLevels('intro').map((l) => l.id), ['two-piles-gate', 'take-12', 'tic-tactic-toe']);
+  assert.deepEqual(chapterLevels('intro').map((l) => l.id), ['two-piles-gate', 'take-12']);
+  assert.equal(levelById('tic-tactic-toe'), undefined);
   assert.equal(levelCode(gateway), '1-1');
   assert.equal(levelById('tictactoe'), undefined);
   assert.equal(isUnlocked(gateway), true);
@@ -18,7 +19,6 @@ test('첫 문제 두 무더기는 처음부터 열려 있고, 깨면 대칭 장�
   assert.equal(isUnlocked(first), false);
   progress.clear(gateway.id);
   assert.equal(isUnlocked(levelById('take-12')!), true);
-  assert.equal(progress.level('tic-tactic-toe').cleared, false);
   assert.equal(isChapterUnlocked(symmetry), true);
   assert.equal(isUnlocked(first), true);
   assert.equal(isUnlocked(levelById('spacing-4x4')!), false);

@@ -17,7 +17,7 @@ export const prologue: PrologueStep[] = [
     text: "응. 내가 바로 모든 걸 알려준다는 전지의 악마, 라플라스야.",
   },
   { face: "normal", text: "나를 찾아왔다는 건, 알고 싶은 게 있다는 거겠지?" },
-  { face: "normal", text: "시시한 게 아니었으면 좋겠네. 말해 봐." },
+  { face: "normal", text: "시시한 게 아니었으면 좋겠네. 뭐든 말해 봐." },
   { input: "알고 싶은 것을 입력하세요:" },
   { face: "normal", text: "뭐...?" },
   { face: "laugh", text: "푸흡... 하하하하하!" },
@@ -31,10 +31,10 @@ export const prologue: PrologueStep[] = [
   },
   { face: "confident", text: "그래도, 재미있어. 마음에 들어." },
   {
-    face: "scary",
+    face: "normal",
     text: "요전에 온 녀석은 시시한 걸 묻길래 잡아먹어 버렸거든.",
   },
-  { face: "normal", text: "그럼, 알려주는 대신 조건이 있어." },
+  { face: "normal", text: "아무튼, 알려주는 대신 조건이 있어." },
   { face: "confident", text: "내가 준비한 게임에서 나를 모두 이기는 거야." },
   {
     face: "confident",

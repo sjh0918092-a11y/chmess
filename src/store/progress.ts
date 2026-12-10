@@ -79,6 +79,10 @@ export const progress = {
     save();
     return true;
   },
+  /** 이번 도전에 지면 빚이 한도(−8)를 넘는가. 그러면 게임 오버이고, 영혼은 도전 직전 그대로 둔다. */
+  failEndsGame(id: string): boolean {
+    return !this.level(id).cleared && data.soul - SOUL_FAIL_COST < SOUL_MIN;
+  },
   /** 증명 실패. 이미 깬 레벨이면 영혼을 잃지 않는다. 잃은 양을 돌려준다. */
   fail(id: string): number {
     if (this.level(id).cleared) return 0;

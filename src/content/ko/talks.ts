@@ -103,6 +103,11 @@ export const talks = {
       text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고.",
     },
   ],
+  /** 빚이 한도(−8)를 넘어 게임 오버가 될 때. 암전 속에서 말하고, 끝나면 그대로 GAME OVER 화면 */
+  gameOver: [
+    { face: "normal", text: "이제 더는 못 빌려줘. 이번 인간은 여기까지인가 보네.", dark: true },
+    { face: "confident", text: "영혼 잘 먹었어! 바이바이!", dark: true },
+  ],
 } satisfies Record<string, TalkLine[]>;
 
 export type TalkId = keyof typeof talks;

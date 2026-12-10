@@ -21,7 +21,8 @@ const FRAME_OUTSET = 16;
  * 대사에 target이 있으면 targets에서 그 요소를 찾아 점선 테두리로 짚는다.
  */
 export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => void,
-  targets: Partial<Record<TalkTarget, Element | null>> = {}, frame?: Element): () => void {
+  targets: Partial<Record<TalkTarget, Element | null>> = {}, frame?: Element,
+  options: { endDark?: boolean } = {}): () => void {
   const screen = createVirtualScreen('talk-overlay');
   const portrait = createSprite('talk-portrait', ui.laplace);
   const name = h('p', { class: 'dialog-name' }, speaker);
@@ -91,7 +92,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     index = i;
     const line = lines[i];
     if (!line) {
-      if (dark) fade(false, () => { close(); onDone(); });
+      // endDark면 어두운 채로 끝낸다(다음 화면이 검은 바탕을 이어받는다)
+      if (dark && !options.endDark) fade(false, () => { close(); onDone(); });
       else { close(); onDone(); }
       return;
     }

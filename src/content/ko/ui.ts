@@ -111,6 +111,8 @@ export const ui = {
   thinking: "라플라스 차례",
   resign: "포기",
   failTitle: "패배",
+  gameOver: "GAME OVER",
+  gameOverRetry: "도전 직전으로",
   backToResearch: "연구로 돌아가기",
   successTitle: "승리",
   nextLevel: "다음 레벨",

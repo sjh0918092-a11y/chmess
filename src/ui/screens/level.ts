@@ -33,6 +33,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** GAME OVER 글자·버튼이 떠오르는 시간, 다시 밝아지는 시간(ms). CSS .game-over transition과 같게 */
+const GAME_OVER_FADE = 1500;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
@@ -537,14 +539,39 @@ export function levelScreen(lv: LevelDef): Screen {
     talk(talks[id], then);
   }
 
-  function talk(lines: TalkLine[], onDone = () => {}) {
+  function talk(lines: TalkLine[], onDone = () => {}, options: { endDark?: boolean } = {}) {
     if (!lines.length) return;
     closeTalk?.();
     closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); }, {
       rules: rulesPanel, soul: soulLine, solo: tabs.children[0], spar: tabs.children[1],
       challenge: footer.querySelector('button'),
-    }, el.querySelector('.paper') ?? undefined);
+    }, el.querySelector('.paper') ?? undefined, options);
   }
+
+  // ---------- 게임 오버 ----------
+  let gameOverEl: HTMLElement | null = null;
+  /** 빚이 한도를 넘었다: 영혼은 건드리지 않고, 암전 속 대사 → GAME OVER → 도전 직전(연구 화면)으로 */
+  function gameOver() {
+    actions.replaceChildren();
+    proof = null;
+    talk(talks.gameOver, () => {
+      const retry = h('button', { class: 'btn', type: 'button' }, ui.gameOverRetry);
+      const screenEl = h('div', { class: 'game-over', role: 'dialog', 'aria-label': ui.gameOver },
+        h('p', { class: 'game-over-title' }, ui.gameOver), retry);
+      retry.addEventListener('click', () => {
+        retry.disabled = true;
+        enterStudy();
+        screenEl.classList.add('leaving'); // 다시 밝아진다
+        later(() => { screenEl.remove(); if (gameOverEl === screenEl) gameOverEl = null; }, GAME_OVER_FADE);
+      });
+      gameOverEl = screenEl;
+      el.append(screenEl);
+      // 다음 프레임에 글자와 버튼을 서서히 띄운다
+      requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.add('in')));
+      later(() => retry.focus({ preventScroll: true }), GAME_OVER_FADE);
+    }, { endDark: true });
+  }
+
 
   /** 연습 대국 탭에 들어왔을 때: 처음이면 값을 받는다는 말, 영혼이 없으면 돌려보내는 말 */
   function sparTalk() {
@@ -731,6 +758,7 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
+      if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       const wasCleared = progress.level(lv.id).cleared;
       failed(progress.fail(lv.id), wasCleared);
     });
@@ -745,6 +773,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
+    if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
     const wasCleared = progress.level(lv.id).cleared;
     const soulLost = !pass ? progress.fail(lv.id) : 0;
     const gained = pass ? progress.clear(lv.id) : 0;
@@ -822,7 +851,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
-    if (modalOpen) return;
+    if (modalOpen || gameOverEl) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)

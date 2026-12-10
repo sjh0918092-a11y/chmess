@@ -39,3 +39,19 @@ test('영혼은 −8 아래로 내려가지 않고 8을 넘는 몫은 버린다'
   assert.equal(progress.clear('two-piles-gate'), 0);
   progress.reset();
 });
+
+test('빚이 −8을 넘게 되는 도전 실패는 게임 오버이고, 깬 레벨이나 한도 안이면 아니다', () => {
+  progress.reset();
+  for (let i = 0; i < 7; i++) progress.fail('two-piles-gate'); // 8 → −6
+  assert.equal(progress.soul(), -6);
+  assert.equal(progress.failEndsGame('two-piles-gate'), false); // −6 → −8은 한도 안
+  progress.fail('two-piles-gate');
+  assert.equal(progress.soul(), SOUL_MIN);
+  assert.equal(progress.failEndsGame('two-piles-gate'), true); // −8 → −10
+  progress.reset();
+  for (let i = 0; i < 15; i++) progress.paySpar(); // 8 → 0 (그 뒤는 못 냄)
+  progress.clear('take-12');
+  for (let i = 0; i < 6; i++) progress.fail('two-piles-gate'); // 3 → −8
+  assert.equal(progress.failEndsGame('take-12'), false); // 깬 레벨은 영혼이 오가지 않는다
+  progress.reset();
+});

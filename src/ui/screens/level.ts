@@ -7,7 +7,7 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { outcomeWithRepetition, HistoryTree } from '../../core/historyTree';
-import { moveName, renderHistoryTree } from '../historyTreeView';
+import { endMark, moveName, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
@@ -275,7 +275,7 @@ export function levelScreen(lv: LevelDef): Screen {
     movesList.classList.add('tree');
     movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }));
     treeOps.replaceChildren(...(node.parent ? [
-      h('span', { class: 'tree-sel' }, moveName(fam, node)),
+      h('span', { class: 'tree-sel' }, moveName(fam, tree, node)),
       h('button', {
         class: 'link', type: 'button',
         onclick: () => { tree.remove(node); renderSolo(); },
@@ -416,7 +416,7 @@ export function levelScreen(lv: LevelDef): Screen {
       () => {}, () => seek(g.view - 1), () => seek(g.view + 1));
     if (!proof) actions.replaceChildren(h('button', { class: 'link', onclick: renderSparPicker }, ui.sparNew));
     renderMoves(g.moves.map((m, i) => ({
-      label: fam.label(g.line[i], m), cur: i + 1 === g.view,
+      label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
     })));
   }

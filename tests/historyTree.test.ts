@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HistoryTree } from '../src/core/historyTree';
 import { takeaway } from '../src/families/takeaway';
+import { endMark, moveName, nodeLabel } from '../src/ui/historyTreeView';
 
 test('초기화는 되돌려 본 수순과 다른 분기까지 지우고 새 판을 시작한다', () => {
   const start = takeaway.init({ n: 12, maxTake: 3 });
@@ -94,4 +95,17 @@ test('가지 삭제는 그 뒤 수순을 지우고 커서가 안에 있으면 �
   assert.equal(tree.root.lastChild, tree.root.children[0]);
   tree.remove(tree.root); // 시작 국면은 지우지 않는다
   assert.equal(tree.root.children.length, 1);
+});
+
+test('판을 끝낸 수에는 #를 붙인다 (마지막 수를 둔 쪽이 지는 규칙도 같다)', () => {
+  for (const misere of [false, true]) {
+    const tree = new HistoryTree(takeaway, takeaway.init({ n: 4, maxTake: 3, misere }));
+    const mid = line(tree, [1]);
+    const end = line(tree, [1, 3]);
+    assert.equal(nodeLabel(takeaway, tree, mid), '1개');
+    assert.equal(nodeLabel(takeaway, tree, end), '3개#');
+    assert.equal(moveName(takeaway, tree, end), '1… 3개#');
+  }
+  assert.equal(endMark({ draw: true }), '=');
+  assert.equal(endMark(null), '');
 });

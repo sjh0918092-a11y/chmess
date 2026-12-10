@@ -1,6 +1,6 @@
 // 혼자 두기 수순 트리. 주 수순(첫째 자식)을 한 줄에 두 수(선공, 후공)씩 쓰고,
 // 분기는 "갈라지는 국면을 만든 수"가 있는 줄 바로 아래에 한 칸 들여 쓴다.
-import type { AnyFamily } from '../core/types';
+import type { AnyFamily, Outcome } from '../core/types';
 import type { HistoryNode, HistoryTree } from '../core/historyTree';
 import { h } from './dom';
 
@@ -14,11 +14,22 @@ export function moveNumber(fam: AnyFamily, n: HistoryNode): number {
   return k + 1;
 }
 
-/** "3." 또는 "2…" 꼴의 수 이름 */
-export function moveName(fam: AnyFamily, n: HistoryNode): string {
+/** 판을 끝낸 수 뒤에 붙는 표시: 승패가 났으면 #, 비겼으면 = */
+export function endMark(o: Outcome | null): string {
+  return !o ? '' : 'draw' in o ? '=' : '#';
+}
+
+/** 수 표기. 이 수로 판이 끝났으면 표시를 붙인다. */
+export function nodeLabel(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): string {
+  const o = n.children.length ? null : tree.outcome(n);
+  return fam.label(n.parent!.state, n.move) + endMark(o);
+}
+
+/** "3. 2개" 또는 "2… 1개#" 꼴의 수 이름 */
+export function moveName(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): string {
   const first = fam.toMove(n.parent!.state) === 0;
   const no = moveNumber(fam, n);
-  return `${first ? `${no}.` : `${no - 1}…`} ${fam.label(n.parent!.state, n.move)}`;
+  return `${first ? `${no}.` : `${no - 1}…`} ${nodeLabel(fam, tree, n)}`;
 }
 
 export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void): HTMLElement[] {
@@ -34,7 +45,7 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       class: `chip${cur ? ' cur' : onPath.has(n) ? '' : ' ghost'}`, type: 'button',
       'aria-current': cur ? 'true' : undefined,
       onclick: () => onPick(n),
-    }, fam.label(n.parent!.state, n.move));
+    }, nodeLabel(fam, tree, n));
   }
 
   function line(container: HTMLElement[], start: HistoryNode, depth: number) {

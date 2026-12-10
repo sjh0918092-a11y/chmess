@@ -25,22 +25,23 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
   const box = h('section', { class: 'dialog-box waiting' }, name, body, next);
   const face = h('div', { class: 'talk-face' }, portrait.el);
-  screen.stage.append(face, box);
+  // 얼굴 칸과 대사 칸을 한 창(테두리·그림자 하나)에 나란히 넣는다.
+  const win = h('div', { class: 'talk-window' }, face, box);
+  screen.stage.append(win);
   parent.append(screen.el);
-  // frame(종이)을 주면 얼굴창 왼쪽 끝을 종이 왼쪽 끝에, 대화창 오른쪽 끝을 종이 오른쪽 끝에 맞춘다.
+  // frame(종이)을 주면 대화창 왼쪽 끝을 종이 왼쪽 끝에, 오른쪽 끝을 종이 오른쪽 끝에 맞춘다.
   // 종이는 반응형 레이아웃이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
   let frameRequest = 0;
   function alignToFrame() {
     frameRequest = 0;
     const r = frame?.getBoundingClientRect();
-    if (!r || !r.width) { face.style.left = box.style.left = box.style.right = ''; return; }
+    if (!r || !r.width) { win.style.left = win.style.right = ''; return; }
     const stage = screen.stage.getBoundingClientRect();
     const unit = stage.width / screen.stage.offsetWidth; // 가상 1px의 CSS 폭
     const left = (r.left - stage.left) / unit;
     const right = (r.right - stage.left) / unit;
-    face.style.left = `${left}px`;
-    box.style.left = `${left + face.offsetWidth + 6}px`;
-    box.style.right = `${screen.stage.offsetWidth - right}px`;
+    win.style.left = `${left}px`;
+    win.style.right = `${screen.stage.offsetWidth - right}px`;
   }
   // 가상 화면이 먼저 배율을 다시 잡은 다음 프레임에 맞춘다.
   const realign = () => { if (!frameRequest) frameRequest = requestAnimationFrame(() => { frameRequest = requestAnimationFrame(alignToFrame); }); };

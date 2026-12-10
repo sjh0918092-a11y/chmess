@@ -772,7 +772,8 @@ export function levelScreen(lv: LevelDef): Screen {
     // 영혼이 처음 0이 됐거나 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
     const negative = () => {
       const show = () => showFail(lost);
-      if (lost > 0 && progress.soul() === 0) talkOnce('firstZero', show);
+      // 0 대사는 결과 카드(예: 2 → 0)를 띄워 둔 채 그 위에서 한다
+      if (lost > 0 && progress.soul() === 0) { show(); talkOnce('firstZero', () => {}); }
       else if (lost > 0 && progress.soul() < 0) {
         // 빚 얘기를 들었으면 나중에 0이 돼도 '다 떨어졌네'는 어색하니 함께 본 것으로 친다
         if (!progress.hasSeenTalk('firstNegative')) progress.markTalkSeen('firstZero');

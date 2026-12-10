@@ -334,7 +334,6 @@ export function levelScreen(lv: LevelDef): Screen {
   function recordRow(r: SavedRecord, ...buttons: HTMLElement[]): HTMLElement {
     return h('div', { class: 'record-row' },
       h('span', { class: 'record-name-text' }, r.name),
-      h('span', { class: 'record-meta' }, `${stamp(r.savedAt)} · ${ui.recordMoves(r.moves)}`),
       h('span', { class: 'record-buttons' }, ...buttons));
   }
 
@@ -344,13 +343,9 @@ export function levelScreen(lv: LevelDef): Screen {
     const refresh = () => {
       const saved = records.list(lv.id);
       body.replaceChildren(...(saved.length ? saved.map((r) => {
-        const del = h('button', { class: 'link', type: 'button' }, ui.removeRecord);
-        del.addEventListener('click', () => {
-          // 한 번 더 눌러야 지운다
-          if (del.dataset.armed) { records.remove(lv.id, r.id); refresh(); return; }
-          del.dataset.armed = '1';
-          del.textContent = ui.removeConfirm;
-        });
+        const del = h('button', {
+          class: 'link', type: 'button', onclick: () => { records.remove(lv.id, r.id); refresh(); },
+        }, ui.removeRecord);
         return recordRow(r,
           h('button', { class: 'link', type: 'button', onclick: () => { close(); loadRecord(r); } }, ui.loadRecord),
           del);
@@ -359,7 +354,6 @@ export function levelScreen(lv: LevelDef): Screen {
     refresh();
     close = openModal(h('div', { class: 'record-card' },
       h('h2', {}, ui.loadTitle),
-      tree.root.children.length ? h('p', { class: 'record-sub' }, ui.loadWarn) : null,
       body,
       h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
     ), { dismissible: true });

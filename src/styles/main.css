@@ -286,15 +286,14 @@ p { margin: 0; }
 .record-form { display: flex; gap: 8px; }
 .record-name { flex: 1; min-height: 44px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; }
 .record-name:focus { outline: 1px solid var(--ink); outline-offset: -4px; }
-.record-error { color: var(--accent); font-size: 14px; }
+.record-error { color: var(--accent); }
 .record-error:empty { display: none; }
-.record-sub { color: var(--soft); font-size: 14px; }
+.record-sub { color: var(--ink); }
 .record-list { display: grid; gap: 0; max-height: 50svh; overflow-y: auto; }
 .record-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .record-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.record-meta { grid-column: 1; font-size: 13px; color: var(--muted); }
-.record-buttons { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 12px; }
-.record-buttons .link { min-height: 36px; font-size: 14px; white-space: nowrap; }
+.record-buttons { display: flex; gap: 16px; }
+.record-buttons .link { min-height: 40px; white-space: nowrap; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------
    책상(회색) 위에 종이 한 장(흰색)을 올려 둔 작업 화면.

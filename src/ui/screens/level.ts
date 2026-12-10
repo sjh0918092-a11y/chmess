@@ -387,11 +387,11 @@ export function levelScreen(lv: LevelDef): Screen {
     movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu,
       editor && commenting ? { node: commenting, el: editor } : undefined));
     if (editor) {
-      const input = editor as HTMLTextAreaElement;
+      const input = editor.querySelector('textarea')!;
       input.focus({ preventScroll: true });
       input.setSelectionRange(input.value.length, input.value.length);
       fitHeight(input);
-      input.scrollIntoView({ block: 'nearest' });
+      editor.scrollIntoView({ block: 'nearest' });
     }
     // 현재 수가 보이게: 오른쪽 칸 목록 안에서만 스크롤한다 (모바일은 페이지를 움직이지 않음)
     const cur = movesList.querySelector<HTMLElement>('.chip.cur');
@@ -450,14 +450,24 @@ export function levelScreen(lv: LevelDef): Screen {
   const fitHeight = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
 
   /**
-   * Enter: 저장, Shift+Enter: 줄바꿈, Esc: 취소. 다른 곳을 누르면(포커스가 빠지면) 저장한다.
+   * 입력칸 아래 저장·취소 버튼. 단축키로 Enter 저장, Shift+Enter 줄바꿈, Esc 취소.
+   * 다른 곳을 누르면(포커스가 이 칸 밖으로 빠지면) 저장한다.
    * 비워서 저장하면 주석을 지운다.
    */
   function commentEditor(n: HistoryNode): HTMLElement {
     const input = h('textarea', {
       class: 'mnote-input', rows: 1, maxlength: COMMENT_MAX, 'aria-label': ui.commentLabel,
-      placeholder: ui.commentPlaceholder,
     });
+    // 버튼을 눌러도 입력칸 포커스가 빠지지 않게 (빠지면 바로 저장되어 버린다)
+    const button = (label: string, primary: boolean, act: () => void) => {
+      const b = h('button', { class: primary ? 'btn small primary' : 'btn small', type: 'button', onclick: act }, label);
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      return b;
+    };
+    const box = h('div', { class: 'mnote-edit' }, input,
+      h('div', { class: 'mnote-buttons' },
+        button(ui.saveComment, true, () => finish(true, true)),
+        button(ui.cancel, false, () => finish(false, true))));
     input.value = n.comment ?? '';
     let done = false;
     const finish = (save: boolean, rerender: boolean) => {
@@ -466,9 +476,18 @@ export function levelScreen(lv: LevelDef): Screen {
       if (save) tree.setComment(n, input.value);
       commenting = null;
       if (rerender) { renderSolo(); return; }
-      // 다른 수·버튼을 누르다 포커스가 빠진 경우: 그 클릭이 살도록 목록을 다시 그리지 않고 이 칸만 바꾼다
-      if (n.comment) input.replaceWith(h('div', { class: 'mnote', onclick: () => { tree.goTo(n); renderSolo(); } }, n.comment));
-      else input.remove();
+      // 다른 수·버튼을 누르다 포커스가 빠진 경우: 지금 목록을 다시 그리면 칸이 줄어 누르던 것이 밀려난다.
+      // 그 클릭이 끝난 뒤(손을 뗀 뒤, 또는 키보드로 빠졌으면 잠시 뒤)에 다시 그린다.
+      let drawn = false;
+      const redraw = () => {
+        if (drawn) return;
+        drawn = true;
+        window.removeEventListener('pointerup', afterUp, true);
+        if (!proof && mode === 'solo' && !commenting) renderSolo();
+      };
+      const afterUp = () => window.setTimeout(redraw, 0);
+      window.addEventListener('pointerup', afterUp, true);
+      later(redraw, 600);
     };
     input.addEventListener('input', () => fitHeight(input));
     input.addEventListener('keydown', (e) => {
@@ -476,8 +495,11 @@ export function levelScreen(lv: LevelDef): Screen {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true, true); }
       else if (e.key === 'Escape') { e.preventDefault(); finish(false, true); }
     });
-    input.addEventListener('blur', () => finish(true, false));
-    return input;
+    // 저장·취소 버튼으로 옮겨 가는 포커스(Tab)는 빠진 것으로 치지 않는다
+    box.addEventListener('focusout', (e) => {
+      if (!box.contains((e as FocusEvent).relatedTarget as Node | null)) finish(true, false);
+    });
+    return box;
   }
 
   function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {

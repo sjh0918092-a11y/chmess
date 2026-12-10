@@ -56,7 +56,7 @@ export const ui = {
   editComment: "주석 수정",
   deleteComment: "주석 삭제",
   commentLabel: "주석",
-  commentPlaceholder: "주석 (Enter 저장 · Esc 취소)",
+  saveComment: "저장",
   saveRecord: "저장",
   loadRecord: "불러오기",
   saveTitle: "기보 저장",

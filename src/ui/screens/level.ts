@@ -98,13 +98,14 @@ export function levelScreen(lv: LevelDef): Screen {
   const lead = h('p', { class: 'lead' });
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
-  const controls = h('div', { class: 'controls' }); // 판과 수순 초기화
+  const controls = h('div', { class: 'controls' }); // 혼자 두기: 초기화 · 저장 · 불러오기 (수순 제목 줄)
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
   const treeOps = h('div', { class: 'tree-ops' }); // 혼자 두기: 고른 수의 가지 삭제 · 주 수순으로
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
-    h('span', { class: 'moves-label' }, ui.moves), movesList, treeOps, moveNav);
+    h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls),
+    movesList, treeOps, moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
@@ -165,7 +166,6 @@ export function levelScreen(lv: LevelDef): Screen {
           soulLine,
           actions,
           tabs,
-          controls,
           h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
             h('div', { class: 'board-wrap' }, view.el), status,
             lv.calculator ? createCalculator() : null),
@@ -264,9 +264,12 @@ export function levelScreen(lv: LevelDef): Screen {
       animate,
     });
     const atRoot = !node.parent;
-    renderNavigation(tree.root.children.length > 0, !atRoot, !!node.lastChild,
-      () => { tree.reset(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
-    controls.append(
+    renderNavigation(!atRoot, !!node.lastChild, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
+    controls.replaceChildren(
+      h('button', {
+        class: 'link', type: 'button', disabled: !tree.root.children.length,
+        onclick: () => { tree.reset(); renderSolo(); },
+      }, ui.resetMoves),
       h('button', { class: 'link', type: 'button', disabled: !tree.root.children.length, onclick: showSave }, ui.saveRecord),
       h('button', { class: 'link', type: 'button', onclick: showLoad }, ui.loadRecord),
     );
@@ -396,11 +399,9 @@ export function levelScreen(lv: LevelDef): Screen {
     }
   }
 
-  function renderNavigation(canReset: boolean, canBack: boolean, canFwd: boolean,
-    reset: () => void, back: () => void, fwd: () => void) {
-    controls.replaceChildren(h('button', {
-      class: 'link', type: 'button', disabled: !canReset, onclick: reset,
-    }, ui.resetMoves));
+  /** 이전 수 / 다음 수. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */
+  function renderNavigation(canBack: boolean, canFwd: boolean, back: () => void, fwd: () => void) {
+    controls.replaceChildren();
     moveNav.replaceChildren(
       h('button', {
         class: 'btn small', type: 'button', disabled: !canBack,
@@ -454,7 +455,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const can = progress.canSpar();
     // 영혼이 없으면 시작 버튼을 두지 않는다. 이유는 라플라스가 말해 준다(sparTalk).
     fill(status, can ? h('span', { class: 'spar-pick' }, startButton(0), startButton(1)) : null);
-    renderNavigation(false, false, false, () => {}, () => {}, () => {});
+    renderNavigation(false, false, () => {}, () => {});
     actions.replaceChildren();
     renderMoves([]);
   }
@@ -521,8 +522,7 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     const can = canReview(g);
     // 연습 대국의 초기화는 새 판이므로 두지 않는다. 새 게임은 선후공 고르기로 돌아간다(값은 거기서 낸다).
-    renderNavigation(false, can && g.view > 0, can && !atLatest,
-      () => {}, () => seek(g.view - 1), () => seek(g.view + 1));
+    renderNavigation(can && g.view > 0, can && !atLatest, () => seek(g.view - 1), () => seek(g.view + 1));
     if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, ui.importToStudy) : null,

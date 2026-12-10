@@ -169,6 +169,11 @@ p { margin: 0; }
 .moves { width: 100%; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--rule); padding-top: 10px; font-size: 15px; }
 .moves[hidden] { display: none; }
 .moves-label { color: var(--muted); margin-right: 4px; }
+/* 수순 제목 줄: 왼쪽 제목, 오른쪽 초기화 · 저장 · 불러오기 (좁으면 다음 줄로) */
+.moves-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+.moves-head .controls { gap: 12px; justify-content: flex-end; margin-left: auto; }
+.moves-head .controls:empty { display: none; }
+.moves-head .link { min-height: 36px; font-size: 14px; white-space: nowrap; }
 .move-nav { display: flex; justify-content: center; gap: 12px; flex: none; padding-top: 12px; }
 .move-nav .btn { width: 64px; min-height: 48px; padding: 0; font-size: 24px; }
 
@@ -257,7 +262,6 @@ p { margin: 0; }
 .paper .level-head { order: 0; align-self: stretch; }
 .paper .tabs { order: 1; }
 .paper .board-fig { order: 2; }
-.paper .controls { order: 3; }
 .paper .actions { order: 4; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
 .actions:empty { display: none; }
 .panel-title { font-size: 15px; font-weight: 700; }
@@ -327,7 +331,7 @@ p { margin: 0; }
   .stage { min-height: 0; overflow-y: auto; padding: 20px 24px; display: block; }
   .paper {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: "head act" "tabs tools" "fig fig";
+    grid-template-areas: "head act" "tabs tabs" "fig fig";
     align-items: center; row-gap: 14px; width: 100%; height: 100%; min-height: 460px; padding: 28px 40px 24px; background: var(--bg);
     box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 12px 32px rgba(0, 0, 0, .07);
 
@@ -343,7 +347,6 @@ p { margin: 0; }
   .paper .level-head h1 { font-size: 26px; }
   .paper .lead { min-height: 1.6em; }
   .paper .tabs { grid-area: tabs; justify-content: flex-start; width: auto; border: 0; }
-  .paper .controls { grid-area: tools; justify-content: flex-end; gap: 18px; }
   .paper .board-fig {
     grid-area: fig; align-self: stretch; width: 100%; height: 100%; margin: 0; padding-top: 18px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -364,7 +367,11 @@ p { margin: 0; }
   .paper .throw-view .take-buttons { grid-area: btn; max-width: 420px; justify-self: center; margin-top: 8px; }
 
   .col-right .moves { flex: 1; min-height: 0; overflow: hidden; border: 0; padding: 0; }
+  /* 오른쪽 칸은 좁아서 초기화 · 저장 · 불러오기를 제목선 아래 한 줄에 둔다 */
+  .col-right .moves-head { flex: none; display: block; }
   .col-right .moves-label { display: block; font-size: 15px; font-weight: 700; color: var(--ink); padding-bottom: 6px; margin: 0 0 2px; border-bottom: 1px solid var(--ink); }
+  .col-right .moves-head .controls { justify-content: flex-start; gap: 0 12px; margin: 0; }
+  .col-right .moves-head .link { padding-inline: 0; }
   .mlist { display: grid; gap: 0; align-content: start; flex: 1; min-height: 0; overflow-y: auto; }
   .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }
   .mpair .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
@@ -486,9 +493,8 @@ h1, h2, h3 { font-weight: 400; }
   .rules-panel .rules { font-size: 24px; line-height: 1.5; }
   .panel-title, .col-right .moves-label { border-bottom-width: 2px; }
   .paper .level-head h1 { font-size: 24px; }
-  .paper .controls { gap: 8px; }
-  .tabs button, .controls .link { white-space: nowrap; }
-  .paper .controls .link { font-size: 24px; }
+  .tabs button { white-space: nowrap; }
+  .moves-head .link { font-size: 24px; }
   .screen.page { margin: 40px auto; min-height: calc(100svh - 80px); padding: 32px 40px; max-width: 680px; border: 2px solid var(--ink); }
 }
 @media (min-width: 1000px) {
@@ -499,13 +505,6 @@ h1, h2, h3 { font-weight: 400; }
     }
     .paper .throw-view .tp-stat { flex-wrap: wrap; }
     .paper .take-buttons .btn { padding-inline: 12px; }
-  }
-}
-/* 좁은 PC 창에서는 조작부를 다음 줄에 두어 탭 글자가 갈라지지 않게 한다. */
-@media (min-width: 1000px) and (max-width: 1199px) {
-  .paper {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas: "head act" "tabs tabs" "tools tools" "fig fig";
   }
 }
 /* PC 메인: 타이틀과 킹 이동으로 고르는 메뉴. */

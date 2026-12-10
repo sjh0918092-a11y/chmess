@@ -23,7 +23,7 @@ export function titleScreen(): Screen {
     // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
     else return false;
     return true;
-  });
+  }, { n: progress.get().prologueSeen ? ui.continue : ui.newGame }); // 아직 프롤로그를 안 봤으면(처음·초기화 뒤) 새 게임
 
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),

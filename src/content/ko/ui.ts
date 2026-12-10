@@ -21,6 +21,7 @@ export const ui = {
     `${direction}${direction.endsWith("쪽") ? "으로" : "로"} 두 칸 이동`,
   start: "시작하기",
   continue: "이어하기",
+  newGame: "새 게임",
   home: "메인으로",
   contents: "목차",
   options: "설정",

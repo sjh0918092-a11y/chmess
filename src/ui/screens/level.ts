@@ -576,7 +576,9 @@ export function levelScreen(lv: LevelDef): Screen {
     spar = newMatch(side, () => { if (match === spar) renderMatch(false); });
     match = spar;
     renderMatch(false);
-    maybeAi();
+    // 이 판 값을 내고 영혼이 처음 0이 됐으면 한 번 말하고 나서 대국이 움직인다
+    if (progress.soul() === 0) talkOnce('firstZero', maybeAi);
+    else maybeAi();
   }
 
   /** 끝난 연습 대국의 수순을 혼자 두기 트리에 분기로 넣고 혼자 두기로 간다 */
@@ -765,12 +767,14 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다.
-   *  영혼이 처음 음수가 된 대사는 어느 레벨에서든 나온다. */
+   *  영혼이 처음 0이 된 대사·처음 음수가 된 대사는 어느 레벨에서든 나온다. */
   function failed(lost: number, wasCleared: boolean) {
-    // 영혼이 처음 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
+    // 영혼이 처음 0이 됐거나 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
     const negative = () => {
-      if (lost > 0 && progress.soul() < 0) talkOnce('firstNegative', () => showFail(lost));
-      else showFail(lost);
+      const show = () => showFail(lost);
+      if (lost > 0 && progress.soul() === 0) talkOnce('firstZero', show);
+      else if (lost > 0 && progress.soul() < 0) talkOnce('firstNegative', show);
+      else show();
     };
     if (wasCleared || lv.id !== levels[0].id) negative();
     else talkOnce('firstFail', negative);

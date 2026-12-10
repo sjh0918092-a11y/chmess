@@ -32,7 +32,9 @@ export function moveName(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): str
   return `${first ? `${no}.` : `${no - 1}…`} ${nodeLabel(fam, tree, n)}`;
 }
 
-export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void): HTMLElement[] {
+/** onMenu: 수를 우클릭했을 때 (그 수와 마우스 위치) */
+export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void,
+  onMenu?: (n: HistoryNode, x: number, y: number) => void): HTMLElement[] {
   const onPath = new Set(tree.path());
   const out: HTMLElement[] = [];
   const first = tree.root.children[0];
@@ -45,6 +47,11 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       class: `chip${cur ? ' cur' : onPath.has(n) ? '' : ' ghost'}`, type: 'button',
       'aria-current': cur ? 'true' : undefined,
       onclick: () => onPick(n),
+      oncontextmenu: onMenu ? (e: Event) => {
+        e.preventDefault();
+        const m = e as MouseEvent;
+        onMenu(n, m.clientX, m.clientY);
+      } : undefined,
     }, nodeLabel(fam, tree, n));
   }
 

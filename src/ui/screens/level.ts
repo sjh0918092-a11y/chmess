@@ -6,8 +6,8 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
-import { outcomeWithRepetition, HistoryTree } from '../../core/historyTree';
-import { endMark, moveName, renderHistoryTree } from '../historyTreeView';
+import { outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
+import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
@@ -102,10 +102,9 @@ export function levelScreen(lv: LevelDef): Screen {
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
-  const treeOps = h('div', { class: 'tree-ops' }); // 혼자 두기: 고른 수의 가지 삭제 · 주 수순으로
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
     h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls),
-    movesList, treeOps, moveNav);
+    movesList, moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
@@ -191,7 +190,7 @@ export function levelScreen(lv: LevelDef): Screen {
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
     movesList.classList.remove('tree');
-    treeOps.replaceChildren();
+    closeTreeMenu();
     movesList.replaceChildren(...rows);
   }
 
@@ -369,20 +368,9 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 혼자 두기 수순: 분기까지 트리로 */
   function renderTree() {
-    const node = tree.cursor;
+    closeTreeMenu();
     movesList.classList.add('tree');
-    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }));
-    treeOps.replaceChildren(...(node.parent ? [
-      h('span', { class: 'tree-sel' }, moveName(fam, tree, node)),
-      h('button', {
-        class: 'link', type: 'button',
-        onclick: () => { tree.remove(node); renderSolo(); },
-      }, ui.deleteBranch),
-      h('button', {
-        class: 'link', type: 'button', disabled: !tree.variationStart(node),
-        onclick: () => { tree.promote(node); renderSolo(); },
-      }, ui.promoteBranch),
-    ] : []));
+    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu));
     // 현재 수가 보이게: 오른쪽 칸 목록 안에서만 스크롤한다 (모바일은 페이지를 움직이지 않음)
     const cur = movesList.querySelector<HTMLElement>('.chip.cur');
     if (cur && movesList.scrollHeight > movesList.clientHeight) {
@@ -391,6 +379,34 @@ export function levelScreen(lv: LevelDef): Screen {
       if (r.top < box.top) movesList.scrollTop -= box.top - r.top + 8;
       else if (r.bottom > box.bottom) movesList.scrollTop += r.bottom - box.bottom + 8;
     }
+  }
+
+  // 수를 우클릭하면 마우스 자리에 '삭제' 칸을 띄운다. 누르면 그 수와 뒤 수순을 지운다.
+  let treeMenu: HTMLElement | null = null;
+  const onMenuOutside = (e: Event) => { if (treeMenu && !treeMenu.contains(e.target as Node)) closeTreeMenu(); };
+  function closeTreeMenu() {
+    if (!treeMenu) return;
+    treeMenu.remove();
+    treeMenu = null;
+    window.removeEventListener('pointerdown', onMenuOutside, true);
+    window.removeEventListener('blur', closeTreeMenu);
+    window.removeEventListener('resize', closeTreeMenu);
+    movesList.removeEventListener('scroll', closeTreeMenu);
+  }
+  function openTreeMenu(n: HistoryNode, x: number, y: number) {
+    closeTreeMenu();
+    const del = h('button', { type: 'button', onclick: () => { closeTreeMenu(); tree.remove(n); renderSolo(); } }, ui.deleteBranch);
+    treeMenu = h('div', { class: 'tree-menu', role: 'menu' }, del);
+    document.body.append(treeMenu);
+    // 화면 밖으로 나가지 않게
+    const r = treeMenu.getBoundingClientRect();
+    treeMenu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - r.width - 4))}px`;
+    treeMenu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - r.height - 4))}px`;
+    window.addEventListener('pointerdown', onMenuOutside, true);
+    window.addEventListener('blur', closeTreeMenu);
+    window.addEventListener('resize', closeTreeMenu);
+    movesList.addEventListener('scroll', closeTreeMenu);
+    del.focus({ preventScroll: true });
   }
 
   /** 이전 수 / 다음 수. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */
@@ -677,6 +693,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
+    if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
     if (modalOpen) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
@@ -712,6 +729,7 @@ export function levelScreen(lv: LevelDef): Screen {
   return {
     el,
     dispose() {
+      closeTreeMenu();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

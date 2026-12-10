@@ -278,10 +278,10 @@ p { margin: 0; }
 .mvar { margin: 0 0 2px 14px; padding-left: 8px; border-left: 1px dotted var(--rule); }
 .mvar + .mvar { margin-top: 6px; }
 .mvar .mpair { border-bottom: 0 !important; min-height: 30px !important; }
-.tree-ops { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
-.tree-ops:empty { display: none; }
-.tree-sel { color: var(--muted); white-space: nowrap; }
-.tree-ops .link { min-height: 32px; font-size: 14px; }
+/* 수 우클릭 칸 */
+.tree-menu { position: fixed; z-index: 20; display: grid; background: var(--bg); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.tree-menu button { min-width: 72px; padding: 4px 14px; border: 0; background: transparent; text-align: left; cursor: var(--cursor-pointer); }
+.tree-menu button:hover, .tree-menu button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
 /* 기보 저장 · 불러오기 창 */
 .record-form { display: flex; gap: 8px; }
 .record-name { flex: 1; min-height: 44px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; }
@@ -478,7 +478,7 @@ h1, h2, h3 { font-weight: 400; }
   .level-row .name, .status, .moves,
   .pile-count, .heap-name, .panel-title,
   .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
-  .tabs button, .fullscreen-message, .resign { font-size: 24px; }
+  .tabs button, .fullscreen-message, .resign, .tree-menu button { font-size: 24px; }
   .result-card .soul { font-size: 36px; }
   /* 열의 소수점 좌표와 행의 반 픽셀 정렬도 글자 윤곽을 흐리지 않게 한다. */
   .layout {

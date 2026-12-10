@@ -1,6 +1,21 @@
 // 연구 모드의 기록. 처음부터 트리로 저장해서, 나중에 분기 트리 UI와 국면 저장을 화면만 붙여 쓸 수 있게 한다.
 import type { AnyFamily, MoveEffect, Outcome } from './types';
 
+export const RECORD_VERSION = 1;
+
+/** 기보의 노드 하나: [부모 번호(시작 국면 0), 수, 다시하기 대상이면 1]. 번호는 목록 순서 + 1 */
+export type RecordEntry = [number, unknown] | [number, unknown, 1];
+
+/** 저장하는 기보. 국면은 수를 다시 두어 만든다. */
+export interface GameRecord {
+  v: typeof RECORD_VERSION;
+  family: string;
+  params: unknown;
+  nodes: RecordEntry[];
+  /** 보던 국면의 번호 */
+  cursor: number;
+}
+
 export interface HistoryNode {
   id: number;
   state: unknown;
@@ -89,6 +104,76 @@ export class HistoryTree {
     for (let c: HistoryNode | null = this.cursor; c; c = c.parent) {
       if (c === n) { this.cursor = p; break; }
     }
+  }
+
+  /** 대국 한 판의 수순을 시작 국면부터 다시 두어 넣는다. 같은 수순이 있으면 그 가지를 따라간다. 커서는 끝 국면 */
+  importLine(moves: unknown[]) {
+    this.cursor = this.root;
+    for (const m of moves) this.play(m);
+  }
+
+  /** 시작 국면을 뺀 노드 수 */
+  size(): number {
+    let n = 0;
+    const stack = [...this.root.children];
+    while (stack.length) { const c = stack.pop()!; n++; stack.push(...c.children); }
+    return n;
+  }
+
+  /** 기보로: 수만 적고 국면은 적지 않는다. 긴 수순에서도 재귀하지 않게 노드를 평평한 목록으로 쓴다. */
+  toRecord(params: unknown): GameRecord {
+    const ids = new Map<HistoryNode, number>([[this.root, 0]]);
+    const nodes: RecordEntry[] = [];
+    // 너비 우선: 부모가 늘 자식보다 앞에 오고, 형제 순서(주 수순이 첫째)가 유지된다
+    const queue: HistoryNode[] = [this.root];
+    for (let i = 0; i < queue.length; i++) {
+      const p = queue[i];
+      for (const c of p.children) {
+        ids.set(c, nodes.length + 1);
+        nodes.push(p.lastChild === c ? [ids.get(p)!, c.move, 1] : [ids.get(p)!, c.move]);
+        queue.push(c);
+      }
+    }
+    return { v: RECORD_VERSION, family: this.family.id, params, nodes, cursor: ids.get(this.cursor) ?? 0 };
+  }
+
+  /**
+   * 기보에서 트리를 다시 만든다. 계열이 다르거나 형식이 틀리면 null.
+   * 규칙에 맞지 않는 수(레벨 규칙이 바뀐 경우 등)는 그 뒤 가지와 함께 버리고 버린 노드 수를 돌려준다.
+   */
+  static fromRecord(family: AnyFamily, start: unknown, record: unknown): { tree: HistoryTree; dropped: number } | null {
+    const r = record as Partial<GameRecord> | null;
+    if (!r || r.v !== RECORD_VERSION || r.family !== family.id || !Array.isArray(r.nodes)) return null;
+    const tree = new HistoryTree(family, start);
+    const byId: (HistoryNode | null)[] = [tree.root];
+    const key = (m: unknown) => JSON.stringify(m);
+    let dropped = 0;
+    for (const e of r.nodes) {
+      const parent = Array.isArray(e) && Number.isInteger(e[0]) ? byId[e[0]] ?? null : null;
+      let child: HistoryNode | null = null;
+      if (parent && e.length >= 2) {
+        const ended = family.repetitionLimit ? tree.outcome(parent) : family.outcome(parent.state);
+        const k = key(e[1]);
+        const legal = !ended && family.moves(parent.state).some((m) => key(m) === k);
+        if (legal && !parent.children.some((c) => key(c.move) === k)) {
+          tree.cursor = parent;
+          child = tree.play(e[1]);
+          parent.lastChild = null;
+          if (e[2] === 1) parent.lastChild = child;
+        }
+      }
+      if (!child) dropped++;
+      byId.push(child);
+    }
+    // 다시하기 대상이 없어진 곳은 주 수순을 따른다
+    const stack = [tree.root];
+    while (stack.length) {
+      const n = stack.pop()!;
+      if (!n.lastChild && n.children.length) n.lastChild = n.children[0];
+      stack.push(...n.children);
+    }
+    tree.cursor = (Number.isInteger(r.cursor) && byId[r.cursor as number]) || tree.root;
+    return { tree, dropped };
   }
 
   /** 루트부터 커서까지 */

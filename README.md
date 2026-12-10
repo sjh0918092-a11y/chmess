@@ -27,7 +27,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/families/` | 게임 계열 구현과 등록소 (n목, 돌 줍기, 돌 던지기, 두 무더기, 따로따로, 열쇠와 구멍) |
 | `src/solver/` | 범용 후퇴 분석, 큰 돌 무더기용 선형 계산, 최선 첫수 분석 |
 | `src/ai/tenacious.ts` | 라플라스 수 선택 (필승은 최단 승리, 무승부·필패는 계속 진행하는 수 우선 균등 무작위) |
-| `src/core/historyTree.ts` | 연구 모드 기록(트리), 반복 무승부 판정 |
+| `src/core/historyTree.ts` | 연구 모드 기록(트리), 기보 변환, 반복 무승부 판정 |
 | `src/levels/levels.ts` | 레벨 데이터: 계열 ID + 파라미터. 정답은 적지 않음 |
 | `src/levels/progression.ts` | 관문·챕터별 개방과 완료 판정 |
 | `src/content/ko/` | 한국어 이름·규칙·프롤로그와 화면 문구 |
@@ -35,6 +35,8 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/ui/screens/` | 메인, 목차, 설정, 레벨 화면 |
 | `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |
 | `src/store/progress.ts` | 진행 저장 (localStorage) |
+| `src/store/records.ts` | 혼자 두기 기보 저장 (레벨별 10칸, localStorage) |
+| `src/ui/historyTreeView.ts` | 혼자 두기 수순 트리 표시 |
 | `tests/solverBudget.test.ts` | 모든 등록 레벨의 솔버 상태 수가 500,000 이하인지 검사 |
 
 클리어 화면에는 결과·영혼 변화·다음 레벨 이동을 표시합니다. 해설과 원리 카드 UI는 없습니다. 기존 `explanations.json`과 `principles.json` 원문은 소스에만 보관하며 앱 빌드에는 포함하지 않습니다.

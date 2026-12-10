@@ -69,19 +69,22 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       cur.row = row;
       return row;
     };
+    // 수 번호는 시작에서 한 번만 세고 줄을 따라 올린다 (긴 수순에서 매번 처음부터 세지 않게)
+    let no = moveNumber(fam, start);
     for (let n: HistoryNode | undefined = start; n; n = n.children[0]) {
       const byFirst = fam.toMove(n.parent!.state) === 0;
       if (byFirst) {
         if (cur.row) flush();
-        newRow(`${moveNumber(fam, n)}.`).append(chip(n));
+        newRow(`${no}.`).append(chip(n));
       } else {
         // 후공 수로 시작하는 줄은 선공 칸을 비워 둔다
-        const row = cur.row ?? newRow(`${moveNumber(fam, n) - 1}…`);
+        const row = cur.row ?? newRow(`${no - 1}…`);
         if (row.childElementCount === 1) row.append(h('span', { class: 'chip empty' }));
         row.append(chip(n));
       }
       cur.pending.push(...n.children.slice(1));
-      if (!byFirst) flush();
+      if (byFirst) no++;
+      else flush();
     }
     if (cur.row || cur.pending.length) flush();
   }

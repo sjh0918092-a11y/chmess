@@ -17,6 +17,7 @@ import { chapters, levels, nextLevel, chapterLevels as levelsInChapter } from '.
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
+import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, flagIcon, h } from '../dom';
 import { soulBadge, soulNumber } from '../soul';
@@ -71,7 +72,7 @@ export function levelScreen(lv: LevelDef): Screen {
   if (!sol) { sol = solve(fam, start); solutions.set(lv.id, sol); }
   const solution = sol;
 
-  const tree = new HistoryTree(fam, start);
+  let tree = new HistoryTree(fam, start);
   const view = createView(lv.family, lv.params);
   const timers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
@@ -265,8 +266,108 @@ export function levelScreen(lv: LevelDef): Screen {
     const atRoot = !node.parent;
     renderNavigation(tree.root.children.length > 0, !atRoot, !!node.lastChild,
       () => { tree.reset(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
+    controls.append(
+      h('button', { class: 'link', type: 'button', disabled: !tree.root.children.length, onclick: showSave }, ui.saveRecord),
+      h('button', { class: 'link', type: 'button', onclick: showLoad }, ui.loadRecord),
+    );
     actions.replaceChildren();
     renderTree();
+  }
+
+  // ---------- 기보 저장 · 불러오기 (혼자 두기) ----------
+  const stamp = (t: number) => {
+    const d = new Date(t);
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    return `${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  };
+
+  /** 저장 결과를 잠시 안내 줄에 띄운다 */
+  function notice(text: string) {
+    lead.textContent = text;
+    later(() => { if (!proof && mode === 'solo' && lead.textContent === text) lead.textContent = ui.leadSolo; }, 2500);
+  }
+
+  function showSave() {
+    let close = () => {};
+    const saved = records.list(lv.id);
+    const fallback = `${text.name} ${stamp(Date.now())}`;
+    const input = h('input', {
+      class: 'record-name', type: 'text', maxlength: RECORD_NAME_MAX, autocomplete: 'off',
+      value: fallback, 'aria-label': ui.recordName,
+    });
+    const error = h('p', { class: 'record-error', role: 'alert' });
+    const done = (r: ReturnType<typeof records.save>) => {
+      if (r.ok) { close(); notice(ui.saved(r.entry.name)); return; }
+      error.textContent = r.reason === 'full' ? ui.recordsFull(MAX_RECORDS) : ui.storageError;
+    };
+    const record = () => tree.toRecord(lv.params);
+    const full = saved.length >= MAX_RECORDS;
+    const form = h('form', { class: 'record-form' }, input,
+      h('button', { class: 'btn primary', type: 'submit', disabled: full }, ui.saveNew));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      done(records.save(lv.id, input.value, record(), tree.size(), fallback));
+    });
+    if (full) error.textContent = ui.recordsFull(MAX_RECORDS);
+    close = openModal(h('div', { class: 'record-card' },
+      h('h2', {}, ui.saveTitle),
+      form,
+      error,
+      saved.length ? h('div', { class: 'record-list' },
+        h('p', { class: 'record-sub' }, ui.overwriteHeading),
+        ...saved.map((r) => recordRow(r, h('button', {
+          class: 'link', type: 'button',
+          // 이름 칸을 고치지 않았으면 원래 이름을 그대로 둔다
+          onclick: () => done(records.overwrite(lv.id, r.id, record(), tree.size(),
+            input.value === fallback ? undefined : input.value)),
+        }, ui.overwrite))),
+      ) : null,
+      h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
+    ), { dismissible: true });
+    input.focus();
+    input.select();
+  }
+
+  function recordRow(r: SavedRecord, ...buttons: HTMLElement[]): HTMLElement {
+    return h('div', { class: 'record-row' },
+      h('span', { class: 'record-name-text' }, r.name),
+      h('span', { class: 'record-meta' }, `${stamp(r.savedAt)} · ${ui.recordMoves(r.moves)}`),
+      h('span', { class: 'record-buttons' }, ...buttons));
+  }
+
+  function showLoad() {
+    let close = () => {};
+    const body = h('div', { class: 'record-list' });
+    const refresh = () => {
+      const saved = records.list(lv.id);
+      body.replaceChildren(...(saved.length ? saved.map((r) => {
+        const del = h('button', { class: 'link', type: 'button' }, ui.removeRecord);
+        del.addEventListener('click', () => {
+          // 한 번 더 눌러야 지운다
+          if (del.dataset.armed) { records.remove(lv.id, r.id); refresh(); return; }
+          del.dataset.armed = '1';
+          del.textContent = ui.removeConfirm;
+        });
+        return recordRow(r,
+          h('button', { class: 'link', type: 'button', onclick: () => { close(); loadRecord(r); } }, ui.loadRecord),
+          del);
+      }) : [h('p', { class: 'record-sub' }, ui.noRecords)]));
+    };
+    refresh();
+    close = openModal(h('div', { class: 'record-card' },
+      h('h2', {}, ui.loadTitle),
+      tree.root.children.length ? h('p', { class: 'record-sub' }, ui.loadWarn) : null,
+      body,
+      h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
+    ), { dismissible: true });
+  }
+
+  function loadRecord(r: SavedRecord) {
+    const loaded = HistoryTree.fromRecord(fam, start, r.record);
+    if (!loaded) { notice(ui.loadFailed); return; }
+    tree = loaded.tree;
+    renderSolo();
+    notice(loaded.dropped ? ui.droppedMoves(loaded.dropped) : ui.loaded(r.name));
   }
 
   /** 혼자 두기 수순: 분기까지 트리로 */
@@ -360,10 +461,18 @@ export function levelScreen(lv: LevelDef): Screen {
 
   function startSpar(side: Player) {
     if (!progress.paySpar()) { renderSparPicker(); return; }
-    spar = newMatch(side, () => {});
+    // 끝나면 다시 그려서 '연구로 가져가기'를 띄운다
+    spar = newMatch(side, () => { if (match === spar) renderMatch(false); });
     match = spar;
     renderMatch(false);
     maybeAi();
+  }
+
+  /** 끝난 연습 대국의 수순을 혼자 두기 트리에 분기로 넣고 혼자 두기로 간다 */
+  function importToStudy(g: Match) {
+    tree.importLine(g.moves);
+    mode = 'solo';
+    enterStudy();
   }
 
   /** 기보를 넘겨 볼 수 있는가: 대국이 끝났거나, 라플라스가 생각 중이 아닌 내 차례 */
@@ -414,7 +523,11 @@ export function levelScreen(lv: LevelDef): Screen {
     // 연습 대국의 초기화는 새 판이므로 두지 않는다. 새 게임은 선후공 고르기로 돌아간다(값은 거기서 낸다).
     renderNavigation(false, can && g.view > 0, can && !atLatest,
       () => {}, () => seek(g.view - 1), () => seek(g.view + 1));
-    if (!proof) actions.replaceChildren(h('button', { class: 'link', onclick: renderSparPicker }, ui.sparNew));
+    if (!proof) {
+      fill(actions,
+        g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, ui.importToStudy) : null,
+        h('button', { class: 'link', onclick: renderSparPicker }, ui.sparNew));
+    }
     renderMoves(g.moves.map((m, i) => ({
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,

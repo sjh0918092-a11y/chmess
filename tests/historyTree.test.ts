@@ -109,3 +109,66 @@ test('판을 끝낸 수에는 #를 붙인다 (마지막 수를 둔 쪽이 지는
   assert.equal(endMark({ draw: true }), '=');
   assert.equal(endMark(null), '');
 });
+
+test('기보로 바꿨다가 되살리면 분기 순서, 다시하기 대상, 커서가 그대로다', () => {
+  const start = takeaway.init({ n: 12, maxTake: 3 });
+  const tree = new HistoryTree(takeaway, start);
+  line(tree, [3, 2, 1]);
+  line(tree, [3, 1, 2]);
+  line(tree, [2, 2]); // 시작 국면과 3 다음의 다시하기 대상이 둘째 자식이 된다
+  tree.goTo(tree.root.children[0].children[0]); // 3 → 2 를 보는 중
+  assert.equal(tree.root.lastChild, tree.root.children[1]);
+  assert.equal(tree.root.children[0].lastChild, tree.root.children[0].children[1]);
+  const rec = JSON.parse(JSON.stringify(tree.toRecord({ n: 12, maxTake: 3 })));
+  const back = HistoryTree.fromRecord(takeaway, start, rec)!;
+  assert.equal(back.dropped, 0);
+  const shape = (t: HistoryTree) => {
+    const out: string[] = [];
+    const walk = (n: typeof t.root, d: string) => {
+      out.push(`${d}${String(n.move)}${n.parent?.lastChild === n ? '*' : ''}${n === t.cursor ? '@' : ''}`);
+      n.children.forEach((c) => walk(c, d + ' '));
+    };
+    walk(t.root, '');
+    return out.join('\n');
+  };
+  assert.equal(shape(back.tree), shape(tree));
+  assert.equal(back.tree.size(), tree.size());
+  assert.deepEqual(back.tree.cursor.state, tree.cursor.state);
+});
+
+test('규칙에 맞지 않는 수는 그 뒤 가지와 함께 버린다', () => {
+  const start = takeaway.init({ n: 12, maxTake: 3 });
+  const tree = new HistoryTree(takeaway, start);
+  line(tree, [3, 2]);
+  line(tree, [3, 3, 3, 3]);
+  const rec = tree.toRecord(null);
+  // 한 번에 3개까지 → 2개까지로 규칙이 바뀌었다고 치자
+  const back = HistoryTree.fromRecord(takeaway, takeaway.init({ n: 12, maxTake: 2 }), rec)!;
+  assert.equal(back.dropped, 5);
+  assert.equal(back.tree.size(), 0);
+  assert.equal(back.tree.cursor, back.tree.root);
+
+  // 끝난 판 뒤에 붙은 수도 버린다
+  const bad = tree.toRecord(null);
+  bad.nodes.push([bad.nodes.length, 1]);
+  assert.equal(HistoryTree.fromRecord(takeaway, start, bad)!.dropped, 1);
+});
+
+test('다른 계열이나 형식이 틀린 기보는 불러오지 않는다', () => {
+  const start = takeaway.init({ n: 12, maxTake: 3 });
+  const rec = new HistoryTree(takeaway, start).toRecord(null);
+  assert.equal(HistoryTree.fromRecord({ ...takeaway, id: 'other' }, start, rec), null);
+  assert.equal(HistoryTree.fromRecord(takeaway, start, { ...rec, v: 2 }), null);
+  assert.equal(HistoryTree.fromRecord(takeaway, start, null), null);
+  assert.equal(HistoryTree.fromRecord(takeaway, start, { ...rec, nodes: [[0], 'x', [9, 1]] })!.dropped, 3);
+});
+
+test('대국 수순을 가져오면 같은 수순은 합치고 다른 수는 분기가 된다', () => {
+  const tree = new HistoryTree(takeaway, takeaway.init({ n: 12, maxTake: 3 }));
+  line(tree, [3, 2, 1]);
+  tree.importLine([3, 2, 3]);
+  assert.equal(tree.root.children.length, 1);
+  assert.deepEqual(tree.root.children[0].children[0].children.map((c) => c.move), [1, 3]);
+  assert.equal(tree.cursor.move, 3);
+  assert.equal(tree.size(), 4);
+});

@@ -63,17 +63,15 @@ export const talks = {
   ],
   /** 처음 도전할 때(선후공을 고른 뒤, 대국이 시작되기 전). 임시 대사 */
   firstChallenge: [
-    { face: "confident", text: "드디어 도전이구나. 좋아, 봐주는 건 없어." },
+    { face: "confident", text: "도전이구나. 좋아, 봐주는 건 없어." },
   ],
   /** 첫 레벨(두 무더기)을 깨기 전에 처음 도전에 실패했을 때(결과 카드 전). 다른 레벨에서는 나오지 않는다. 임시 대사 */
   firstFail: [
-    { face: "scary", text: "내 승리야. 약속대로 영혼은 가져갈게." },
-    { face: "normal", text: "다시 연구해 보고 와. 언제든 받아 줄게." },
+    { face: "confident", text: "내 승리야. 약속대로 영혼은 가져갈게." },
+    { face: "normal", text: "다시 연구해 보고 와. 언제든 받아 줄테니까." },
   ],
   /** 처음으로 레벨을 깼을 때(결과 카드 전). 영혼이 이미 8이면 받는 양이 3보다 적을 수 있다. 임시 대사 */
-  firstClear: [
-    { face: "pouty", text: "…이겼네. 제법인걸." },
-  ],
+  firstClear: [{ face: "pouty", text: "…이겼네. 제법인걸." }],
 } satisfies Record<string, TalkLine[]>;
 
 export type TalkId = keyof typeof talks;

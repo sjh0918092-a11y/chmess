@@ -11,6 +11,8 @@ import { createSprite } from './sprite';
 import { createVirtualScreen } from './virtualScreen';
 
 const TYPE_MS = 35;
+/** 대화창을 종이보다 양옆으로 넓히는 폭(실제 화면 CSS px). 종이와 오른쪽 칸 사이 간격(44px)보다 작아야 도전 버튼을 가리지 않는다. */
+const FRAME_OUTSET = 16;
 
 /**
  * 대사를 차례로 보여 주고, 마지막 대사를 넘기면 끝난다. 돌려준 함수로 중간에 닫을 수 있다.
@@ -29,7 +31,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const win = h('div', { class: 'talk-window' }, face, box);
   screen.stage.append(win);
   parent.append(screen.el);
-  // frame(종이)을 주면 대화창 왼쪽 끝을 종이 왼쪽 끝에, 오른쪽 끝을 종이 오른쪽 끝에 맞춘다.
+  // frame(종이)을 주면 대화창을 종이보다 양옆으로 FRAME_OUTSET만큼 넓게 둔다.
   // 종이는 반응형 레이아웃이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
   let frameRequest = 0;
   function alignToFrame() {
@@ -38,8 +40,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     if (!r || !r.width) { win.style.left = win.style.right = ''; return; }
     const stage = screen.stage.getBoundingClientRect();
     const unit = stage.width / screen.stage.offsetWidth; // 가상 1px의 CSS 폭
-    const left = (r.left - stage.left) / unit;
-    const right = (r.right - stage.left) / unit;
+    const left = (r.left - FRAME_OUTSET - stage.left) / unit;
+    const right = (r.right + FRAME_OUTSET - stage.left) / unit;
     win.style.left = `${left}px`;
     win.style.right = `${screen.stage.offsetWidth - right}px`;
   }

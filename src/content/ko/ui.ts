@@ -38,7 +38,7 @@ export const ui = {
   sparNew: "새 게임",
   sparStart: (side: string) => `${side}`,
   modeSolo: "혼자 연구",
-  modeSpar: "라플라스와 연습",
+  modeSpar: "연습 대국",
   proving: (v: string) => `증명 중: ${v}`,
   locked: "잠김",
   cleared: "완료",
@@ -68,7 +68,7 @@ export const ui = {
   removeRecord: "삭제",
   noRecords: "저장한 기보가 없습니다.",
   recordsFull: (n: number) =>
-    `저장 칸 ${n}개가 모두 찼습니다. 불러오기에서 지운 뒤 저장하세요.`,
+    `저장 칸 ${n}개가 모두 찼습니다. 불러오기에서 지운 뒤 저장해 주세요.`,
   storageError: "저장 공간이 부족해 저장하지 못했습니다.",
   saved: (name: string) => `저장했습니다: ${name}`,
   loaded: (name: string) => `불러왔습니다: ${name}`,

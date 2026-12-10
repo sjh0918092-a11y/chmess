@@ -29,23 +29,19 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const win = h('div', { class: 'talk-window' }, face, box);
   screen.stage.append(win);
   parent.append(screen.el);
-  // frame(종이)을 주면 대화창 왼쪽 끝을 종이 왼쪽 끝에, 오른쪽 끝을 종이 오른쪽 끝에 맞춘다.
-  // 종이는 반응형 레이아웃이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
+  // 창은 화면 왼쪽 아래 구석에서 시작한다. frame(가운데 종이)을 주면 창 오른쪽 끝만 종이 오른쪽 끝에 맞춘다
+  // (어중간하게 몇 픽셀 어긋나 보이지 않게). 종이는 반응형이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
   let frameRequest = 0;
   function alignToFrame() {
     frameRequest = 0;
     const r = frame?.getBoundingClientRect();
-    if (!r || !r.width) { win.style.left = win.style.right = ''; return; }
+    if (!r || !r.width) { win.style.right = ''; return; }
     const stage = screen.stage.getBoundingClientRect();
     const unit = stage.width / screen.stage.offsetWidth; // 가상 1px의 CSS 폭
-    const left = (r.left - stage.left) / unit;
-    const right = (r.right - stage.left) / unit;
-    win.style.left = `${left}px`;
-    win.style.right = `${screen.stage.offsetWidth - right}px`;
+    win.style.right = `${screen.stage.offsetWidth - (r.right - stage.left) / unit}px`;
   }
-  // 가상 화면이 먼저 배율을 다시 잡은 다음 프레임에 맞춘다.
+  // 가상 화면이 먼저 배율을 다시 잡은 다음 프레임에 맞춘다. 처음에도 종이 배치가 끝난 뒤 한 번 더 맞춘다.
   const realign = () => { if (!frameRequest) frameRequest = requestAnimationFrame(() => { frameRequest = requestAnimationFrame(alignToFrame); }); };
-  // 화면이 막 만들어지는 중이면 종이가 아직 배치 전이므로 다음 프레임에도 한 번 더 맞춘다.
   if (frame) { alignToFrame(); realign(); window.addEventListener('resize', realign); }
   // 짚는 요소에 직접 점선 테두리(outline)를 씌운다.
   let pointed: Element | null = null;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HistoryTree } from '../src/core/historyTree';
+import { COMMENT_MAX, HistoryTree } from '../src/core/historyTree';
 import { takeaway } from '../src/families/takeaway';
 import { endMark, moveName, nodeLabel } from '../src/ui/historyTreeView';
 
@@ -171,4 +171,37 @@ test('대국 수순을 가져오면 같은 수순은 합치고 다른 수는 분
   assert.deepEqual(tree.root.children[0].children[0].children.map((c) => c.move), [1, 3]);
   assert.equal(tree.cursor.move, 3);
   assert.equal(tree.size(), 4);
+});
+
+test('주석은 앞뒤 공백을 빼고 달며, 비우면 지우고, 길면 자른다', () => {
+  const tree = new HistoryTree(takeaway, takeaway.init({ n: 12, maxTake: 3 }));
+  const n = line(tree, [3]);
+  tree.setComment(n, '  좋은 수\n');
+  assert.equal(n.comment, '좋은 수');
+  tree.setComment(n, '   ');
+  assert.equal('comment' in n, false);
+  tree.setComment(n, 'ㄱ'.repeat(COMMENT_MAX + 20));
+  assert.equal(n.comment!.length, COMMENT_MAX);
+});
+
+test('주석은 기보에 담겨 저장되고 되살아난다 (주석 없는 예전 기보도 그대로 읽는다)', () => {
+  const start = takeaway.init({ n: 12, maxTake: 3 });
+  const tree = new HistoryTree(takeaway, start);
+  line(tree, [3, 2]);
+  const alt = line(tree, [3, 1]);
+  tree.setComment(alt, '여기서는 1개가 낫다');
+  tree.setComment(tree.root.children[0], '첫 수\n둘째 줄');
+  const rec = JSON.parse(JSON.stringify(tree.toRecord(null)));
+  const back = HistoryTree.fromRecord(takeaway, start, rec)!.tree;
+  assert.equal(back.root.children[0].comment, '첫 수\n둘째 줄');
+  assert.equal(back.root.children[0].children[1].comment, '여기서는 1개가 낫다');
+  assert.equal(back.root.children[0].children[0].comment, undefined);
+  assert.equal(back.root.children[0].lastChild, back.root.children[0].children[1]);
+
+  // 예전 형식 [부모, 수] / [부모, 수, 1]
+  const old = { v: 1, family: 'takeaway', params: null, nodes: [[0, 3], [1, 2], [1, 1, 1]], cursor: 3 };
+  const o = HistoryTree.fromRecord(takeaway, start, old)!;
+  assert.equal(o.dropped, 0);
+  assert.equal(o.tree.cursor.move, 1);
+  assert.equal(o.tree.root.children[0].lastChild!.move, 1);
 });

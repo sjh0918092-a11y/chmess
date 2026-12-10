@@ -282,11 +282,16 @@ p { margin: 0; }
 .mlist.tree .chip.cur { font-weight: 700; color: var(--ink); }
 .mvar { margin: 0 0 2px 14px; padding-left: 8px; border-left: 1px dotted var(--rule); }
 .mvar + .mvar { margin-top: 6px; }
+/* 수 아래 주석: 수 칸에 맞춰 들여 쓰고 줄바꿈을 살린다 */
+.mnote { padding: 0 0 6px 36px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: var(--cursor-pointer); }
 .mvar .mpair { border-bottom: 0 !important; min-height: 30px !important; }
 /* 수 우클릭 칸 */
 .tree-menu { position: fixed; z-index: 20; display: grid; background: var(--bg); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .tree-menu button { min-width: 72px; padding: 4px 14px; border: 0; background: transparent; text-align: left; cursor: var(--cursor-pointer); }
 .tree-menu button:hover, .tree-menu button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
+.tree-menu-sep { margin: 0; border: 0; border-top: 2px solid var(--ink); }
+.comment-input { width: 100%; padding: 6px 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; resize: vertical; }
+.comment-input:focus { outline: 1px solid var(--ink); outline-offset: -4px; }
 /* 기보 저장 · 불러오기 창 */
 .record-form { display: flex; gap: 8px; }
 .record-name { flex: 1; min-height: 44px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; }

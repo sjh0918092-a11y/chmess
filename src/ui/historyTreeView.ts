@@ -1,5 +1,6 @@
 // 혼자 두기 수순 트리. 주 수순(첫째 자식)을 한 줄에 두 수(선공, 후공)씩 쓰고,
 // 분기는 "갈라지는 국면을 만든 수"가 있는 줄 바로 아래에 한 칸 들여 쓴다.
+// 주석은 그 수 바로 아래 줄에 쓴다. 선공 수에 주석이 있으면 줄을 끊고 후공 수는 "1…"로 다음 줄에서 잇는다.
 import type { AnyFamily, Outcome } from '../core/types';
 import type { HistoryNode, HistoryTree } from '../core/historyTree';
 import { h } from './dom';
@@ -36,6 +37,11 @@ export function moveName(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): str
 export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void,
   onMenu?: (n: HistoryNode, x: number, y: number) => void): HTMLElement[] {
   const onPath = new Set(tree.path());
+  const menu = (n: HistoryNode) => onMenu ? (e: Event) => {
+    e.preventDefault();
+    const m = e as MouseEvent;
+    onMenu(n, m.clientX, m.clientY);
+  } : undefined;
   const out: HTMLElement[] = [];
   const first = tree.root.children[0];
   if (first) line(out, first, 0);
@@ -47,12 +53,13 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       class: `chip${cur ? ' cur' : onPath.has(n) ? '' : ' ghost'}`, type: 'button',
       'aria-current': cur ? 'true' : undefined,
       onclick: () => onPick(n),
-      oncontextmenu: onMenu ? (e: Event) => {
-        e.preventDefault();
-        const m = e as MouseEvent;
-        onMenu(n, m.clientX, m.clientY);
-      } : undefined,
+      oncontextmenu: menu(n),
     }, nodeLabel(fam, tree, n));
+  }
+
+  /** 수 아래 주석. 누르면 그 수로, 우클릭하면 그 수의 칸 */
+  function note(n: HistoryNode): HTMLElement {
+    return h('div', { class: 'mnote', onclick: () => onPick(n), oncontextmenu: menu(n) }, n.comment!);
   }
 
   function line(container: HTMLElement[], start: HistoryNode, depth: number) {
@@ -91,7 +98,8 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       }
       cur.pending.push(...n.children.slice(1));
       if (byFirst) no++;
-      else flush();
+      if (n.comment) { container.push(note(n)); flush(); }
+      else if (!byFirst) flush();
     }
     if (cur.row || cur.pending.length) flush();
   }

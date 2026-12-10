@@ -3,8 +3,14 @@ import type { AnyFamily, MoveEffect, Outcome } from './types';
 
 export const RECORD_VERSION = 1;
 
-/** 기보의 노드 하나: [부모 번호(시작 국면 0), 수, 다시하기 대상이면 1]. 번호는 목록 순서 + 1 */
-export type RecordEntry = [number, unknown] | [number, unknown, 1];
+/**
+ * 기보의 노드 하나: [부모 번호(시작 국면 0), 수, 다시하기 대상이면 1 아니면 0, 주석].
+ * 뒤쪽 칸은 필요할 때만 쓴다. 번호는 목록 순서 + 1
+ */
+export type RecordEntry = [number, unknown] | [number, unknown, 0 | 1] | [number, unknown, 0 | 1, string];
+
+/** 주석 최대 길이 */
+export const COMMENT_MAX = 200;
 
 /** 저장하는 기보. 국면은 수를 다시 두어 만든다. */
 export interface GameRecord {
@@ -25,6 +31,8 @@ export interface HistoryNode {
   children: HistoryNode[];
   /** 다시하기가 따라갈 자식 */
   lastChild: HistoryNode | null;
+  /** 이 수에 단 주석 */
+  comment?: string;
 }
 
 export class HistoryTree {
@@ -95,6 +103,13 @@ export class HistoryTree {
     return true;
   }
 
+  /** 주석을 단다. 앞뒤 공백을 빼고 비어 있으면 지운다. 길면 자른다. */
+  setComment(n: HistoryNode, text: string) {
+    const t = text.trim().slice(0, COMMENT_MAX);
+    if (t) n.comment = t;
+    else delete n.comment;
+  }
+
   /** n과 그 뒤 수순을 모두 지운다. 커서가 그 안에 있으면 n의 부모로 옮긴다. */
   remove(n: HistoryNode) {
     const p = n.parent;
@@ -130,7 +145,8 @@ export class HistoryTree {
       const p = queue[i];
       for (const c of p.children) {
         ids.set(c, nodes.length + 1);
-        nodes.push(p.lastChild === c ? [ids.get(p)!, c.move, 1] : [ids.get(p)!, c.move]);
+        const last = p.lastChild === c ? 1 : 0;
+        nodes.push(c.comment ? [ids.get(p)!, c.move, last, c.comment] : last ? [ids.get(p)!, c.move, 1] : [ids.get(p)!, c.move]);
         queue.push(c);
       }
     }
@@ -160,6 +176,7 @@ export class HistoryTree {
           child = tree.play(e[1]);
           parent.lastChild = null;
           if (e[2] === 1) parent.lastChild = child;
+          if (typeof e[3] === 'string') tree.setComment(child, e[3]);
         }
       }
       if (!child) dropped++;

@@ -6,8 +6,8 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
-import { outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
-import { endMark, renderHistoryTree } from '../historyTreeView';
+import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
+import { endMark, moveName, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
@@ -410,6 +410,11 @@ export function levelScreen(lv: LevelDef): Screen {
     const item = (label: string, act: () => void) =>
       h('button', { type: 'button', role: 'menuitem', onclick: () => { closeTreeMenu(); act(); renderSolo(); } }, label);
     treeMenu = h('div', { class: 'tree-menu', role: 'menu' },
+      // 주석
+      item(n.comment ? ui.editComment : ui.addComment, () => editComment(n)),
+      n.comment ? item(ui.deleteComment, () => tree.setComment(n, '')) : null,
+      h('hr', { class: 'tree-menu-sep' }),
+      // 가지
       tree.variationStart(n) ? item(ui.promoteBranch, () => tree.promote(n)) : null,
       item(ui.deleteBranch, () => tree.remove(n)));
     document.body.append(treeMenu);
@@ -425,6 +430,28 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 사용자가 그린 화살표. 맨 처음·이전 수 그림을 좌우반전해 다음 수·맨 끝으로 쓴다. */
+  /** 주석 달기·수정 창. 비워서 저장하면 주석을 지운다. Enter로 저장, Shift+Enter로 줄바꿈 */
+  function editComment(n: HistoryNode) {
+    let close = () => {};
+    const input = h('textarea', {
+      class: 'comment-input', rows: 3, maxlength: COMMENT_MAX, 'aria-label': ui.commentLabel,
+    });
+    input.value = n.comment ?? '';
+    const save = () => { tree.setComment(n, input.value); close(); renderSolo(); };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+    });
+    close = openModal(h('div', { class: 'record-card' },
+      h('h2', {}, `${n.comment ? ui.editComment : ui.addComment} · ${moveName(fam, tree, n)}`),
+      input,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', type: 'button', onclick: save }, ui.saveComment),
+        h('button', { class: 'btn', type: 'button', onclick: () => close() }, ui.cancel)),
+    ), { dismissible: true });
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
   function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {
     return h('button', { class: flip ? 'arrow-btn flip' : 'arrow-btn', type: 'button', disabled, 'aria-label': label, onclick },
       maskIcon(sprite, sprite.width * ARROW_SCALE, 'arrow-icon'));

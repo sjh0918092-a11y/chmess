@@ -773,7 +773,11 @@ export function levelScreen(lv: LevelDef): Screen {
     const negative = () => {
       const show = () => showFail(lost);
       if (lost > 0 && progress.soul() === 0) talkOnce('firstZero', show);
-      else if (lost > 0 && progress.soul() < 0) talkOnce('firstNegative', show);
+      else if (lost > 0 && progress.soul() < 0) {
+        // 빚 얘기를 들었으면 나중에 0이 돼도 '다 떨어졌네'는 어색하니 함께 본 것으로 친다
+        if (!progress.hasSeenTalk('firstNegative')) progress.markTalkSeen('firstZero');
+        talkOnce('firstNegative', show);
+      }
       else show();
     };
     if (wasCleared || lv.id !== levels[0].id) negative();

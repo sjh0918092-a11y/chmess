@@ -775,8 +775,7 @@ export function levelScreen(lv: LevelDef): Screen {
     actions.replaceChildren();
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
-      h('p', { class: 'kicker' }, ui.proof),
-      h('h2', {}, ui.failTitle),
+      h('h2', { class: 'result-title' }, ui.failTitle),
       soulResult(-lost),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); enterStudy(); } }, ui.backToResearch),
@@ -794,9 +793,9 @@ export function levelScreen(lv: LevelDef): Screen {
     proof = null;
     let close = () => {};
     close = openModal(h('div', { class: 'result-card success' },
-      h('p', { class: 'kicker' }, ui.successTitle),
+      h('h2', { class: 'result-title' }, ui.successTitle),
       soulResult(gained),
-      h('h2', {}, `${text.name}: ${ui.verdict[verdict]}`),
+      h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
       opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
       !nl && !opened ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },

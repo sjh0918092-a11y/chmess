@@ -33,8 +33,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
-/** 수순 화살표 폭(CSS px 기준). 원본 20×19를 정수 배로 키운다 */
-const ARROW_SIZE = 40;
+/** 수순 화살표 폭(CSS px 기준). 원본 11×11을 정수 배로 키운다 */
+const ARROW_SIZE = 44;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
 const SOUL_DELTA_HOLD = 700;
 

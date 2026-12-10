@@ -71,7 +71,10 @@ export const talks = {
     { face: "normal", text: "다시 연구해 보고 와. 언제든 받아 줄테니까." },
   ],
   /** 처음으로 레벨을 깼을 때(결과 카드 전). 영혼이 이미 8이면 받는 양이 3보다 적을 수 있다. 임시 대사 */
-  firstClear: [{ face: "pouty", text: "…이겼네. 제법인걸." }],
+  firstClear: [
+    { face: "pouty", text: "…이겼네. 제법인걸." },
+    { face: "normal", text: "이제 어떻게 하는지 알았지? 다음 게임도 기대할게!" },
+  ],
 } satisfies Record<string, TalkLine[]>;
 
 export type TalkId = keyof typeof talks;

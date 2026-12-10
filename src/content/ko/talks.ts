@@ -73,17 +73,31 @@ export const talks = {
   /** 처음으로 레벨을 깼을 때(결과 카드 전). 영혼이 이미 8이면 받는 양이 3보다 적을 수 있다. 임시 대사 */
   firstClear: [
     { face: "pouty", text: "…이겼네. 제법인걸." },
-    { face: "normal", text: "이제 어떻게 하는지 알았지? 다음 게임도 기대할게!" },
+    {
+      face: "normal",
+      text: "이제 어떻게 하는지 알았지? 다음 게임도 기대할게!",
+    },
   ],
   /** 영혼이 처음으로 0이 됐을 때(연습 대국 값을 냈거나 도전에 져서, 어느 레벨이든) */
   firstZero: [
-    { face: "normal", text: "어머, 영혼이 다 떨어졌네?" },
-    { face: "scary", text: "한 번 더 지면 어떻게 될까? 기대되지?" },
+    { face: "normal", text: "어머, 영혼이 떨어졌네?" },
+    { face: "confident", text: "한 번 더 지면 어떻게 될까? 기대되지?" },
   ],
   /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). 임시 대사 */
   firstNegative: [
-    { face: "scary", text: "어머, 영혼이 바닥났네? 이제부터는 빚이야." },
-    { face: "normal", text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고." },
+    {
+      face: "confident",
+      text: "마지막 남은 영혼까지 바닥났잖아. 이제 끝이야.",
+    },
+    { face: "normal", text: "...그런데, 그러면 재미가 없잖아?" },
+    {
+      face: "normal",
+      text: "영혼을 빌려줄게. 대신, 8개 까지만 빌려줄 거야. 그 이상으로 떨어지면... 그때는 정말 끝.",
+    },
+    {
+      face: "normal",
+      text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고.",
+    },
   ],
 } satisfies Record<string, TalkLine[]>;
 

@@ -8,7 +8,7 @@ export interface LevelProgress {
 /** 영혼: 라플라스와의 계약에서 거는 값. 레벨마다가 아니라 하나를 공유한다. */
 export const SOUL_MIN = -8;
 export const SOUL_MAX = 8;
-export const SOUL_START = 3;
+export const SOUL_START = 8;
 export const SOUL_SPAR_COST = 1;
 export const SOUL_CLEAR_REWARD = 3;
 export const SOUL_FAIL_COST = 2;

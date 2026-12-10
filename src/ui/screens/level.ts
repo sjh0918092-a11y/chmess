@@ -329,9 +329,8 @@ export function levelScreen(lv: LevelDef): Screen {
       saved.length ? h('div', { class: 'record-list' },
         ...saved.map((r) => recordRow(r, h('button', {
           class: 'link', type: 'button',
-          // 이름 칸을 고치지 않았으면 원래 이름을 그대로 둔다
-          onclick: () => done(records.overwrite(lv.id, r.id, record(), tree.size(),
-            input.value === fallback ? undefined : input.value)),
+          // 이름 칸에 있는 이름으로 덮어쓴다 (비워 두면 원래 이름)
+          onclick: () => done(records.overwrite(lv.id, r.id, record(), tree.size(), input.value)),
         }, ui.overwrite))),
       ) : null,
       h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),

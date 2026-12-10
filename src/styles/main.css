@@ -256,6 +256,18 @@ p { margin: 0; }
 .mpair { display: inline-flex; align-items: baseline; gap: 6px; }
 .mnum { color: var(--muted); font-size: 14px; }
 .chip.empty { display: none; }
+/* 혼자 두기 수순 트리: 줄마다 두 수, 분기는 들여 쓴다 */
+.mlist.tree { display: grid; gap: 0; align-content: start; }
+.mlist.tree .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.mlist.tree .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
+.mlist.tree .chip.empty { display: block; }
+.mlist.tree .chip.cur { font-weight: 700; color: var(--ink); }
+.mvar { margin: 0 0 2px 14px; padding-left: 8px; border-left: 1px dotted var(--rule); }
+.mvar .mpair { border-bottom: 0 !important; min-height: 30px !important; }
+.tree-ops { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.tree-ops:empty { display: none; }
+.tree-sel { color: var(--muted); white-space: nowrap; }
+.tree-ops .link { min-height: 32px; font-size: 14px; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------
    책상(회색) 위에 종이 한 장(흰색)을 올려 둔 작업 화면.

@@ -7,6 +7,7 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { outcomeWithRepetition, HistoryTree } from '../../core/historyTree';
+import { moveName, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
@@ -100,8 +101,9 @@ export function levelScreen(lv: LevelDef): Screen {
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
+  const treeOps = h('div', { class: 'tree-ops' }); // 혼자 두기: 고른 수의 가지 삭제 · 주 수순으로
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
-    h('span', { class: 'moves-label' }, ui.moves), movesList, moveNav);
+    h('span', { class: 'moves-label' }, ui.moves), movesList, treeOps, moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
@@ -187,6 +189,8 @@ export function levelScreen(lv: LevelDef): Screen {
           : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
+    movesList.classList.remove('tree');
+    treeOps.replaceChildren();
     movesList.replaceChildren(...rows);
   }
 
@@ -262,13 +266,33 @@ export function levelScreen(lv: LevelDef): Screen {
     renderNavigation(tree.root.children.length > 0, !atRoot, !!node.lastChild,
       () => { tree.reset(); renderSolo(); }, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
     actions.replaceChildren();
-    const path = tree.path().slice(1);
-    const future = tree.future();
-    const item = (n: typeof node, ghost: boolean) => ({
-      label: fam.label(n.parent!.state, n.move), cur: n === node, ghost,
-      onclick: () => { tree.goTo(n); renderSolo(); },
-    });
-    renderMoves([...path.map((n) => item(n, false)), ...future.map((n) => item(n, true))]);
+    renderTree();
+  }
+
+  /** 혼자 두기 수순: 분기까지 트리로 */
+  function renderTree() {
+    const node = tree.cursor;
+    movesList.classList.add('tree');
+    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }));
+    treeOps.replaceChildren(...(node.parent ? [
+      h('span', { class: 'tree-sel' }, moveName(fam, node)),
+      h('button', {
+        class: 'link', type: 'button', title: ui.deleteBranchHint,
+        onclick: () => { tree.remove(node); renderSolo(); },
+      }, ui.deleteBranch),
+      h('button', {
+        class: 'link', type: 'button', title: ui.promoteBranchHint, disabled: !tree.variationStart(node),
+        onclick: () => { tree.promote(node); renderSolo(); },
+      }, ui.promoteBranch),
+    ] : []));
+    // 현재 수가 보이게: 오른쪽 칸 목록 안에서만 스크롤한다 (모바일은 페이지를 움직이지 않음)
+    const cur = movesList.querySelector<HTMLElement>('.chip.cur');
+    if (cur && movesList.scrollHeight > movesList.clientHeight) {
+      const r = cur.getBoundingClientRect();
+      const box = movesList.getBoundingClientRect();
+      if (r.top < box.top) movesList.scrollTop -= box.top - r.top + 8;
+      else if (r.bottom > box.bottom) movesList.scrollTop += r.bottom - box.bottom + 8;
+    }
   }
 
   function renderNavigation(canReset: boolean, canBack: boolean, canFwd: boolean,
@@ -562,6 +586,9 @@ export function levelScreen(lv: LevelDef): Screen {
     else if (e.key === 'ArrowRight') { tree.redo(); renderSolo(); }
     else if (e.key === 'Home') { tree.toStart(); renderSolo(); }
     else if (e.key === 'End') { while (tree.cursor.lastChild) tree.redo(); renderSolo(); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (tree.sibling(e.key === 'ArrowUp' ? -1 : 1)) { e.preventDefault(); renderSolo(); }
+    }
   };
   window.addEventListener('keydown', onKey);
 

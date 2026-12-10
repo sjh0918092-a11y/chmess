@@ -1,0 +1,77 @@
+// 혼자 두기 수순 트리. 주 수순(첫째 자식)을 한 줄에 두 수(선공, 후공)씩 쓰고,
+// 분기는 "갈라지는 국면을 만든 수"가 있는 줄 바로 아래에 한 칸 들여 쓴다.
+import type { AnyFamily } from '../core/types';
+import type { HistoryNode, HistoryTree } from '../core/historyTree';
+import { h } from './dom';
+
+/** 이 깊이부터는 더 들여 쓰지 않는다 (좁은 오른쪽 칸) */
+const MAX_INDENT = 3;
+
+/** 수 번호: 선공 수마다 1씩 오른다 */
+export function moveNumber(fam: AnyFamily, n: HistoryNode): number {
+  let k = 0;
+  for (let p = n.parent; p && p.parent; p = p.parent) if (fam.toMove(p.parent.state) === 0) k++;
+  return k + 1;
+}
+
+/** "3." 또는 "2…" 꼴의 수 이름 */
+export function moveName(fam: AnyFamily, n: HistoryNode): string {
+  const first = fam.toMove(n.parent!.state) === 0;
+  const no = moveNumber(fam, n);
+  return `${first ? `${no}.` : `${no - 1}…`} ${fam.label(n.parent!.state, n.move)}`;
+}
+
+export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void): HTMLElement[] {
+  const onPath = new Set(tree.path());
+  const out: HTMLElement[] = [];
+  const first = tree.root.children[0];
+  if (first) line(out, first, 0);
+  return out;
+
+  function chip(n: HistoryNode): HTMLElement {
+    const cur = n === tree.cursor;
+    return h('button', {
+      class: `chip${cur ? ' cur' : onPath.has(n) ? '' : ' ghost'}`, type: 'button',
+      'aria-current': cur ? 'true' : undefined,
+      onclick: () => onPick(n),
+    }, fam.label(n.parent!.state, n.move));
+  }
+
+  function line(container: HTMLElement[], start: HistoryNode, depth: number) {
+    const cur: { row: HTMLElement | null; pending: HistoryNode[] } = {
+      row: null,
+      pending: start.parent!.children[0] === start ? start.parent!.children.slice(1) : [],
+    };
+    const flush = () => {
+      for (const alt of cur.pending) {
+        if (depth + 1 >= MAX_INDENT) { line(container, alt, depth + 1); continue; }
+        const inner: HTMLElement[] = [];
+        line(inner, alt, depth + 1);
+        container.push(h('div', { class: 'mvar' }, ...inner));
+      }
+      cur.pending = [];
+      cur.row = null;
+    };
+    const newRow = (no: string): HTMLElement => {
+      const row = h('div', { class: 'mpair' }, h('span', { class: 'mnum' }, no));
+      container.push(row);
+      cur.row = row;
+      return row;
+    };
+    for (let n: HistoryNode | undefined = start; n; n = n.children[0]) {
+      const byFirst = fam.toMove(n.parent!.state) === 0;
+      if (byFirst) {
+        if (cur.row) flush();
+        newRow(`${moveNumber(fam, n)}.`).append(chip(n));
+      } else {
+        // 후공 수로 시작하는 줄은 선공 칸을 비워 둔다
+        const row = cur.row ?? newRow(`${moveNumber(fam, n) - 1}…`);
+        if (row.childElementCount === 1) row.append(h('span', { class: 'chip empty' }));
+        row.append(chip(n));
+      }
+      cur.pending.push(...n.children.slice(1));
+      if (!byFirst) flush();
+    }
+    if (cur.row || cur.pending.length) flush();
+  }
+}

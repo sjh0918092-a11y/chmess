@@ -53,6 +53,44 @@ export class HistoryTree {
 
   goTo(n: HistoryNode) { this.cursor = n; }
 
+  /** 같은 국면에서 갈라진 옆 분기로 옮긴다 (-1: 위, 1: 아래). 옮겼으면 true */
+  sibling(dir: -1 | 1): boolean {
+    const p = this.cursor.parent;
+    if (!p) return false;
+    const next = p.children[p.children.indexOf(this.cursor) + dir];
+    if (!next) return false;
+    p.lastChild = next;
+    this.cursor = next;
+    return true;
+  }
+
+  /** n이 속한 분기의 첫 수: 첫째 자식이 아닌 가장 가까운 조상(자신 포함). 주 수순이면 null */
+  variationStart(n: HistoryNode): HistoryNode | null {
+    for (let v: HistoryNode = n; v.parent; v = v.parent) if (v.parent.children[0] !== v) return v;
+    return null;
+  }
+
+  /** n이 속한 분기를 바로 위 수순과 맞바꾼다 (형제 중 첫째로). 바꿨으면 true */
+  promote(n: HistoryNode): boolean {
+    const v = this.variationStart(n);
+    if (!v) return false;
+    const s = v.parent!.children;
+    s.splice(s.indexOf(v), 1);
+    s.unshift(v);
+    return true;
+  }
+
+  /** n과 그 뒤 수순을 모두 지운다. 커서가 그 안에 있으면 n의 부모로 옮긴다. */
+  remove(n: HistoryNode) {
+    const p = n.parent;
+    if (!p) return;
+    p.children.splice(p.children.indexOf(n), 1);
+    if (p.lastChild === n) p.lastChild = p.children[0] ?? null;
+    for (let c: HistoryNode | null = this.cursor; c; c = c.parent) {
+      if (c === n) { this.cursor = p; break; }
+    }
+  }
+
   /** 루트부터 커서까지 */
   path(node: HistoryNode = this.cursor): HistoryNode[] {
     const out: HistoryNode[] = [];

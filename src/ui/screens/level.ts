@@ -765,9 +765,9 @@ export function levelScreen(lv: LevelDef): Screen {
     }));
   }
 
-  /** 첫 실패 대사는 아직 못 깬 레벨에서 진 경우에만(이미 깬 레벨은 영혼이 오가지 않는다). */
+  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다. */
   function failed(lost: number, wasCleared: boolean) {
-    if (wasCleared) showFail(lost);
+    if (wasCleared || lv.id !== levels[0].id) showFail(lost);
     else talkOnce('firstFail', () => showFail(lost));
   }
 

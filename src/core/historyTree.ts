@@ -74,7 +74,11 @@ export class HistoryTree {
     this.cursor = this.root;
   }
 
-  goTo(n: HistoryNode) { this.cursor = n; }
+  /** n으로 옮기고, 처음부터 n까지 지나는 갈림길마다 그 길을 다시하기 대상으로 기억시킨다. */
+  goTo(n: HistoryNode) {
+    for (let c = n; c.parent; c = c.parent) c.parent.lastChild = c;
+    this.cursor = n;
+  }
 
   /** 같은 국면에서 갈라진 옆 분기로 옮긴다 (-1: 위, 1: 아래). 옮겼으면 true */
   sibling(dir: -1 | 1): boolean {

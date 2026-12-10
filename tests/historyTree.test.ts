@@ -64,6 +64,24 @@ test('옆 분기 이동은 다시하기 대상도 그 분기로 바꾼다', () =
   assert.equal(tree.sibling(1), false);
 });
 
+test('수를 클릭해 옮기면 처음부터 그 수까지의 길을 다시하기 대상으로 기억한다', () => {
+  const tree = new HistoryTree(takeaway, takeaway.init({ n: 12, maxTake: 3 }));
+  line(tree, [3, 2, 1]);
+  tree.toStart();
+  line(tree, [2, 1, 3]);
+  const [a, b] = tree.root.children;
+  const deep = a.children[0].children[0];
+  tree.goTo(deep);
+  tree.toStart();
+  tree.redo(); tree.redo(); tree.redo();
+  assert.equal(tree.cursor, deep);
+  // 화살표 이동만으로는 기억이 바뀌지 않는다
+  tree.toStart();
+  tree.redo();
+  assert.equal(tree.cursor, a);
+  assert.notEqual(tree.cursor, b);
+});
+
 test('주 수순으로 올리면 분기의 첫 수가 형제 중 첫째가 된다', () => {
   const tree = new HistoryTree(takeaway, takeaway.init({ n: 12, maxTake: 3 }));
   line(tree, [3, 2, 1]);
@@ -116,7 +134,7 @@ test('기보로 바꿨다가 되살리면 분기 순서, 다시하기 대상, �
   line(tree, [3, 2, 1]);
   line(tree, [3, 1, 2]);
   line(tree, [2, 2]); // 시작 국면과 3 다음의 다시하기 대상이 둘째 자식이 된다
-  tree.goTo(tree.root.children[0].children[0]); // 3 → 2 를 보는 중
+  tree.undo(); // 시작 → 2 를 보는 중. 3 다음의 다시하기 대상(1)은 지금 길 밖에 있다
   assert.equal(tree.root.lastChild, tree.root.children[1]);
   assert.equal(tree.root.children[0].lastChild, tree.root.children[0].children[1]);
   const rec = JSON.parse(JSON.stringify(tree.toRecord({ n: 12, maxTake: 3 })));

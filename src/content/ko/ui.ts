@@ -49,6 +49,7 @@ export const ui = {
   resetMoves: "초기화",
   moveNavigation: "수순 이동",
   deleteBranch: "삭제",
+  promoteBranch: "위로 올리기",
   saveRecord: "저장",
   loadRecord: "불러오기",
   saveTitle: "기보 저장",

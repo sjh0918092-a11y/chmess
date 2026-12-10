@@ -381,7 +381,8 @@ export function levelScreen(lv: LevelDef): Screen {
     }
   }
 
-  // 수를 우클릭하면 마우스 자리에 '삭제' 칸을 띄운다. 누르면 그 수와 뒤 수순을 지운다.
+  // 수를 우클릭하면 마우스 자리에 칸을 띄운다.
+  // 위로 올리기: 그 수가 속한 가지를 바로 위 수순과 맞바꾼다 (주 수순이면 없음). 삭제: 그 수와 뒤 수순을 지운다.
   let treeMenu: HTMLElement | null = null;
   const onMenuOutside = (e: Event) => { if (treeMenu && !treeMenu.contains(e.target as Node)) closeTreeMenu(); };
   function closeTreeMenu() {
@@ -395,8 +396,11 @@ export function levelScreen(lv: LevelDef): Screen {
   }
   function openTreeMenu(n: HistoryNode, x: number, y: number) {
     closeTreeMenu();
-    const del = h('button', { type: 'button', onclick: () => { closeTreeMenu(); tree.remove(n); renderSolo(); } }, ui.deleteBranch);
-    treeMenu = h('div', { class: 'tree-menu', role: 'menu' }, del);
+    const item = (label: string, act: () => void) =>
+      h('button', { type: 'button', role: 'menuitem', onclick: () => { closeTreeMenu(); act(); renderSolo(); } }, label);
+    treeMenu = h('div', { class: 'tree-menu', role: 'menu' },
+      tree.variationStart(n) ? item(ui.promoteBranch, () => tree.promote(n)) : null,
+      item(ui.deleteBranch, () => tree.remove(n)));
     document.body.append(treeMenu);
     // 화면 밖으로 나가지 않게
     const r = treeMenu.getBoundingClientRect();
@@ -406,7 +410,7 @@ export function levelScreen(lv: LevelDef): Screen {
     window.addEventListener('blur', closeTreeMenu);
     window.addEventListener('resize', closeTreeMenu);
     movesList.addEventListener('scroll', closeTreeMenu);
-    del.focus({ preventScroll: true });
+    (treeMenu.firstElementChild as HTMLElement).focus({ preventScroll: true });
   }
 
   /** 이전 수 / 다음 수. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */

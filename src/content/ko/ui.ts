@@ -63,7 +63,6 @@ export const ui = {
   loadTitle: "기보 불러오기",
   recordName: "기보 이름",
   saveNew: "저장",
-  overwriteHeading: "또는 저장한 기보에 덮어쓰기",
   overwrite: "덮어쓰기",
   removeRecord: "삭제",
   noRecords: "저장한 기보가 없습니다.",

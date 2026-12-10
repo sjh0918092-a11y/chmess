@@ -22,7 +22,7 @@ import { createView } from '../../views/registry';
 import { fill, flagIcon, h } from '../dom';
 import { soulBadge, soulNumber } from '../soul';
 import { createCalculator } from '../calculator';
-import { talks, type TalkLine } from '../../content/ko/talks';
+import { talks, type TalkId, type TalkLine } from '../../content/ko/talks';
 import { showTalk } from '../talk';
 import { maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
@@ -322,12 +322,11 @@ export function levelScreen(lv: LevelDef): Screen {
       done(records.save(lv.id, input.value, record(), tree.size(), fallback));
     });
     if (full) error.textContent = ui.recordsFull(MAX_RECORDS);
-    close = openModal(h('div', { class: 'record-card' },
-      h('h2', {}, ui.saveTitle),
+    // 방금 누른 버튼의 창이라 제목은 보이지 않게 두고 화면 읽기용 이름만 붙인다
+    close = openModal(h('div', { class: 'record-card', 'aria-label': ui.saveTitle },
       form,
       error,
       saved.length ? h('div', { class: 'record-list' },
-        h('p', { class: 'record-sub' }, ui.overwriteHeading),
         ...saved.map((r) => recordRow(r, h('button', {
           class: 'link', type: 'button',
           // 이름 칸을 고치지 않았으면 원래 이름을 그대로 둔다
@@ -362,8 +361,8 @@ export function levelScreen(lv: LevelDef): Screen {
       }) : [h('p', { class: 'record-sub' }, ui.noRecords)]));
     };
     refresh();
-    close = openModal(h('div', { class: 'record-card' },
-      h('h2', {}, ui.loadTitle),
+    // 방금 누른 버튼의 창이라 제목은 보이지 않게 두고 화면 읽기용 이름만 붙인다
+    close = openModal(h('div', { class: 'record-card', 'aria-label': ui.loadTitle },
       body,
       h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
     ), { dismissible: true });
@@ -532,6 +531,13 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 라플라스 대사 ----------
   let closeTalk: (() => void) | null = null;
+  /** 처음 한 번만 나오는 대사 묶음. 이미 봤으면 바로 then으로 넘어간다. */
+  function talkOnce(id: TalkId, then: () => void) {
+    if (progress.hasSeenTalk(id) || !talks[id].length) { then(); return; }
+    progress.markTalkSeen(id);
+    talk(talks[id], then);
+  }
+
   function talk(lines: TalkLine[], onDone = () => {}) {
     if (!lines.length) return;
     closeTalk?.();
@@ -724,11 +730,13 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
-      showFail(progress.fail(lv.id));
+      const wasCleared = progress.level(lv.id).cleared;
+      failed(progress.fail(lv.id), wasCleared);
     });
     actions.replaceChildren(resign);
     renderMatch(false);
-    maybeAi();
+    // 첫 도전이면 대사가 끝난 뒤에 대국이 움직인다(후공이면 라플라스의 첫 수)
+    talkOnce('firstChallenge', maybeAi);
   }
 
   function proofGameEnded(o: Outcome) {
@@ -736,12 +744,14 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
+    const wasCleared = progress.level(lv.id).cleared;
     const soulLost = !pass ? progress.fail(lv.id) : 0;
     const gained = pass ? progress.clear(lv.id) : 0;
     later(() => {
       if (proof !== p) return;
-      if (!pass) showFail(soulLost);
-      else solved(p.answer, gained);
+      if (!pass) failed(soulLost, wasCleared);
+      else if (wasCleared) solved(p.answer, gained);
+      else talkOnce('firstClear', () => solved(p.answer, gained));
     }, 900);
   }
 
@@ -753,6 +763,12 @@ export function levelScreen(lv: LevelDef): Screen {
       label: delta ? ui.soulChange(soulNumber(n - delta), soulNumber(n)) : soulLabel(n),
       from: n - delta, size: 57,
     }));
+  }
+
+  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다. */
+  function failed(lost: number, wasCleared: boolean) {
+    if (wasCleared || lv.id !== levels[0].id) showFail(lost);
+    else talkOnce('firstFail', () => showFail(lost));
   }
 
   function showFail(lost: number) {

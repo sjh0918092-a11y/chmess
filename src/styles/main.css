@@ -22,6 +22,8 @@ html, body { height: 100%; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
 }
+/* 드래그로 고른 글자: 브라우저 기본 파란색 대신 검은 바탕에 바탕색 글자 */
+::selection { background: var(--ink); color: var(--bg); }
 body {
   margin: 0; background: var(--bg); color: var(--ink); cursor: var(--cursor-default);
   font: 16px/1.6 'Galmuri11', monospace;

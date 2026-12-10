@@ -41,7 +41,9 @@ export function moveName(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): str
 export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void,
   onMenu?: (n: HistoryNode, x: number, y: number) => void,
   edit?: { node: HistoryNode; el: HTMLElement }): HTMLElement[] {
+  // 지금 서 있는 수순: 처음부터 현재 수까지, 그리고 앞으로 버튼이 따라갈 수들
   const onPath = new Set(tree.path());
+  for (let n = tree.cursor.lastChild; n; n = n.lastChild) onPath.add(n);
   const menu = (n: HistoryNode) => onMenu ? (e: Event) => {
     e.preventDefault();
     const m = e as MouseEvent;

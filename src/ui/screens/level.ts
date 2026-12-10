@@ -322,8 +322,8 @@ export function levelScreen(lv: LevelDef): Screen {
       done(records.save(lv.id, input.value, record(), tree.size(), fallback));
     });
     if (full) error.textContent = ui.recordsFull(MAX_RECORDS);
-    close = openModal(h('div', { class: 'record-card' },
-      h('h2', {}, ui.saveTitle),
+    // 방금 누른 버튼의 창이라 제목은 보이지 않게 두고 화면 읽기용 이름만 붙인다
+    close = openModal(h('div', { class: 'record-card', 'aria-label': ui.saveTitle },
       form,
       error,
       saved.length ? h('div', { class: 'record-list' },
@@ -361,8 +361,8 @@ export function levelScreen(lv: LevelDef): Screen {
       }) : [h('p', { class: 'record-sub' }, ui.noRecords)]));
     };
     refresh();
-    close = openModal(h('div', { class: 'record-card' },
-      h('h2', {}, ui.loadTitle),
+    // 방금 누른 버튼의 창이라 제목은 보이지 않게 두고 화면 읽기용 이름만 붙인다
+    close = openModal(h('div', { class: 'record-card', 'aria-label': ui.loadTitle },
       body,
       h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
     ), { dismissible: true });

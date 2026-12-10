@@ -366,10 +366,10 @@ p { margin: 0; }
   .paper .throw-view .take-buttons { grid-area: btn; max-width: 420px; justify-self: center; margin-top: 8px; }
 
   .col-right .moves { flex: 1; min-height: 0; overflow: hidden; border: 0; padding: 0; }
-  /* 오른쪽 칸은 좁아서 초기화 · 저장 · 불러오기를 제목선 아래 한 줄에 둔다 */
+  /* 오른쪽 칸은 좁아서 초기화 · 저장 · 불러오기를 제목선 아래 한 줄에 칸 폭만큼 고르게 벌려 둔다 */
   .col-right .moves-head { flex: none; display: block; }
   .col-right .moves-label { display: block; font-size: 15px; font-weight: 700; color: var(--ink); padding-bottom: 6px; margin: 0 0 2px; border-bottom: 1px solid var(--ink); }
-  .col-right .moves-head .controls { justify-content: flex-start; gap: 0 12px; margin: 0; }
+  .col-right .moves-head .controls { justify-content: space-between; gap: 0 12px; margin: 0; }
   .col-right .moves-head .link { padding-inline: 0; }
   .mlist { display: grid; gap: 0; align-content: start; flex: 1; min-height: 0; overflow-y: auto; }
   .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }

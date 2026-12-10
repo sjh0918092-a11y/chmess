@@ -24,12 +24,17 @@ import { soulBadge, soulNumber } from '../soul';
 import { createCalculator } from '../calculator';
 import { talks, type TalkLine } from '../../content/ko/talks';
 import { showTalk } from '../talk';
+import { maskIcon } from '../sprite';
+import arrowSprite from '../../assets/arrow.svg?sprite';
+import arrowFilledSprite from '../../assets/arrow-filled.svg?sprite';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** 수순 화살표 폭(CSS px 기준). 원본 20×19를 정수 배로 키운다 */
+const ARROW_SIZE = 40;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
 const SOUL_DELTA_HOLD = 700;
 
@@ -413,18 +418,19 @@ export function levelScreen(lv: LevelDef): Screen {
     (treeMenu.firstElementChild as HTMLElement).focus({ preventScroll: true });
   }
 
+  /** 사용자가 그린 화살표. 평소엔 속이 빈 모양, 마우스를 올리면 속이 찬 모양 */
+  function arrowButton(dir: 'back' | 'forward', disabled: boolean, label: string, onclick: () => void) {
+    return h('button', { class: `arrow-btn ${dir}`, type: 'button', disabled, 'aria-label': label, onclick },
+      maskIcon(arrowSprite, ARROW_SIZE, 'arrow-outline'),
+      maskIcon(arrowFilledSprite, ARROW_SIZE, 'arrow-filled'));
+  }
+
   /** 이전 수 / 다음 수. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */
   function renderNavigation(canBack: boolean, canFwd: boolean, back: () => void, fwd: () => void) {
     controls.replaceChildren();
     moveNav.replaceChildren(
-      h('button', {
-        class: 'btn small', type: 'button', disabled: !canBack,
-        'aria-label': ui.undo, onclick: back,
-      }, '<'),
-      h('button', {
-        class: 'btn small', type: 'button', disabled: !canFwd,
-        'aria-label': ui.redo, onclick: fwd,
-      }, '>'),
+      arrowButton('back', !canBack, ui.undo, back),
+      arrowButton('forward', !canFwd, ui.redo, fwd),
     );
   }
 

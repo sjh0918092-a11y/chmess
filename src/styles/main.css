@@ -136,10 +136,6 @@ p { margin: 0; }
 .tag { color: var(--muted); font-size: 14px; }
 /* 영혼: 사용자가 그린 혼 아이콘 + 숫자 */
 .soul { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
-.soul-icon {
-  display: block; flex: none; background: currentColor;
-  mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat;
-}
 .soul-from { color: var(--soft); }
 .soul-value.changed { display: inline-block; }
 .btn-cost { margin-left: .5em; gap: .25em; color: inherit; }
@@ -175,7 +171,20 @@ p { margin: 0; }
 .moves-head .controls:empty { display: none; }
 .moves-head .link { min-height: 36px; font-size: 14px; white-space: nowrap; }
 .move-nav { display: flex; justify-content: center; gap: 12px; flex: none; padding-top: 12px; }
-.move-nav .btn { width: 64px; min-height: 48px; padding: 0; font-size: 24px; }
+.mask-icon {
+  display: block; flex: none; background: currentColor;
+  mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat;
+}
+/* 수순 앞뒤: 테두리 없는 화살표만. 평소엔 속이 빈 모양, 마우스를 올리면 속이 찬 모양 */
+.arrow-btn { display: grid; place-items: center; padding: 4px 8px; border: 0; background: none; color: var(--ink); cursor: var(--cursor-pointer); }
+.arrow-btn > * { grid-area: 1 / 1; }
+.arrow-btn.forward > * { transform: scaleX(-1); }
+.arrow-btn .arrow-filled { visibility: hidden; }
+.arrow-btn:disabled { opacity: .35; cursor: var(--cursor-default); }
+@media (hover: hover) {
+  .arrow-btn:hover:not(:disabled) .arrow-filled { visibility: visible; }
+  .arrow-btn:hover:not(:disabled) .arrow-outline { visibility: hidden; }
+}
 
 .chip { min-height: 36px; padding: 0; border: 0; background: transparent; cursor: var(--cursor-pointer); white-space: nowrap; }
 .chip.ghost { color: var(--faint); }

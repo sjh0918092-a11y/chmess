@@ -20,6 +20,38 @@ export function paintSprite(canvas: HTMLCanvasElement, sprite: Sprite, ink: stri
   }
 }
 
+const masks = new WeakMap<Sprite, Map<number, string>>();
+
+/** 정수 배율로 그린 스프라이트를 마스크 이미지 URL로 (스프라이트·배율마다 한 번). */
+function maskUrl(sprite: Sprite, scale: number): string {
+  let byScale = masks.get(sprite);
+  if (!byScale) masks.set(sprite, (byScale = new Map()));
+  let url = byScale.get(scale);
+  if (!url) {
+    const canvas = document.createElement('canvas');
+    paintSprite(canvas, sprite, '#000', scale);
+    url = `url(${canvas.toDataURL()})`;
+    byScale.set(scale, url);
+  }
+  return url;
+}
+
+/**
+ * 스프라이트 한 칸이 물리 픽셀 정수 배가 되도록 그린 마스크 아이콘.
+ * 마스크로 칠하므로 늘 글자색(currentColor)을 따른다. cssSize는 원하는 폭(CSS px)의 기준.
+ */
+export function maskIcon(sprite: Sprite, cssSize: number, className: string): HTMLElement {
+  const dpr = window.devicePixelRatio || 1;
+  const scale = Math.max(1, Math.round((cssSize / sprite.width) * dpr));
+  const icon = h('span', { class: `mask-icon ${className}`, 'aria-hidden': 'true' });
+  const url = maskUrl(sprite, scale);
+  icon.style.width = `${(sprite.width * scale) / dpr}px`;
+  icon.style.height = `${(sprite.height * scale) / dpr}px`;
+  icon.style.maskImage = url;
+  icon.style.setProperty('-webkit-mask-image', url);
+  return icon;
+}
+
 export const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
 
 export function createSprite(className: string, label: string) {

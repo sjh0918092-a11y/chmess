@@ -524,10 +524,10 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
-  function startButton(side: Player): HTMLElement {
+  function startButton(side: Player, enabled: boolean): HTMLElement {
     const cost = soulBadge(1, { label: ui.sparCost });
     cost.classList.add('btn-cost');
-    return h('button', { class: 'btn', type: 'button', onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
+    return h('button', { class: 'btn', type: 'button', disabled: !enabled, onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
   }
 
   // ---------- 라플라스 대사 ----------
@@ -578,7 +578,10 @@ export function levelScreen(lv: LevelDef): Screen {
     const first = !progress.hasSeenTalk('firstSpar');
     if (first) progress.markTalkSeen('firstSpar');
     const broke = !progress.canSpar();
-    talk(first ? [...talks.firstSpar, ...(broke ? talks.firstSparNoSoul : [])] : broke ? talks.noSoul : []);
+    // '영혼이 없네'는 처음 한 번만 (첫 연습 대국 대사에 붙어 나왔으면 그걸로 끝)
+    const noSoulNew = broke && !progress.hasSeenTalk('noSoul');
+    if (noSoulNew) progress.markTalkSeen('noSoul');
+    talk(first ? [...talks.firstSpar, ...(noSoulNew ? talks.firstSparNoSoul : [])] : noSoulNew ? talks.noSoul : []);
   }
 
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
@@ -589,8 +592,8 @@ export function levelScreen(lv: LevelDef): Screen {
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const can = progress.canSpar();
-    // 영혼이 없으면 시작 버튼을 두지 않는다. 이유는 라플라스가 말해 준다(sparTalk).
-    fill(status, can ? h('span', { class: 'spar-pick' }, startButton(0), startButton(1)) : null);
+    // 영혼이 없으면 시작 버튼을 비활성화한다. 이유는 라플라스가 처음 한 번 말해 준다(sparTalk).
+    fill(status, h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();

@@ -59,7 +59,7 @@ export const talks = {
   firstSparNoSoul: [
     { face: "pouty", text: "그런데 지금 영혼이 없네. 영혼이 있을 때 다시 와." },
   ],
-  /** 영혼이 1보다 적은데 연습 대국 탭에 들어왔을 때 */
+  /** 영혼이 1보다 적은데 연습 대국 탭에 들어왔을 때(처음 한 번만. 첫 연습 대국 때 firstSparNoSoul을 들었으면 안 나옴) */
   noSoul: [
     { face: "pouty", text: "지금 영혼이 없네. 영혼이 있을 때 다시 와." },
   ],

@@ -374,8 +374,11 @@ p { margin: 0; }
   }
   .paper .board-fig { justify-content: safe center; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */
-  .paper .take-view { width: min(100cqw, 420px); }
-  .paper .two-pile-view { width: min(100cqw, 420px); }
+  /* 돌 줍기·두 무더기는 종이가 넓으니 돌을 크게: 판 폭을 넓히고 무더기 폭 제한을 푼다(돌 크기는 정수 배율로 맞춰짐) */
+  .paper .take-view { width: min(100cqw, 520px); }
+  .paper .take-view > .pile:not(.large-pile) { width: min(100%, 480px); }
+  .paper .two-pile-view { width: min(100cqw, 520px); gap: 40px; }
+  .paper .heap .pile { width: 100%; gap: 12px; }
   .paper .throw-view {
     width: min(100cqw, 680px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 28px;
     grid-template-areas: "p0 ground p1" "btn btn btn"; align-items: center;

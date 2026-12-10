@@ -25,16 +25,16 @@ import { createCalculator } from '../calculator';
 import { talks, type TalkLine } from '../../content/ko/talks';
 import { showTalk } from '../talk';
 import { maskIcon } from '../sprite';
-import arrowSprite from '../../assets/arrow.svg?sprite';
-import arrowFilledSprite from '../../assets/arrow-filled.svg?sprite';
+import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
+import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
-/** 수순 화살표 폭(CSS px 기준). 원본 11×11을 정수 배로 키운다 */
-const ARROW_SIZE = 44;
+/** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
+const ARROW_SCALE = 3;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
 const SOUL_DELTA_HOLD = 700;
 
@@ -268,7 +268,13 @@ export function levelScreen(lv: LevelDef): Screen {
       animate,
     });
     const atRoot = !node.parent;
-    renderNavigation(!atRoot, !!node.lastChild, () => { tree.undo(); renderSolo(); }, () => { tree.redo(); renderSolo(); });
+    renderNavigation({
+      canBack: !atRoot, canFwd: !!node.lastChild,
+      first: () => { tree.toStart(); renderSolo(); },
+      back: () => { tree.undo(); renderSolo(); },
+      fwd: () => { tree.redo(); renderSolo(); },
+      last: () => { while (tree.cursor.lastChild) tree.redo(); renderSolo(); },
+    });
     controls.replaceChildren(
       h('button', {
         class: 'link', type: 'button', disabled: !tree.root.children.length,
@@ -418,19 +424,20 @@ export function levelScreen(lv: LevelDef): Screen {
     (treeMenu.firstElementChild as HTMLElement).focus({ preventScroll: true });
   }
 
-  /** 사용자가 그린 화살표. 평소엔 속이 빈 모양, 마우스를 올리면 속이 찬 모양 */
-  function arrowButton(dir: 'back' | 'forward', disabled: boolean, label: string, onclick: () => void) {
-    return h('button', { class: `arrow-btn ${dir}`, type: 'button', disabled, 'aria-label': label, onclick },
-      maskIcon(arrowSprite, ARROW_SIZE, 'arrow-outline'),
-      maskIcon(arrowFilledSprite, ARROW_SIZE, 'arrow-filled'));
+  /** 사용자가 그린 화살표. 맨 처음·이전 수 그림을 좌우반전해 다음 수·맨 끝으로 쓴다. */
+  function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {
+    return h('button', { class: flip ? 'arrow-btn flip' : 'arrow-btn', type: 'button', disabled, 'aria-label': label, onclick },
+      maskIcon(sprite, sprite.width * ARROW_SCALE, 'arrow-icon'));
   }
 
-  /** 이전 수 / 다음 수. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */
-  function renderNavigation(canBack: boolean, canFwd: boolean, back: () => void, fwd: () => void) {
+  /** 맨 처음 / 이전 수 / 다음 수 / 맨 끝. 기록 조작(초기화·저장·불러오기)은 혼자 두기에서만 따로 채운다. */
+  function renderNavigation(nav: { canBack: boolean; canFwd: boolean; first: () => void; back: () => void; fwd: () => void; last: () => void }) {
     controls.replaceChildren();
     moveNav.replaceChildren(
-      arrowButton('back', !canBack, ui.undo, back),
-      arrowButton('forward', !canFwd, ui.redo, fwd),
+      arrowButton(arrowFirstSprite, false, !nav.canBack, ui.toFirst, nav.first),
+      arrowButton(arrowBackSprite, false, !nav.canBack, ui.undo, nav.back),
+      arrowButton(arrowBackSprite, true, !nav.canFwd, ui.redo, nav.fwd),
+      arrowButton(arrowFirstSprite, true, !nav.canFwd, ui.toLast, nav.last),
     );
   }
 
@@ -475,7 +482,8 @@ export function levelScreen(lv: LevelDef): Screen {
     const can = progress.canSpar();
     // 영혼이 없으면 시작 버튼을 두지 않는다. 이유는 라플라스가 말해 준다(sparTalk).
     fill(status, can ? h('span', { class: 'spar-pick' }, startButton(0), startButton(1)) : null);
-    renderNavigation(false, false, () => {}, () => {});
+    const none = () => {};
+    renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
     renderMoves([]);
   }
@@ -542,7 +550,11 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     const can = canReview(g);
     // 연습 대국의 초기화는 새 판이므로 두지 않는다. 새 게임은 선후공 고르기로 돌아간다(값은 거기서 낸다).
-    renderNavigation(can && g.view > 0, can && !atLatest, () => seek(g.view - 1), () => seek(g.view + 1));
+    renderNavigation({
+      canBack: can && g.view > 0, canFwd: can && !atLatest,
+      first: () => seek(0), back: () => seek(g.view - 1),
+      fwd: () => seek(g.view + 1), last: () => seek(g.line.length - 1),
+    });
     if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, ui.importToStudy) : null,

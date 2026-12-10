@@ -764,10 +764,16 @@ export function levelScreen(lv: LevelDef): Screen {
     }));
   }
 
-  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다. */
+  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다.
+   *  영혼이 처음 음수가 된 대사는 어느 레벨에서든 나온다. */
   function failed(lost: number, wasCleared: boolean) {
-    if (wasCleared || lv.id !== levels[0].id) showFail(lost);
-    else talkOnce('firstFail', () => showFail(lost));
+    // 영혼이 처음 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
+    const negative = () => {
+      if (lost > 0 && progress.soul() < 0) talkOnce('firstNegative', () => showFail(lost));
+      else showFail(lost);
+    };
+    if (wasCleared || lv.id !== levels[0].id) negative();
+    else talkOnce('firstFail', negative);
   }
 
   function showFail(lost: number) {

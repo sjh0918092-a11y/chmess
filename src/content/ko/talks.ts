@@ -75,6 +75,11 @@ export const talks = {
     { face: "pouty", text: "…이겼네. 제법인걸." },
     { face: "normal", text: "이제 어떻게 하는지 알았지? 다음 게임도 기대할게!" },
   ],
+  /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). 임시 대사 */
+  firstNegative: [
+    { face: "scary", text: "어머, 영혼이 바닥났네? 이제부터는 빚이야." },
+    { face: "normal", text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고." },
+  ],
 } satisfies Record<string, TalkLine[]>;
 
 export type TalkId = keyof typeof talks;

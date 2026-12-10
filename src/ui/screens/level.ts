@@ -327,7 +327,6 @@ export function levelScreen(lv: LevelDef): Screen {
       form,
       error,
       saved.length ? h('div', { class: 'record-list' },
-        h('p', { class: 'record-sub' }, ui.overwriteHeading),
         ...saved.map((r) => recordRow(r, h('button', {
           class: 'link', type: 'button',
           // 이름 칸을 고치지 않았으면 원래 이름을 그대로 둔다

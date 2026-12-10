@@ -290,8 +290,13 @@ p { margin: 0; }
 .tree-menu button { min-width: 72px; padding: 4px 14px; border: 0; background: transparent; text-align: left; cursor: var(--cursor-pointer); }
 .tree-menu button:hover, .tree-menu button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
 .tree-menu-sep { margin: 0; border: 0; border-top: 2px solid var(--ink); }
-.comment-input { width: 100%; padding: 6px 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; resize: vertical; }
-.comment-input:focus { outline: 1px solid var(--ink); outline-offset: -4px; }
+/* 주석 자리에 바로 쓰는 칸: 주석과 같은 자리·글꼴, 내용만큼 늘어난다 */
+.mnote-input {
+  display: block; width: calc(100% - 36px); margin: 0 0 6px 36px; padding: 2px 6px; overflow: hidden; resize: none;
+  font: inherit; line-height: 1.5; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0;
+}
+.mnote-input:focus { outline: none; }
+.mnote-input::placeholder { color: var(--soft); }
 /* 기보 저장 · 불러오기 창 */
 .record-form { display: flex; gap: 8px; }
 .record-name { flex: 1; min-height: 44px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 0; }

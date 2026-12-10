@@ -7,7 +7,7 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
-import { endMark, moveName, renderHistoryTree } from '../historyTreeView';
+import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
@@ -381,7 +381,18 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderTree() {
     closeTreeMenu();
     movesList.classList.add('tree');
-    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu));
+    // 쓰던 수가 지워졌으면 입력을 그만둔다
+    if (commenting && !tree.path(commenting).every((x) => !x.parent || x.parent.children.includes(x))) commenting = null;
+    const editor = commenting ? commentEditor(commenting) : null;
+    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu,
+      editor && commenting ? { node: commenting, el: editor } : undefined));
+    if (editor) {
+      const input = editor as HTMLTextAreaElement;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      fitHeight(input);
+      input.scrollIntoView({ block: 'nearest' });
+    }
     // 현재 수가 보이게: 오른쪽 칸 목록 안에서만 스크롤한다 (모바일은 페이지를 움직이지 않음)
     const cur = movesList.querySelector<HTMLElement>('.chip.cur');
     if (cur && movesList.scrollHeight > movesList.clientHeight) {
@@ -430,26 +441,43 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 사용자가 그린 화살표. 맨 처음·이전 수 그림을 좌우반전해 다음 수·맨 끝으로 쓴다. */
-  /** 주석 달기·수정 창. 비워서 저장하면 주석을 지운다. Enter로 저장, Shift+Enter로 줄바꿈 */
-  function editComment(n: HistoryNode) {
-    let close = () => {};
+  // ---------- 주석: 수 아래 주석 자리에서 바로 쓴다 ----------
+  /** 주석을 쓰는 중인 수 */
+  let commenting: HistoryNode | null = null;
+
+  function editComment(n: HistoryNode) { commenting = n; }
+
+  const fitHeight = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
+
+  /**
+   * Enter: 저장, Shift+Enter: 줄바꿈, Esc: 취소. 다른 곳을 누르면(포커스가 빠지면) 저장한다.
+   * 비워서 저장하면 주석을 지운다.
+   */
+  function commentEditor(n: HistoryNode): HTMLElement {
     const input = h('textarea', {
-      class: 'comment-input', rows: 3, maxlength: COMMENT_MAX, 'aria-label': ui.commentLabel,
+      class: 'mnote-input', rows: 1, maxlength: COMMENT_MAX, 'aria-label': ui.commentLabel,
+      placeholder: ui.commentPlaceholder,
     });
     input.value = n.comment ?? '';
-    const save = () => { tree.setComment(n, input.value); close(); renderSolo(); };
+    let done = false;
+    const finish = (save: boolean, rerender: boolean) => {
+      if (done) return;
+      done = true;
+      if (save) tree.setComment(n, input.value);
+      commenting = null;
+      if (rerender) { renderSolo(); return; }
+      // 다른 수·버튼을 누르다 포커스가 빠진 경우: 그 클릭이 살도록 목록을 다시 그리지 않고 이 칸만 바꾼다
+      if (n.comment) input.replaceWith(h('div', { class: 'mnote', onclick: () => { tree.goTo(n); renderSolo(); } }, n.comment));
+      else input.remove();
+    };
+    input.addEventListener('input', () => fitHeight(input));
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true, true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false, true); }
     });
-    close = openModal(h('div', { class: 'record-card' },
-      h('h2', {}, `${n.comment ? ui.editComment : ui.addComment} · ${moveName(fam, tree, n)}`),
-      input,
-      h('div', { class: 'row' },
-        h('button', { class: 'btn primary', type: 'button', onclick: save }, ui.saveComment),
-        h('button', { class: 'btn', type: 'button', onclick: () => close() }, ui.cancel)),
-    ), { dismissible: true });
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    input.addEventListener('blur', () => finish(true, false));
+    return input;
   }
 
   function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {

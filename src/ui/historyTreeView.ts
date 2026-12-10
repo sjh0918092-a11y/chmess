@@ -33,9 +33,13 @@ export function moveName(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): str
   return `${first ? `${no}.` : `${no - 1}…`} ${nodeLabel(fam, tree, n)}`;
 }
 
-/** onMenu: 수를 우클릭했을 때 (그 수와 마우스 위치) */
+/**
+ * onMenu: 수를 우클릭했을 때 (그 수와 마우스 위치).
+ * edit: 주석을 쓰는 중인 수와 입력칸. 그 수의 주석 자리에 입력칸을 둔다.
+ */
 export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n: HistoryNode) => void,
-  onMenu?: (n: HistoryNode, x: number, y: number) => void): HTMLElement[] {
+  onMenu?: (n: HistoryNode, x: number, y: number) => void,
+  edit?: { node: HistoryNode; el: HTMLElement }): HTMLElement[] {
   const onPath = new Set(tree.path());
   const menu = (n: HistoryNode) => onMenu ? (e: Event) => {
     e.preventDefault();
@@ -98,7 +102,8 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       }
       cur.pending.push(...n.children.slice(1));
       if (byFirst) no++;
-      if (n.comment) { container.push(note(n)); flush(); }
+      const under = edit?.node === n ? edit.el : n.comment ? note(n) : null;
+      if (under) { container.push(under); flush(); }
       else if (!byFirst) flush();
     }
     if (cur.row || cur.pending.length) flush();

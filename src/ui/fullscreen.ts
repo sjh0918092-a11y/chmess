@@ -13,7 +13,6 @@ export function createFullscreenControl(): HTMLElement | null {
     const active = !!document.fullscreenElement;
     button.textContent = active ? ui.exitFullscreen : ui.fullscreen;
     button.setAttribute('aria-pressed', String(active));
-    button.title = active ? ui.exitFullscreenHint : ui.fullscreen;
     button.disabled = pending;
   };
 

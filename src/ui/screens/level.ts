@@ -277,11 +277,11 @@ export function levelScreen(lv: LevelDef): Screen {
     treeOps.replaceChildren(...(node.parent ? [
       h('span', { class: 'tree-sel' }, moveName(fam, node)),
       h('button', {
-        class: 'link', type: 'button', title: ui.deleteBranchHint,
+        class: 'link', type: 'button',
         onclick: () => { tree.remove(node); renderSolo(); },
       }, ui.deleteBranch),
       h('button', {
-        class: 'link', type: 'button', title: ui.promoteBranchHint, disabled: !tree.variationStart(node),
+        class: 'link', type: 'button', disabled: !tree.variationStart(node),
         onclick: () => { tree.promote(node); renderSolo(); },
       }, ui.promoteBranch),
     ] : []));
@@ -298,16 +298,16 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderNavigation(canReset: boolean, canBack: boolean, canFwd: boolean,
     reset: () => void, back: () => void, fwd: () => void) {
     controls.replaceChildren(h('button', {
-      class: 'link', type: 'button', disabled: !canReset, title: ui.resetMovesHint, onclick: reset,
+      class: 'link', type: 'button', disabled: !canReset, onclick: reset,
     }, ui.resetMoves));
     moveNav.replaceChildren(
       h('button', {
         class: 'btn small', type: 'button', disabled: !canBack,
-        'aria-label': ui.undo, title: ui.undo, onclick: back,
+        'aria-label': ui.undo, onclick: back,
       }, '<'),
       h('button', {
         class: 'btn small', type: 'button', disabled: !canFwd,
-        'aria-label': ui.redo, title: ui.redo, onclick: fwd,
+        'aria-label': ui.redo, onclick: fwd,
       }, '>'),
     );
   }

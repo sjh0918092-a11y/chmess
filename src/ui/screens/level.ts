@@ -538,7 +538,7 @@ export function levelScreen(lv: LevelDef): Screen {
     closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); }, {
       rules: rulesPanel, soul: soulLine, solo: tabs.children[0], spar: tabs.children[1],
       challenge: footer.querySelector('button'),
-    });
+    }, el.querySelector('.paper') ?? undefined);
   }
 
   /** 연습 대국 탭에 들어왔을 때: 처음이면 값을 받는다는 말, 영혼이 없으면 돌려보내는 말 */

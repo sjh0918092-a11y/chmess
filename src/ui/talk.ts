@@ -17,7 +17,7 @@ const TYPE_MS = 35;
  * 대사에 target이 있으면 targets에서 그 요소를 찾아 점선 테두리로 짚는다.
  */
 export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => void,
-  targets: Partial<Record<TalkTarget, Element | null>> = {}): () => void {
+  targets: Partial<Record<TalkTarget, Element | null>> = {}, frame?: Element): () => void {
   const screen = createVirtualScreen('talk-overlay');
   const portrait = createSprite('talk-portrait', ui.laplace);
   const name = h('p', { class: 'dialog-name' }, speaker);
@@ -27,6 +27,25 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   const face = h('div', { class: 'talk-face' }, portrait.el);
   screen.stage.append(face, box);
   parent.append(screen.el);
+  // frame(종이)을 주면 얼굴창 왼쪽 끝을 종이 왼쪽 끝에, 대화창 오른쪽 끝을 종이 오른쪽 끝에 맞춘다.
+  // 종이는 반응형 레이아웃이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
+  let frameRequest = 0;
+  function alignToFrame() {
+    frameRequest = 0;
+    const r = frame?.getBoundingClientRect();
+    if (!r || !r.width) { face.style.left = box.style.left = box.style.right = ''; return; }
+    const stage = screen.stage.getBoundingClientRect();
+    const unit = stage.width / screen.stage.offsetWidth; // 가상 1px의 CSS 폭
+    const left = (r.left - stage.left) / unit;
+    const right = (r.right - stage.left) / unit;
+    face.style.left = `${left}px`;
+    box.style.left = `${left + face.offsetWidth + 6}px`;
+    box.style.right = `${screen.stage.offsetWidth - right}px`;
+  }
+  // 가상 화면이 먼저 배율을 다시 잡은 다음 프레임에 맞춘다.
+  const realign = () => { if (!frameRequest) frameRequest = requestAnimationFrame(() => { frameRequest = requestAnimationFrame(alignToFrame); }); };
+  // 화면이 막 만들어지는 중이면 종이가 아직 배치 전이므로 다음 프레임에도 한 번 더 맞춘다.
+  if (frame) { alignToFrame(); realign(); window.addEventListener('resize', realign); }
   // 짚는 요소에 직접 점선 테두리(outline)를 씌운다.
   let pointed: Element | null = null;
   function point(el: Element | null) {
@@ -91,6 +110,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     closed = true;
     stopTyping();
     screen.dispose();
+    window.removeEventListener('resize', realign);
+    cancelAnimationFrame(frameRequest);
     window.removeEventListener('keydown', onKey, true);
     screen.el.remove();
     point(null);

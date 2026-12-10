@@ -1,6 +1,7 @@
 // 혼자 두기 수순 트리. 주 수순(첫째 자식)을 한 줄에 두 수(선공, 후공)씩 쓰고,
 // 분기는 "갈라지는 국면을 만든 수"가 있는 줄 바로 아래에 한 칸 들여 쓴다.
-// 주석은 그 수 바로 아래 줄에 쓴다. 선공 수에 주석이 있으면 줄을 끊고 후공 수는 "1…"로 다음 줄에서 잇는다.
+// 주석은 그 수 바로 아래 줄에 쓴다. 주석이 달린 수는 선공이든 후공이든 혼자 한 줄에 둔다:
+// 선공 수 뒤에서 줄을 끊고 후공 수는 "1…"로 다음 줄에서 잇고, 후공 수는 그 앞에서 줄을 끊어 "1…"로 쓴다.
 import type { AnyFamily, Outcome } from '../core/types';
 import type { HistoryNode, HistoryTree } from '../core/historyTree';
 import { h } from './dom';
@@ -91,10 +92,13 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
     let no = moveNumber(fam, start);
     for (let n: HistoryNode | undefined = start; n; n = n.children[0]) {
       const byFirst = fam.toMove(n.parent!.state) === 0;
+      const under = edit?.node === n ? edit.el : n.comment ? note(n) : null;
       if (byFirst) {
         if (cur.row) flush();
         newRow(`${no}.`).append(chip(n));
       } else {
+        // 주석이 달린 후공 수는 선공 수와 같은 줄에 두지 않는다 (어느 수의 주석인지 헷갈리지 않게)
+        if (under && cur.row) flush();
         // 후공 수로 시작하는 줄은 선공 칸을 비워 둔다
         const row = cur.row ?? newRow(`${no - 1}…`);
         if (row.childElementCount === 1) row.append(h('span', { class: 'chip empty' }));
@@ -102,7 +106,6 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
       }
       cur.pending.push(...n.children.slice(1));
       if (byFirst) no++;
-      const under = edit?.node === n ? edit.el : n.comment ? note(n) : null;
       if (under) { container.push(under); flush(); }
       else if (!byFirst) flush();
     }

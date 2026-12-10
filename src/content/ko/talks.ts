@@ -8,6 +8,8 @@ export interface TalkLine {
   face: Face;
   text: string;
   target?: TalkTarget;
+  /** 이 대사 동안 화면을 암전한다. 앞 대사와 다르면 서서히 어두워지거나 밝아진 뒤 대사가 뜬다. */
+  dark?: boolean;
 }
 
 export const talks = {
@@ -83,16 +85,18 @@ export const talks = {
     { face: "normal", text: "어머, 영혼이 떨어졌네?" },
     { face: "confident", text: "한 번 더 지면 어떻게 될까? 기대되지?" },
   ],
-  /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). 임시 대사 */
+  /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). dark가 붙은 줄 동안 화면이 암전된다 */
   firstNegative: [
     {
       face: "confident",
       text: "마지막 남은 영혼까지 바닥났잖아. 이제 끝이야.",
+      dark: true,
     },
-    { face: "normal", text: "...그런데, 그러면 재미가 없잖아?" },
+    { face: "normal", text: "...그런데, 그러면 재미가 없잖아?", dark: true },
     {
       face: "normal",
       text: "영혼을 빌려줄게. 대신, 8개 까지만 빌려줄 거야. 그 이상으로 떨어지면... 그때는 정말 끝.",
+      dark: true,
     },
     {
       face: "normal",

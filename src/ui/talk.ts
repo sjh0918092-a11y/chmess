@@ -11,6 +11,8 @@ import { createSprite } from './sprite';
 import { createVirtualScreen } from './virtualScreen';
 
 const TYPE_MS = 35;
+/** 암전·밝아지기 시간(ms). CSS의 .talk-dim transition과 같게 */
+const FADE_MS = 1500;
 /** 대화창을 종이보다 양옆으로 넓히는 폭(실제 화면 CSS px). 종이와 오른쪽 칸 사이 간격(44px)보다 작아야 도전 버튼을 가리지 않는다. */
 const FRAME_OUTSET = 16;
 
@@ -30,6 +32,9 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   // 얼굴 칸과 대사 칸을 한 창(테두리·그림자 하나)에 나란히 넣는다.
   const win = h('div', { class: 'talk-window' }, face, box);
   screen.stage.append(win);
+  // 암전 막: 가상 화면 뒤, 실제 화면 전체를 덮는다. 대사에 dark가 붙은 동안 켜 둔다.
+  const dim = h('div', { class: 'talk-dim', 'aria-hidden': 'true' });
+  screen.el.prepend(dim);
   parent.append(screen.el);
   // frame(종이)을 주면 대화창을 종이보다 양옆으로 FRAME_OUTSET만큼 넓게 둔다.
   // 종이는 반응형 레이아웃이라 실제 화면 좌표를 가상 좌표로 바꿔 넣는다.
@@ -63,6 +68,8 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   let fullText = '';
   let textNode: Text | null = null;
   let closed = false;
+  let dark = false;
+  let fading = 0;
 
   function stopTyping() {
     clearInterval(typing);
@@ -71,11 +78,24 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     box.classList.remove('typing');
   }
 
+  /** 어두워지거나 밝아지는 동안은 대화창을 숨기고 입력을 받지 않는다. 끝나면 then */
+  function fade(toDark: boolean, then: () => void) {
+    dark = toDark;
+    win.style.visibility = 'hidden';
+    dim.classList.toggle('on', dark);
+    fading = window.setTimeout(() => { fading = 0; win.style.visibility = ''; then(); }, reduce.matches ? 0 : FADE_MS);
+  }
+
   function show(i: number) {
     stopTyping();
     index = i;
     const line = lines[i];
-    if (!line) { close(); onDone(); return; }
+    if (!line) {
+      if (dark) fade(false, () => { close(); onDone(); });
+      else { close(); onDone(); }
+      return;
+    }
+    if (!!line.dark !== dark) { fade(!!line.dark, () => show(i)); return; }
     portrait.show(portraits[line.face]);
     point(line.target ? targets[line.target] ?? null : null);
     fullText = line.text;
@@ -93,6 +113,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
 
   /** 글자가 나오는 중이면 먼저 문장을 다 보여 주고, 아니면 다음 대사로 */
   function proceed() {
+    if (fading) return;
     if (typing) stopTyping();
     else show(index + 1);
   }
@@ -112,6 +133,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     if (closed) return;
     closed = true;
     stopTyping();
+    clearTimeout(fading);
     screen.dispose();
     window.removeEventListener('resize', realign);
     cancelAnimationFrame(frameRequest);

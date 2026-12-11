@@ -598,6 +598,7 @@ h1, h2, h3 { font-weight: 400; }
 .key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--ink); pointer-events: none; }
 .keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
 .keyhole-board.key-arrived .shared-key { opacity: 0; }
+.key-trail { width: 34%; aspect-ratio: 1; box-sizing: border-box; border: 3px solid var(--ink); pointer-events: none; }
 @media (min-width: 1000px) {
   .take-amount label, .take-amount input { font-size: 24px; }
   .paper .large-pile { width: min(300px, max(90px, calc(100cqh - 360px))); gap: 8px; }

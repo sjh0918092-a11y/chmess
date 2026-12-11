@@ -54,6 +54,8 @@ export const allLevels: LevelDef[] = [
   { id: 'take-12-misere', number: 9, chapter: 'np', family: 'takeaway', params: { n: 12, maxTake: 3, misere: true } satisfies TakeawayParams },
   { id: 'take-30000', number: 10, chapter: 'np', family: 'takeaway', params: { n: 30000, maxTake: 5000 } satisfies TakeawayParams, calculator: true },
   { id: 'keyhole-5x5', number: 11, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
+  // 지나온 칸을 국면에 담아야 해서 5×5는 상태 수 한도를 넘는다. 4×4로 둔다.
+  { id: 'keyhole-omni-4x4', number: 12, chapter: 'np', family: 'keyhole', params: { rows: 4, cols: 4, omni: true } satisfies KeyholeParams },
 ];
 
 /** 플레이어에게 보이는 레벨 */

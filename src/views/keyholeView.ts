@@ -1,4 +1,4 @@
-import { keyhole, type KeyholeState } from '../families/keyhole';
+import { keyhole, keyholeVisited, type KeyholeState } from '../families/keyhole';
 import { h } from '../ui/dom';
 import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
@@ -52,6 +52,10 @@ export function createKeyholeView(rows: number, cols: number): BoardView {
         if (i === s.at) {
           cell.append(icon('key'));
           labels.push('열쇠');
+        } else if (keyholeVisited(s, i)) {
+          cell.classList.add('visited');
+          cell.append(h('span', { class: 'key-trail', 'aria-hidden': true }));
+          labels.push('지나온 칸');
         }
         if (legal.has(i)) {
           cell.classList.add('destination');

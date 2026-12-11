@@ -85,27 +85,9 @@ export const talks = {
     { face: "normal", text: "어머, 영혼이 떨어졌네?" },
     { face: "confident", text: "한 번 더 지면 어떻게 될까? 기대되지?" },
   ],
-  /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). dark가 붙은 줄 동안 화면이 암전된다 */
-  firstNegative: [
-    {
-      face: "confident",
-      text: "마지막 남은 영혼까지 바닥났잖아. 이제 끝이야.",
-      dark: true,
-    },
-    { face: "normal", text: "...그런데, 그러면 재미가 없잖아?", dark: true },
-    {
-      face: "normal",
-      text: "영혼을 빌려줄게. 대신, 8개 까지만 빌려줄 거야. 그 이상으로 떨어지면... 그때는 정말 끝.",
-      dark: true,
-    },
-    {
-      face: "normal",
-      text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고.",
-    },
-  ],
-  /** 빚이 한도(−8)를 넘어 게임 오버가 될 때. 암전 속에서 말하고, 끝나면 그대로 GAME OVER 화면 */
+  /** 도전에 져서 영혼이 0보다 작아져 게임 오버가 될 때. 암전 속에서 말하고, 끝나면 그대로 GAME OVER 화면. 첫 줄은 임시 문구 */
   gameOver: [
-    { face: "normal", text: "이제 더는 못 빌려줘. 이번 인간은 여기까지인가 보네.", dark: true },
+    { face: "normal", text: "더 낼 영혼이 없네. 이번 인간은 여기까지인가 보네.", dark: true },
     { face: "confident", text: "영혼 잘 먹었어! 바이바이!", dark: true },
   ],
 } satisfies Record<string, TalkLine[]>;

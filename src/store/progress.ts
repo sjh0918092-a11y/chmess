@@ -6,8 +6,8 @@ export interface LevelProgress {
 }
 
 /** 영혼: 라플라스와의 계약에서 거는 값. 레벨마다가 아니라 하나를 공유한다. */
-export const SOUL_MIN = -8;
-export const SOUL_MAX = 8;
+export const SOUL_MIN = 0;
+export const SOUL_MAX = 10;
 export const SOUL_START = 8;
 export const SOUL_SPAR_COST = 1;
 export const SOUL_CLEAR_REWARD = 3;
@@ -46,6 +46,8 @@ function load(): Progress {
         const cleared = Object.values(loaded.levels).filter((l) => l.cleared).length;
         loaded.soul = clampSoul(SOUL_START + cleared * SOUL_CLEAR_REWARD);
       }
+      // 빚(음수)이 있던 시절 기록은 0으로 올린다.
+      loaded.soul = clampSoul(loaded.soul);
       return loaded;
     }
   } catch { /* 저장소 사용 불가 */ }
@@ -79,7 +81,7 @@ export const progress = {
     save();
     return true;
   },
-  /** 이번 도전에 지면 빚이 한도(−8)를 넘는가. 그러면 게임 오버이고, 영혼은 도전 직전 그대로 둔다. */
+  /** 이번 도전에 지면 영혼이 0보다 작아지는가. 그러면 게임 오버이고, 영혼은 도전 직전 그대로 둔다. */
   failEndsGame(id: string): boolean {
     return !this.level(id).cleared && data.soul - SOUL_FAIL_COST < SOUL_MIN;
   },

@@ -812,22 +812,15 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다.
-   *  영혼이 처음 0이 된 대사·처음 음수가 된 대사는 어느 레벨에서든 나온다. */
+   *  영혼이 처음 0이 된 대사는 어느 레벨에서든 나온다. */
   function failed(lost: number, wasCleared: boolean) {
-    // 영혼이 처음 0이 됐거나 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
-    const negative = () => {
-      const show = () => showFail(lost);
-      // 0 대사는 결과 카드(예: 2 → 0)를 띄워 둔 채 그 위에서 한다
-      if (lost > 0 && progress.soul() === 0) { show(); talkOnce('firstZero', () => {}); }
-      else if (lost > 0 && progress.soul() < 0) {
-        // 빚 얘기를 들었으면 나중에 0이 돼도 '다 떨어졌네'는 어색하니 함께 본 것으로 친다
-        if (!progress.hasSeenTalk('firstNegative')) progress.markTalkSeen('firstZero');
-        talkOnce('firstNegative', show);
-      }
-      else show();
+    const show = () => {
+      showFail(lost);
+      // 영혼이 처음 0이 됐으면 결과 카드(예: 2 → 0)를 띄워 둔 채 그 위에서 한 번 말한다
+      if (lost > 0 && progress.soul() === 0) talkOnce('firstZero', () => {});
     };
-    if (wasCleared || lv.id !== levels[0].id) negative();
-    else talkOnce('firstFail', negative);
+    if (wasCleared || lv.id !== levels[0].id) show();
+    else talkOnce('firstFail', show);
   }
 
   function showFail(lost: number) {

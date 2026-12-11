@@ -7,9 +7,14 @@
   --faint: #586f3b;
   --rule: #607b3e;
   --accent: #11190e;
+  /* 커서 색 = 돌을 놓는 손의 색. 기본은 검은색(선공), 후공 손이면 :root.cursor-white (src/ui/cursorSide.ts) */
+  --cursor-default: url('../assets/cursors/arrow-black.svg') 0 0, default;
+  --cursor-pointer: url('../assets/cursors/hand-black.svg') 12 0, pointer;
+  --board: min(calc(100vw - 96px), 340px, 46svh); /* 좌우 좌표 칸(40px)과 여백을 뺀 크기 */
+}
+:root.cursor-white {
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;
-  --board: min(calc(100vw - 96px), 340px, 46svh); /* 좌우 좌표 칸(40px)과 여백을 뺀 크기 */
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }

@@ -122,7 +122,6 @@ export const ui = {
   nextLevel: "다음 레벨",
   chapterEnd: "장 완료",
   chapterUnlocked: (name: string) => `${name} 장이 열렸습니다.`,
-  enterChapter: (name: string) => `${name} 장으로`,
   chapterRequirement: (code: string, name: string) =>
     `${code}. ${name} 클리어 시 개방`,
   ok: "확인",

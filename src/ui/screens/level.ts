@@ -13,7 +13,7 @@ import { chapterTitles, levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
-import { chapters, levels, nextLevel, chapterLevels as levelsInChapter } from '../../levels/levels';
+import { chapters, levels, nextLevel } from '../../levels/levels';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
@@ -846,9 +846,9 @@ export function levelScreen(lv: LevelDef): Screen {
   function solved(verdict: Answer, gained: number) {
     actions.replaceChildren();
     const nl = nextLevel(lv.id);
+    // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
     const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
-    const openedLevel = opened ? levelsInChapter(opened.id)[0] : undefined;
-    const target = openedLevel ?? nl;
+    const target = nl;
     proof = null;
     let close = () => {};
     close = openModal(h('div', { class: 'result-card success' },
@@ -856,10 +856,10 @@ export function levelScreen(lv: LevelDef): Screen {
       soulResult(gained),
       h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
       opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
-      !nl && !opened ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
+      !nl ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },
         target ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + target.id); } },
-          opened ? ui.enterChapter(chapterTitles[opened.id]) : ui.nextLevel) : null,
+          ui.nextLevel) : null,
         h('button', { class: target ? 'btn' : 'btn primary', onclick: () => { close(); go('contents'); } }, ui.contents)),
     ));
   }

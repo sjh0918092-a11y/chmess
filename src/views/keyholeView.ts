@@ -54,7 +54,7 @@ export function createKeyholeView(rows: number, cols: number): BoardView {
           labels.push('열쇠');
         } else if (keyholeVisited(s, i)) {
           cell.classList.add('visited');
-          cell.append(h('span', { class: 'key-trail', 'aria-hidden': true }));
+          cell.append(h('span', { class: 'blocked-mark', 'aria-hidden': true }, '×'));
           labels.push('지나온 칸');
         }
         if (legal.has(i)) {

@@ -550,7 +550,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 게임 오버 ----------
   let gameOverEl: HTMLElement | null = null;
-  /** 빚이 한도를 넘었다: 영혼은 건드리지 않고, 암전 속 대사 → GAME OVER → 도전 직전(연구 화면)으로 */
+  /** 도전 실패로 영혼이 0보다 작아지게 됐다: 영혼은 건드리지 않고, 암전 속 대사 → GAME OVER → 도전 직전(연구 화면)으로 */
   function gameOver() {
     actions.replaceChildren();
     proof = null;

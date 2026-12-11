@@ -27,7 +27,6 @@ import { showTalk } from '../talk';
 import { maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
 import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
-import { setCursorSide } from '../cursorSide';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -261,7 +260,6 @@ export function levelScreen(lv: LevelDef): Screen {
     const node = tree.cursor;
     const o = tree.outcome();
     const turn = fam.toMove(node.state) as Player;
-    setCursorSide(turn);
     status.replaceChildren(o
       ? h('span', { class: 'result' }, outcomeText(o))
       : h('span', {}, ui.turn(sideWord(turn))));
@@ -655,8 +653,6 @@ export function levelScreen(lv: LevelDef): Screen {
     const shown = g.line[g.view];
     const o = outcomeWithRepetition(fam, g.line);
     const turn = fam.toMove(state) as Player;
-    // 대국 중에는 커서를 내 진영 색으로 고정한다 (진영을 고르기 전 화면에서는 바꾸지 않음)
-    setCursorSide(g.side);
     if (proof) {
       lead.textContent = ui.proofLead(ui.verdict[proof.answer], sideFull(g.side));
     } else {

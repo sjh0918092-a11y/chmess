@@ -66,20 +66,36 @@ test('무승부에서는 상대의 실수 비율과 무관하게 계속되는 �
   assert.equal(choose(0.999, 'mistake'), 'win');
 });
 
-test('필패에서는 상대의 필승 응수 개수와 버티는 길이에 관계없이 균등 선택한다', () => {
+test('필패에서는 상대가 바로 이기는 수를 빼고, 남은 수는 필승 응수 개수와 버티는 길이에 관계없이 균등 선택한다', () => {
   const { sol, choose } = game({
-    start: { turn: 0, next: ['loss-a', 'narrow', 'wide'] },
+    start: { turn: 0, next: ['loss-a', 'narrow', 'wide', 'blunder'] },
     narrow: { turn: 1, next: ['delay-a'] },
     'delay-a': { turn: 0, next: ['delay-b'] },
-    'delay-b': { turn: 1, next: ['loss-a'] },
-    wide: { turn: 1, next: ['loss-a', 'loss-b', 'win'] },
+    'delay-b': { turn: 1, next: ['delay-c'] },
+    'delay-c': { turn: 0, next: ['loss-a'] },
+    wide: { turn: 1, next: ['mid-a', 'mid-b', 'win'] },
+    'mid-a': { turn: 0, next: ['loss-a'] },
+    'mid-b': { turn: 0, next: ['loss-b'] },
+    blunder: { turn: 1, next: ['loss-a', 'win'] },
     'loss-a': { turn: 0, outcome: { winner: 1 } },
     'loss-b': { turn: 0, outcome: { winner: 1 } },
     win: { turn: 0, outcome: { winner: 0 } },
   });
   assert.equal(sol.value('start').winner, 1);
+  assert.equal(sol.value('blunder').depth, 1);
   assert.ok(sol.value('narrow').depth > sol.value('wide').depth);
   assert.deepEqual(sample(choose), [...Array(6).fill('narrow'), ...Array(6).fill('wide')]);
+});
+
+test('필패에서 모든 계속되는 수가 상대에게 바로 이기는 수를 주면 그 수들 중 균등 선택한다', () => {
+  const { choose } = game({
+    start: { turn: 0, next: ['a', 'b'] },
+    a: { turn: 1, next: ['loss', 'win'] },
+    b: { turn: 1, next: ['loss'] },
+    loss: { turn: 0, outcome: { winner: 1 } },
+    win: { turn: 0, outcome: { winner: 0 } },
+  });
+  assert.deepEqual(sample(choose), [...Array(6).fill('a'), ...Array(6).fill('b')]);
 });
 
 for (const outcome of [{ draw: true }, { winner: 1 }] as Outcome[]) {

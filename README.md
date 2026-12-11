@@ -26,7 +26,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/core/types.ts` | 게임 계열 공통 인터페이스 `GameFamily` |
 | `src/families/` | 게임 계열 구현과 등록소 (n목, 돌 줍기, 돌 던지기, 두 무더기, 따로따로, 열쇠와 구멍) |
 | `src/solver/` | 범용 후퇴 분석, 큰 돌 무더기용 선형 계산, 최선 첫수 분석 |
-| `src/ai/tenacious.ts` | 라플라스 수 선택 (필승은 최단 승리, 무승부·필패는 계속 진행하는 수 우선 균등 무작위) |
+| `src/ai/tenacious.ts` | 라플라스 수 선택 (필승은 최단 승리, 무승부·필패는 계속 진행하는 수 우선 균등 무작위, 필패에서는 상대가 바로 이기는 수를 대안이 있으면 뺌) |
 | `src/core/historyTree.ts` | 연구 모드 기록(트리), 기보 변환, 반복 무승부 판정 |
 | `src/levels/levels.ts` | 레벨 데이터: 계열 ID + 파라미터. 정답은 적지 않음 |
 | `src/levels/progression.ts` | 관문·챕터별 개방과 완료 판정 |

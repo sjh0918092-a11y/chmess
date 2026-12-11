@@ -143,8 +143,6 @@ p { margin: 0; }
 .btn-cost { margin-left: .5em; gap: .25em; color: inherit; }
 .btn:has(.btn-cost) { display: inline-flex; align-items: center; justify-content: center; }
 .spar-pick { display: inline-flex; gap: 12px; }
-/* 선공·후공 버튼은 차례 표시 줄보다 키가 커서, 버튼이 있는 동안만 줄을 늘리고 위를 띄운다 */
-.status:has(.spar-pick) { height: auto; padding-top: 12px; }
 .card { padding: 16px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
 .card h2 { font-size: 16px; }
 .segmented { display: flex; gap: 20px; }
@@ -160,8 +158,9 @@ p { margin: 0; }
 .lead { color: var(--soft); min-height: 1.6em; } /* 1줄 고정: 문구 유무에 따라 판이 움직이지 않게 */
 .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .board-fig { margin: 4px 0 0; display: grid; justify-items: center; gap: 8px; }
-/* 높이는 결과 글자 기준으로 고정: 차례 표시 ↔ 결과가 바뀌어도 판이 움직이지 않게 */
-.status { height: 36px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--soft); white-space: nowrap; }
+/* 높이는 연습 대국의 선공·후공 버튼(위 여백 12px 포함) 기준으로 고정:
+   차례 표시 ↔ 결과 ↔ 시작 버튼, 연구 ↔ 연습 대국을 오가도 판이 움직이지 않게 */
+.status { height: 64px; padding-top: 12px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--soft); white-space: nowrap; }
 .status .result { color: var(--accent); font-size: 24px; font-weight: 700; line-height: 1; }
 .thinking { animation: breathe 1.2s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .4; } }

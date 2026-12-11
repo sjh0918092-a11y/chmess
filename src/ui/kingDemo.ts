@@ -19,7 +19,10 @@ const MENU_LABELS: Record<KingMenuDirection, string> = {
 };
 
 /** 고정된 가상 해상도의 판과 같은 칸 좌표를 사용하는 접근 가능한 메뉴. */
-export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean) {
+/** labels로 메뉴 글자를 바꿀 수 있다(예: 처음 시작이면 북쪽이 '새 게임'). */
+export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean,
+  labels: Partial<Record<KingMenuDirection, string>> = {}) {
+  const menuLabels: Record<KingMenuDirection, string> = { ...MENU_LABELS, ...labels };
   const canvas = h('canvas', {
     class: 'king-canvas', width: BOARD, height: BOARD, role: 'img', 'aria-label': ui.kingPiece,
   });
@@ -130,7 +133,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
 
   for (const [x, y, direction] of DIRECTIONS) {
     const menu = direction in MENU_LABELS ? direction as KingMenuDirection : undefined;
-    const label = menu ? MENU_LABELS[menu] : ui.kingMove(ui.kingDirections[direction]);
+    const label = menu ? menuLabels[menu] : ui.kingMove(ui.kingDirections[direction]);
     range.append(h('button', {
       class: `king-destination${menu ? ' has-menu' : ''}`, type: 'button', 'aria-label': label,
       style: `--king-col:${2 + x * 2};--king-row:${2 + y * 2}`,

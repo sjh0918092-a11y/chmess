@@ -33,6 +33,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** GAME OVER 글자·버튼이 떠오르는 시간, 다시 밝아지는 시간(ms). CSS .game-over transition과 같게 */
+const GAME_OVER_FADE = 1500;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
@@ -522,10 +524,10 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
-  function startButton(side: Player): HTMLElement {
+  function startButton(side: Player, enabled: boolean): HTMLElement {
     const cost = soulBadge(1, { label: ui.sparCost });
     cost.classList.add('btn-cost');
-    return h('button', { class: 'btn', type: 'button', onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
+    return h('button', { class: 'btn', type: 'button', disabled: !enabled, onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
   }
 
   // ---------- 라플라스 대사 ----------
@@ -537,21 +539,49 @@ export function levelScreen(lv: LevelDef): Screen {
     talk(talks[id], then);
   }
 
-  function talk(lines: TalkLine[], onDone = () => {}) {
+  function talk(lines: TalkLine[], onDone = () => {}, options: { endDark?: boolean } = {}) {
     if (!lines.length) return;
     closeTalk?.();
     closeTalk = showTalk(el, lines, () => { closeTalk = null; onDone(); }, {
       rules: rulesPanel, soul: soulLine, solo: tabs.children[0], spar: tabs.children[1],
       challenge: footer.querySelector('button'),
-    }, el.querySelector('.paper') ?? undefined);
+    }, el.querySelector('.paper') ?? undefined, options);
   }
+
+  // ---------- 게임 오버 ----------
+  let gameOverEl: HTMLElement | null = null;
+  /** 빚이 한도를 넘었다: 영혼은 건드리지 않고, 암전 속 대사 → GAME OVER → 도전 직전(연구 화면)으로 */
+  function gameOver() {
+    actions.replaceChildren();
+    proof = null;
+    talk(talks.gameOver, () => {
+      const retry = h('button', { class: 'btn', type: 'button' }, ui.gameOverRetry);
+      const screenEl = h('div', { class: 'game-over', role: 'dialog', 'aria-label': ui.gameOver },
+        h('p', { class: 'game-over-title' }, ui.gameOver), retry);
+      retry.addEventListener('click', () => {
+        retry.disabled = true;
+        enterStudy();
+        screenEl.classList.add('leaving'); // 다시 밝아진다
+        later(() => { screenEl.remove(); if (gameOverEl === screenEl) gameOverEl = null; }, GAME_OVER_FADE);
+      });
+      gameOverEl = screenEl;
+      el.append(screenEl);
+      // 다음 프레임에 글자와 버튼을 서서히 띄운다
+      requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.add('in')));
+      later(() => retry.focus({ preventScroll: true }), GAME_OVER_FADE);
+    }, { endDark: true });
+  }
+
 
   /** 연습 대국 탭에 들어왔을 때: 처음이면 값을 받는다는 말, 영혼이 없으면 돌려보내는 말 */
   function sparTalk() {
     const first = !progress.hasSeenTalk('firstSpar');
     if (first) progress.markTalkSeen('firstSpar');
     const broke = !progress.canSpar();
-    talk(first ? [...talks.firstSpar, ...(broke ? talks.firstSparNoSoul : [])] : broke ? talks.noSoul : []);
+    // '영혼이 없네'는 처음 한 번만 (첫 연습 대국 대사에 붙어 나왔으면 그걸로 끝)
+    const noSoulNew = broke && !progress.hasSeenTalk('noSoul');
+    if (noSoulNew) progress.markTalkSeen('noSoul');
+    talk(first ? [...talks.firstSpar, ...(noSoulNew ? talks.firstSparNoSoul : [])] : noSoulNew ? talks.noSoul : []);
   }
 
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
@@ -562,8 +592,8 @@ export function levelScreen(lv: LevelDef): Screen {
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const can = progress.canSpar();
-    // 영혼이 없으면 시작 버튼을 두지 않는다. 이유는 라플라스가 말해 준다(sparTalk).
-    fill(status, can ? h('span', { class: 'spar-pick' }, startButton(0), startButton(1)) : null);
+    // 영혼이 없으면 시작 버튼을 비활성화한다. 이유는 라플라스가 처음 한 번 말해 준다(sparTalk).
+    fill(status, h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
@@ -576,7 +606,9 @@ export function levelScreen(lv: LevelDef): Screen {
     spar = newMatch(side, () => { if (match === spar) renderMatch(false); });
     match = spar;
     renderMatch(false);
-    maybeAi();
+    // 이 판 값을 내고 영혼이 처음 0이 됐으면 한 번 말하고 나서 대국이 움직인다
+    if (progress.soul() === 0) talkOnce('firstZero', maybeAi);
+    else maybeAi();
   }
 
   /** 끝난 연습 대국의 수순을 혼자 두기 트리에 분기로 넣고 혼자 두기로 간다 */
@@ -729,6 +761,7 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
+      if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       const wasCleared = progress.level(lv.id).cleared;
       failed(progress.fail(lv.id), wasCleared);
     });
@@ -743,6 +776,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
+    if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
     const wasCleared = progress.level(lv.id).cleared;
     const soulLost = !pass ? progress.fail(lv.id) : 0;
     const gained = pass ? progress.clear(lv.id) : 0;
@@ -764,10 +798,23 @@ export function levelScreen(lv: LevelDef): Screen {
     }));
   }
 
-  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다. */
+  /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다.
+   *  영혼이 처음 0이 된 대사·처음 음수가 된 대사는 어느 레벨에서든 나온다. */
   function failed(lost: number, wasCleared: boolean) {
-    if (wasCleared || lv.id !== levels[0].id) showFail(lost);
-    else talkOnce('firstFail', () => showFail(lost));
+    // 영혼이 처음 0이 됐거나 0 아래로 내려갔으면 어느 레벨이든 한 번 말한다(첫 실패 대사가 있으면 그 뒤에)
+    const negative = () => {
+      const show = () => showFail(lost);
+      // 0 대사는 결과 카드(예: 2 → 0)를 띄워 둔 채 그 위에서 한다
+      if (lost > 0 && progress.soul() === 0) { show(); talkOnce('firstZero', () => {}); }
+      else if (lost > 0 && progress.soul() < 0) {
+        // 빚 얘기를 들었으면 나중에 0이 돼도 '다 떨어졌네'는 어색하니 함께 본 것으로 친다
+        if (!progress.hasSeenTalk('firstNegative')) progress.markTalkSeen('firstZero');
+        talkOnce('firstNegative', show);
+      }
+      else show();
+    };
+    if (wasCleared || lv.id !== levels[0].id) negative();
+    else talkOnce('firstFail', negative);
   }
 
   function showFail(lost: number) {
@@ -807,7 +854,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
-    if (modalOpen) return;
+    if (modalOpen || gameOverEl) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)

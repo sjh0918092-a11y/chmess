@@ -736,6 +736,22 @@ h1, h2, h3 { font-weight: 400; }
    얼굴 칸 안쪽은 원본 기준 134×134(양옆 11줄, 위 3줄 여백)를 같은 2/3로. 초상화는 칸 바닥에 붙인다.
    창 기본 높이는 얼굴 칸 높이이자 대사 세 줄 높이. 네 줄 이상이면 창이 위로 늘고 얼굴 칸 위쪽이 빈다. */
 .screen.virtual-screen.talk-overlay { z-index: 20; background: transparent; cursor: var(--cursor-pointer); }
+/* 암전 막: 대사에 dark가 붙으면 서서히 어두워진다(1.5초, talk.ts의 FADE_MS와 같게). 대화창은 그 위에 뜬다 */
+.talk-dim { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.5s linear; pointer-events: none; }
+.talk-dim.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .talk-dim { transition: none; } }
+/* GAME OVER: 대사의 암전 막을 이어받는 검은 화면. 글자와 버튼이 1.5초 동안 떠오르고, 버튼을 누르면 화면 전체가 다시 밝아진다 */
+.game-over {
+  position: fixed; inset: 0; z-index: 21; display: grid; place-content: center; justify-items: center; gap: 48px;
+  background: #000; color: var(--bg); transition: opacity 1.5s linear;
+}
+.game-over > * { opacity: 0; transition: opacity 1.5s linear; }
+.game-over.in > * { opacity: 1; }
+.game-over.leaving { opacity: 0; pointer-events: none; }
+.game-over-title { font-size: 72px; line-height: 1; letter-spacing: .05em; }
+.game-over .btn { min-width: 240px; background: #000; color: var(--bg); border-color: var(--bg); box-shadow: none; }
+.game-over .btn:hover:not(:disabled) { background: var(--bg); color: #000; }
+@media (prefers-reduced-motion: reduce) { .game-over, .game-over > * { transition: none; } }
 .talk-window {
   --portrait-scale: calc(2 / 3);
   position: absolute; left: 6px; right: calc(640px - 484px); bottom: 3px; display: flex;

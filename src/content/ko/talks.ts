@@ -8,6 +8,8 @@ export interface TalkLine {
   face: Face;
   text: string;
   target?: TalkTarget;
+  /** 이 대사 동안 화면을 암전한다. 앞 대사와 다르면 서서히 어두워지거나 밝아진 뒤 대사가 뜬다. */
+  dark?: boolean;
 }
 
 export const talks = {
@@ -57,7 +59,7 @@ export const talks = {
   firstSparNoSoul: [
     { face: "pouty", text: "그런데 지금 영혼이 없네. 영혼이 있을 때 다시 와." },
   ],
-  /** 영혼이 1보다 적은데 연습 대국 탭에 들어왔을 때 */
+  /** 영혼이 1보다 적은데 연습 대국 탭에 들어왔을 때(처음 한 번만. 첫 연습 대국 때 firstSparNoSoul을 들었으면 안 나옴) */
   noSoul: [
     { face: "pouty", text: "지금 영혼이 없네. 영혼이 있을 때 다시 와." },
   ],
@@ -71,7 +73,41 @@ export const talks = {
     { face: "normal", text: "다시 연구해 보고 와. 언제든 받아 줄테니까." },
   ],
   /** 처음으로 레벨을 깼을 때(결과 카드 전). 영혼이 이미 8이면 받는 양이 3보다 적을 수 있다. 임시 대사 */
-  firstClear: [{ face: "pouty", text: "…이겼네. 제법인걸." }],
+  firstClear: [
+    { face: "pouty", text: "…이겼네. 제법인걸." },
+    {
+      face: "normal",
+      text: "이제 어떻게 하는지 알았지? 다음 게임도 기대할게!",
+    },
+  ],
+  /** 영혼이 처음으로 0이 됐을 때(어느 레벨이든). 도전에 져서면 결과 카드를 띄운 채 그 위에서, 연습 대국 값을 내서면 대국 시작 전에 */
+  firstZero: [
+    { face: "normal", text: "어머, 영혼이 떨어졌네?" },
+    { face: "confident", text: "한 번 더 지면 어떻게 될까? 기대되지?" },
+  ],
+  /** 영혼이 처음으로 0 아래로 내려갔을 때(어느 레벨이든, 결과 카드 전). dark가 붙은 줄 동안 화면이 암전된다 */
+  firstNegative: [
+    {
+      face: "confident",
+      text: "마지막 남은 영혼까지 바닥났잖아. 이제 끝이야.",
+      dark: true,
+    },
+    { face: "normal", text: "...그런데, 그러면 재미가 없잖아?", dark: true },
+    {
+      face: "normal",
+      text: "영혼을 빌려줄게. 대신, 8개 까지만 빌려줄 거야. 그 이상으로 떨어지면... 그때는 정말 끝.",
+      dark: true,
+    },
+    {
+      face: "normal",
+      text: "갚을 때까지는 나랑 연습도 못 해. 잘 생각하고 도전하라고.",
+    },
+  ],
+  /** 빚이 한도(−8)를 넘어 게임 오버가 될 때. 암전 속에서 말하고, 끝나면 그대로 GAME OVER 화면 */
+  gameOver: [
+    { face: "normal", text: "이제 더는 못 빌려줘. 이번 인간은 여기까지인가 보네.", dark: true },
+    { face: "confident", text: "영혼 잘 먹었어! 바이바이!", dark: true },
+  ],
 } satisfies Record<string, TalkLine[]>;
 
 export type TalkId = keyof typeof talks;

@@ -64,9 +64,9 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
     }, nodeLabel(fam, tree, n));
   }
 
-  /** 수 아래 주석. 누르면 그 수로, 우클릭하면 그 수의 칸 */
+  /** 수 아래 주석. 지금 수순 밖의 수면 흐리게. 누르면 그 수로, 우클릭하면 그 수의 칸 */
   function note(n: HistoryNode): HTMLElement {
-    return h('div', { class: 'mnote', onclick: () => onPick(n), oncontextmenu: menu(n) }, n.comment!);
+    return h('div', { class: `mnote${onPath.has(n) ? '' : ' ghost'}`, onclick: () => onPick(n), oncontextmenu: menu(n) }, n.comment!);
   }
 
   function line(container: HTMLElement[], start: HistoryNode, depth: number) {

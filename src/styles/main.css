@@ -295,6 +295,7 @@ p { margin: 0; }
 .tree-menu button:hover, .tree-menu button:focus-visible { background: var(--ink); color: var(--bg); outline: none; }
 .tree-menu-sep { margin: 0; border: 0; border-top: 2px solid var(--ink); }
 /* 주석 자리에 바로 쓰는 칸: 주석과 같은 자리·글꼴, 내용만큼 늘어난다 */
+.mnote.ghost { color: var(--faint); }
 .mnote-edit { margin: 8px 0 8px 36px; display: grid; gap: 6px; }
 .mnote-buttons { display: flex; gap: 8px; justify-content: flex-end; }
 .mnote-buttons .btn { min-height: 32px; padding: 0 12px; }

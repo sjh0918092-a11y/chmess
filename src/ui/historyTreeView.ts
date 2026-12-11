@@ -52,6 +52,13 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
   const out: HTMLElement[] = [];
   const first = tree.root.children[0];
   if (first) line(out, first, 0);
+  // 줄 번호: 그 줄의 수가 모두 지금 수순 밖이면 번호도 흐리게
+  for (const el of out) {
+    const rows = el.matches('.mpair') ? [el] : [...el.querySelectorAll<HTMLElement>('.mpair')];
+    for (const r of rows) {
+      if (!r.querySelector('.chip:not(.empty):not(.ghost)')) r.querySelector('.mnum')?.classList.add('ghost');
+    }
+  }
   return out;
 
   function chip(n: HistoryNode): HTMLElement {

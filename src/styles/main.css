@@ -283,6 +283,8 @@ p { margin: 0; }
 .mlist.tree .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 .mlist.tree .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
 .mlist.tree .chip.empty { display: block; }
+.mlist.tree .mnum { color: var(--ink); }
+.mlist.tree .mnum.ghost { color: var(--faint); }
 .mlist.tree .chip.cur { font-weight: 700; color: var(--ink); }
 .mvar { margin: 0 0 2px 14px; padding-left: 8px; border-left: 1px dotted var(--rule); }
 .mvar + .mvar { margin-top: 6px; }

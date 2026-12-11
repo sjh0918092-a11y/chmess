@@ -316,6 +316,8 @@ p { margin: 0; }
 .record-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .record-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .record-buttons { display: flex; gap: 16px; }
+.confirm-text { margin: 0; white-space: pre-line; }
+.confirm-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .record-buttons .link { min-height: 40px; white-space: nowrap; }
 
 /* ---------- 레벨 화면: 데스크톱 ----------

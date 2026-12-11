@@ -612,10 +612,23 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 끝난 연습 대국의 수순을 혼자 두기 트리에 분기로 넣고 혼자 두기로 간다 */
+  /** 대국 수순을 연구로. 연구에 수순이 있으면 지우고 넣을지 먼저 묻는다 (아니오면 그대로) */
   function importToStudy(g: Match) {
-    tree.importLine(g.moves);
-    mode = 'solo';
-    enterStudy();
+    const go = () => {
+      tree.reset();
+      tree.importLine(g.moves);
+      mode = 'solo';
+      enterStudy();
+    };
+    if (!tree.size()) { go(); return; }
+    let close = () => {};
+    close = openModal(h('div', { class: 'record-card' },
+      h('p', { class: 'confirm-text' }, ui.importOverwrite),
+      h('div', { class: 'confirm-buttons' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); go(); } }, ui.yes),
+        h('button', { class: 'btn', type: 'button', onclick: () => close() }, ui.no),
+      ),
+    ), { dismissible: true });
   }
 
   /** 기보를 넘겨 볼 수 있는가: 대국이 끝났거나, 라플라스가 생각 중이 아닌 내 차례 */

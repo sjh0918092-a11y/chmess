@@ -76,6 +76,9 @@ export const ui = {
   droppedMoves: (n: number) =>
     `규칙에 맞지 않는 수 ${n}개를 빼고 불러왔습니다.`,
   importToStudy: "연구로 가져가기",
+  importOverwrite: "연구에 이미 수순이 존재합니다.\n덮어쓰겠습니까?",
+  yes: "예",
+  no: "아니오",
   reviewing: (i: number, n: number) => `기보 ${i}/${n}`,
   submit: "도전",
   moves: "수순",

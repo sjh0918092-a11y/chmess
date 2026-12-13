@@ -77,7 +77,11 @@ export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);
   sfx.preload();
   // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
-  const placeSound = () => { if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place'); };
+  // 열쇠와 구멍에서 열쇠가 종점(구멍)에 들어가는 수는 착수 소리 대신 열쇠 소리.
+  const placeSound = (after: unknown) => {
+    if (lv.family === 'keyhole' && fam.outcome(after)) sfx.play('key');
+    else if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place');
+  };
   const fam = getFamily(lv.family);
   const text = levelTexts[lv.id];
   const start = fam.init(lv.params);
@@ -271,7 +275,7 @@ export function levelScreen(lv: LevelDef): Screen {
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
       interactive: !o,
-      onMove: (m) => { tree.play(m); placeSound(); renderSolo(true); },
+      onMove: (m) => { tree.play(m); placeSound(tree.cursor.state); renderSolo(true); },
       effect: node.effect,
       animate,
     });
@@ -706,7 +710,7 @@ export function levelScreen(lv: LevelDef): Screen {
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
-    placeSound();
+    placeSound(after);
   }
 
   function playerMove(m: unknown) {

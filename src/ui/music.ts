@@ -10,6 +10,7 @@
 import mainUrl from '../assets/music/main-8.mp3';
 import game8Url from '../assets/music/game-8.mp3';
 import game14Url from '../assets/music/game-14.mp3';
+import { audioContext, loadBuffer, wakeAudio } from './audio';
 
 const BPM = 94;
 const BEATS_PER_BAR = 4;
@@ -37,21 +38,12 @@ interface Engine {
 }
 
 let mode: Mode = 'none';
-let context: AudioContext | null = null;
 let engine: Promise<Engine | null> | null = null;
 let rehold = 0;
 
-function audioContext(): AudioContext | null {
-  if (context) return context;
-  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  context = new Ctor();
-  return context;
-}
-
 async function loadTrack(ctx: AudioContext, url: string, bars: number): Promise<Track> {
-  const data = await (await fetch(url)).arrayBuffer();
-  const buffer = await ctx.decodeAudioData(data);
+  const buffer = await loadBuffer(ctx, url);
+  if (!buffer) throw new Error('음악을 불러오지 못했습니다.');
   // Chromium(=Electron)은 LAME 헤더를 읽어 지연을 빼 주므로 길이가 BPM 길이와 같다. 더 길면 지연이 남은 것.
   const start = buffer.duration - bars * BAR_S > 0.005 ? LAME_DELAY_S : 0;
   return { buffer, start };
@@ -70,17 +62,6 @@ function loopSource(ctx: AudioContext, track: Track, length: number, out: AudioN
 /** T0 틀에 맞춰 8마디 주기의 같은 자리에서 시작한다 */
 function startAligned(e: Engine, s: AudioBufferSourceNode, track: Track, when: number) {
   s.start(when, track.start + ((when - e.t0) % L8 + L8) % L8);
-}
-
-/** 브라우저가 소리를 막았으면 첫 클릭·키 입력 때 다시 시도한다. Electron은 자동재생을 허용하므로 바로 나온다. */
-function unlockOnGesture(ctx: AudioContext) {
-  const retry = () => {
-    window.removeEventListener('pointerdown', retry, true);
-    window.removeEventListener('keydown', retry, true);
-    if (mode !== 'none') void ctx.resume();
-  };
-  window.addEventListener('pointerdown', retry, true);
-  window.addEventListener('keydown', retry, true);
 }
 
 function boot(): Promise<Engine | null> {
@@ -155,10 +136,7 @@ async function apply(next: Mode) {
   mode = next;
   const ctx = audioContext();
   if (!ctx) return;
-  if (ctx.state !== 'running') {
-    void ctx.resume();
-    unlockOnGesture(ctx);
-  }
+  wakeAudio(ctx);
   const e = await boot();
   if (!e || mode !== next) return;
   const seconds = from === 'none' ? FADE_IN_S : CROSSFADE_S;

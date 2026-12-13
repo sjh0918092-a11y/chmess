@@ -6,6 +6,7 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
+import { sfx } from '../sfx';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
@@ -72,6 +73,7 @@ interface Proof {
 
 export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);
+  sfx.preload();
   const fam = getFamily(lv.family);
   const text = levelTexts[lv.id];
   const start = fam.init(lv.params);
@@ -265,7 +267,7 @@ export function levelScreen(lv: LevelDef): Screen {
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
       interactive: !o,
-      onMove: (m) => { tree.play(m); renderSolo(true); },
+      onMove: (m) => { tree.play(m); sfx.play('place'); renderSolo(true); },
       effect: node.effect,
       animate,
     });
@@ -700,6 +702,7 @@ export function levelScreen(lv: LevelDef): Screen {
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
+    sfx.play('place');
   }
 
   function playerMove(m: unknown) {

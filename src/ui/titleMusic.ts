@@ -1,8 +1,9 @@
-// 타이틀 음악. 메인에서 틀고, 메인에서 이어 간 목차·설정에서는 계속 틀며, 레벨·프롤로그로 가면 서서히 끈다.
+// 타이틀 음악. 메인에서 살짝 키우며 틀고, 메인에서 이어 간 목차·설정에서는 계속 틀며, 레벨·프롤로그로 가면(메인의 북쪽은 킹이 움직이기 시작할 때부터) 서서히 끈다.
 // 게임 안에서 목차·설정으로 가면 틀지 않는다(멈춘 음악은 메인에 와야 다시 튼다).
 // 끊김 없이 되풀이하려고 Web Audio로 튼다. MP3 앞머리의 무음은 되풀이 구간에서 뺀다.
 import musicUrl from '../assets/music/title.mp3';
 
+const FADE_IN_S = 0.8;
 const FADE_OUT_S = 1.5;
 /** 이 크기 이하는 무음으로 본다(16비트 기준 약 2). */
 const SILENCE = 2 / 32768;
@@ -60,6 +61,9 @@ async function start() {
   if (!buf || !wanted || source) return;
   gain = ctx.createGain();
   gain.connect(ctx.destination);
+  // 살짝 페이드인. 자동재생이 막혀 멈춘 동안에는 시간이 흐르지 않으므로 풀린 뒤에 올라온다.
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_IN_S);
   source = ctx.createBufferSource();
   source.buffer = buf;
   source.loop = true;

@@ -7,6 +7,7 @@ import { levelScreen } from './ui/screens/level';
 import { prologueScreen } from './ui/screens/prologue';
 import { isUnlocked } from './levels/progression';
 import { createFullscreenControl } from './ui/fullscreen';
+import { titleMusic } from './ui/titleMusic';
 
 export interface Screen {
   el: HTMLElement;
@@ -32,6 +33,9 @@ function route() {
     const lv = levelById(hash.slice(6));
     next = lv && isUnlocked(lv) ? levelScreen(lv) : contentsScreen();
   } else next = titleScreen();
+  // 타이틀 음악: 메인에서 틀고, 목차·설정은 나오던 음악만 이어 가며(새로 틀지 않음), 게임 안으로 가면 서서히 끈다.
+  if (next.el.classList.contains('title-screen')) titleMusic.play();
+  else if (hash !== 'contents' && hash !== 'options') titleMusic.fadeOut();
   current?.dispose?.();
   current = next;
   root.replaceChildren(next.el);

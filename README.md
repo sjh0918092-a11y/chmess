@@ -33,6 +33,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/content/ko/` | 한국어 이름·규칙·프롤로그와 화면 문구 |
 | `src/views/` | 판 화면. 격자형 계열은 `gridView` 재사용 |
 | `src/ui/screens/` | 메인, 목차, 설정, 레벨 화면 |
+| `src/ui/titleMusic.ts` | 타이틀 음악: 메인·(메인에서 이어 간) 목차·설정에서 재생, 레벨·프롤로그로 가면 페이드아웃 |
 | `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |
 | `src/store/progress.ts` | 진행 저장 (localStorage) |
 | `src/store/records.ts` | 혼자 두기 기보 저장 (레벨별 10칸, localStorage) |

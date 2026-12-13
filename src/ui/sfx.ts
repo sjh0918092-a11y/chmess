@@ -1,4 +1,4 @@
-// 효과음. place: 돌을 놓거나 판 위의 무언가를 옮기는 등 수를 둘 때(내 수·라플라스의 수 모두).
+// 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
 import placeUrl from '../assets/sfx/place.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
 

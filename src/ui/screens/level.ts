@@ -71,9 +71,13 @@ interface Proof {
   answer: Answer;
 }
 
+const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole']);
+
 export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);
   sfx.preload();
+  // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
+  const placeSound = () => { if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place'); };
   const fam = getFamily(lv.family);
   const text = levelTexts[lv.id];
   const start = fam.init(lv.params);
@@ -267,7 +271,7 @@ export function levelScreen(lv: LevelDef): Screen {
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
       interactive: !o,
-      onMove: (m) => { tree.play(m); sfx.play('place'); renderSolo(true); },
+      onMove: (m) => { tree.play(m); placeSound(); renderSolo(true); },
       effect: node.effect,
       animate,
     });
@@ -702,7 +706,7 @@ export function levelScreen(lv: LevelDef): Screen {
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
-    sfx.play('place');
+    placeSound();
   }
 
   function playerMove(m: unknown) {

@@ -78,6 +78,7 @@ export function levelScreen(lv: LevelDef): Screen {
   sfx.preload();
   // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
   // 열쇠와 구멍에서 열쇠가 종점(구멍)에 들어가는 수는 착수 소리 대신 열쇠 소리.
+  // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 그 국면 기준으로 같은 소리를 낸다.
   const placeSound = (after: unknown) => {
     if (lv.family === 'keyhole' && fam.outcome(after)) sfx.play('key');
     else if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place');
@@ -266,6 +267,14 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 혼자 두기 ----------
+  /** 수순 이동(버튼·키·수순표 클릭·옆 분기). 보이는 국면이 바뀌었으면 수를 둘 때와 같은 소리를 낸다. */
+  function navSolo(act: () => void) {
+    const before = tree.cursor;
+    act();
+    if (tree.cursor !== before) placeSound(tree.cursor.state);
+    renderSolo();
+  }
+
   function renderSolo(animate = false) {
     const node = tree.cursor;
     const o = tree.outcome();
@@ -282,10 +291,10 @@ export function levelScreen(lv: LevelDef): Screen {
     const atRoot = !node.parent;
     renderNavigation({
       canBack: !atRoot, canFwd: !!node.lastChild,
-      first: () => { tree.toStart(); renderSolo(); },
-      back: () => { tree.undo(); renderSolo(); },
-      fwd: () => { tree.redo(); renderSolo(); },
-      last: () => { while (tree.cursor.lastChild) tree.redo(); renderSolo(); },
+      first: () => navSolo(() => tree.toStart()),
+      back: () => navSolo(() => tree.undo()),
+      fwd: () => navSolo(() => tree.redo()),
+      last: () => navSolo(() => { while (tree.cursor.lastChild) tree.redo(); }),
     });
     controls.replaceChildren(
       h('button', {
@@ -394,7 +403,7 @@ export function levelScreen(lv: LevelDef): Screen {
     // 쓰던 수가 지워졌으면 입력을 그만둔다
     if (commenting && !tree.path(commenting).every((x) => !x.parent || x.parent.children.includes(x))) commenting = null;
     const editor = commenting ? commentEditor(commenting) : null;
-    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu,
+    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => navSolo(() => tree.goTo(n)), openTreeMenu,
       editor && commenting ? { node: commenting, el: editor } : undefined));
     if (editor) {
       const input = editor.querySelector('textarea')!;
@@ -651,7 +660,10 @@ export function levelScreen(lv: LevelDef): Screen {
   function seek(i: number) {
     const g = match;
     if (!g || !canReview(g)) return;
+    const before = g.view;
     g.view = Math.max(0, Math.min(g.line.length - 1, i));
+    // 보이는 국면이 바뀌었으면 수를 둘 때와 같은 소리
+    if (g.view !== before) placeSound(g.line[g.view]);
     renderMatch(false);
   }
 
@@ -883,12 +895,12 @@ export function levelScreen(lv: LevelDef): Screen {
       else if (e.key === 'End') seek(g.line.length - 1);
       return;
     }
-    if (e.key === 'ArrowLeft') { tree.undo(); renderSolo(); }
-    else if (e.key === 'ArrowRight') { tree.redo(); renderSolo(); }
-    else if (e.key === 'Home') { tree.toStart(); renderSolo(); }
-    else if (e.key === 'End') { while (tree.cursor.lastChild) tree.redo(); renderSolo(); }
+    if (e.key === 'ArrowLeft') navSolo(() => tree.undo());
+    else if (e.key === 'ArrowRight') navSolo(() => tree.redo());
+    else if (e.key === 'Home') navSolo(() => tree.toStart());
+    else if (e.key === 'End') navSolo(() => { while (tree.cursor.lastChild) tree.redo(); });
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      if (tree.sibling(e.key === 'ArrowUp' ? -1 : 1)) { e.preventDefault(); renderSolo(); }
+      navSolo(() => { if (tree.sibling(e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault(); });
     }
   };
   window.addEventListener('keydown', onKey);

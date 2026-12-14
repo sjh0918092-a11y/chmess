@@ -7,9 +7,13 @@
 // - 루프 길이는 파일 길이가 아니라 BPM으로 정한다(MP3의 앞뒤 무음·패딩 때문에 파일 길이로는 층끼리 어긋난다).
 // - 화면 규칙(app.ts·title.ts): 메인 → 메인 음악. 레벨·프롤로그 → 게임 음악(메인 북쪽은 킹이 움직이기 시작할 때부터).
 //   목차·설정은 나오던 음악을 그대로 이어 간다(게임에서 왔으면 게임 음악, 메인에서 왔으면 메인 음악, 바로 열었으면 없음).
+// - 추가 층(8마디): 도전(증명) 대국 중에는 challenge, 연습 대국 중에는 bot을 게임 음악 위에 얹는다(level.ts가 setLayer로 알림).
+//   둘 다 T0부터 무음으로 함께 돌고 있다가, 대국이 시작되면 다음 박에 맞춰 1마디 동안 키우고, 대국이 끝나면 바로 줄인다.
 import mainUrl from '../assets/music/main-8.mp3';
 import game8Url from '../assets/music/game-8.mp3';
 import game14Url from '../assets/music/game-14.mp3';
+import challengeUrl from '../assets/music/challenge-8.mp3';
+import botUrl from '../assets/music/bot-8.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
 
 const BPM = 94;
@@ -21,16 +25,21 @@ const FADE_IN_S = 0.8;
 const CROSSFADE_S = 1.5;
 /** 브라우저가 MP3 인코더 지연을 빼 주지 않을 때(파일이 BPM 길이보다 길 때) 쓰는 LAME 기본 지연 */
 const LAME_DELAY_S = 1105 / 44100;
+/** 추가 층: 다음 박에서 시작해 1마디 동안 키움, 끝나면 바로 이만큼 줄임 */
+const LAYER_IN_S = BAR_S;
+const LAYER_OUT_S = 1.5;
 /** 14마디 층을 풀 때 8마디 끝까지 이만큼도 안 남았으면, 처음으로 돌아간 뒤에 푼다 */
 const RELEASE_MARGIN_S = 0.05;
 
 type Mode = 'none' | 'title' | 'game';
+export type Layer = 'challenge' | 'bot';
 
 interface Track { buffer: AudioBuffer; start: number }
 interface Engine {
   ctx: AudioContext;
   main: Track; game8: Track; game14: Track;
   titleBus: GainNode; gameBus: GainNode;
+  layers: Record<Layer, GainNode>;
   /** 모든 루프의 0마디 시각 */
   t0: number;
   /** 지금 도는 14마디 층과 묶여 있는지 */
@@ -40,6 +49,7 @@ interface Engine {
 let mode: Mode = 'none';
 let engine: Promise<Engine | null> | null = null;
 let rehold = 0;
+let layer: Layer | null = null;
 
 async function loadTrack(ctx: AudioContext, url: string, bars: number): Promise<Track> {
   const buffer = await loadBuffer(ctx, url);
@@ -69,8 +79,9 @@ function boot(): Promise<Engine | null> {
     const ctx = audioContext();
     if (!ctx) return null;
     try {
-      const [main, game8, game14] = await Promise.all([
+      const [main, game8, game14, challenge, bot] = await Promise.all([
         loadTrack(ctx, mainUrl, 8), loadTrack(ctx, game8Url, 8), loadTrack(ctx, game14Url, 14),
+        loadTrack(ctx, challengeUrl, 8), loadTrack(ctx, botUrl, 8),
       ]);
       const titleBus = ctx.createGain(), gameBus = ctx.createGain();
       titleBus.gain.value = 0;
@@ -84,7 +95,17 @@ function boot(): Promise<Engine | null> {
       loopSource(ctx, main, L8, titleBus).start(t0, main.start);
       loopSource(ctx, game8, L8, gameBus).start(t0, game8.start);
       g14.start(t0, game14.start);
-      return { ctx, main, game8, game14, titleBus, gameBus, t0, g14, g14Held: held };
+      const layers = {} as Record<Layer, GainNode>;
+      for (const [name, track] of [['challenge', challenge], ['bot', bot]] as const) {
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        g.connect(gameBus);
+        loopSource(ctx, track, L8, g).start(t0, track.start);
+        layers[name] = g;
+      }
+      const e: Engine = { ctx, main, game8, game14, titleBus, gameBus, layers, t0, g14, g14Held: held };
+      applyLayer(e);
+      return e;
     } catch {
       return null;
     }
@@ -94,18 +115,36 @@ function boot(): Promise<Engine | null> {
 
 /** 등전력 곡선(sin·cos)을 짧은 직선 여러 개로 따라가며 지금 음량에서 target까지 바꾼다.
  *  setValueCurveAtTime은 진행 중인 곡선과 겹치면 오류가 나서 쓰지 않는다. */
-function fade(ctx: AudioContext, param: AudioParam, target: number, seconds: number) {
+function fade(ctx: AudioContext, param: AudioParam, target: number, seconds: number, at = ctx.currentTime) {
   const now = ctx.currentTime;
   const from = param.value;
   param.cancelScheduledValues(now);
   param.setValueAtTime(from, now);
+  if (at > now) param.setValueAtTime(from, at);
+  else at = now;
   const steps = 12;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const v = target > from
       ? from + (target - from) * Math.sin(t * Math.PI / 2)
       : target + (from - target) * Math.cos(t * Math.PI / 2);
-    param.linearRampToValueAtTime(v, now + t * seconds);
+    param.linearRampToValueAtTime(v, at + t * seconds);
+  }
+}
+
+/** T0 틀의 다음 박 시각 */
+function nextBeat(e: Engine): number {
+  const beat = 60 / BPM;
+  return e.t0 + Math.ceil((e.ctx.currentTime - e.t0 + 0.02) / beat) * beat;
+}
+
+/** 지금 대국에 맞는 추가 층만 키우고 나머지는 줄인다 */
+function applyLayer(e: Engine) {
+  for (const name of ['challenge', 'bot'] as const) {
+    const g = e.layers[name].gain;
+    // 예약만 되고 아직 안 올라간 페이드인도 취소되도록 꺼질 층에도 늘 fade를 건다
+    if (name === layer) fade(e.ctx, g, 1, LAYER_IN_S, nextBeat(e));
+    else fade(e.ctx, g, 0, LAYER_OUT_S);
   }
 }
 
@@ -152,4 +191,11 @@ export const music = {
   toTitle() { void apply('title'); },
   /** 레벨·프롤로그로 갈 때(메인 북쪽은 킹이 움직이기 시작할 때) */
   toGame() { void apply('game'); },
+  /** 대국 추가 층. 도전 대국 중 'challenge', 연습 대국 중 'bot', 대국이 없거나 끝났으면 null */
+  setLayer(next: Layer | null) {
+    if (layer === next) return;
+    layer = next;
+    // 아직 음악을 불러오는 중이면 다 불러온 뒤 boot가 적용한다
+    if (engine) void engine.then((e) => { if (e) applyLayer(e); });
+  },
 };

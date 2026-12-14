@@ -34,7 +34,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/views/` | 판 화면. 격자형 계열은 `gridView` 재사용 |
 | `src/ui/screens/` | 메인, 목차, 설정, 레벨 화면 |
 | `src/ui/sfx.ts` | 효과음 (돌을 놓거나 말을 옮길 때 `place`, 덜어 내는 계열은 없음. 열쇠가 구멍에 들어갈 때 `key`). AudioContext는 `src/ui/audio.ts`에서 음악과 공유 |
-| `src/ui/music.ts` | 음악: 메인 8마디와 게임 8·14마디 루프를 한 박자 틀에서 돌리며 메인↔게임 크로스페이드 |
+| `src/ui/music.ts` | 음악: 메인 8마디와 게임 8·14마디 루프를 한 박자 틀에서 돌리며 메인↔게임 크로스페이드, 도전·연습 대국 중 추가 층 |
 | `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |
 | `src/store/progress.ts` | 진행 저장 (localStorage) |
 | `src/store/records.ts` | 혼자 두기 기보 저장 (레벨별 10칸, localStorage) |

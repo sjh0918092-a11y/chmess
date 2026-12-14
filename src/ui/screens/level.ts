@@ -7,6 +7,7 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { sfx } from '../sfx';
+import { music } from '../music';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
@@ -256,6 +257,7 @@ export function levelScreen(lv: LevelDef): Screen {
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
       match = null;
+      syncLayer();
       lead.textContent = ui.leadSolo;
       renderSolo();
     } else {
@@ -607,6 +609,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderSparPicker() {
     spar = null;
     match = null;
+    syncLayer();
     lead.textContent = '';
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
@@ -667,7 +670,13 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMatch(false);
   }
 
+  /** 음악의 대국 추가 층: 진행 중인 도전 대국이면 challenge, 연습 대국이면 bot, 아니면 끔 */
+  function syncLayer() {
+    music.setLayer(match && !match.over ? (proof ? 'challenge' : 'bot') : null);
+  }
+
   function renderMatch(animate: boolean) {
+    syncLayer();
     const g = match!;
     const last = g.line.length - 1;
     const atLatest = g.view === last;
@@ -754,6 +763,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const o = outcomeWithRepetition(fam, g.line);
     if (!o) return false;
     g.over = true;
+    syncLayer();
     g.onEnd(o);
     return true;
   }
@@ -797,6 +807,7 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
+      syncLayer();
       if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       const wasCleared = progress.level(lv.id).cleared;
       failed(progress.fail(lv.id), wasCleared);
@@ -924,6 +935,7 @@ export function levelScreen(lv: LevelDef): Screen {
       timers.forEach(clearTimeout);
       window.clearTimeout(soulTimer);
       closeTalk?.();
+      music.setLayer(null);
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) progress.fail(lv.id);
     },

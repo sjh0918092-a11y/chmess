@@ -8,6 +8,7 @@ import { prologueScreen } from './ui/screens/prologue';
 import { isUnlocked } from './levels/progression';
 import { createFullscreenControl } from './ui/fullscreen';
 import { music } from './ui/music';
+import { sfx } from './ui/sfx';
 
 export interface Screen {
   el: HTMLElement;
@@ -47,6 +48,7 @@ function route() {
 
 export function startApp() {
   fullscreen = createFullscreenControl();
+  sfx.installButtonClicks();
   window.addEventListener('hashchange', route);
   route();
 }

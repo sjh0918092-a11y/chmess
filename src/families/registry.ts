@@ -6,6 +6,7 @@ import { takeaway } from './takeaway';
 import { twopiles } from './twopiles';
 import { spacing } from './spacing';
 import { keyhole } from './keyhole';
+import { chomp } from './chomp';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -14,6 +15,7 @@ const families: Record<string, AnyFamily> = {
   [twopiles.id]: twopiles,
   [spacing.id]: spacing,
   [keyhole.id]: keyhole,
+  [chomp.id]: chomp,
 };
 
 export function getFamily(id: string): AnyFamily {

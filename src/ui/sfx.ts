@@ -1,5 +1,5 @@
 // 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
-// click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼과 수순 이동 화살표는 제외(그쪽은 place·key가 맡음).
+// click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place·key가 맡음), 연구/연습 탭, 메인 체스판은 제외.
 // key: 열쇠와 구멍에서 열쇠가 구멍(종점)에 들어갈 때. 그 수에서는 place 대신 낸다.
 import placeUrl from '../assets/sfx/place.mp3';
 import keyUrl from '../assets/sfx/key.mp3';
@@ -9,8 +9,9 @@ import { audioContext, loadBuffer, wakeAudio } from './audio';
 const SOUNDS = { place: placeUrl, key: keyUrl, click: clickUrl } as const;
 type Sound = keyof typeof SOUNDS;
 
-/** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리), 메인의 메뉴 아닌 킹 이동 칸 */
-const NO_CLICK = '.cell, .take, .arrow-btn, .king-destination:not(.has-menu)';
+/** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
+ *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함) */
+const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination';
 
 export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */

@@ -14,8 +14,8 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   progress.reset();
   const chapter = chapters.find((ch) => ch.id === 'np')!;
   const list = chapterLevels(chapter.id);
-  assert.equal(list.length, 4);
-  assert.deepEqual(list.map(levelCode), ['3-1', '3-2', '3-3', '3-4']);
+  assert.equal(list.length, 5);
+  assert.deepEqual(list.map(levelCode), ['3-1', '3-2', '3-3', '3-4', '3-5']);
   assert.equal(isChapterUnlocked(chapter), false);
   progress.clear('two-piles-gate');
   assert.equal(isUnlocked(list[0]), false);
@@ -37,11 +37,15 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   assert.equal(isUnlocked(list[3]), true);
   assert.equal(isChapterComplete(chapter), false);
   progress.clear(list[3].id);
+  assert.equal(isUnlocked(list[4]), true);
+  assert.equal(isChapterComplete(chapter), false);
+  progress.clear(list[4].id);
   assert.equal(isChapterComplete(chapter), true);
   assert.deepEqual(progress.level('take-12-misere'), saved);
   assert.equal(nextLevel(list[0].id), list[1]);
   assert.equal(nextLevel(list[2].id), list[3]);
-  assert.equal(nextLevel(list[3].id), undefined);
+  assert.equal(nextLevel(list[3].id), list[4]);
+  assert.equal(nextLevel(list[4].id), undefined);
   assert.equal(chapterLevels('intro').some((lv) => lv.id === list[0].id), false);
   progress.reset();
 });

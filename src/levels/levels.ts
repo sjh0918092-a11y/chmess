@@ -42,7 +42,6 @@ export const allLevels: LevelDef[] = [
   // 첫 문제. 후공이 따라 두기로 이기며, 깨면 대칭 장이 열린다.
   { id: 'two-piles-gate', number: 1, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams },
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
-  { id: 'chomp-4x6', number: 5, chapter: 'intro', family: 'chomp', params: { rows: 4, cols: 6 } satisfies ChompParams },
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
   // 무승부가 나는 게임이라 규칙을 정할 때까지 숨긴다.
@@ -58,6 +57,8 @@ export const allLevels: LevelDef[] = [
   { id: 'keyhole-5x5', number: 11, chapter: 'np', family: 'keyhole', params: { rows: 5, cols: 5 } satisfies KeyholeParams },
   // 지나온 칸을 국면에 담아야 해서 5×5는 상태 수 한도를 넘는다. 4×4로 둔다.
   { id: 'keyhole-omni-4x4', number: 12, chapter: 'np', family: 'keyhole', params: { rows: 4, cols: 4, omni: true } satisfies KeyholeParams },
+  // 처음엔 입문의 4×6이었으나 원리로 설명되지 않는 P 국면이 많아 3×4로 줄여 옮겼다. 진행 기록을 잇기 위해 ID는 그대로 둔다.
+  { id: 'chomp-4x6', number: 13, chapter: 'np', family: 'chomp', params: { rows: 3, cols: 4 } satisfies ChompParams },
 ];
 
 /** 플레이어에게 보이는 레벨 */

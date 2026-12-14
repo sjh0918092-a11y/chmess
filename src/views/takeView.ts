@@ -1,7 +1,8 @@
 // 돌 가져가기 화면: 남은 돌을 늘어놓고, 가져갈 개수를 버튼으로 고른다.
 import type { TakeawayState } from '../families/takeaway';
 import { ui } from '../content/ko/ui';
-import { backspaceIcon, h } from '../ui/dom';
+import { h } from '../ui/dom';
+import { backspaceIcon } from '../ui/sprite';
 import { createStonePile } from '../ui/stonePile';
 import type { BoardView, ViewOptions } from './types';
 

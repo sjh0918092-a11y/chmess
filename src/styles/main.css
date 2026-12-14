@@ -602,9 +602,9 @@ h1, h2, h3 { font-weight: 400; }
 .keyhole-board { border: 0; }
 .keyhole-cell { background: var(--bg); }
 .keyhole-cell.dark { background: var(--rule); }
-.keyhole-cell svg { width: 62%; height: 62%; pointer-events: none; shape-rendering: crispEdges; }
+.keyhole-cell .mask-icon { pointer-events: none; }
 .keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
-.keyhole-cell .keyhole-lock { width: 48%; height: 48%; color: var(--ink); }
+.keyhole-cell .keyhole-lock { color: var(--ink); }
 .keyhole-cell.destination { cursor: var(--cursor-pointer); }
 .key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--ink); pointer-events: none; }
 .keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }

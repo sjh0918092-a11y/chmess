@@ -1,0 +1,46 @@
+// 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
+// click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place·key가 맡음), 연구/연습 탭, 메인 체스판은 제외.
+// result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 게임 오버는 GAME OVER 화면이 뜰 때. 연습 대국에서는 안 냄.
+// key: 열쇠와 구멍에서 열쇠가 구멍(종점)에 들어갈 때. 그 수에서는 place 대신 낸다.
+import placeUrl from '../assets/sfx/place.mp3';
+import keyUrl from '../assets/sfx/key.mp3';
+import clickUrl from '../assets/sfx/click.mp3';
+import resultUrl from '../assets/sfx/result.mp3';
+import { audioContext, loadBuffer, wakeAudio } from './audio';
+
+const SOUNDS = { place: placeUrl, key: keyUrl, click: clickUrl, result: resultUrl } as const;
+type Sound = keyof typeof SOUNDS;
+
+/** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
+ *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함) */
+const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination';
+
+export const sfx = {
+  /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */
+  preload() {
+    const ctx = audioContext();
+    if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
+  },
+  play(name: Sound) {
+    const ctx = audioContext();
+    if (!ctx) return;
+    wakeAudio(ctx);
+    void loadBuffer(ctx, SOUNDS[name]).then((buf) => {
+      if (!buf) return;
+      const s = ctx.createBufferSource();
+      s.buffer = buf;
+      s.connect(ctx.destination);
+      s.start();
+    });
+  },
+  /** 앱 전체의 버튼 클릭 소리. 한 번만 부른다. 화면을 다시 그려도 놓치지 않게 문서에서 캡처로 받는다. */
+  installButtonClicks() {
+    document.addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button') : null;
+      if (b && !b.disabled && !b.matches(NO_CLICK)) sfx.play('click');
+    }, true);
+    // 첫 클릭부터 늦지 않게 미리 디코딩
+    const ctx = audioContext();
+    if (ctx) void loadBuffer(ctx, SOUNDS.click);
+  },
+};

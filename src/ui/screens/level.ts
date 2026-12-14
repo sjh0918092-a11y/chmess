@@ -6,6 +6,8 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
+import { sfx } from '../sfx';
+import { music } from '../music';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
@@ -70,8 +72,18 @@ interface Proof {
   answer: Answer;
 }
 
+const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole']);
+
 export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);
+  sfx.preload();
+  // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
+  // 열쇠와 구멍에서 열쇠가 종점(구멍)에 들어가는 수는 착수 소리 대신 열쇠 소리.
+  // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 그 국면 기준으로 같은 소리를 낸다.
+  const placeSound = (after: unknown) => {
+    if (lv.family === 'keyhole' && fam.outcome(after)) sfx.play('key');
+    else if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place');
+  };
   const fam = getFamily(lv.family);
   const text = levelTexts[lv.id];
   const start = fam.init(lv.params);
@@ -245,6 +257,7 @@ export function levelScreen(lv: LevelDef): Screen {
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
       match = null;
+      syncLayer();
       lead.textContent = ui.leadSolo;
       renderSolo();
     } else {
@@ -256,6 +269,14 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 혼자 두기 ----------
+  /** 수순 이동(버튼·키·수순표 클릭·옆 분기). 보이는 국면이 바뀌었으면 수를 둘 때와 같은 소리를 낸다. */
+  function navSolo(act: () => void) {
+    const before = tree.cursor;
+    act();
+    if (tree.cursor !== before) placeSound(tree.cursor.state);
+    renderSolo();
+  }
+
   function renderSolo(animate = false) {
     const node = tree.cursor;
     const o = tree.outcome();
@@ -265,17 +286,17 @@ export function levelScreen(lv: LevelDef): Screen {
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
       interactive: !o,
-      onMove: (m) => { tree.play(m); renderSolo(true); },
+      onMove: (m) => { tree.play(m); placeSound(tree.cursor.state); renderSolo(true); },
       effect: node.effect,
       animate,
     });
     const atRoot = !node.parent;
     renderNavigation({
       canBack: !atRoot, canFwd: !!node.lastChild,
-      first: () => { tree.toStart(); renderSolo(); },
-      back: () => { tree.undo(); renderSolo(); },
-      fwd: () => { tree.redo(); renderSolo(); },
-      last: () => { while (tree.cursor.lastChild) tree.redo(); renderSolo(); },
+      first: () => navSolo(() => tree.toStart()),
+      back: () => navSolo(() => tree.undo()),
+      fwd: () => navSolo(() => tree.redo()),
+      last: () => navSolo(() => { while (tree.cursor.lastChild) tree.redo(); }),
     });
     controls.replaceChildren(
       h('button', {
@@ -384,7 +405,7 @@ export function levelScreen(lv: LevelDef): Screen {
     // 쓰던 수가 지워졌으면 입력을 그만둔다
     if (commenting && !tree.path(commenting).every((x) => !x.parent || x.parent.children.includes(x))) commenting = null;
     const editor = commenting ? commentEditor(commenting) : null;
-    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => { tree.goTo(n); renderSolo(); }, openTreeMenu,
+    movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => navSolo(() => tree.goTo(n)), openTreeMenu,
       editor && commenting ? { node: commenting, el: editor } : undefined));
     if (editor) {
       const input = editor.querySelector('textarea')!;
@@ -566,6 +587,7 @@ export function levelScreen(lv: LevelDef): Screen {
       });
       gameOverEl = screenEl;
       el.append(screenEl);
+      sfx.play('result'); // 결과 카드 대신 GAME OVER 화면이 뜰 때
       // 다음 프레임에 글자와 버튼을 서서히 띄운다
       requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.add('in')));
       later(() => retry.focus({ preventScroll: true }), GAME_OVER_FADE);
@@ -588,6 +610,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderSparPicker() {
     spar = null;
     match = null;
+    syncLayer();
     lead.textContent = '';
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
@@ -641,11 +664,20 @@ export function levelScreen(lv: LevelDef): Screen {
   function seek(i: number) {
     const g = match;
     if (!g || !canReview(g)) return;
+    const before = g.view;
     g.view = Math.max(0, Math.min(g.line.length - 1, i));
+    // 보이는 국면이 바뀌었으면 수를 둘 때와 같은 소리
+    if (g.view !== before) placeSound(g.line[g.view]);
     renderMatch(false);
   }
 
+  /** 음악의 대국 추가 층: 진행 중인 도전 대국이면 challenge, 연습 대국이면 bot, 아니면 끔 */
+  function syncLayer() {
+    music.setLayer(match && !match.over ? (proof ? 'challenge' : 'bot') : null);
+  }
+
   function renderMatch(animate: boolean) {
+    syncLayer();
     const g = match!;
     const last = g.line.length - 1;
     const atLatest = g.view === last;
@@ -700,6 +732,7 @@ export function levelScreen(lv: LevelDef): Screen {
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
+    placeSound(after);
   }
 
   function playerMove(m: unknown) {
@@ -731,6 +764,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const o = outcomeWithRepetition(fam, g.line);
     if (!o) return false;
     g.over = true;
+    syncLayer();
     g.onEnd(o);
     return true;
   }
@@ -774,6 +808,7 @@ export function levelScreen(lv: LevelDef): Screen {
         return;
       }
       match.over = true;
+      syncLayer();
       if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       const wasCleared = progress.level(lv.id).cleared;
       failed(progress.fail(lv.id), wasCleared);
@@ -825,6 +860,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   function showFail(lost: number) {
     actions.replaceChildren();
+    sfx.play('result'); // 결과 카드와 함께(승리와 같은 소리)
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
       h('h2', { class: 'result-title' }, ui.failTitle),
@@ -843,6 +879,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
     const target = nl;
     proof = null;
+    sfx.play('result'); // 결과 카드와 함께
     let close = () => {};
     close = openModal(h('div', { class: 'result-card success' },
       h('h2', { class: 'result-title' }, ui.successTitle),
@@ -872,12 +909,12 @@ export function levelScreen(lv: LevelDef): Screen {
       else if (e.key === 'End') seek(g.line.length - 1);
       return;
     }
-    if (e.key === 'ArrowLeft') { tree.undo(); renderSolo(); }
-    else if (e.key === 'ArrowRight') { tree.redo(); renderSolo(); }
-    else if (e.key === 'Home') { tree.toStart(); renderSolo(); }
-    else if (e.key === 'End') { while (tree.cursor.lastChild) tree.redo(); renderSolo(); }
+    if (e.key === 'ArrowLeft') navSolo(() => tree.undo());
+    else if (e.key === 'ArrowRight') navSolo(() => tree.redo());
+    else if (e.key === 'Home') navSolo(() => tree.toStart());
+    else if (e.key === 'End') navSolo(() => { while (tree.cursor.lastChild) tree.redo(); });
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      if (tree.sibling(e.key === 'ArrowUp' ? -1 : 1)) { e.preventDefault(); renderSolo(); }
+      navSolo(() => { if (tree.sibling(e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault(); });
     }
   };
   window.addEventListener('keydown', onKey);
@@ -901,6 +938,7 @@ export function levelScreen(lv: LevelDef): Screen {
       timers.forEach(clearTimeout);
       window.clearTimeout(soulTimer);
       closeTalk?.();
+      music.setLayer(null);
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) progress.fail(lv.id);
     },

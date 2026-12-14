@@ -20,8 +20,10 @@ const MENU_LABELS: Record<KingMenuDirection, string> = {
 
 /** 고정된 가상 해상도의 판과 같은 칸 좌표를 사용하는 접근 가능한 메뉴. */
 /** labels로 메뉴 글자를 바꿀 수 있다(예: 처음 시작이면 북쪽이 '새 게임'). */
+/** onMenuStart는 메뉴 칸으로 킹이 움직이기 시작할 때 부른다(onMenu는 도착한 뒤). */
 export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean,
-  labels: Partial<Record<KingMenuDirection, string>> = {}) {
+  labels: Partial<Record<KingMenuDirection, string>> = {},
+  onMenuStart?: (direction: KingMenuDirection) => void) {
   const menuLabels: Record<KingMenuDirection, string> = { ...MENU_LABELS, ...labels };
   const canvas = h('canvas', {
     class: 'king-canvas', width: BOARD, height: BOARD, role: 'img', 'aria-label': ui.kingPiece,
@@ -124,6 +126,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     range.hidden = true;
     el.setAttribute('aria-busy', 'true');
     pending = { dx, dy, menu, started: performance.now() };
+    if (menu) onMenuStart?.(menu);
     if (reduce.matches) finishMove();
     else {
       draw();

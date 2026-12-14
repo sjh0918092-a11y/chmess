@@ -7,6 +7,8 @@ import { levelScreen } from './ui/screens/level';
 import { prologueScreen } from './ui/screens/prologue';
 import { isUnlocked } from './levels/progression';
 import { createFullscreenControl } from './ui/fullscreen';
+import { music } from './ui/music';
+import { sfx } from './ui/sfx';
 
 export interface Screen {
   el: HTMLElement;
@@ -32,6 +34,9 @@ function route() {
     const lv = levelById(hash.slice(6));
     next = lv && isUnlocked(lv) ? levelScreen(lv) : contentsScreen();
   } else next = titleScreen();
+  // 음악: 메인은 메인 음악, 레벨·프롤로그는 게임 음악. 목차·설정은 나오던 음악을 그대로 이어 간다.
+  if (next.el.classList.contains('title-screen')) music.toTitle();
+  else if (hash !== 'contents' && hash !== 'options') music.toGame();
   current?.dispose?.();
   current = next;
   root.replaceChildren(next.el);
@@ -43,6 +48,7 @@ function route() {
 
 export function startApp() {
   fullscreen = createFullscreenControl();
+  sfx.installButtonClicks();
   window.addEventListener('hashchange', route);
   route();
 }

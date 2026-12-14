@@ -6,6 +6,7 @@ import { progress } from '../../store/progress';
 import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
 import { isUnlocked } from '../../levels/progression';
+import { music } from '../music';
 
 export function continueTarget(): string {
   const last = levels.find((l) => l.id === progress.get().lastLevel);
@@ -23,7 +24,9 @@ export function titleScreen(): Screen {
     // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
     else return false;
     return true;
-  }, { n: progress.get().prologueSeen ? ui.continue : ui.newGame }); // 아직 프롤로그를 안 봤으면(처음·초기화 뒤) 새 게임
+  }, { n: progress.get().prologueSeen ? ui.continue : ui.newGame }, // 아직 프롤로그를 안 봤으면(처음·초기화 뒤) 새 게임
+  // 게임 안(레벨·프롤로그)으로 가는 북쪽은 킹이 움직이기 시작할 때부터 게임 음악으로 넘긴다.
+  (direction) => { if (direction === 'n') music.toGame(); });
 
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),

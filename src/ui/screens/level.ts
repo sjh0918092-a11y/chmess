@@ -808,6 +808,7 @@ export function levelScreen(lv: LevelDef): Screen {
       }
       match.over = true;
       syncLayer();
+      sfx.play('defeat');
       if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       const wasCleared = progress.level(lv.id).cleared;
       failed(progress.fail(lv.id), wasCleared);
@@ -822,6 +823,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
+    sfx.play(pass ? 'victory' : 'defeat');
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
     const wasCleared = progress.level(lv.id).cleared;

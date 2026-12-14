@@ -21,12 +21,12 @@ import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
-import { fill, flagIcon, h } from '../dom';
+import { fill, h } from '../dom';
 import { soulBadge, soulNumber } from '../soul';
 import { createCalculator } from '../calculator';
 import { talks, type TalkId, type TalkLine } from '../../content/ko/talks';
 import { showTalk } from '../talk';
-import { maskIcon } from '../sprite';
+import { flagIcon, maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
 import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
 

@@ -18,34 +18,3 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 export function fill(el: Element, ...children: Child[]) {
   el.replaceChildren(...(children.filter((c) => c !== null && c !== undefined && c !== false) as (Node | string)[]));
 }
-
-/** 흰 깃발 아이콘 (포기 버튼용) */
-export function flagIcon(): SVGSVGElement {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('aria-hidden', 'true');
-  const pole = document.createElementNS(NS, 'path');
-  pole.setAttribute('d', 'M3.5 1.5v13');
-  pole.setAttribute('stroke', 'currentColor');
-  pole.setAttribute('stroke-width', '1.6');
-  pole.setAttribute('stroke-linecap', 'round');
-  const cloth = document.createElementNS(NS, 'path');
-  cloth.setAttribute('d', 'M4.3 2.3h8.2l-2 3 2 3H4.3z');
-  cloth.setAttribute('fill', 'currentColor');
-  svg.append(pole, cloth);
-  return svg;
-}
-
-export function backspaceIcon(): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 12 8');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('shape-rendering', 'crispEdges');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M3 0H5V1H4V2H3V3H12V5H3V6H4V7H5V8H3V7H2V6H1V5H0V3H1V2H2V1H3Z');
-  path.setAttribute('fill', 'currentColor');
-  svg.append(path);
-  return svg;
-}

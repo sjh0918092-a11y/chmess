@@ -1,5 +1,7 @@
 // 빌드에서 비트열로 바꾼 1비트 스프라이트를 원본 크기 캔버스로 그린다.
 // 확대는 가상 화면(virtualScreen)의 정수 배율에 맡긴다.
+import backspaceSprite from '../assets/backspace.svg?sprite';
+import flagSprite from '../assets/flag.svg?sprite';
 import { h } from './dom';
 
 export interface Sprite { width: number; height: number; bits: string }
@@ -67,3 +69,9 @@ export function createSprite(className: string, label: string) {
     },
   };
 }
+
+/** 흰 깃발 아이콘 (포기 버튼용). 12×13 픽셀 아트를 2배로 */
+export const flagIcon = () => maskIcon(flagSprite, 24, 'flag-icon');
+
+/** 지우기 화살표 (돌 줍기 입력·계산기). 12×7 픽셀 아트를 2배로 */
+export const backspaceIcon = () => maskIcon(backspaceSprite, 24, 'backspace-icon');

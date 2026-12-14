@@ -422,7 +422,7 @@ p { margin: 0; }
   height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 0;
   background: var(--accent); color: #fff; font-size: 15px; cursor: var(--cursor-pointer);
 }
-.resign svg { width: 16px; height: 16px; flex: none; }
+
 .resign-label:empty { display: none; }
 .resign:active { opacity: .8; }
 
@@ -584,7 +584,7 @@ h1, h2, h3 { font-weight: 400; }
 .take-keypad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .take-keypad .btn { min-height: 44px; padding: 0; }
 .take-keypad .btn:nth-child(10) { grid-column: 2; }
-.take-backspace svg { display: block; width: 24px; height: 20px; margin: auto; }
+.take-backspace .mask-icon, .calculator-backspace .mask-icon { margin: auto; }
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
@@ -602,9 +602,9 @@ h1, h2, h3 { font-weight: 400; }
 .keyhole-board { border: 0; }
 .keyhole-cell { background: var(--bg); }
 .keyhole-cell.dark { background: var(--rule); }
-.keyhole-cell svg { width: 62%; height: 62%; pointer-events: none; shape-rendering: crispEdges; }
+.keyhole-cell .mask-icon { pointer-events: none; }
 .keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
-.keyhole-cell .keyhole-lock { width: 48%; height: 48%; color: var(--ink); }
+.keyhole-cell .keyhole-lock { color: var(--ink); }
 .keyhole-cell.destination { cursor: var(--cursor-pointer); }
 .key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--ink); pointer-events: none; }
 .keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
@@ -638,7 +638,6 @@ h1, h2, h3 { font-weight: 400; }
 .calculator-keys .btn { min-height: 44px; padding: 0; }
 .calculator-clear { grid-column: span 2; }
 .calculator-zero { grid-column: span 3; }
-.calculator-backspace svg { display: block; width: 24px; height: 20px; margin: auto; }
 @media (min-width: 1000px) {
   .calculator-keys .btn { min-height: 40px; }
 }

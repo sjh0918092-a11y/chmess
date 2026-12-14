@@ -1,5 +1,5 @@
 // 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
-// click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place·key가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨은 제외.
+// click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place·key가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨, 수순 우클릭 메뉴, 주석 저장·취소는 제외.
 // result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 게임 오버는 GAME OVER 화면이 뜰 때. 연습 대국에서는 안 냄.
 // key: 열쇠와 구멍에서 열쇠가 구멍(종점)에 들어갈 때. 그 수에서는 place 대신 낸다.
 import placeUrl from '../assets/sfx/place.mp3';
@@ -12,8 +12,9 @@ const SOUNDS = { place: placeUrl, key: keyUrl, click: clickUrl, result: resultUr
 type Sound = keyof typeof SOUNDS;
 
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
- *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨 */
-const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination, .chip, .level-row';
+ *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
+ *  수순 우클릭 메뉴, 주석 입력칸의 저장·취소 */
+const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination, .chip, .level-row, .tree-menu button, .mnote-edit button';
 
 export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */

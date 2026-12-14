@@ -1,6 +1,7 @@
 import { ui } from '../content/ko/ui';
 import { Calculator, type CalculatorOperator } from '../core/calculator';
-import { backspaceIcon, h } from './dom';
+import { h } from './dom';
+import { backspaceIcon } from './sprite';
 
 /** 게임 규칙과 진행 저장에 의존하지 않는 상시 표시용 계산기. */
 export function createCalculator(): HTMLElement {
@@ -11,7 +12,7 @@ export function createCalculator(): HTMLElement {
     expression.textContent = model.expression;
     display.textContent = model.hasError ? ui.calculatorError : model.display;
   };
-  const key = (label: string, action: () => void, content: string | SVGSVGElement, extra = '') => h('button', {
+  const key = (label: string, action: () => void, content: string | Element, extra = '') => h('button', {
     class: `btn take${extra ? ' ' + extra : ''}`, type: 'button', 'aria-label': label,
     onclick: () => { action(); refresh(); },
   }, content);

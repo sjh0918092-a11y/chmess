@@ -1,22 +1,19 @@
 import { keyhole, keyholeVisited, type KeyholeState } from '../families/keyhole';
+import keySprite from '../assets/key.svg?sprite';
+import keyholeSprite from '../assets/keyhole.svg?sprite';
 import { h } from '../ui/dom';
+import { maskIcon } from '../ui/sprite';
 import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
 
-function icon(kind: 'key' | 'lock'): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 32 32');
-  svg.setAttribute('class', kind === 'key' ? 'shared-key' : 'keyhole-lock');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('fill', 'currentColor');
-  path.setAttribute('fill-rule', 'evenodd');
-  path.setAttribute('d', kind === 'key'
-    ? 'M2 8H16V14H30V18H29V23H25V18H22V23H18V18H16V22H2ZM6 12V18H12V12Z'
-    : 'M11 3h10v3h3v10h-3v3h-1v10h-8V19h-1v-3H8V6h3z');
-  svg.append(path);
-  return svg;
+// 열쇠·열쇠구멍 픽셀 아트. 한 칸이 물리 픽셀 정수 배가 되도록 마스크로 그린다.
+const KEY_SIZE = 76;      // 19칸 × 4
+const KEYHOLE_SIZE = 30;  // 10칸 × 3
+
+function icon(kind: 'key' | 'lock'): HTMLElement {
+  return kind === 'key'
+    ? maskIcon(keySprite, KEY_SIZE, 'shared-key')
+    : maskIcon(keyholeSprite, KEYHOLE_SIZE, 'keyhole-lock');
 }
 
 export function createKeyholeView(rows: number, cols: number): BoardView {

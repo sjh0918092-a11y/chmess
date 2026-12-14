@@ -587,7 +587,6 @@ export function levelScreen(lv: LevelDef): Screen {
       });
       gameOverEl = screenEl;
       el.append(screenEl);
-      sfx.play('defeat'); // 결과 카드 대신 GAME OVER 화면이 뜰 때
       // 다음 프레임에 글자와 버튼을 서서히 띄운다
       requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.add('in')));
       later(() => retry.focus({ preventScroll: true }), GAME_OVER_FADE);
@@ -860,7 +859,6 @@ export function levelScreen(lv: LevelDef): Screen {
 
   function showFail(lost: number) {
     actions.replaceChildren();
-    sfx.play('defeat'); // 결과 카드와 함께
     let close = () => {};
     close = openModal(h('div', { class: 'result-card' },
       h('h2', { class: 'result-title' }, ui.failTitle),

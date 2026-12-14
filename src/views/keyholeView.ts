@@ -8,7 +8,7 @@ import type { BoardView, ViewOptions } from './types';
 
 // 열쇠·열쇠구멍 픽셀 아트. 한 칸이 물리 픽셀 정수 배가 되도록 마스크로 그린다.
 const KEY_SIZE = 76;      // 19칸 × 4
-const KEYHOLE_SIZE = 40;  // 10칸 × 4
+const KEYHOLE_SIZE = 20;  // 10칸 × 2
 
 function icon(kind: 'key' | 'lock'): HTMLElement {
   return kind === 'key'

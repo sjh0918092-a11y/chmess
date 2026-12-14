@@ -588,12 +588,16 @@ h1, h2, h3 { font-weight: 400; }
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
-/* 독이 든 초콜릿: 남은 조각은 칠한 칸(사이는 바탕색 틈), 먹으면 비움. 올린 칸과 함께 먹히는 조각은 빈 테두리 */
+/* 독이 든 초콜릿: 남은 조각은 칠한 칸(사이는 바탕색 틈), 먹으면 비움. 올린 칸과 함께 먹히는 조각은 점선 테두리(chompView의 dashedFrame) */
 .chomp-board { border: 0; }
 .chomp-cell { background: transparent; }
 .chomp-cell.piece { background: var(--rule); box-shadow: inset 0 0 0 3px var(--bg); }
 .chomp-cell.piece:not(:disabled) { cursor: var(--cursor-pointer); }
-.chomp-cell.piece.bite { background: var(--bg); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 6px var(--ink); }
+.chomp-cell.piece.bite { background: var(--bg); }
+.chomp-cell.piece.bite::after {
+  content: ''; position: absolute; inset: 3px; background: var(--ink); pointer-events: none;
+  mask: var(--bite-frame) 0 0 / 100% 100% no-repeat; -webkit-mask: var(--bite-frame) 0 0 / 100% 100% no-repeat;
+}
 .chomp-cell .chomp-skull { color: var(--ink); pointer-events: none; }
 .keyhole-board { border: 0; }
 .keyhole-cell { background: var(--bg); }

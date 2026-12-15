@@ -7,6 +7,7 @@ import { twopiles } from './twopiles';
 import { spacing } from './spacing';
 import { keyhole } from './keyhole';
 import { chomp } from './chomp';
+import { chocobreak } from './chocobreak';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -16,6 +17,7 @@ const families: Record<string, AnyFamily> = {
   [spacing.id]: spacing,
   [keyhole.id]: keyhole,
   [chomp.id]: chomp,
+  [chocobreak.id]: chocobreak,
 };
 
 export function getFamily(id: string): AnyFamily {

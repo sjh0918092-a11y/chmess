@@ -40,21 +40,47 @@ export function createBrusselsView(): BoardView {
   const draft = svg('polyline', { class: 'brussels-draft' });
   root.append(frame, curves, arms, labels, tips, draft);
   const el = h('div', { class: 'brussels-view' });
-  el.append(root);
 
   let state: BrusselsState | null = null;
   let options: ViewOptions = { interactive: false };
   let drawing: { from: number; pts: [number, number][] } | null = null;
   let fadeTimer = 0;
+  let box = { x: 0, y: 0, size: SIZE };
+  let pan: { x: number; y: number; left: number; top: number } | null = null;
+  let pointer: number | null = null;
+  const unit = () => box.size / SIZE;
+  const zoom = (factor: number, centre: [number, number] = [box.x + box.size / 2, box.y + box.size / 2]) => {
+    if (drawing) return;
+    const size = Math.max(SIZE / 1e6, Math.min(SIZE, box.size / factor));
+    box = { x: centre[0] - (centre[0] - box.x) * size / box.size,
+      y: centre[1] - (centre[1] - box.y) * size / box.size, size };
+    applyBox();
+  };
+  const zoomIn = h('button', { class: 'link', type: 'button', onclick: () => zoom(2) }, '확대');
+  const zoomOut = h('button', { class: 'link', type: 'button', onclick: () => zoom(0.5) }, '축소');
+  const reset = h('button', { class: 'link', type: 'button', onclick: () => {
+    if (drawing) return;
+    box = { x: 0, y: 0, size: SIZE }; applyBox();
+  } }, '전체 보기');
+  el.append(root, h('div', { class: 'brussels-zoom' }, zoomIn, zoomOut, reset));
+  root.setAttribute('aria-label', '브뤼셀 새싹 판. 휠로 확대·축소하고 빈 곳을 끌어 이동할 수 있습니다.');
+  const applyBox = () => {
+    box.x = Math.max(0, Math.min(SIZE - box.size, box.x));
+    box.y = Math.max(0, Math.min(SIZE - box.size, box.y));
+    root.setAttribute('viewBox', `${box.x} ${box.y} ${box.size} ${box.size}`);
+    zoomIn.disabled = box.size <= SIZE / 1e6;
+    zoomOut.disabled = reset.disabled = box.size === SIZE;
+    paintDetails();
+  };
 
-  const toBoard = (e: PointerEvent): [number, number] => {
+  const toBoard = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = root.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * SIZE, ((e.clientY - r.top) / r.height) * SIZE];
+    return [box.x + ((e.clientX - r.left) / r.width) * box.size, box.y + ((e.clientY - r.top) / r.height) * box.size];
   };
   /** 가장 가까운 빈 팔 끝 */
   const nearestTip = (x: number, y: number, except = -1): number => {
     if (!state) return -1;
-    let best = -1, bd = SNAP;
+    let best = -1, bd = SNAP * unit();
     state.arms.forEach((a, i) => {
       if (a.used || i === except) return;
       const [tx, ty] = armTip(a);
@@ -74,26 +100,39 @@ export function createBrusselsView(): BoardView {
   };
 
   root.addEventListener('pointerdown', (e) => {
-    if (!state || !options.interactive || brussels.outcome(state)) return;
+    if (!state || pointer !== null || e.button !== 0) return;
     const [x, y] = toBoard(e);
-    const from = nearestTip(x, y);
-    if (from < 0) return;
+    const from = options.interactive && !brussels.outcome(state) ? nearestTip(x, y) : -1;
+    if (from < 0 && box.size === SIZE) return;
     e.preventDefault();
+    pointer = e.pointerId;
     window.clearTimeout(fadeTimer);
     root.setPointerCapture(e.pointerId);
+    if (from < 0) { pan = { x: e.clientX, y: e.clientY, left: box.x, top: box.y }; return; }
     drawing = { from, pts: [armTip(state.arms[from])] };
     showDraft(drawing.pts);
     markTarget(from);
   });
   root.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointer) return;
+    if (pan) {
+      const r = root.getBoundingClientRect();
+      box.x = pan.left - (e.clientX - pan.x) / r.width * box.size;
+      box.y = pan.top - (e.clientY - pan.y) / r.height * box.size;
+      applyBox(); return;
+    }
     if (!drawing || !state) return;
     const p = toBoard(e);
     const last = drawing.pts[drawing.pts.length - 1];
-    if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2) drawing.pts.push(p);
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2 * unit()) drawing.pts.push(p);
     showDraft([...drawing.pts, p]);
     markTarget(nearestTip(p[0], p[1], drawing.from));
   });
   const finish = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
+    if (pan) { pan = null; return; }
     if (!drawing || !state) return;
     const { from, pts } = drawing;
     drawing = null;
@@ -103,16 +142,49 @@ export function createBrusselsView(): BoardView {
     if (to < 0) { clearDraft(); return; }
     // 팔 끝 언저리에서 그린 점은 버린다(선은 팔 끝에서 곧게 나간다)
     const A = armTip(state.arms[from]), B = armTip(state.arms[to]);
-    const mid = pts.filter((p) => Math.hypot(p[0] - A[0], p[1] - A[1]) > 11 && Math.hypot(p[0] - B[0], p[1] - B[1]) > 11);
-    const path = simplify(mid, 1.5).flatMap(([px, py]) => [Math.round(px), Math.round(py)]);
-    const m: BrusselsMove = { a: from, b: to, path };
-    if (brussels.isLegal(state, m)) { clearDraft(); options.onMove?.(m); return; }
+    pts.push([x, y]);
+    let start = 0, end = pts.length;
+    while (start < end && Math.hypot(pts[start][0] - A[0], pts[start][1] - A[1]) < 11 * unit()) start++;
+    while (end > start && Math.hypot(pts[end - 1][0] - B[0], pts[end - 1][1] - B[1]) < 11 * unit()) end--;
+    const mid = pts.slice(start, end);
+    // 좌표 반올림으로 좁은 통로를 없애지 않는다. 단순화한 선이 막히면 원래 점들도 검사한다.
+    for (const points of [simplify(mid, 1.5 * unit()), mid]) {
+      const m: BrusselsMove = { v: 2, a: from, b: to, path: points.flat() };
+      if (brussels.isLegal(state, m)) { clearDraft(); options.onMove?.(m); return; }
+    }
     // 그을 수 없는 선: 잠깐 흐리게 보여 주고 지운다
     showDraft([A, ...mid, B], 'rejected');
     fadeTimer = window.setTimeout(clearDraft, 600);
   };
   root.addEventListener('pointerup', finish);
-  root.addEventListener('pointercancel', () => { drawing = null; markTarget(-1); clearDraft(); });
+  root.addEventListener('pointercancel', (e) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null; pan = null; drawing = null; markTarget(-1); clearDraft();
+  });
+  root.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * 0.005), toBoard(e));
+  }, { passive: false });
+
+  function paintDetails() {
+    if (!state) return;
+    const s = state;
+    labels.replaceChildren(...s.crosses.map(([x, y], c) => {
+      const a = s.arms.find((a) => a.c === c)!;
+      const ux = c < s.p.crosses ? 1 : a.dx + a.dy, uy = c < s.p.crosses ? -1 : a.dy - a.dx;
+      const l = Math.hypot(ux, uy) || 1;
+      const t = svg('text', { x: x + (ux / l) * 13 * unit(), y: y + (uy / l) * 13 * unit(), 'font-size': 13 * unit() });
+      t.textContent = String(c + 1);
+      return t;
+    }));
+    const live = options.interactive && !brussels.outcome(s);
+    tips.replaceChildren(...(live ? s.arms.flatMap((a, i) => {
+      if (a.used) return [];
+      const [tx, ty] = armTip(a), r = 3 * unit();
+      return [svg('rect', { x: tx - r, y: ty - r, width: r * 2, height: r * 2, 'data-arm': i })];
+    }) : []));
+  }
+  applyBox();
 
   return {
     el,
@@ -122,32 +194,20 @@ export function createBrusselsView(): BoardView {
       state = s;
       options = opts;
       drawing = null;
+      pan = null;
+      if (pointer !== null && root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer);
+      pointer = null;
       const live = opts.interactive && !brussels.outcome(s);
       el.classList.toggle('interactive', live);
       curves.replaceChildren(...s.curves.map((c, i) => svg('polyline', {
-        points: c.map((v) => v.toFixed(1)).join(' '),
+        points: c.join(' '),
         class: i === s.curves.length - 1 ? 'last' : '',
       })));
       arms.replaceChildren(...s.arms.map((a) => {
         const [tx, ty] = armTip(a);
-        return svg('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: tx.toFixed(1), y2: ty.toFixed(1) });
+        return svg('line', { x1: a.x, y1: a.y, x2: tx, y2: ty });
       }));
-      // 십자 번호: 팔과 팔 사이(대각선 쪽)에 적는다
-      labels.replaceChildren(...s.crosses.map(([x, y], c) => {
-        const own = s.arms.filter((a) => a.c === c);
-        const a = own[0];
-        // 처음 십자는 팔이 위·오른쪽·아래·왼쪽이라 오른쪽 위 칸, 새 십자는 팔과 선 사이
-        const ux = c < s.p.crosses ? 1 : a.dx + a.dy, uy = c < s.p.crosses ? -1 : a.dy - a.dx;
-        const l = Math.hypot(ux, uy) || 1;
-        const t = svg('text', { x: (x + (ux / l) * 13).toFixed(1), y: (y + (uy / l) * 13).toFixed(1) });
-        t.textContent = String(c + 1);
-        return t;
-      }));
-      tips.replaceChildren(...(live ? s.arms.flatMap((a, i) => {
-        if (a.used) return [];
-        const [tx, ty] = armTip(a);
-        return [svg('rect', { x: (tx - 3).toFixed(1), y: (ty - 3).toFixed(1), width: 6, height: 6, 'data-arm': i })];
-      }) : []));
+      paintDetails();
       clearDraft();
     },
   };

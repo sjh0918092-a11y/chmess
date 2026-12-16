@@ -1,7 +1,8 @@
 // 브뤼셀 새싹: 십자(+)의 빈 팔 끝 두 개를 서로 닿지 않는 선으로 잇고, 그 선 가운데에 새 십자를 그린다.
 // 판은 좌표 평면(SIZE×SIZE)이고 선은 꺾은선으로 저장한다. 수는 플레이어가 직접 그린 선이라 늘 열거할 수는 없으므로,
-// moves()는 라플라스가 둘 수 있는 대표 선만 격자 길찾기로 만들어 돌려주고, 사람이 그린 선은 isLegal로 검사한다.
+// moves()는 라플라스가 둘 수 있는 대표 선을 격자·경계 길찾기로 만들어 돌려주고, 사람이 그린 선은 isLegal로 검사한다.
 import type { GameFamily, Player } from '../core/types';
+import { brusselsBoundaryMoves, brusselsPath, checkBrusselsGeometry } from './brusselsGeometry';
 
 export interface BrusselsParams { crosses: number }
 /** 십자의 팔: (x, y)는 십자 중심, (dx, dy)는 단위 방향, len은 길이. 끝은 중심 + 방향 × 길이 */
@@ -17,12 +18,17 @@ export interface BrusselsState {
   /** 그은 선(양 끝 팔 끝까지 포함한 꺾은선, [x0, y0, x1, y1, …]) */
   curves: number[][];
 }
-/** 팔 a의 끝에서 팔 b의 끝까지. path는 두 끝 사이를 지나는 점들(정수 좌표, [x0, y0, x1, y1, …]) */
-export interface BrusselsMove { a: number; b: number; path: number[] }
+/** 팔 a의 끝에서 팔 b의 끝까지. path는 두 끝 사이를 지나는 점들([x0, y0, x1, y1, …]) */
+export interface BrusselsMove {
+  a: number; b: number; path: number[];
+  /** 없으면 기존 기보의 간격·십자 배치를 그대로 복원한다. */
+  v?: 2;
+}
 
 export const SIZE = 480;
 /** 처음 십자의 팔 길이, 새 십자의 팔 길이 후보(긴 것부터) */
 export const ARM = 22;
+// 아래의 고정 간격·팔 길이는 기존 기보 복원과 넓은 선을 찾는 휴리스틱 전용이다.
 const NEW_ARMS = [14, 11, 8, 6, 4, 3, 2.5];
 /**
  * 팔 끝에서 곧게 뻗어 나오는 길이. 빈 팔 끝 앞의 이만큼은 다른 선이 지나지 못하게 비워 둔다(막힌 팔 끝이 생기지 않게).
@@ -85,6 +91,7 @@ function obstacles(s: BrusselsState, own: number[] = []): Obstacle[] {
 
 /** 팔 끝 → 곧게 뻗은 점 → 지나는 점들 → 곧게 뻗은 점 → 팔 끝 */
 export function fullPath(s: BrusselsState, m: BrusselsMove): number[] {
+  if (m.v === 2) return brusselsPath(s, m);
   const A = s.arms[m.a], B = s.arms[m.b];
   const [ax, ay] = armTip(A), [bx, by] = armTip(B);
   const ra = reach(A), rb = reach(B);
@@ -134,6 +141,7 @@ function placeBar(path: number[], obs: Obstacle[], final = false): number[] | nu
 
 /** 이 수가 규칙에 맞으면 새 십자 자리를, 아니면 null을 돌려준다 */
 export function brusselsCheck(s: BrusselsState, m: BrusselsMove): number[] | null {
+  if (m?.v === 2) return checkBrusselsGeometry(s, m);
   return withRules(STRICT, () => check(s, m)) ?? withRules(RELAXED, () => check(s, m));
 }
 
@@ -183,72 +191,14 @@ function startCrosses(n: number): [number, number][] {
 
 const movesCache = new WeakMap<BrusselsState, BrusselsMove[]>();
 
-/**
- * 단순한 선부터: 곧장 잇기, 한 번 꺾기, 두 팔 끝에서 곧게 나갔다가 잇기.
- * 짝마다 처음 맞는 선 하나만 쓴다
- */
-function simpleMoves(s: BrusselsState, deep = false): BrusselsMove[] {
-  const free = s.arms.map((a, i) => ({ a, i })).filter(({ a }) => !a.used).map(({ a, i }) => {
-    const [tx, ty] = armTip(a);
-    const d = reach(a);
-    return { i, a, px: tx + a.dx * d, py: ty + a.dy * d };
-  });
-  const out: BrusselsMove[] = [];
-  const rnd = (v: number) => Math.round(v);
-  for (let x = 0; x < free.length; x++) for (let y = x + 1; y < free.length; y++) {
-    const A = free[x], B = free[y];
-    const mx = (A.px + B.px) / 2, my = (A.py + B.py) / 2;
-    const span = Math.hypot(A.px - B.px, A.py - B.py);
-    const cands: number[][] = [[]];
-    for (const L of [10, 20, 35]) cands.push([rnd(A.px + A.a.dx * L), rnd(A.py + A.a.dy * L), rnd(B.px + B.a.dx * L), rnd(B.py + B.a.dy * L)]);
-    for (const R of [span * 0.3 + 10, span * 0.6 + 20, span + 35])
-      for (let k = 0; k < 16; k++) {
-        const t = (k * Math.PI) / 8;
-        cands.push([rnd(mx + Math.cos(t) * R), rnd(my + Math.sin(t) * R)]);
-      }
-    let found = false;
-    for (const path of cands) {
-      const m = { a: A.i, b: B.i, path };
-      if (brusselsCheck(s, m)) { out.push(m); found = true; break; }
-    }
-    if (found || !deep) continue;
-    // 그래도 없으면 꺾는 점 한두 개를 판 위에 흩뿌려 찾는다(정해진 씨앗이라 같은 국면이면 같은 결과)
-    let seed = 1 + s.n * 7919 + x * 131 + y;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let t = 0; t < 4000; t++) {
-      const k = 1 + Math.floor(rand() * 2);
-      const path: number[] = [];
-      // 반은 두 팔 끝 언저리에서, 반은 판 전체에서 고른다
-      for (let j = 0; j < k; j++) {
-        if (t % 2) path.push(rnd(MARGIN + rand() * (SIZE - 2 * MARGIN)), rnd(MARGIN + rand() * (SIZE - 2 * MARGIN)));
-        else {
-          const R = 6 + rand() * (span + 60), th = rand() * Math.PI * 2;
-          path.push(rnd(mx + Math.cos(th) * R), rnd(my + Math.sin(th) * R));
-        }
-      }
-      const m = { a: A.i, b: B.i, path };
-      if (brusselsCheck(s, m)) { out.push(m); break; }
-    }
-  }
-  return out;
-}
-
 function botMoves(s: BrusselsState): BrusselsMove[] {
-  // 넉넉한 간격부터 시도하고, 자리가 좁으면 격자를 잘게·간격을 좁혀 다시 찾는다
-  for (const [cell, clear] of [[6, 14], [4, 8], [2, 4], [1, 2.5], [0.5, 2.05]] as const) {
-    const out = gridMoves(s, cell, clear);
+  // 넓은 곳에서는 읽기 쉬운 선을 우선하고, 좁으면 실제 선 경계의 기하로 찾는다.
+  for (const [cell, clear] of [[6, 14], [4, 8]] as const) {
+    const out = gridMoves(s, cell, clear).map((m): BrusselsMove => ({ ...m, v: 2 }))
+      .filter((m) => !!checkBrusselsGeometry(s, m));
     if (out.length) return out;
   }
-  const simple = simpleMoves(s);
-  if (simple.length) return simple;
-  // 넉넉한 규칙으로는 자리가 없으면 빠듯한 규칙으로 더 잘게 찾는다
-  return withRules(RELAXED, () => {
-    for (const [cell, clear] of [[1, 1.2], [0.5, 0.9]] as const) {
-      const out = gridMoves(s, cell, clear);
-      if (out.length) return out;
-    }
-    return simpleMoves(s, true);
-  });
+  return brusselsBoundaryMoves(s);
 }
 
 function gridMoves(s: BrusselsState, g: number, clear: number): BrusselsMove[] {

@@ -762,16 +762,6 @@ export function levelScreen(lv: LevelDef): Screen {
     later(() => {
       // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
       if (match !== g || g.over) { g.busy = false; return; }
-      // 선을 직접 긋는 계열에서 라플라스가 그을 자리를 끝내 찾지 못한 드문 경우: 남은 수순의 결과는 정해져 있으므로 계산한 결과로 끝낸다
-      if (fam.isLegal && fam.moves(state).length === 0) {
-        const v = solution.value(state);
-        g.busy = false;
-        g.over = true;
-        syncLayer();
-        g.onEnd(v.winner === -1 ? { draw: true } : { winner: v.winner });
-        renderMatch(false);
-        return;
-      }
       push(g, chooseMove(fam, solution, state));
       g.busy = false;
       renderMatch(true);

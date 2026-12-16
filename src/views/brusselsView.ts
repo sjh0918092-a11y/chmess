@@ -46,15 +46,16 @@ export function createBrusselsView(): BoardView {
   let drawing: { from: number; pts: [number, number][] } | null = null;
   let fadeTimer = 0;
   let box = { x: 0, y: 0, size: SIZE };
-  let pan: { x: number; y: number; left: number; top: number } | null = null;
+  let pan: { x: number; y: number; left: number; top: number; button: number } | null = null;
   let pointer: number | null = null;
+  let cursor: { clientX: number; clientY: number } | null = null;
   const unit = () => box.size / SIZE;
   const zoom = (factor: number, centre: [number, number] = [box.x + box.size / 2, box.y + box.size / 2]) => {
-    if (drawing) return;
     const size = Math.max(SIZE / 1e6, Math.min(SIZE, box.size / factor));
     box = { x: centre[0] - (centre[0] - box.x) * size / box.size,
       y: centre[1] - (centre[1] - box.y) * size / box.size, size };
     applyBox();
+    if (pan && cursor) pan = { ...pan, x: cursor.clientX, y: cursor.clientY, left: box.x, top: box.y };
   };
   const zoomIn = h('button', { class: 'link', type: 'button', onclick: () => zoom(2) }, '확대');
   const zoomOut = h('button', { class: 'link', type: 'button', onclick: () => zoom(0.5) }, '축소');
@@ -63,7 +64,7 @@ export function createBrusselsView(): BoardView {
     box = { x: 0, y: 0, size: SIZE }; applyBox();
   } }, '전체 보기');
   el.append(root, h('div', { class: 'brussels-zoom' }, zoomIn, zoomOut, reset));
-  root.setAttribute('aria-label', '브뤼셀 새싹 판. 휠로 확대·축소하고 빈 곳을 끌어 이동할 수 있습니다.');
+  root.setAttribute('aria-label', '브뤼셀 새싹 판. 선을 그리면서도 휠로 확대·축소할 수 있습니다. 확대 상태에서 휠 버튼을 누르고 끌거나 빈 곳을 끌어 이동할 수 있습니다.');
   const applyBox = () => {
     box.x = Math.max(0, Math.min(SIZE - box.size, box.x));
     box.y = Math.max(0, Math.min(SIZE - box.size, box.y));
@@ -71,6 +72,7 @@ export function createBrusselsView(): BoardView {
     zoomIn.disabled = box.size <= SIZE / 1e6;
     zoomOut.disabled = reset.disabled = box.size === SIZE;
     paintDetails();
+    refreshDraft();
   };
 
   const toBoard = (e: { clientX: number; clientY: number }): [number, number] => {
@@ -98,23 +100,47 @@ export function createBrusselsView(): BoardView {
     tips.querySelectorAll('.target').forEach((t) => t.classList.remove('target'));
     if (i >= 0) tips.querySelector(`[data-arm="${i}"]`)?.classList.add('target');
   };
+  function refreshDraft() {
+    if (!drawing || !cursor) return;
+    const p = toBoard(cursor);
+    showDraft(pan ? drawing.pts : [...drawing.pts, p]);
+    markTarget(pan ? -1 : nearestTip(p[0], p[1], drawing.from));
+  }
+  const startPan = (e: { clientX: number; clientY: number }, button: number) => {
+    pan = { x: e.clientX, y: e.clientY, left: box.x, top: box.y, button };
+    refreshDraft();
+  };
 
   root.addEventListener('pointerdown', (e) => {
-    if (!state || pointer !== null || e.button !== 0) return;
+    if (!state || pointer !== null || (e.button !== 0 && e.button !== 1)) return;
+    if (e.button === 1) e.preventDefault(); // 브라우저의 휠 버튼 자동 스크롤을 막는다.
+    cursor = { clientX: e.clientX, clientY: e.clientY };
     const [x, y] = toBoard(e);
-    const from = options.interactive && !brussels.outcome(state) ? nearestTip(x, y) : -1;
+    const from = e.button === 0 && options.interactive && !brussels.outcome(state) ? nearestTip(x, y) : -1;
     if (from < 0 && box.size === SIZE) return;
     e.preventDefault();
     pointer = e.pointerId;
     window.clearTimeout(fadeTimer);
     root.setPointerCapture(e.pointerId);
-    if (from < 0) { pan = { x: e.clientX, y: e.clientY, left: box.x, top: box.y }; return; }
+    if (from < 0) { startPan(e, e.button); return; }
     drawing = { from, pts: [armTip(state.arms[from])] };
     showDraft(drawing.pts);
     markTarget(from);
   });
   root.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pointer) return;
+    cursor = { clientX: e.clientX, clientY: e.clientY };
+    // 마우스의 두 번째 버튼을 누르거나 놓으면 pointerdown/up 대신 pointermove가 온다.
+    if (e.pointerType === 'mouse') {
+      const middle = (e.buttons & 4) !== 0;
+      if (middle && !pan && box.size < SIZE) { startPan(e, 1); return; }
+      if (!middle && pan?.button === 1) { pan = null; refreshDraft(); return; }
+      // 왼쪽을 먼저 놓아도 휠 버튼을 놓을 때 선이 뒤늦게 확정되지 않게 한다.
+      if (drawing && (e.buttons & 1) === 0) {
+        finishDrawing(e);
+        if (e.pointerId !== pointer) return;
+      }
+    }
     if (pan) {
       const r = root.getBoundingClientRect();
       box.x = pan.left - (e.clientX - pan.x) / r.width * box.size;
@@ -125,14 +151,9 @@ export function createBrusselsView(): BoardView {
     const p = toBoard(e);
     const last = drawing.pts[drawing.pts.length - 1];
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2 * unit()) drawing.pts.push(p);
-    showDraft([...drawing.pts, p]);
-    markTarget(nearestTip(p[0], p[1], drawing.from));
+    refreshDraft();
   });
-  const finish = (e: PointerEvent) => {
-    if (e.pointerId !== pointer) return;
-    pointer = null;
-    if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
-    if (pan) { pan = null; return; }
+  const finishDrawing = (e: { clientX: number; clientY: number }) => {
     if (!drawing || !state) return;
     const { from, pts } = drawing;
     drawing = null;
@@ -156,13 +177,20 @@ export function createBrusselsView(): BoardView {
     showDraft([A, ...mid, B], 'rejected');
     fadeTimer = window.setTimeout(clearDraft, 600);
   };
-  root.addEventListener('pointerup', finish);
+  root.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
+    if (pan) { pan = null; return; }
+    finishDrawing(e);
+  });
   root.addEventListener('pointercancel', (e) => {
     if (e.pointerId !== pointer) return;
     pointer = null; pan = null; drawing = null; markTarget(-1); clearDraft();
   });
   root.addEventListener('wheel', (e) => {
     e.preventDefault();
+    cursor = { clientX: e.clientX, clientY: e.clientY };
     zoom(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * 0.005), toBoard(e));
   }, { passive: false });
 

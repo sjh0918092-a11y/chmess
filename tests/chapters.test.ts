@@ -9,7 +9,7 @@ test('첫 문제 두 무더기는 처음부터 열려 있고, 깨면 대칭 장�
   const gateway = levelById('two-piles-gate')!;
   const symmetry = chapters.find((ch) => ch.id === 'symmetry')!;
   const first = levelById('two-piles-unequal')!;
-  assert.deepEqual(chapterLevels('intro').map((l) => l.id), ['two-piles-gate', 'take-12', 'chocobreak-4x6', 'chocobreak-30x30']);
+  assert.deepEqual(chapterLevels('intro').map((l) => l.id), ['two-piles-gate', 'take-12', 'chocobreak-4x6']);
   assert.equal(levelById('tic-tactic-toe'), undefined);
   assert.equal(levelCode(gateway), '1-1');
   assert.equal(levelById('tictactoe'), undefined);
@@ -43,4 +43,19 @@ test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 
   assert.equal(nextLevel('two-piles-gate')?.id, 'take-12');
   assert.equal(nextLevel('spacing-3x3'), undefined);
   assert.equal(nextLevel('missing'), undefined);
+});
+
+test('입문의 초콜릿 쪼개기를 깨면 불변량 장이 열리고, 첫 문제는 아주 큰 초콜릿 쪼개기다', () => {
+  progress.reset();
+  const invariant = chapters.find((ch) => ch.id === 'invariant')!;
+  const big = levelById('chocobreak-30x30')!;
+  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30']);
+  assert.equal(levelCode(big), '4-1');
+  assert.equal(isChapterUnlocked(invariant), false);
+  assert.equal(isUnlocked(big), false);
+  progress.clear('chocobreak-4x6');
+  assert.equal(isChapterUnlocked(invariant), true);
+  assert.equal(isUnlocked(big), true);
+  assert.equal(nextLevel('chocobreak-4x6'), undefined);
+  progress.reset();
 });

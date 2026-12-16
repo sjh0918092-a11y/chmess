@@ -11,6 +11,7 @@ export const chapterTitles: Record<string, string> = {
   intro: '입문',
   symmetry: '대칭',
   np: 'N/P 국면',
+  invariant: '불변량',
 };
 
 export const levelTexts: Record<string, LevelText> = {

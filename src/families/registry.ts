@@ -8,6 +8,7 @@ import { spacing } from './spacing';
 import { keyhole } from './keyhole';
 import { chomp } from './chomp';
 import { chocobreak } from './chocobreak';
+import { brussels } from './brussels';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -18,6 +19,7 @@ const families: Record<string, AnyFamily> = {
   [keyhole.id]: keyhole,
   [chomp.id]: chomp,
   [chocobreak.id]: chocobreak,
+  [brussels.id]: brussels,
 };
 
 export function getFamily(id: string): AnyFamily {

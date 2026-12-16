@@ -14,6 +14,7 @@ import { createChompView } from './chompView';
 import type { ChompParams } from '../families/chomp';
 import { createChocoBreakView } from './chocoBreakView';
 import type { ChocoBreakParams } from '../families/chocobreak';
+import { createBrusselsView } from './brusselsView';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -44,6 +45,8 @@ export function createView(familyId: string, params: unknown): BoardView {
       const p = params as ChocoBreakParams;
       return createChocoBreakView(p.rows, p.cols);
     }
+    case 'brussels':
+      return createBrusselsView();
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);
   }

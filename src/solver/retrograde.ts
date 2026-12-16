@@ -6,6 +6,8 @@ import { Solution } from './solution';
 import { solveTakeaway } from './takeaway';
 import { chocobreak, type ChocoBreakState } from '../families/chocobreak';
 import { solveChocoBreak } from './chocobreak';
+import { brussels, type BrusselsState } from '../families/brussels';
+import { solveBrussels } from './brussels';
 export { Solution, type Value } from './solution';
 
 export function solve(family: AnyFamily, start: unknown): Solution {
@@ -16,6 +18,8 @@ export function solve(family: AnyFamily, start: unknown): Solution {
     const p = (start as ChocoBreakState).p;
     if (p.rows * p.cols > 48) return solveChocoBreak(start as ChocoBreakState);
   }
+  // 브뤼셀 새싹은 선을 어디로 긋느냐에 따라 국면이 끝없이 많다. 결과는 남은 수의 홀짝으로 정해진다.
+  if (family === brussels) return solveBrussels(start as BrusselsState);
   return solveRetrograde(family, start);
 }
 

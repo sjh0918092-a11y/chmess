@@ -174,7 +174,8 @@ export class HistoryTree {
       if (parent && e.length >= 2) {
         const ended = family.repetitionLimit ? tree.outcome(parent) : family.outcome(parent.state);
         const k = key(e[1]);
-        const legal = !ended && family.moves(parent.state).some((m) => key(m) === k);
+        const legal = !ended && (family.isLegal ? family.isLegal(parent.state, e[1])
+          : family.moves(parent.state).some((m) => key(m) === k));
         if (legal && !parent.children.some((c) => key(c.move) === k)) {
           tree.cursor = parent;
           child = tree.play(e[1]);
@@ -229,6 +230,7 @@ export function outcomeWithRepetition(family: AnyFamily, line: unknown[]): (Outc
     for (const s of line) if (family.key(s) === k) n++;
     if (n >= limit) return { draw: true, repetition: true };
   }
-  if (family.moves(last).length === 0) return { draw: true };
+  // 수를 다 열거할 수 없는 계열(isLegal이 있는 계열)은 끝을 outcome으로만 판정한다
+  if (!family.isLegal && family.moves(last).length === 0) return { draw: true };
   return null;
 }

@@ -49,7 +49,7 @@ test('입문의 초콜릿 쪼개기를 깨면 불변량 장이 열리고, 첫 �
   progress.reset();
   const invariant = chapters.find((ch) => ch.id === 'invariant')!;
   const big = levelById('chocobreak-30x30')!;
-  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30']);
+  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30', 'brussels-2']);
   assert.equal(levelCode(big), '4-1');
   assert.equal(isChapterUnlocked(invariant), false);
   assert.equal(isUnlocked(big), false);

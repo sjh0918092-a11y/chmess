@@ -121,7 +121,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'chocobreak-30x30': {
-    name: '초콜릿 쪼개기 2',
+    name: '아주 큰 초콜릿 쪼개기',
     rules: [
       '가로 15칸, 세로 15칸의 초콜릿이 있습니다.',
       '선공부터 번갈아 조각 하나를 골라, 홈을 따라 끝에서 끝까지 곧게 쪼개 두 조각으로 나눕니다.',

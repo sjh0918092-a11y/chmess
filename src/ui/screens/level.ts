@@ -198,6 +198,13 @@ export function levelScreen(lv: LevelDef): Screen {
   );
 
 
+  /** 수 번호 칸 폭을 가장 긴 번호(예: "112.")에 맞춘다. 100수가 넘으면 번호가 수와 겹치지 않게 */
+  function fitMoveNumbers() {
+    let n = 3;
+    for (const el of movesList.querySelectorAll('.mnum')) n = Math.max(n, (el.textContent ?? '').length);
+    movesList.style.setProperty('--mnum-ch', String(n));
+  }
+
   /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
   function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
     const rows: HTMLElement[] = [];
@@ -211,6 +218,7 @@ export function levelScreen(lv: LevelDef): Screen {
     movesList.classList.remove('tree');
     closeTreeMenu();
     movesList.replaceChildren(...rows);
+    fitMoveNumbers();
   }
 
   // ---------- 공용: 모달, 튜토리얼 ----------
@@ -407,6 +415,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const editor = commenting ? commentEditor(commenting) : null;
     movesList.replaceChildren(...renderHistoryTree(fam, tree, (n) => navSolo(() => tree.goTo(n)), openTreeMenu,
       editor && commenting ? { node: commenting, el: editor } : undefined));
+    fitMoveNumbers();
     if (editor) {
       const input = editor.querySelector('textarea')!;
       input.focus({ preventScroll: true });

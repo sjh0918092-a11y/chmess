@@ -281,7 +281,7 @@ p { margin: 0; }
 .chip.empty { display: none; }
 /* 혼자 두기 수순 트리: 줄마다 두 수, 분기는 들여 쓴다 */
 .mlist.tree { display: grid; gap: 0; align-content: start; }
-.mlist.tree .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.mlist.tree .mpair { display: grid; grid-template-columns: var(--mnum-w) minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 .mlist.tree .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
 .mlist.tree .chip.empty { display: block; }
 .mlist.tree .mnum { color: var(--ink); }
@@ -290,7 +290,8 @@ p { margin: 0; }
 .mvar { margin: 0 0 2px 14px; padding-left: 8px; border-left: 1px dotted var(--rule); }
 .mvar + .mvar { margin-top: 6px; }
 /* 수 아래 주석: 수 칸에 맞춰 들여 쓰고 줄바꿈을 살린다 */
-.mnote { padding: 0 0 6px 36px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: var(--cursor-pointer); }
+.mlist { --mnum-w: max(36px, calc(var(--mnum-ch, 3) * 1ch + 10px)); }
+.mnote { padding: 0 0 6px var(--mnum-w); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: var(--cursor-pointer); }
 .mvar .mpair { border-bottom: 0 !important; min-height: 30px !important; }
 /* 수 우클릭 칸 */
 .tree-menu { position: fixed; z-index: 20; display: grid; background: var(--bg); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
@@ -299,7 +300,7 @@ p { margin: 0; }
 .tree-menu-sep { margin: 0; border: 0; border-top: 2px solid var(--ink); }
 /* 주석 자리에 바로 쓰는 칸: 주석과 같은 자리·글꼴, 내용만큼 늘어난다 */
 .mnote.ghost { color: var(--faint); }
-.mnote-edit { margin: 8px 0 8px 36px; display: grid; gap: 6px; }
+.mnote-edit { margin: 8px 0 8px var(--mnum-w); display: grid; gap: 6px; }
 .mnote-buttons { display: flex; gap: 8px; justify-content: flex-end; }
 .mnote-buttons .btn { min-height: 32px; padding: 0 12px; }
 .mnote-input {
@@ -403,7 +404,7 @@ p { margin: 0; }
   .col-right .moves-head .controls { justify-content: space-between; gap: 0 12px; margin: 0; }
   .col-right .moves-head .link { padding-inline: 0; }
   .mlist { display: grid; gap: 0; align-content: start; flex: 1; min-height: 0; overflow-y: auto; }
-  .mpair { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }
+  .mpair { display: grid; grid-template-columns: var(--mnum-w) minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px solid var(--edge); }
   .mpair .chip { min-height: 30px; width: fit-content; text-align: left; font-variant-numeric: tabular-nums; }
   .chip.empty { display: block; }
   .col-right .footer { position: static; flex: none; padding: 0; background: none; }

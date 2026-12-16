@@ -50,27 +50,19 @@ export function createBrusselsView(): BoardView {
   let pointer: number | null = null;
   let cursor: { clientX: number; clientY: number } | null = null;
   const unit = () => box.size / SIZE;
-  const zoom = (factor: number, centre: [number, number] = [box.x + box.size / 2, box.y + box.size / 2]) => {
+  const zoom = (factor: number, centre: [number, number]) => {
     const size = Math.max(SIZE / 1e6, Math.min(SIZE, box.size / factor));
     box = { x: centre[0] - (centre[0] - box.x) * size / box.size,
       y: centre[1] - (centre[1] - box.y) * size / box.size, size };
     applyBox();
     if (pan && cursor) pan = { ...pan, x: cursor.clientX, y: cursor.clientY, left: box.x, top: box.y };
   };
-  const zoomIn = h('button', { class: 'link', type: 'button', onclick: () => zoom(2) }, '확대');
-  const zoomOut = h('button', { class: 'link', type: 'button', onclick: () => zoom(0.5) }, '축소');
-  const reset = h('button', { class: 'link', type: 'button', onclick: () => {
-    if (drawing) return;
-    box = { x: 0, y: 0, size: SIZE }; applyBox();
-  } }, '전체 보기');
-  el.append(root, h('div', { class: 'brussels-zoom' }, zoomIn, zoomOut, reset));
+  el.append(root);
   root.setAttribute('aria-label', '브뤼셀 새싹 판. 선을 그리면서도 휠로 확대·축소할 수 있습니다. 확대 상태에서 휠 버튼을 누르고 끌거나 빈 곳을 끌어 이동할 수 있습니다.');
   const applyBox = () => {
     box.x = Math.max(0, Math.min(SIZE - box.size, box.x));
     box.y = Math.max(0, Math.min(SIZE - box.size, box.y));
     root.setAttribute('viewBox', `${box.x} ${box.y} ${box.size} ${box.size}`);
-    zoomIn.disabled = box.size <= SIZE / 1e6;
-    zoomOut.disabled = reset.disabled = box.size === SIZE;
     paintDetails();
     refreshDraft();
   };

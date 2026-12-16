@@ -823,7 +823,6 @@ h1, h2, h3 { font-weight: 400; }
 /* 브뤼셀 새싹: 십자와 선은 글자색, 빈 팔 끝은 작은 네모. 끄는 동안 그리는 선은 점선, 그을 수 없는 선은 흐리게 */
 .brussels-view { width: var(--board); touch-action: none; user-select: none; }
 .brussels-board { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
-.brussels-zoom { display: flex; justify-content: center; gap: 1em; margin-top: 8px; }
 .brussels-frame { fill: none; stroke: var(--rule); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .brussels-curves polyline, .brussels-arms line { fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .brussels-curves polyline.last { stroke-width: 3.5px; }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { chooseMove } from '../src/ai/tenacious';
 import { HistoryTree } from '../src/core/historyTree';
 import { chocobreak } from '../src/families/chocobreak';
-import { solve } from '../src/solver/retrograde';
+import { solve, solveRetrograde } from '../src/solver/retrograde';
 
 const p = { rows: 4, cols: 6 };
 
@@ -14,6 +14,9 @@ test('초콜릿 쪼개기: 홈을 따라 조각 하나를 둘로 나누고, 자�
   assert.deepEqual(a.pieces, [{ x: 0, y: 0, w: 2, h: 4 }, { x: 2, y: 0, w: 4, h: 4 }]);
   assert.equal(a.turn, 1);
   assert.equal(chocobreak.label(start, 'v2,0'), 'b/c 1~4');
+  const wide = chocobreak.init({ rows: 2, cols: 30 });
+  assert.equal(chocobreak.label(wide, 'v27,0'), 'aa/ab(1)');
+  assert.equal(chocobreak.label(wide, 'h1,0'), '1/2(a)');
   const b = chocobreak.play(a, 'h1,2'); // 오른쪽 조각을 3/4 가로
   assert.equal(chocobreak.label(a, 'h1,2'), '3/4 c~f');
   assert.deepEqual(b.pieces[1], { x: 2, y: 0, w: 4, h: 1 });
@@ -61,4 +64,27 @@ test('초콜릿 쪼개기: 모든 도달 국면에서 규칙·계산·봇이 일
     assert.ok(moves.includes(chooseMove(chocobreak, solution, s, () => 0.37) as string));
     for (const m of moves) pending.push(chocobreak.play(s, m));
   }
+});
+
+test('초콜릿 쪼개기: 큰 판 전용 계산은 범용 솔버와 같은 승패를 내고, 900칸도 바로 끝난다', () => {
+  for (const q of [{ rows: 3, cols: 4 }, { rows: 4, cols: 5 }, { rows: 5, cols: 5 }]) {
+    const start = chocobreak.init(q);
+    const full = solveRetrograde(chocobreak, start);
+    // 몇 수 둔 국면들도 비교
+    let s = start;
+    for (let i = 0; i < 6 && chocobreak.moves(s).length; i++) {
+      const parity = (q.rows * q.cols - s.pieces.length) % 2 === 1 ? s.turn : 1 - s.turn;
+      assert.equal(full.value(s).winner, parity);
+      s = chocobreak.play(s, chocobreak.moves(s)[i % chocobreak.moves(s).length]);
+    }
+  }
+  const odd = chocobreak.init({ rows: 7, cols: 7 }); // 49칸이라 전용 계산 경로
+  assert.equal(solve(chocobreak, odd).verdict(odd), 'SECOND');
+  const big = chocobreak.init({ rows: 30, cols: 30 });
+  const t = performance.now();
+  const sol = solve(chocobreak, big);
+  assert.notEqual(sol.verdict(big), 'DRAW');
+  const after = chocobreak.play(big, chocobreak.moves(big)[0]);
+  assert.ok(chocobreak.moves(after).includes(chooseMove(chocobreak, sol, after, () => 0.5) as string));
+  assert.ok(performance.now() - t < 1000);
 });

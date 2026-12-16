@@ -1,4 +1,4 @@
-import { chocobreak, type ChocoBreakState, type ChocoPiece } from '../families/chocobreak';
+import { chocobreak, colName, type ChocoBreakState, type ChocoPiece } from '../families/chocobreak';
 import { h } from '../ui/dom';
 import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
@@ -12,6 +12,8 @@ export function createChocoBreakView(rows: number, cols: number): BoardView {
   view.el.classList.add('choco-view');
   const board = view.el.querySelector<HTMLElement>('.board')!;
   board.classList.add('choco-board');
+  // 칸이 아주 작은 큰 판: 좌표 글자는 칸보다 커서 줄 높이를 밀어내므로 숨기고, 틈·테두리도 얇게
+  if (rows > 12 || cols > 12) view.el.classList.add('dense');
   board.querySelector('.grid-lines')?.remove();
   const blank = new Int8Array(rows * cols).fill(-1);
   const cuts = h('div', { class: 'choco-cuts' });
@@ -40,7 +42,7 @@ export function createChocoBreakView(rows: number, cols: number): BoardView {
         cell.classList.toggle('edge-b', y === q.y + q.h - 1);
         cell.classList.toggle('edge-l', x === q.x);
         cell.classList.toggle('edge-r', x === q.x + q.w - 1);
-        cell.setAttribute('aria-label', `${String.fromCharCode(97 + x)}${rows - y} ${q.w}×${q.h} 조각`);
+        cell.setAttribute('aria-label', `${colName(x)}${rows - y} ${q.w}×${q.h} 조각`);
       });
       cuts.replaceChildren();
       if (!opts.interactive || finished) return;

@@ -4,11 +4,18 @@ import type { AnyFamily } from '../core/types';
 import { takeaway, type TakeawayState } from '../families/takeaway';
 import { Solution } from './solution';
 import { solveTakeaway } from './takeaway';
+import { chocobreak, type ChocoBreakState } from '../families/chocobreak';
+import { solveChocoBreak } from './chocobreak';
 export { Solution, type Value } from './solution';
 
 export function solve(family: AnyFamily, start: unknown): Solution {
   if (family === takeaway && (start as TakeawayState).left > 256)
     return solveTakeaway(start as TakeawayState);
+  // 큰 초콜릿은 조각 크기 묶음만 해도 국면이 너무 많다. 결과는 남은 쪼개기 횟수의 홀짝으로 정해진다.
+  if (family === chocobreak) {
+    const p = (start as ChocoBreakState).p;
+    if (p.rows * p.cols > 48) return solveChocoBreak(start as ChocoBreakState);
+  }
   return solveRetrograde(family, start);
 }
 

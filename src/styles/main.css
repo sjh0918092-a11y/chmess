@@ -597,6 +597,11 @@ h1, h2, h3 { font-weight: 400; }
     inset 0 var(--to) 0 var(--ink), inset 0 calc(-1 * var(--bo)) 0 var(--ink), inset var(--lo) 0 0 var(--ink), inset calc(-1 * var(--ro)) 0 0 var(--ink); }
 .choco-cell.edge-t { --t: 5px; --to: 7px; } .choco-cell.edge-b { --b: 5px; --bo: 7px; }
 .choco-cell.edge-l { --l: 5px; --lo: 7px; } .choco-cell.edge-r { --r: 5px; --ro: 7px; }
+.choco-view.dense .coords, .choco-view.dense .rcoords { visibility: hidden; }
+.choco-view.dense .rcoords { display: none; }
+.choco-view.dense .choco-cell { --t: .5px; --b: .5px; --l: .5px; --r: .5px; --to: .5px; --bo: .5px; --lo: .5px; --ro: .5px; }
+.choco-view.dense .choco-cell.edge-t { --t: 2px; --to: 3px; } .choco-view.dense .choco-cell.edge-b { --b: 2px; --bo: 3px; }
+.choco-view.dense .choco-cell.edge-l { --l: 2px; --lo: 3px; } .choco-view.dense .choco-cell.edge-r { --r: 2px; --ro: 3px; }
 .choco-cuts { position: absolute; inset: 0; pointer-events: none; }
 .choco-cut { position: absolute; border: 0; padding: 0; background: transparent; pointer-events: auto; cursor: var(--cursor-pointer); }
 .choco-cut.vertical { width: 14px; transform: translateX(-50%); }

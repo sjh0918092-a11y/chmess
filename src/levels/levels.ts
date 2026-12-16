@@ -44,6 +44,8 @@ export const allLevels: LevelDef[] = [
   { id: 'two-piles-gate', number: 1, chapter: 'intro', family: 'twopiles', params: { piles: [3, 3] } satisfies TwoPilesParams },
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
   { id: 'chocobreak-4x6', number: 14, chapter: 'intro', family: 'chocobreak', params: { rows: 4, cols: 6 } satisfies ChocoBreakParams },
+  // 900칸. 범용 솔버 대신 남은 쪼개기 횟수의 홀짝으로 계산한다(solver/chocobreak.ts).
+  { id: 'chocobreak-30x30', number: 15, chapter: 'intro', family: 'chocobreak', params: { rows: 30, cols: 30 } satisfies ChocoBreakParams },
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
   // 무승부가 나는 게임이라 규칙을 정할 때까지 숨긴다.

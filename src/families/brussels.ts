@@ -3,6 +3,7 @@
 // moves()는 라플라스가 둘 수 있는 대표 선을 격자·경계 길찾기로 만들어 돌려주고, 사람이 그린 선은 isLegal로 검사한다.
 import type { GameFamily, Player } from '../core/types';
 import { brusselsBoundaryMoves, brusselsPath, checkBrusselsGeometry } from './brusselsGeometry';
+import { smoothBrusselsMove } from './brusselsCurves';
 
 export interface BrusselsParams { crosses: number }
 /** 십자의 팔: (x, y)는 십자 중심, (dx, dy)는 단위 방향, len은 길이. 끝은 중심 + 방향 × 길이 */
@@ -560,6 +561,7 @@ export const brussels: GameFamily<BrusselsState, BrusselsMove, BrusselsParams> &
     return m;
   },
   isLegal: (s, m) => !brussels.outcome(s) && !!brusselsCheck(s, m),
+  refineBotMove: smoothBrusselsMove,
   play(s, m) {
     const bar = brusselsCheck(s, m);
     if (!bar) throw new Error('그을 수 없는 선입니다');

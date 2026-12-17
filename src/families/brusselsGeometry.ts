@@ -14,9 +14,13 @@ function pointDistance(p: Point, [a, b]: Segment): number {
   const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
   return distance(p, [a[0] + dx * t, a[1] + dy * t]);
 }
-function segmentDistance([a, b]: Segment, [c, d]: Segment): number {
-  if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return 0;
-  return Math.min(pointDistance(a, [c, d]), pointDistance(b, [c, d]), pointDistance(c, [a, b]), pointDistance(d, [a, b]));
+function segmentsTouch([a, b]: Segment, [c, d]: Segment): boolean {
+  // 곡선은 선분 수가 많으므로, 닿을 수 없는 사각 범위는 거리 계산 전에 뺀다.
+  if (Math.max(a[0], b[0]) + EPS < Math.min(c[0], d[0]) || Math.max(c[0], d[0]) + EPS < Math.min(a[0], b[0])
+    || Math.max(a[1], b[1]) + EPS < Math.min(c[1], d[1]) || Math.max(c[1], d[1]) + EPS < Math.min(a[1], b[1])) return false;
+  if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return true;
+  return pointDistance(a, [c, d]) <= EPS || pointDistance(b, [c, d]) <= EPS
+    || pointDistance(c, [a, b]) <= EPS || pointDistance(d, [a, b]) <= EPS;
 }
 function segments(path: number[]): Segment[] {
   const out: Segment[] = [];
@@ -67,10 +71,10 @@ export function checkBrusselsGeometry(s: BrusselsState, m: BrusselsMove): number
       const prev = lines[i - 1][0];
       if (pointDistance(b, [prev, a]) <= EPS || pointDistance(prev, [a, b]) <= EPS) return null;
     }
-    for (let j = i + 2; j < lines.length; j++) if (segmentDistance(lines[i], lines[j]) <= EPS) return null;
+    for (let j = i + 2; j < lines.length; j++) if (segmentsTouch(lines[i], lines[j])) return null;
     for (let j = 0; j < obs.length; j++) {
       if ((i === 0 && j === m.a) || (i === lines.length - 1 && j === m.b)) continue;
-      if (segmentDistance(lines[i], obs[j]) <= EPS) return null;
+      if (segmentsTouch(lines[i], obs[j])) return null;
     }
   }
   if (m.v === 3) return placeLongArms(lines, obs);
@@ -195,7 +199,7 @@ export function brusselsBoundaryMoves(s: BrusselsState): BrusselsMove[] {
     const adj: { to: number; cost: number }[][] = points.map(() => []);
     for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
       const cost = distance(points[i], points[j]);
-      if (cost <= EPS || obs.some((o) => segmentDistance([points[i], points[j]], o) <= EPS)) continue;
+      if (cost <= EPS || obs.some((o) => segmentsTouch([points[i], points[j]], o))) continue;
       adj[i].push({ to: j, cost }); adj[j].push({ to: i, cost });
     }
     const out: BrusselsMove[] = [];

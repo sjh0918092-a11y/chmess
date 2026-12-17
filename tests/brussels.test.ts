@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { ARM, brussels, brusselsCheck, armTip, type BrusselsMove, type BrusselsState } from '../src/families/brussels';
+import { ARM, brussels, brusselsCheck, armTip, fullPath, type BrusselsMove, type BrusselsState } from '../src/families/brussels';
 import { brusselsBoundaryMoves } from '../src/families/brusselsGeometry';
+import { smoothBrusselsMove } from '../src/families/brusselsCurves';
 import { HistoryTree } from '../src/core/historyTree';
 import { solve } from '../src/solver/retrograde';
 import { chooseMove } from '../src/ai/tenacious';
@@ -120,6 +121,32 @@ test('v2 기보는 팔을 길게 바꾸지 않고 원래의 짧은 팔과 위치
   const restored = back.tree.cursor.state as BrusselsState;
   assert.deepEqual(restored.crosses.at(-1), [160, 215.25]);
   assert.deepEqual(restored.arms.slice(-2).map((a) => a.len), [0.825, 0.825]);
+});
+
+test('봇의 직각 경로를 부드럽게 이어도 합법성·팔 길이·기보 좌표가 유지된다', () => {
+  const s = start(), original: BrusselsMove = { v: 3, a: 0, b: 4, path: [160, 150, 320, 150] };
+  const saved = JSON.stringify(original);
+  const rounded = smoothBrusselsMove(s, original);
+  assert.notDeepEqual(rounded.path, original.path);
+  assert.equal(JSON.stringify(original), saved);
+  assert.ok(brussels.isLegal(s, rounded));
+  const curve = fullPath(s, rounded);
+  let maxTurn = 0;
+  for (let i = 2; i + 3 < curve.length; i += 2) {
+    const a = Math.atan2(curve[i + 1] - curve[i - 1], curve[i] - curve[i - 2]);
+    const b = Math.atan2(curve[i + 3] - curve[i + 1], curve[i + 2] - curve[i]);
+    const turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+    maxTurn = Math.max(maxTurn, turn);
+  }
+  assert.ok(maxTurn < Math.PI / 3, `모서리가 너무 날카로움: ${maxTurn}`);
+  const next = brussels.play(s, rounded);
+  assert.deepEqual(next.arms.slice(-2).map((a) => a.len), [ARM, ARM]);
+  const tree = new HistoryTree(brussels, s);
+  tree.play(rounded);
+  const back = HistoryTree.fromRecord(brussels, s, JSON.parse(JSON.stringify(tree.toRecord({ crosses: 2 }))));
+  assert.ok(back);
+  assert.equal(back.dropped, 0);
+  assert.deepEqual(back.tree.cursor.state, next);
 });
 
 test('새 기하에서도 교차·접촉·되짚기·잘못된 입력을 거부한다', () => {

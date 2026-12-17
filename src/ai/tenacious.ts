@@ -22,6 +22,7 @@ function bestBy<T>(xs: T[], score: (x: T) => number): T[] {
 }
 
 export function chooseMove(family: AnyFamily, sol: Solution, s: unknown, rng: Rng = Math.random): unknown {
+  const finish = (m: unknown) => family.refineBotMove ? family.refineBotMove(s, m) : m;
   const me = family.toMove(s) as Player;
   const options = family.moves(s).map((m) => {
     const next = family.play(s, m);
@@ -31,15 +32,16 @@ export function chooseMove(family: AnyFamily, sol: Solution, s: unknown, rng: Rn
   const wins = options.filter((o) => o.v.winner === me);
   if (wins.length) {
     const fastest = bestBy(wins, (o) => -o.v.depth);
-    return pick(fastest, rng).m;
+    return finish(pick(fastest, rng).m);
   }
 
   const draws = options.filter((o) => o.v.winner === -1);
   const choices = draws.length ? draws : options;
-  const ongoing = choices.filter((o) => !family.outcome(o.next) && family.moves(o.next).length > 0);
+  // 직접 그리는 계열은 moves()가 전체 합법 수가 아니므로 종료를 outcome으로 판단한다.
+  const ongoing = choices.filter((o) => !family.outcome(o.next) && (family.isLegal || family.moves(o.next).length > 0));
   const pool = ongoing.length ? ongoing : choices;
-  if (draws.length) return pick(pool, rng).m;
+  if (draws.length) return finish(pick(pool, rng).m);
   // 필패: 상대에게 한 수 만에 이기는 수를 내주는 수(상대 최단 승리가 1수)는 대안이 있으면 피한다.
   const notImmediate = pool.filter((o) => o.v.depth > 1);
-  return pick(notImmediate.length ? notImmediate : pool, rng).m;
+  return finish(pick(notImmediate.length ? notImmediate : pool, rng).m);
 }

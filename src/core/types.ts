@@ -31,6 +31,8 @@ export interface GameFamily<S = unknown, M = unknown, P = unknown> {
   /** 수를 다 열거할 수 없는 계열(직접 그리는 선 등)에서 이 수가 규칙에 맞는지. 없으면 moves()에 있는지로 본다. */
   isLegal?(s: S, m: M): boolean;
   play(s: S, m: M): S;
+  /** 봇이 고른 수의 표현을 다듬는다. 합법성과 이론적 승패를 유지해야 한다. */
+  refineBotMove?(s: S, m: M): M;
   /** 종료 국면이면 결과, 아니면 null. 둘 곳이 없는 경우도 여기서 판정한다. */
   outcome(s: S): Outcome | null;
   /** 착수 연출 정보 (선택). */

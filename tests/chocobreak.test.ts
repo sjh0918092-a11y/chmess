@@ -13,12 +13,12 @@ test('초콜릿 쪼개기: 홈을 따라 조각 하나를 둘로 나누고, 자�
   const a = chocobreak.play(start, 'v2,0'); // b/c 세로
   assert.deepEqual(a.pieces, [{ x: 0, y: 0, w: 2, h: 4 }, { x: 2, y: 0, w: 4, h: 4 }]);
   assert.equal(a.turn, 1);
-  assert.equal(chocobreak.label(start, 'v2,0'), 'b/c 1~4');
+  assert.equal(chocobreak.label(start, 'v2,0'), 'b/c 1-4');
   const wide = chocobreak.init({ rows: 2, cols: 30 });
   assert.equal(chocobreak.label(wide, 'v27,0'), 'aa/ab(1)');
   assert.equal(chocobreak.label(wide, 'h1,0'), '1/2(a)');
   const b = chocobreak.play(a, 'h1,2'); // 오른쪽 조각을 3/4 가로
-  assert.equal(chocobreak.label(a, 'h1,2'), '3/4 c~f');
+  assert.equal(chocobreak.label(a, 'h1,2'), '3/4 c-f');
   assert.deepEqual(b.pieces[1], { x: 2, y: 0, w: 4, h: 1 });
   assert.throws(() => chocobreak.play(b, 'h1,5'));
   // 같은 줄이라도 조각마다 다른 수

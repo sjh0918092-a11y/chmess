@@ -63,7 +63,7 @@ export const chocobreak: GameFamily<ChocoBreakState, ChocoCut, ChocoBreakParams>
   outcome: (s) => (s.pieces.every((q) => q.w === 1 && q.h === 1) ? { winner: (1 - s.turn) as Player } : null),
   effect: () => ({ action: 'break' }),
   /**
-   * 세로로 쪼개면 'c/d 1~4'(c·d열 사이, 1~4행), 가로로 쪼개면 '2/3 a~f'(2·3행 사이, a~f열).
+   * 세로로 쪼개면 'c/d 1-4'(c·d열 사이, 1~4행), 가로로 쪼개면 '2/3 a-f'(2·3행 사이, a~f열).
    * 큰 판(한 변이 12칸 초과)은 수순표에 들어가도록 줄여 'ab/ac(16)'(조각의 맨 아래 행)·'22/23(aa)'(조각의 맨 왼쪽 열).
    */
   label(s, m) {
@@ -75,7 +75,7 @@ export const chocobreak: GameFamily<ChocoBreakState, ChocoCut, ChocoBreakParams>
       ? `${letter(at - 1)}/${letter(at)}(${row(q.y + q.h - 1)})`
       : `${row(at)}/${row(at - 1)}(${letter(q.x)})`;
     return vertical
-      ? `${letter(at - 1)}/${letter(at)} ${row(q.y + q.h - 1)}~${row(q.y)}`
-      : `${row(at)}/${row(at - 1)} ${letter(q.x)}~${letter(q.x + q.w - 1)}`;
+      ? `${letter(at - 1)}/${letter(at)} ${row(q.y + q.h - 1)}-${row(q.y)}`
+      : `${row(at)}/${row(at - 1)} ${letter(q.x)}-${letter(q.x + q.w - 1)}`;
   },
 };

@@ -162,7 +162,7 @@ export function createBrusselsView(): BoardView {
     const mid = pts.slice(start, end);
     // 좌표 반올림으로 좁은 통로를 없애지 않는다. 단순화한 선이 막히면 원래 점들도 검사한다.
     for (const points of [simplify(mid, 1.5 * unit()), mid]) {
-      const m: BrusselsMove = { v: 2, a: from, b: to, path: points.flat() };
+      const m: BrusselsMove = { v: 3, a: from, b: to, path: points.flat() };
       if (brussels.isLegal(state, m)) { clearDraft(); options.onMove?.(m); return; }
     }
     // 그을 수 없는 선: 잠깐 흐리게 보여 주고 지운다

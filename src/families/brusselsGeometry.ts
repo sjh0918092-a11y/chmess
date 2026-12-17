@@ -1,6 +1,6 @@
 // 격자 해상도와 최소 간격에 의존하지 않는 브뤼셀 새싹의 기하.
-// 기존 기보는 이전 검사기로 복원하고, v: 2인 새 수에만 이 기하를 적용한다.
-import { armTip, MARGIN, SIZE, type BrusselsArm, type BrusselsMove, type BrusselsState } from './brussels';
+// 기존 기보는 이전 배치로 복원하고, v: 3부터 팔 방향의 실제 여유로 길이를 정한다.
+import { ARM, armTip, MARGIN, SIZE, type BrusselsArm, type BrusselsMove, type BrusselsState } from './brussels';
 
 type Point = [number, number];
 type Segment = [Point, Point];
@@ -73,6 +73,8 @@ export function checkBrusselsGeometry(s: BrusselsState, m: BrusselsMove): number
       if (segmentDistance(lines[i], obs[j]) <= EPS) return null;
     }
   }
+  if (m.v === 3) return placeLongArms(lines, obs);
+  // v: 2 기보의 십자 위치·팔 길이는 바꾸지 않는다.
   let best: number[] | null = null, bestScore = -Infinity;
   const total = lines.reduce((n, [a, b]) => n + distance(a, b), 0);
   let walked = 0;
@@ -93,6 +95,44 @@ export function checkBrusselsGeometry(s: BrusselsState, m: BrusselsMove): number
       }
     }
     walked += len;
+  });
+  return best;
+}
+
+/** p에서 양쪽 법선 방향으로 뻗을 때 이 선분과 처음 만나는 거리. */
+function normalClearance(p: Point, nx: number, ny: number, [a, b]: Segment): number {
+  const vx = b[0] - a[0], vy = b[1] - a[1];
+  const ax = a[0] - p[0], ay = a[1] - p[1];
+  const det = nx * vy - ny * vx;
+  if (Math.abs(det) <= Number.EPSILON * Math.hypot(vx, vy) * 8) {
+    if (Math.abs(ax * ny - ay * nx) > EPS) return Infinity;
+    const ta = ax * nx + ay * ny, tb = (b[0] - p[0]) * nx + (b[1] - p[1]) * ny;
+    return ta * tb <= 0 ? 0 : Math.min(Math.abs(ta), Math.abs(tb));
+  }
+  const u = (ax * ny - ay * nx) / det;
+  return u >= 0 && u <= 1 ? Math.abs((ax * vy - ay * vx) / det) : Infinity;
+}
+
+/** 꺾은선의 짧은 조각에 묶이지 않고, 팔이 실제로 뻗는 방향의 공간을 쓴다. */
+function placeLongArms(lines: Segment[], obs: Segment[]): number[] | null {
+  let best: number[] | null = null, bestScore = -Infinity;
+  const total = lines.reduce((sum, [a, b]) => sum + distance(a, b), 0);
+  let walked = 0;
+  lines.forEach(([a, b], k) => {
+    const length = distance(a, b), nx = -(b[1] - a[1]) / length, ny = (b[0] - a[0]) / length;
+    for (const t of [0.5, 0.25, 0.75]) {
+      const p: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      let room = Math.min((p[0] - MARGIN) / Math.abs(nx), (SIZE - MARGIN - p[0]) / Math.abs(nx),
+        (p[1] - MARGIN) / Math.abs(ny), (SIZE - MARGIN - p[1]) / Math.abs(ny));
+      for (const o of obs) room = Math.min(room, normalClearance(p, nx, ny, o));
+      lines.forEach((o, j) => { if (j !== k) room = Math.min(room, normalClearance(p, nx, ny, o)); });
+      // 처음 팔과 같은 길이를 우선한다. 좁은 곳은 직진 여유(팔의 최대 45%)까지 남기고 줄인다.
+      const arm = Math.min(ARM, room * 0.6);
+      if (arm <= EPS * 32) continue;
+      const score = arm * 2 - Math.abs((walked + length * t) / total - 0.5);
+      if (score > bestScore) { bestScore = score; best = [p[0], p[1], nx, ny, arm]; }
+    }
+    walked += length;
   });
   return best;
 }
@@ -176,7 +216,7 @@ export function brusselsBoundaryMoves(s: BrusselsState): BrusselsMove[] {
         const path: Point[] = [];
         for (let k = target; k !== source; k = prev[k]) path.push(points[k]);
         path.push(points[source]); path.reverse();
-        const m: BrusselsMove = { v: 2, a: free[source].i, b: free[target].i, path: path.flat() };
+        const m: BrusselsMove = { v: 3, a: free[source].i, b: free[target].i, path: path.flat() };
         if (checkBrusselsGeometry(s, m)) out.push(m);
       }
     }

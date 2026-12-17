@@ -21,8 +21,8 @@ export interface BrusselsState {
 /** 팔 a의 끝에서 팔 b의 끝까지. path는 두 끝 사이를 지나는 점들([x0, y0, x1, y1, …]) */
 export interface BrusselsMove {
   a: number; b: number; path: number[];
-  /** 없으면 기존 기보의 간격·십자 배치를 그대로 복원한다. */
-  v?: 2;
+  /** 이전 버전의 기보는 그때의 간격·십자 배치를 그대로 복원한다. */
+  v?: 2 | 3;
 }
 
 export const SIZE = 480;
@@ -91,7 +91,7 @@ function obstacles(s: BrusselsState, own: number[] = []): Obstacle[] {
 
 /** 팔 끝 → 곧게 뻗은 점 → 지나는 점들 → 곧게 뻗은 점 → 팔 끝 */
 export function fullPath(s: BrusselsState, m: BrusselsMove): number[] {
-  if (m.v === 2) return brusselsPath(s, m);
+  if (m.v === 2 || m.v === 3) return brusselsPath(s, m);
   const A = s.arms[m.a], B = s.arms[m.b];
   const [ax, ay] = armTip(A), [bx, by] = armTip(B);
   const ra = reach(A), rb = reach(B);
@@ -141,7 +141,7 @@ function placeBar(path: number[], obs: Obstacle[], final = false): number[] | nu
 
 /** 이 수가 규칙에 맞으면 새 십자 자리를, 아니면 null을 돌려준다 */
 export function brusselsCheck(s: BrusselsState, m: BrusselsMove): number[] | null {
-  if (m?.v === 2) return checkBrusselsGeometry(s, m);
+  if (m?.v === 2 || m?.v === 3) return checkBrusselsGeometry(s, m);
   return withRules(STRICT, () => check(s, m)) ?? withRules(RELAXED, () => check(s, m));
 }
 
@@ -193,7 +193,7 @@ const movesCache = new WeakMap<BrusselsState, BrusselsMove[]>();
 function botMoves(s: BrusselsState): BrusselsMove[] {
   // 넓은 곳에서는 읽기 쉬운 선을 우선하고, 좁으면 실제 선 경계의 기하로 찾는다.
   for (const [cell, clear] of [[6, 14], [4, 8]] as const) {
-    const out = gridMoves(s, cell, clear).map((m): BrusselsMove => ({ ...m, v: 2 }))
+    const out = gridMoves(s, cell, clear).map((m): BrusselsMove => ({ ...m, v: 3 }))
       .filter((m) => !!checkBrusselsGeometry(s, m));
     if (out.length) return out;
   }

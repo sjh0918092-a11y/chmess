@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { brussels, brusselsCheck, armTip, type BrusselsMove, type BrusselsState } from '../src/families/brussels';
+import { ARM, brussels, brusselsCheck, armTip, type BrusselsMove, type BrusselsState } from '../src/families/brussels';
 import { brusselsBoundaryMoves } from '../src/families/brusselsGeometry';
 import { HistoryTree } from '../src/core/historyTree';
 import { solve } from '../src/solver/retrograde';
@@ -74,27 +74,66 @@ function scaled(s: BrusselsState, factor: number): BrusselsState {
 
 test('1픽셀 미만의 틈에서도 사람의 선을 받고 새 십자를 빈 공간에 맞춰 줄인다', () => {
   const s = scaled(start(), 0.001);
-  const old = { a: 1, b: 7, path: [] };
+  // 같은 십자의 이웃한 팔을 작게 둘러 잇는다. 새 팔의 한쪽은 실제로 좁은 영역 안에 놓인다.
+  const old = { a: 0, b: 1, path: [160, 210, 190, 210, 190, 240].map((v) => 240 + (v - 240) * 0.001) };
   assert.equal(brusselsCheck(s, old), null);
-  const m: BrusselsMove = { ...old, v: 2 };
+  const m: BrusselsMove = { ...old, v: 3 };
   assert.ok(brussels.isLegal(s, m));
   const next = brussels.play(s, m);
   assert.ok(next.arms.at(-1)!.len > 0 && next.arms.at(-1)!.len < 0.1);
   assert.equal(next.arms.filter((a) => !a.used).length, 8);
 });
 
+function finelySampledArch(): number[] {
+  const path: number[] = [];
+  for (let y = 210; y >= 150; y -= 2) path.push(160, y);
+  for (let x = 162; x <= 320; x += 2) path.push(x, 150);
+  for (let y = 152; y <= 210; y += 2) path.push(320, y);
+  return path;
+}
+
+test('꺾은선을 잘게 그려도 넓은 곳의 새 팔은 처음 팔과 같은 길이로 놓는다', () => {
+  for (const path of [[160, 150, 320, 150], finelySampledArch()]) {
+    const s = start(), m: BrusselsMove = { v: 3, a: 0, b: 4, path };
+    assert.ok(brussels.isLegal(s, m));
+    const next = brussels.play(s, m);
+    assert.deepEqual(next.arms.slice(-2).map((a) => a.len), [ARM, ARM]);
+    // 팔을 길게 놓을 수 있는, 위쪽 가로선의 가운데를 택한다.
+    assert.equal(next.crosses.at(-1)![1], 150);
+    assert.ok(Math.abs(next.crosses.at(-1)![0] - 240) <= 1);
+    const tree = new HistoryTree(brussels, s);
+    tree.play(m);
+    const back = HistoryTree.fromRecord(brussels, s, JSON.parse(JSON.stringify(tree.toRecord({ crosses: 2 }))));
+    assert.ok(back);
+    assert.equal(back.dropped, 0);
+    assert.deepEqual(back.tree.cursor.state, next);
+  }
+});
+
+test('v2 기보는 팔을 길게 바꾸지 않고 원래의 짧은 팔과 위치로 복원한다', () => {
+  const s = start(), m: BrusselsMove = { v: 2, a: 0, b: 4, path: finelySampledArch() };
+  const tree = new HistoryTree(brussels, s);
+  tree.play(m);
+  const back = HistoryTree.fromRecord(brussels, s, JSON.parse(JSON.stringify(tree.toRecord({ crosses: 2 }))));
+  assert.ok(back);
+  assert.equal(back.dropped, 0);
+  const restored = back.tree.cursor.state as BrusselsState;
+  assert.deepEqual(restored.crosses.at(-1), [160, 215.25]);
+  assert.deepEqual(restored.arms.slice(-2).map((a) => a.len), [0.825, 0.825]);
+});
+
 test('새 기하에서도 교차·접촉·되짚기·잘못된 입력을 거부한다', () => {
   const s = start();
-  const t = brussels.play(s, { v: 2, a: 1, b: 7, path: [] });
+  const t = brussels.play(s, { v: 3, a: 1, b: 7, path: [] });
   for (const m of [
     { a: 0, b: 2, path: [160, 240] },
     { a: 0, b: 0, path: [] },
     { a: 0, b: 4, path: [160, 180, 160, 195, 320, 180] },
     { a: 0, b: 4, path: [160, NaN] },
     { a: 0, b: 4, path: [160] },
-  ]) assert.equal(brussels.isLegal(s, { ...m, v: 2 }), false);
-  assert.equal(brussels.isLegal(t, { v: 2, a: 1, b: 3, path: [] }), false);
-  assert.equal(brussels.isLegal(t, { v: 2, a: 0, b: 6, path: [160, 200, 240, 300, 320, 300] }), false);
+  ]) assert.equal(brussels.isLegal(s, { ...m, v: 3 }), false);
+  assert.equal(brussels.isLegal(t, { v: 3, a: 1, b: 3, path: [] }), false);
+  assert.equal(brussels.isLegal(t, { v: 3, a: 0, b: 6, path: [160, 200, 240, 300, 320, 300] }), false);
 });
 
 test('경계 경로 탐색은 좁은 판에서도 마지막 실제 수까지 이어지고 소수 좌표 기보도 복원한다', () => {
@@ -150,7 +189,7 @@ test('기존 구현이 7수에서 막힌 seed 114 기보를 그대로 복원하�
   const ms = brussels.moves(s);
   assert.ok(ms.length);
   const m = ms[0];
-  assert.equal(m.v, 2);
+  assert.equal(m.v, 3);
   assert.ok(brussels.isLegal(s, m));
   tree.play(m);
   s = brussels.play(s, m);

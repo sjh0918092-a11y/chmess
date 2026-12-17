@@ -847,3 +847,25 @@ h1, h2, h3 { font-weight: 400; }
 .polygon-draft.visible { display: inline; }
 .polygon-draft.snap { stroke-dasharray: none; }
 .polygon-draft.rejected { stroke: var(--faint); stroke-dasharray: none; }
+.domino-view, .hack-view { width: var(--board); user-select: none; }
+.domino-board, .hack-board { display: block; width: 100%; overflow: visible; }
+.domino-frame { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.domino-grid line { stroke: var(--rule); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.domino-coords text { fill: var(--muted); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
+.domino-pieces rect { stroke: var(--ink); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.domino-pieces .first rect { fill: var(--ink); }
+.domino-pieces .second rect { fill: var(--bg); }
+.domino-pieces .first rect.mark { fill: var(--bg); stroke: none; }
+.domino-pieces .second rect.mark { fill: var(--ink); stroke: none; }
+.domino-preview { display: none; fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.domino-preview.visible { display: inline; }
+.domino-view.interactive.can-place .domino-board { cursor: var(--cursor-pointer); }
+.hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.hack-branches line { stroke: var(--ink); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hack-branches line.gone, .hack-labels text.gone, .hack-joints rect.gone { display: none; }
+.hack-branches line.cut { stroke-dasharray: 4 4; }
+.hack-branches line.falling { stroke: var(--faint); }
+.hack-joints rect { fill: var(--ink); }
+.hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.hack-hits line { stroke: transparent; stroke-width: 18px; stroke-linecap: round; pointer-events: none; }
+.hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }

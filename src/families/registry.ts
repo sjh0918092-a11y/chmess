@@ -10,6 +10,8 @@ import { chomp } from './chomp';
 import { chocobreak } from './chocobreak';
 import { brussels } from './brussels';
 import { polygon } from './polygon';
+import { domineering } from './domineering';
+import { hackenbush } from './hackenbush';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -22,6 +24,8 @@ const families: Record<string, AnyFamily> = {
   [chocobreak.id]: chocobreak,
   [brussels.id]: brussels,
   [polygon.id]: polygon,
+  [domineering.id]: domineering,
+  [hackenbush.id]: hackenbush,
 };
 
 export function getFamily(id: string): AnyFamily {

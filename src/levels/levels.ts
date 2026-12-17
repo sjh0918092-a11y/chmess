@@ -11,6 +11,8 @@ import type { ChompParams } from '../families/chomp';
 import type { ChocoBreakParams } from '../families/chocobreak';
 import type { BrusselsParams } from '../families/brussels';
 import type { PolygonParams } from '../families/polygon';
+import type { DomineeringParams } from '../families/domineering';
+import type { HackenbushParams } from '../families/hackenbush';
 
 
 export interface LevelDef {
@@ -48,6 +50,12 @@ export const allLevels: LevelDef[] = [
   { id: 'take-12', number: 2, chapter: 'intro', family: 'takeaway', params: { n: 12, maxTake: 3 } satisfies TakeawayParams },
   // 깨면 불변량 장이 열린다.
   { id: 'chocobreak-4x6', number: 14, chapter: 'intro', family: 'chocobreak', params: { rows: 4, cols: 6 } satisfies ChocoBreakParams },
+  // 새 장의 관문 후보. 장은 아직 없다.
+  { id: 'domineering-4x4', number: 18, chapter: 'intro', family: 'domineering', params: { rows: 4, cols: 4 } satisfies DomineeringParams },
+  { id: 'hackenbush-1', number: 19, chapter: 'intro', family: 'hackenbush', params: {
+    nodes: [[1, 0], [1, 1], [0.3, 2], [1.7, 2], [4, 0], [4, 1], [4, 2], [3.3, 3], [4.7, 3], [4.7, 4], [7, 0], [7, 1], [7, 2]],
+    edges: [[0, 1], [1, 2], [1, 3], [4, 5], [5, 6], [6, 7], [6, 8], [8, 9], [10, 11], [11, 12]],
+  } satisfies HackenbushParams },
   // 처음엔 30×30이었으나 클릭이 너무 많아 15×15로 줄였다. 진행 기록을 잇기 위해 ID는 그대로 둔다.
   // 범용 솔버 대신 남은 쪼개기 횟수의 홀짝으로 계산한다(solver/chocobreak.ts).
   { id: 'chocobreak-30x30', number: 15, chapter: 'invariant', family: 'chocobreak', params: { rows: 15, cols: 15 } satisfies ChocoBreakParams },

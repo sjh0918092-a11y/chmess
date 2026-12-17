@@ -17,6 +17,10 @@ import type { ChocoBreakParams } from '../families/chocobreak';
 import { createBrusselsView } from './brusselsView';
 import { createPolygonView } from './polygonView';
 import type { PolygonParams } from '../families/polygon';
+import { createDomineeringView } from './domineeringView';
+import type { DomineeringParams } from '../families/domineering';
+import { createHackenbushView } from './hackenbushView';
+import type { HackenbushParams } from '../families/hackenbush';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -51,6 +55,12 @@ export function createView(familyId: string, params: unknown): BoardView {
       return createBrusselsView();
     case 'polygon':
       return createPolygonView((params as PolygonParams).n);
+    case 'domineering': {
+      const p = params as DomineeringParams;
+      return createDomineeringView(p.rows, p.cols);
+    }
+    case 'hackenbush':
+      return createHackenbushView(params as HackenbushParams);
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);
   }

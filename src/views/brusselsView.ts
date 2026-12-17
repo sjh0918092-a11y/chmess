@@ -1,4 +1,4 @@
-import { armTip, brussels, SIZE, type BrusselsMove, type BrusselsState } from '../families/brussels';
+import { armName, armTip, brussels, SIZE, type BrusselsMove, type BrusselsState } from '../families/brussels';
 import { h } from '../ui/dom';
 import type { BoardView, ViewOptions } from './types';
 
@@ -189,19 +189,19 @@ export function createBrusselsView(): BoardView {
   function paintDetails() {
     if (!state) return;
     const s = state;
-    labels.replaceChildren(...s.crosses.map(([x, y], c) => {
-      const a = s.arms.find((a) => a.c === c)!;
-      const ux = c < s.p.crosses ? 1 : a.dx + a.dy, uy = c < s.p.crosses ? -1 : a.dy - a.dx;
-      const l = Math.hypot(ux, uy) || 1;
-      const t = svg('text', { x: x + (ux / l) * 13 * unit(), y: y + (uy / l) * 13 * unit(), 'font-size': 13 * unit() });
-      t.textContent = String(c + 1);
+    labels.replaceChildren(...s.arms.map((a, i) => {
+      const [x, y] = armTip(a);
+      // 팔 끝의 옆에 적어 연결할 자리와 겹치지 않게 한다. 확대해도 글자 크기는 유지한다.
+      const t = svg('text', { x: x - a.dy * 10 * unit(), y: y + a.dx * 10 * unit(),
+        'font-size': 13 * unit(), 'data-arm': i });
+      t.textContent = armName(i);
       return t;
     }));
     const live = options.interactive && !brussels.outcome(s);
     tips.replaceChildren(...(live ? s.arms.flatMap((a, i) => {
       if (a.used) return [];
       const [tx, ty] = armTip(a), r = 3 * unit();
-      return [svg('rect', { x: tx - r, y: ty - r, width: r * 2, height: r * 2, 'data-arm': i })];
+      return [svg('rect', { x: tx - r, y: ty - r, width: r * 2, height: r * 2, 'data-arm': i, 'aria-label': `팔 ${armName(i)}` })];
     }) : []));
   }
   applyBox();

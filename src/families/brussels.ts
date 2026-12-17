@@ -178,9 +178,8 @@ function check(s: BrusselsState, m: BrusselsMove): number[] | null {
   return placeBar(path, obs, s.n === 5 * s.p.crosses - 3);
 }
 
-const ARROWS = ['→', '↓', '←', '↑'];
-export const armArrow = (a: BrusselsArm) => ARROWS[((Math.round(Math.atan2(a.dy, a.dx) / (Math.PI / 2)) % 4) + 4) % 4];
-export const armName = (s: BrusselsState, i: number) => `${s.arms[i].c + 1}${armArrow(s.arms[i])}`;
+/** 팔은 처음부터 생긴 순서대로 번호를 매기며, 사용한 번호를 다시 쓰지 않는다. */
+export const armName = (i: number) => String(i + 1);
 
 /** 처음 십자들은 판 가운데 가로줄에 고르게 놓는다 */
 function startCrosses(n: number): [number, number][] {
@@ -576,5 +575,5 @@ export const brussels: GameFamily<BrusselsState, BrusselsMove, BrusselsParams> &
   // 판이 어떻게 그려지든 끝나는 수는 십자 수로 정해진다(5n − 2수). 더 그을 수 없는 쪽이 진다
   outcome: (s) => (s.n >= 5 * s.p.crosses - 2 ? { winner: (1 - s.turn) as Player } : null),
   effect: (before) => ({ action: 'draw', by: before.turn }),
-  label: (s, m) => `${armName(s, m.a)}-${armName(s, m.b)}`,
+  label: (_s, m) => `${armName(m.a)}-${armName(m.b)}`,
 };

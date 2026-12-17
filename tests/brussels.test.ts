@@ -26,7 +26,7 @@ test('선을 그으면 두 팔이 쓰이고 선 위에 빈 팔 두 개짜리 십
   assert.equal(t.crosses.length, 3);
   assert.equal(t.arms[0].used && t.arms[4].used, true);
   assert.equal(t.arms.filter((a) => !a.used).length, 8);
-  assert.equal(brussels.label(s, m), '1↑-2↑');
+  assert.equal(brussels.label(s, m), '1-5');
 });
 
 test('다른 선이나 팔에 닿는 선, 같은 팔끼리, 쓴 팔은 그을 수 없다', () => {

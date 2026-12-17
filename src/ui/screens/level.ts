@@ -72,7 +72,7 @@ interface Proof {
   answer: Answer;
 }
 
-const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels']);
+const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon']);
 
 export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);

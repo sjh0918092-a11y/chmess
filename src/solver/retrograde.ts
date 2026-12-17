@@ -8,6 +8,8 @@ import { chocobreak, type ChocoBreakState } from '../families/chocobreak';
 import { solveChocoBreak } from './chocobreak';
 import { brussels, type BrusselsState } from '../families/brussels';
 import { solveBrussels } from './brussels';
+import { polygon, type PolygonState } from '../families/polygon';
+import { solvePolygon } from './polygon';
 export { Solution, type Value } from './solution';
 
 export function solve(family: AnyFamily, start: unknown): Solution {
@@ -20,6 +22,8 @@ export function solve(family: AnyFamily, start: unknown): Solution {
   }
   // 브뤼셀 새싹은 선을 어디로 긋느냐에 따라 국면이 끝없이 많다. 결과는 남은 수의 홀짝으로 정해진다.
   if (family === brussels) return solveBrussels(start as BrusselsState);
+  // 다각형 자르기도 대각선을 고르는 순서마다 국면이 갈라져 너무 많다. 결과는 남은 대각선 수(n − 3 − 그은 수)의 홀짝으로 정해진다.
+  if (family === polygon) return solvePolygon(start as PolygonState);
   return solveRetrograde(family, start);
 }
 

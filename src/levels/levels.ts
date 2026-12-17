@@ -10,6 +10,7 @@ import type { KeyholeParams } from '../families/keyhole';
 import type { ChompParams } from '../families/chomp';
 import type { ChocoBreakParams } from '../families/chocobreak';
 import type { BrusselsParams } from '../families/brussels';
+import type { PolygonParams } from '../families/polygon';
 
 
 export interface LevelDef {
@@ -50,6 +51,8 @@ export const allLevels: LevelDef[] = [
   // 처음엔 30×30이었으나 클릭이 너무 많아 15×15로 줄였다. 진행 기록을 잇기 위해 ID는 그대로 둔다.
   // 범용 솔버 대신 남은 쪼개기 횟수의 홀짝으로 계산한다(solver/chocobreak.ts).
   { id: 'chocobreak-30x30', number: 15, chapter: 'invariant', family: 'chocobreak', params: { rows: 15, cols: 15 } satisfies ChocoBreakParams },
+  // 초콜릿과 같은 수 세기를 도형으로 옮긴 다리. 브뤼셀 새싹 앞에 둔다. 남은 대각선 수의 홀짝으로 계산한다(solver/polygon.ts).
+  { id: 'polygon-20', number: 17, chapter: 'invariant', family: 'polygon', params: { n: 20 } satisfies PolygonParams },
   // 선을 직접 그리는 계열. 국면을 열거하지 않고 전용 계산을 쓴다(solver/brussels.ts).
   { id: 'brussels-2', number: 16, chapter: 'invariant', family: 'brussels', params: { crosses: 2 } satisfies BrusselsParams },
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.

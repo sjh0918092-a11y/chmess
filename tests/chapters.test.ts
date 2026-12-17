@@ -45,11 +45,11 @@ test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 
   assert.equal(nextLevel('missing'), undefined);
 });
 
-test('입문의 초콜릿 쪼개기를 깨면 불변량 장이 열리고, 첫 문제는 아주 큰 초콜릿 쪼개기다', () => {
+test('입문의 초콜릿 쪼개기를 깨면 불변량 장이 열리고, 아주 큰 초콜릿 쪼개기 → 정이십각형 자르기 → 브뤼셀 새싹 순서다', () => {
   progress.reset();
   const invariant = chapters.find((ch) => ch.id === 'invariant')!;
   const big = levelById('chocobreak-30x30')!;
-  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30', 'brussels-2']);
+  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30', 'polygon-20', 'brussels-2']);
   assert.equal(levelCode(big), '4-1');
   assert.equal(isChapterUnlocked(invariant), false);
   assert.equal(isUnlocked(big), false);

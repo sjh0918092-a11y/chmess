@@ -14,7 +14,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 
 /**
  * 나무 베기 판: 땅 선 위에 가지를 그린다. 가지마다 번호를 붙이고(기보 표기), 잘라도 번호는 그대로 둔다.
- * 가지에 마우스를 올리면 그 가지와 함께 떨어질 가지를 흐리게 보여 주고, 누르면 자른다.
+ * 가지에 마우스를 올리면 그 가지와 함께 떨어질 가지를 점선으로 보여 주고, 누르면 자른다.
  */
 export function createHackenbushView(params: HackenbushState['p']): BoardView {
   const xs = params.nodes.map(([x]) => x), ys = params.nodes.map(([, y]) => y);

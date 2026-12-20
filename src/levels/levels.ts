@@ -84,11 +84,6 @@ export const allLevels: LevelDef[] = [
   // ---------- 5장 합 ----------
   { id: 'three-piles-123', number: 20, chapter: 'sum', family: 'twopiles', params: { piles: [1, 2, 3] } satisfies TwoPilesParams },
   { id: 'three-piles-345', number: 21, chapter: 'sum', family: 'twopiles', params: { piles: [3, 4, 5] } satisfies TwoPilesParams },
-  // 갈라지지 않은 나무는 돌무더기와 같은 게임이다. 높이 1·4·5는 앞 문제(3·4·5)에서 이기는 첫수를 둔 뒤의 모양이다.
-  { id: 'hackenbush-stalks', number: 22, chapter: 'sum', family: 'hackenbush', params: {
-    nodes: [[1, 0], [1, 1], [3.5, 0], [3.5, 1], [3.5, 2], [3.5, 3], [3.5, 4], [6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [6, 5]],
-    edges: [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12]],
-  } satisfies HackenbushParams },
   // 가지가 갈라진 나무 세 그루. 무더기로 치면 1·5·2와 같다.
   { id: 'hackenbush-1', number: 19, chapter: 'sum', family: 'hackenbush', params: {
     nodes: [[1, 0], [1, 1], [0.3, 2], [1.7, 2], [4, 0], [4, 1], [4, 2], [3.3, 3], [4.7, 3], [4.7, 4], [7, 0], [7, 1], [7, 2]],

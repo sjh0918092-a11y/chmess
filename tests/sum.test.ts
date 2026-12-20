@@ -16,22 +16,15 @@ test('세 무더기: 크기를 이진수로 겹쳐 0이면 후공, 아니면 선
   assert.throws(() => twopiles.init({ piles: [1, 2, 3, 4] }), RangeError);
 });
 
-test('세 무더기 2의 이기는 첫수는 왼쪽 2개뿐이고, 그 뒤는 곧은 나무와 같은 1·4·5다', () => {
+test('세 무더기 2의 이기는 첫수는 왼쪽 2개뿐이다', () => {
   const s = twopiles.init(levelById('three-piles-345')!.params as TwoPilesParams);
   const { moves } = keyMoves(twopiles, solve(twopiles, s), s);
   assert.deepEqual(moves, [{ pile: 0, take: 2 }]);
   assert.deepEqual(twopiles.play(s, moves[0] as { pile: number; take: number }).piles, [1, 4, 5]);
   assert.equal(twopiles.label(s, { pile: 1, take: 3 }), '가운데 3개');
-
-  const p = levelById('hackenbush-stalks')!.params as HackenbushParams;
-  const heights = p.nodes.filter(([, y]) => y === 0).map(([x]) => Math.max(...p.nodes.filter(([nx]) => nx === x).map(([, y]) => y)));
-  assert.deepEqual(heights, [1, 4, 5]);
-  assert.equal(p.edges.length, 10);
-  const trees = hackenbush.init(p);
-  assert.equal(solve(hackenbush, trees).verdict(trees), 'SECOND');
 });
 
-test('갈라진 나무 세 그루는 1·5·2 무더기와 같고, 이기는 첫수는 7번 가지뿐이다', () => {
+test('나무 세 그루는 1·5·2 무더기와 같고, 이기는 첫수는 7번 가지뿐이다', () => {
   const p = levelById('hackenbush-1')!.params as HackenbushParams;
   const s = hackenbush.init(p);
   const { moves } = keyMoves(hackenbush, solve(hackenbush, s), s);

@@ -50,7 +50,7 @@ test('합 장은 진리 12에 열리고, 어느 장에서 모았는지는 상관
   assert.equal(truth(), 12);
   assert.equal(isChapterUnlocked(chapter('sum')), true);
   assert.equal(isChapterComplete(chapter('symmetry')), false);
-  assert.deepEqual(chapterLevels('sum').map((l) => l.id), ['three-piles-123', 'three-piles-345', 'hackenbush-stalks', 'hackenbush-1']);
+  assert.deepEqual(chapterLevels('sum').map((l) => l.id), ['three-piles-123', 'three-piles-345', 'hackenbush-1']);
   assert.deepEqual(chaptersOpenedBetween(2, 3).map((ch) => ch.id), ['symmetry', 'np', 'invariant']);
   assert.deepEqual(chaptersOpenedBetween(11, 12).map((ch) => ch.id), ['sum']);
   assert.deepEqual(chaptersOpenedBetween(3, 3), []);

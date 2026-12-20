@@ -42,7 +42,7 @@ test('나무 베기: 가지를 자르면 땅과 끊긴 가지가 함께 떨어�
   assert.deepEqual(hackenbush.outcome(t), { winner: 1 }); // 후공이 마지막 가지를 잘랐다
 });
 
-test('입문 관문 후보: 무승부가 없고, 봇이 합법 수를 두며, 기보를 다시 불러올 수 있다', () => {
+test('도미노와 나무 베기: 무승부가 없고, 봇이 합법 수를 두며, 기보를 다시 불러올 수 있다', () => {
   for (const [fam, p] of [[domineering, { rows: 4, cols: 4 }], [hackenbush, tree]] as const) {
     const start = (fam as typeof domineering).init(p as never);
     const sol = solve(fam, start);

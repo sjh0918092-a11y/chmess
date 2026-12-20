@@ -122,9 +122,10 @@ p { margin: 0; }
 .page { padding-bottom: 32px; }
 .chapter { display: grid; }
 .chapter + .chapter { margin-top: 32px; }
-.chapter-note { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
 .chapter-unlocked { font-weight: 700; text-align: center; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
+/* 목차의 진리: 제목 줄 오른쪽 끝. 아이콘이 커도 줄 높이가 달라지지 않게 위아래로 넘치게 둔다 */
+.chapter h2 .truth, .page-title .truth { float: right; font-weight: 400; height: 1lh; }
 .ch-num { color: var(--muted); font-weight: 400; }
 .level-row {
   display: grid; grid-template-columns: 44px auto 1fr auto; align-items: baseline; gap: 8px;
@@ -209,6 +210,10 @@ p { margin: 0; }
 /* 결과 카드 제목(승리·패배): 가운데 크게. 픽셀 글꼴 12px 격자에 맞춰 3배(PC는 4배) */
 .result-card .result-title { text-align: center; font-size: 36px; }
 .result-card .soul-value.changed { animation: pop .4s ease-out .12s backwards; }
+/* 진리는 영혼이 바뀐 뒤 한 박자 늦게 켜진다. 자리는 처음부터 비워 두어 카드가 밀리지 않는다 */
+.truth-result { animation: truth-on .01s linear .9s backwards; }
+.result-card .truth-result .soul-value.changed { animation-delay: .9s; }
+@keyframes truth-on { from { visibility: hidden; } }
 .nowrap { white-space: nowrap; }
 
 /* ---------- 혼자 두기 / AI와 두기 ---------- */
@@ -258,11 +263,15 @@ p { margin: 0; }
 
 /* ---------- 두 무더기 / 따로따로 ---------- */
 .two-pile-view { width: var(--board); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 8px 0; }
+.two-pile-view.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .heap { display: grid; align-content: start; justify-items: center; gap: 12px; }
 .heap-name { font-size: 15px; color: var(--muted); }
 .heap .pile { gap: 8px; }
 .heap-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .heap-buttons .btn { padding: 0; min-height: 40px; font-size: 14px; }
+/* 돌이 왼쪽부터 놓이므로 이름·개수도 왼쪽에 맞춘다 */
+.three .heap { justify-items: start; }
+.three .heap-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
@@ -368,7 +377,7 @@ p { margin: 0; }
   .paper .level-head { grid-area: head; margin: 0; }
   .paper .actions { grid-area: act; justify-self: end; align-self: end; }
   /* 영혼 보유량: 종이 오른쪽 위, 제목 줄. 그 아래 줄의 새 게임·포기와 겹치지 않는다 */
-  .paper .soul-line { grid-area: act; display: flex; position: relative; justify-self: end; align-self: start; margin-top: -8px; margin-right: 2.2em; }
+  .paper .soul-line { grid-area: act; display: flex; gap: 1.2em; position: relative; justify-self: end; align-self: start; margin-top: -8px; margin-right: 2.2em; }
   /* 변화량은 숫자 오른쪽에 켜졌다 꺼진다(움직임 없음). 그 자리(2.2em)를 늘 비워 두어 보유량이 움직이지 않는다. */
   .paper .soul-delta { position: absolute; left: 100%; top: 50%; margin-left: .4em; transform: translateY(-50%); white-space: nowrap; }
   .actions:empty { display: flex; }
@@ -387,6 +396,7 @@ p { margin: 0; }
   .paper .take-view { width: min(100cqw, 520px); }
   .paper .take-view > .pile:not(.large-pile) { width: min(100%, 480px); }
   .paper .two-pile-view { width: min(100cqw, 520px); gap: 40px; }
+  .paper .two-pile-view.three { width: min(100cqw, 600px); gap: 32px; }
   .paper .heap .pile { width: 100%; gap: 12px; }
   .paper .throw-view {
     width: min(100cqw, 680px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 28px;
@@ -504,7 +514,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-text h1 { font-size: 48px; line-height: 1.25; letter-spacing: 0; }
   .page-title { font-size: 36px; }
   .subtitle, .chapter h2, .modal h2, .sheet h2,
-  .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .chapter-note, .tag,
+  .runhead, .crumb, .topbar-nav .link, .fine, .kicker, .tag,
   .record, .tp-stat, .tp-label,
   .heap-buttons .btn, .mnum, .link, .btn.small,
   .level-row .name, .status, .moves,

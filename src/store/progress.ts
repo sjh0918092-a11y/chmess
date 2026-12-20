@@ -93,7 +93,7 @@ export const progress = {
     save();
     return before - data.soul;
   },
-  /** 증명 성공. 첫 클리어에만 영혼을 받는다 (8을 넘는 몫은 버린다). 받은 양을 돌려준다. */
+  /** 증명 성공. 첫 클리어에만 영혼을 받는다 (10을 넘는 몫은 버린다). 받은 양을 돌려준다. */
   clear(id: string): number {
     if (this.level(id).cleared) return 0;
     const before = data.soul;

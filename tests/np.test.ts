@@ -10,7 +10,7 @@ import { solve, solveRetrograde } from '../src/solver/retrograde';
 import { solveTakeaway } from '../src/solver/takeaway';
 import { progress } from '../src/store/progress';
 
-test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다', () => {
+test('N/P 국면 장은 입문을 모두 깨면 열리고 각 문제는 순서대로 열린다', () => {
   progress.reset();
   const chapter = chapters.find((ch) => ch.id === 'np')!;
   const list = chapterLevels(chapter.id);
@@ -18,8 +18,9 @@ test('새 챕터는 돌 줍기로 열리고 각 문제는 순서대로 열린다
   assert.deepEqual(list.map(levelCode), ['3-1', '3-2', '3-3', '3-4', '3-5']);
   assert.equal(isChapterUnlocked(chapter), false);
   progress.clear('two-piles-gate');
-  assert.equal(isUnlocked(list[0]), false);
   progress.clear('take-12');
+  assert.equal(isUnlocked(list[0]), false);
+  progress.clear('domineering-4x4');
   assert.equal(isChapterUnlocked(chapter), true);
   assert.equal(isUnlocked(list[0]), true);
   assert.equal(isUnlocked(list[1]), false);
@@ -56,7 +57,7 @@ test('이동한 문제의 기존 클리어 기록이 유지된다', () => {
   progress.clear('take-12-misere');
   assert.equal(isUnlocked(levelById('take-12-misere')!), true);
   assert.equal(progress.level('take-12-misere').cleared, true);
-  progress.clear('take-12');
+  for (const lv of chapterLevels('intro')) progress.clear(lv.id);
   assert.equal(isUnlocked(levelById('take-30000')!), true);
   progress.reset();
 });

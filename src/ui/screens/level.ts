@@ -16,13 +16,14 @@ import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
 import { chapters, levels, nextLevel } from '../../levels/levels';
+import { chaptersOpenedBetween, truth } from '../../levels/progression';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
-import { soulBadge, soulNumber } from '../soul';
+import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
 import { talks, type TalkId, type TalkLine } from '../../content/ko/talks';
 import { showTalk } from '../talk';
@@ -140,8 +141,14 @@ export function levelScreen(lv: LevelDef): Screen {
   let shownSoul = progress.soul();
   let soulTimer = 0;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const paintSoul = (n: number, ...extra: HTMLElement[]) =>
-    soulLine.replaceChildren(soulBadge(n, { label: soulLabel(n) }), ...extra);
+  // 진리는 영혼 왼쪽에 둔다. 줄이 오른쪽에 붙어 있어 진리가 나타나거나 두 자리가 되어도 영혼은 움직이지 않는다.
+  // 처음 깨기 전에는 보이지 않는다.
+  const paintSoul = (n: number, ...extra: HTMLElement[]) => {
+    const t = truth();
+    soulLine.replaceChildren(
+      ...(t > 0 ? [truthBadge(t, { label: ui.truth(t) })] : []),
+      soulBadge(n, { label: soulLabel(n) }), ...extra);
+  };
   function renderSoul() {
     const target = progress.soul();
     if (target === shownSoul) {
@@ -836,12 +843,13 @@ export function levelScreen(lv: LevelDef): Screen {
     if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
     const wasCleared = progress.level(lv.id).cleared;
     const soulLost = !pass ? progress.fail(lv.id) : 0;
+    const truthBefore = truth();
     const gained = pass ? progress.clear(lv.id) : 0;
     later(() => {
       if (proof !== p) return;
       if (!pass) failed(soulLost, wasCleared);
-      else if (wasCleared) solved(p.answer, gained);
-      else talkOnce('firstClear', () => solved(p.answer, gained));
+      else if (wasCleared) solved(p.answer, gained, truthBefore);
+      else talkOnce('firstClear', () => solved(p.answer, gained, truthBefore));
     }, 900);
   }
 
@@ -853,6 +861,13 @@ export function levelScreen(lv: LevelDef): Screen {
       label: delta ? ui.soulChange(soulNumber(n - delta), soulNumber(n)) : soulLabel(n),
       from: n - delta, size: 57,
     }));
+  }
+
+  /** 이번에 오른 진리. 영혼보다 한 박자 늦게 뜬다(CSS .truth-result). 이미 깬 레벨이면 없음 */
+  function truthResult(before: number): HTMLElement | null {
+    const n = truth();
+    if (n === before) return null;
+    return h('p', { class: 'center truth-result' }, truthBadge(n, { label: ui.truthChange(before, n), from: before, size: 57 }));
   }
 
   /** 첫 실패 대사는 첫 레벨을 아직 못 깬 채 졌을 때만(이미 깬 레벨은 영혼이 오가지 않는다). 다른 레벨에서는 나오지 않는다.
@@ -881,11 +896,11 @@ export function levelScreen(lv: LevelDef): Screen {
     proof = null;
   }
 
-  function solved(verdict: Answer, gained: number) {
+  function solved(verdict: Answer, gained: number, truthBefore: number) {
     actions.replaceChildren();
     const nl = nextLevel(lv.id);
     // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
-    const opened = chapters.find((ch) => ch.unlockAfter === lv.id);
+    const opened = chaptersOpenedBetween(truthBefore, truth());
     const target = nl;
     proof = null;
     sfx.play('result'); // 결과 카드와 함께
@@ -893,8 +908,9 @@ export function levelScreen(lv: LevelDef): Screen {
     close = openModal(h('div', { class: 'result-card success' },
       h('h2', { class: 'result-title' }, ui.successTitle),
       soulResult(gained),
+      truthResult(truthBefore),
       h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
-      opened ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(chapterTitles[opened.id])) : null,
+      opened.length ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(opened.map((ch) => chapterTitles[ch.id]))) : null,
       !nl ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },
         target ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + target.id); } },

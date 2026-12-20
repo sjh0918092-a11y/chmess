@@ -1,40 +1,69 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chapters, chapterLevels, levelById, levelCode, nextLevel } from '../src/levels/levels';
-import { isChapterComplete, isChapterUnlocked, isUnlocked } from '../src/levels/progression';
+import { chaptersOpenedBetween, isChapterComplete, isChapterUnlocked, isUnlocked, truth } from '../src/levels/progression';
 import { progress } from '../src/store/progress';
 
-test('첫 문제 두 무더기는 처음부터 열려 있고, 깨면 대칭 장이 나머지 입문 진행과 독립적으로 열린다', () => {
+const chapter = (id: string) => chapters.find((ch) => ch.id === id)!;
+
+test('입문 세 문제는 차례로 열리고, 모두 깨면(진리 3) 세 장이 한꺼번에 열린다', () => {
   progress.reset();
-  const gateway = levelById('two-piles-gate')!;
-  const symmetry = chapters.find((ch) => ch.id === 'symmetry')!;
-  const first = levelById('two-piles-unequal')!;
-  assert.deepEqual(chapterLevels('intro').map((l) => l.id), ['two-piles-gate', 'take-12', 'chocobreak-4x6', 'domineering-4x4', 'hackenbush-1']);
+  const intro = chapterLevels('intro');
+  assert.deepEqual(intro.map((l) => l.id), ['two-piles-gate', 'take-12', 'domineering-4x4']);
+  assert.equal(levelCode(intro[0]), '1-1');
   assert.equal(levelById('tic-tactic-toe'), undefined);
-  assert.equal(levelCode(gateway), '1-1');
   assert.equal(levelById('tictactoe'), undefined);
-  assert.equal(isUnlocked(gateway), true);
-  assert.equal(isUnlocked(levelById('take-12')!), false);
-  assert.equal(isChapterUnlocked(symmetry), false);
-  assert.equal(isUnlocked(first), false);
-  progress.clear(gateway.id);
-  assert.equal(isUnlocked(levelById('take-12')!), true);
-  assert.equal(isChapterUnlocked(symmetry), true);
-  assert.equal(isUnlocked(first), true);
-  assert.equal(isUnlocked(levelById('spacing-4x4')!), false);
-  assert.equal(isChapterComplete(symmetry), false);
-  progress.clear(first.id);
-  assert.equal(isUnlocked(levelById('spacing-4x4')!), true);
-  assert.equal(isUnlocked(levelById('spacing-3x3')!), false);
-  progress.clear('spacing-4x4');
-  assert.equal(isUnlocked(levelById('spacing-3x3')!), true);
-  assert.equal(isChapterComplete(symmetry), false);
-  progress.clear('spacing-3x3');
-  assert.equal(isChapterComplete(symmetry), true);
-  assert.equal(progress.level('take-12').cleared, false);
+  const wave = ['symmetry', 'np', 'invariant'].map(chapter);
+  intro.forEach((lv, i) => {
+    assert.equal(truth(), i);
+    assert.equal(isUnlocked(lv), true);
+    if (intro[i + 1]) assert.equal(isUnlocked(intro[i + 1]), false);
+    for (const ch of wave) assert.equal(isChapterUnlocked(ch), false);
+    progress.clear(lv.id);
+  });
+  assert.equal(truth(), 3);
+  assert.equal(isChapterComplete(chapter('intro')), true);
+  for (const ch of wave) {
+    assert.equal(isChapterUnlocked(ch), true);
+    assert.equal(isUnlocked(chapterLevels(ch.id)[0]), true);
+    assert.equal(isUnlocked(chapterLevels(ch.id)[1]), false);
+  }
+  assert.equal(isChapterUnlocked(chapter('sum')), false);
   progress.reset();
-  assert.equal(isChapterUnlocked(symmetry), false);
-  assert.equal(isChapterComplete(symmetry), false);
+  assert.equal(truth(), 0);
+  assert.equal(isChapterUnlocked(wave[0]), false);
+});
+
+test('진리는 처음 깬 레벨만 세고, 실패나 다시 깨기로는 변하지 않는다', () => {
+  progress.reset();
+  progress.clear('two-piles-gate');
+  progress.clear('two-piles-gate');
+  progress.fail('take-12');
+  progress.clear('tic-tactic-toe'); // 숨긴 레벨의 옛 기록은 세지 않는다
+  assert.equal(truth(), 1);
+  progress.reset();
+});
+
+test('합 장은 진리 12에 열리고, 어느 장에서 모았는지는 상관없다', () => {
+  progress.reset();
+  for (const id of ['intro', 'np', 'invariant']) for (const lv of chapterLevels(id)) progress.clear(lv.id);
+  assert.equal(truth(), 12);
+  assert.equal(isChapterUnlocked(chapter('sum')), true);
+  assert.equal(isChapterComplete(chapter('symmetry')), false);
+  assert.deepEqual(chapterLevels('sum').map((l) => l.id), ['three-piles-123', 'three-piles-345', 'hackenbush-stalks', 'hackenbush-1']);
+  assert.deepEqual(chaptersOpenedBetween(2, 3).map((ch) => ch.id), ['symmetry', 'np', 'invariant']);
+  assert.deepEqual(chaptersOpenedBetween(11, 12).map((ch) => ch.id), ['sum']);
+  assert.deepEqual(chaptersOpenedBetween(3, 3), []);
+  progress.reset();
+});
+
+test('모든 장은 먼저 열리는 장만 깨서 열 수 있고, 입문 다음 묶음부터는 두 문제 이상 남기고도 열린다', () => {
+  for (const ch of chapters) {
+    if (!ch.truth) continue;
+    const reachable = chapters.filter((c) => (c.truth ?? 0) < ch.truth!).flatMap((c) => chapterLevels(c.id)).length;
+    const introOnly = ch.truth === chapterLevels('intro').length;
+    assert.ok(reachable - ch.truth >= (introOnly ? 0 : 2), `${ch.id}: 최대 ${reachable}, 조건 ${ch.truth}`);
+  }
 });
 
 test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 넘어가지 않는다', () => {
@@ -45,17 +74,9 @@ test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 
   assert.equal(nextLevel('missing'), undefined);
 });
 
-test('입문의 초콜릿 쪼개기를 깨면 불변량 장이 열리고, 아주 큰 초콜릿 쪼개기 → 정이십각형 자르기 → 브뤼셀 새싹 순서다', () => {
-  progress.reset();
-  const invariant = chapters.find((ch) => ch.id === 'invariant')!;
-  const big = levelById('chocobreak-30x30')!;
-  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-30x30', 'polygon-20', 'brussels-2']);
-  assert.equal(levelCode(big), '4-1');
-  assert.equal(isChapterUnlocked(invariant), false);
-  assert.equal(isUnlocked(big), false);
-  progress.clear('chocobreak-4x6');
-  assert.equal(isChapterUnlocked(invariant), true);
-  assert.equal(isUnlocked(big), true);
-  assert.equal(nextLevel('chocobreak-4x6')?.id, 'domineering-4x4');
-  progress.reset();
+test('불변량 장은 초콜릿 쪼개기 → 아주 큰 초콜릿 쪼개기 → 정이십각형 자르기 → 브뤼셀 새싹 순서다', () => {
+  assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-4x6', 'chocobreak-30x30', 'polygon-20', 'brussels-2']);
+  assert.equal(levelCode(levelById('chocobreak-30x30')!), '4-2');
+  assert.equal(nextLevel('chocobreak-4x6')?.id, 'chocobreak-30x30');
+  assert.equal(nextLevel('domineering-4x4'), undefined);
 });

@@ -874,6 +874,7 @@ h1, h2, h3 { font-weight: 400; }
 .domino-pieces polygon { stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
 .domino-pieces .first polygon { fill: var(--ink); }
 .domino-pieces .second polygon { fill: var(--bg); }
+.domino-pieces path.sprite { fill: var(--ink); stroke: none; }
 .piece-hits rect { fill: transparent; pointer-events: none; }
 .piece-hits rect.live { pointer-events: all; cursor: var(--cursor-pointer); }
 .fox-squares rect { fill: var(--rule); }

@@ -41,16 +41,16 @@ test('편 가르기: 상대 돌 옆에는 못 놓고 자기 돌 옆에는 놓을
   assert.notEqual(territory.key(one), territory.key(two));
 });
 
-test('두꺼비와 개구리: 앞으로만 가고, 상대 하나만 뛰어넘는다', () => {
+test('개구리와 두꺼비: 앞으로만 가고, 상대 하나만 뛰어넘는다', () => {
   let s = toads.init({ board: 'TT.FF' });
   assert.deepEqual(toads.moves(s), [1]);
   assert.equal(toads.label(s, 1), 'b-c');
   s = toads.play(s, 1);                 // T.TFF
   assert.equal(s.cells, 'T.TFF');
-  assert.deepEqual(toads.moves(s), [3]); // 개구리가 두꺼비를 넘어 b로
+  assert.deepEqual(toads.moves(s), [3]); // 두꺼비가 개구리를 넘어 b로
   s = toads.play(s, 3);
   assert.equal(s.cells, 'TFT.F');
-  assert.deepEqual(toads.moves(s), [2]); // a의 두꺼비 앞은 개구리, 그 너머는 두꺼비라 막힘
+  assert.deepEqual(toads.moves(s), [2]); // a의 개구리 앞은 두꺼비, 그 너머는 개구리라 막힘
   assert.throws(() => toads.play(s, 0));
   const stuck = toads.init({ board: 'TFF.' });
   assert.deepEqual(toads.outcome(stuck), { winner: 1 });

@@ -1,9 +1,9 @@
-// 두꺼비와 개구리: 한 줄에서 선공의 두꺼비는 오른쪽으로만, 후공의 개구리는 왼쪽으로만 간다.
+// 개구리와 두꺼비: 한 줄에서 선공의 개구리는 오른쪽으로만, 후공의 두꺼비는 왼쪽으로만 간다.
 // 앞 칸이 비었으면 한 칸 가고, 앞에 상대가 하나 있고 그 너머가 비었으면 뛰어넘는다. 움직일 수 없는 쪽이 진다.
 // 말마다 갈 수 있는 곳은 많아야 하나이므로, 수는 움직일 말이 있는 칸 번호다.
 import type { GameFamily, Player } from '../core/types';
 
-/** 왼쪽부터 T 두꺼비, F 개구리, . 빈칸 */
+/** 왼쪽부터 T 선공(개구리), F 후공(두꺼비), . 빈칸. 처음엔 선공이 두꺼비라 글자가 이렇게 남았다 */
 export interface ToadsParams { board: string }
 export interface ToadsState { p: ToadsParams; cells: string; turn: Player; last: number }
 

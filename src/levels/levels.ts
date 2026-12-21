@@ -94,7 +94,7 @@ export const allLevels: LevelDef[] = [
   } satisfies HackenbushParams },
 
   // ---------- 6장 비대칭 ----------
-  // 양쪽이 둘 수 있는 수가 다른 게임들. 남은 수를 세고(도미노) → 상대가 수를 낭비하게 하고(두꺼비) → 상대 수를 직접 깎는다(두 색 나무).
+  // 양쪽이 둘 수 있는 수가 다른 게임들. 남은 수를 세고(도미노) → 상대가 수를 낭비하게 하고(개구리와 두꺼비) → 상대 수를 직접 깎는다(두 색 나무).
   // 여우와 사냥개만 목표 지점에 닿는 게임이라 마지막에 둔다.
   { id: 'domineering-4x5', number: 22, chapter: 'asymmetry', family: 'domineering', params: { rows: 4, cols: 5 } satisfies DomineeringParams },
   { id: 'toads-3-3', number: 25, chapter: 'asymmetry', family: 'toads', params: { board: 'TTT...FFF' } satisfies ToadsParams },

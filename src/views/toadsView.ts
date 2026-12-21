@@ -10,8 +10,8 @@ const CELL = 40;
 const PAD = 22;
 
 /**
- * 두꺼비와 개구리 판. 말은 사용자가 그린 30×30 그림(두꺼비는 속이 빈 그림, 개구리는 채운 그림)이고,
- * 둘 다 오른쪽을 보고 그려져 있어 왼쪽으로 가는 개구리는 뒤집는다.
+ * 개구리와 두꺼비 판. 선공은 개구리(채운 그림), 후공은 두꺼비(속이 빈 그림)다. 계열 안에서는 선공 말을 T로 적는다.
+ * 두 그림 모두 오른쪽을 보고 그려져 있어 왼쪽으로 가는 두꺼비는 뒤집는다.
  * 움직일 수 있는 말에 마우스를 올리면 갈 칸을 점선으로 보여 주고, 누르면 움직인다.
  */
 export function createToadsView(length: number): BoardView {
@@ -57,13 +57,13 @@ export function createToadsView(length: number): BoardView {
       options = opts;
       pieces.replaceChildren(...[...s.cells].flatMap((c, i) => {
         if (c === '.') return [];
-        const x = i * CELL, toad = c === 'T';
-        const g = svg('g', { class: toad ? 'first' : 'second', 'aria-label': `${String.fromCharCode(97 + i)} ${toad ? '두꺼비' : '개구리'}` });
+        const x = i * CELL, first = c === 'T';
+        const g = svg('g', { class: first ? 'first' : 'second', 'aria-label': `${String.fromCharCode(97 + i)} ${first ? '개구리' : '두꺼비'}` });
         // 그림 한 칸 = 판 1단위. 30×30 그림을 40칸 가운데에 두고, 발이 칸 아래쪽에 오도록 조금 내린다
-        const at = toad ? `translate(${x + 5} 6)` : `translate(${x + 35} 6) scale(-1 1)`;
-        g.append(svg('path', { d: spritePath(toad ? toadSprite : frogSprite), transform: at, class: 'sprite' }));
-        // 마지막에 움직인 말: 몸통 안쪽에 작은 네모 (속이 빈 두꺼비는 먹색, 채운 개구리는 바탕색)
-        if (i === s.last) g.append(svg('rect', { x: toad ? x + 18 : x + 20, y: 18, width: 3, height: 3, class: toad ? 'mark-on-white' : 'mark-on-black' }));
+        const at = first ? `translate(${x + 5} 6)` : `translate(${x + 35} 6) scale(-1 1)`;
+        g.append(svg('path', { d: spritePath(first ? frogSprite : toadSprite), transform: at, class: 'sprite' }));
+        // 마지막에 움직인 말: 몸통 안쪽에 작은 네모 (채운 개구리는 바탕색, 속이 빈 두꺼비는 먹색)
+        if (i === s.last) g.append(svg('rect', { x: first ? x + 18 : x + 20, y: 18, width: 3, height: 3, class: first ? 'mark-on-black' : 'mark-on-white' }));
         return [g];
       }));
       cells.forEach((r, i) => r.setAttribute('class', target(i) >= 0 ? 'live' : ''));

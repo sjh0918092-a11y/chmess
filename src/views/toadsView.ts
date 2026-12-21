@@ -8,6 +8,17 @@ import type { BoardView, ViewOptions } from './types';
 
 const CELL = 40;
 const PAD = 22;
+/** 움직임 애니메이션은 일부러 프레임을 적게 둔다(약 11프레임/초). 칸 단위 오프셋: [가로, 세로] */
+const FRAME_MS = 90;
+const HOP: [number, number][] = [[-27, -3], [-13, -3]];
+const JUMP: [number, number][] = [[-64, -12], [-48, -19], [-32, -19], [-16, -12]];
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** prev에서 한 수 만에 s가 되었으면 움직인 말의 출발 칸, 아니면 -1 (수순을 되돌릴 때는 움직이지 않는다) */
+function movedFrom(prev: ToadsState | null, s: ToadsState): number {
+  if (!prev || s.last < 0 || prev.turn === s.turn) return -1;
+  return toads.moves(prev).find((m) => toadTarget(prev, m) === s.last && toads.play(prev, m).cells === s.cells) ?? -1;
+}
 
 /**
  * 개구리와 두꺼비 판. 선공은 개구리(채운 그림), 후공은 두꺼비(속이 빈 그림)다. 계열 안에서는 선공 말을 T로 적는다.
@@ -34,6 +45,7 @@ export function createToadsView(length: number): BoardView {
 
   let state: ToadsState | null = null;
   let options: ViewOptions = { interactive: false };
+  let timer = 0;
   const target = (i: number) => (state && options.interactive && !toads.outcome(state) ? toadTarget(state, i) : -1);
   const show = (i: number) => {
     const to = target(i);
@@ -53,7 +65,10 @@ export function createToadsView(length: number): BoardView {
     el,
     update(raw, opts) {
       const s = raw as ToadsState;
+      const from = movedFrom(state, s);
       state = s;
+      window.clearTimeout(timer);
+      let mover: SVGGElement | null = null;
       options = opts;
       pieces.replaceChildren(...[...s.cells].flatMap((c, i) => {
         if (c === '.') return [];
@@ -64,10 +79,23 @@ export function createToadsView(length: number): BoardView {
         g.append(svg('path', { d: spritePath(first ? frogSprite : toadSprite), transform: at, class: 'sprite' }));
         // 마지막에 움직인 말: 머리 위의 빈자리에 점 하나. 그림을 가리지 않는다 (머리는 그림의 21번째 열)
         if (i === s.last) g.append(svg('rect', { x: first ? x + 25 : x + 13, y: 3, width: 3, height: 3, class: 'mark-on-white' }));
+        if (i === s.last && from >= 0) mover = g;
         return [g];
       }));
       cells.forEach((r, i) => r.setAttribute('class', target(i) >= 0 ? 'live' : ''));
       show(-1);
+      // 한 칸은 낮게 살짝, 두 칸은 상대를 넘어 높이 뛴다. 오프셋은 도착 칸 기준이고 방향에 맞춰 뒤집는다
+      const g = mover as SVGGElement | null;
+      if (g && !reduceMotion()) {
+        const dir = Math.sign(s.last - from);
+        const frames = Math.abs(s.last - from) === 2 ? JUMP : HOP;
+        const step = (k: number) => {
+          if (k === frames.length) { g.removeAttribute('transform'); return; }
+          g.setAttribute('transform', `translate(${frames[k][0] * dir} ${frames[k][1]})`);
+          timer = window.setTimeout(() => step(k + 1), FRAME_MS);
+        };
+        step(0);
+      }
     },
   };
 }

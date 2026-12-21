@@ -62,8 +62,8 @@ export function createToadsView(length: number): BoardView {
         // 그림 한 칸 = 판 1단위. 30×30 그림을 40칸 가운데에 두고, 발이 칸 아래쪽에 오도록 조금 내린다
         const at = first ? `translate(${x + 5} 6)` : `translate(${x + 35} 6) scale(-1 1)`;
         g.append(svg('path', { d: spritePath(first ? frogSprite : toadSprite), transform: at, class: 'sprite' }));
-        // 마지막에 움직인 말: 몸통 안쪽에 작은 네모 (채운 개구리는 바탕색, 속이 빈 두꺼비는 먹색)
-        if (i === s.last) g.append(svg('rect', { x: first ? x + 18 : x + 20, y: 18, width: 3, height: 3, class: first ? 'mark-on-black' : 'mark-on-white' }));
+        // 마지막에 움직인 말: 머리 위의 빈자리에 점 하나. 그림을 가리지 않는다 (머리는 그림의 21번째 열)
+        if (i === s.last) g.append(svg('rect', { x: first ? x + 25 : x + 13, y: 3, width: 3, height: 3, class: 'mark-on-white' }));
         return [g];
       }));
       cells.forEach((r, i) => r.setAttribute('class', target(i) >= 0 ? 'live' : ''));

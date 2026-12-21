@@ -875,6 +875,7 @@ h1, h2, h3 { font-weight: 400; }
 .domino-pieces .first polygon { fill: var(--ink); }
 .domino-pieces .second polygon { fill: var(--bg); }
 .domino-pieces path.sprite { fill: var(--ink); stroke: none; }
+.domino-pieces path.sprite-inside { fill: var(--bg); stroke: none; }
 .domino-pieces rect.mark-on-white { fill: var(--ink); stroke: none; }
 .piece-hits rect { fill: transparent; pointer-events: none; }
 .piece-hits rect.live { pointer-events: all; cursor: var(--cursor-pointer); }

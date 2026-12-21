@@ -2,7 +2,7 @@ import frogSprite from '../assets/frog.svg?sprite';
 import toadSprite from '../assets/toad.svg?sprite';
 import { toads, toadTarget, type ToadsState } from '../families/toads';
 import { h } from '../ui/dom';
-import { spritePath } from './spritePath';
+import { spriteInsidePath, spritePath } from './spritePath';
 import { svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
@@ -46,6 +46,23 @@ export function createToadsView(length: number): BoardView {
   let state: ToadsState | null = null;
   let options: ViewOptions = { interactive: false };
   let timer = 0;
+  /** 움직이는 중인 말: 도착 칸, 방향, 프레임, 지금 프레임. 같은 국면으로 다시 그려도 이어서 움직인다 */
+  let anim: { to: number; dir: number; frames: [number, number][]; k: number } | null = null;
+  let groups: (SVGGElement | null)[] = [];
+  const paintFrame = () => {
+    const g = anim && groups[anim.to];
+    if (!anim || !g) return;
+    if (anim.k >= anim.frames.length) { g.removeAttribute('transform'); anim = null; return; }
+    const [dx, dy] = anim.frames[anim.k];
+    if (g.nextSibling) pieces.append(g); // 뛰는 말이 넘는 말보다 앞에 보이도록 맨 위로
+    g.setAttribute('transform', `translate(${dx * anim.dir} ${dy})`);
+  };
+  const tick = () => {
+    if (!anim) return;
+    anim.k++;
+    paintFrame();
+    if (anim) timer = window.setTimeout(tick, FRAME_MS);
+  };
   const target = (i: number) => (state && options.interactive && !toads.outcome(state) ? toadTarget(state, i) : -1);
   const show = (i: number) => {
     const to = target(i);
@@ -65,37 +82,37 @@ export function createToadsView(length: number): BoardView {
     el,
     update(raw, opts) {
       const s = raw as ToadsState;
-      const from = movedFrom(state, s);
+      // 같은 국면을 다시 그리면(봇 차례로 넘어갈 때 등) 움직이던 말을 그대로 이어 움직인다
+      const same = state !== null && state.cells === s.cells && state.turn === s.turn;
+      const from = same ? -1 : movedFrom(state, s);
       state = s;
-      window.clearTimeout(timer);
-      let mover: SVGGElement | null = null;
+      if (!same) {
+        window.clearTimeout(timer);
+        anim = from >= 0 && !reduceMotion()
+          ? { to: s.last, dir: Math.sign(s.last - from), frames: Math.abs(s.last - from) === 2 ? JUMP : HOP, k: 0 }
+          : null;
+        if (anim) timer = window.setTimeout(tick, FRAME_MS);
+      }
       options = opts;
+      groups = [];
       pieces.replaceChildren(...[...s.cells].flatMap((c, i) => {
         if (c === '.') return [];
         const x = i * CELL, first = c === 'T';
         const g = svg('g', { class: first ? 'first' : 'second', 'aria-label': `${String.fromCharCode(97 + i)} ${first ? '개구리' : '두꺼비'}` });
         // 그림 한 칸 = 판 1단위. 30×30 그림을 40칸 가운데에 두고, 발이 칸 아래쪽에 오도록 조금 내린다
         const at = first ? `translate(${x + 5} 6)` : `translate(${x + 35} 6) scale(-1 1)`;
+        // 속이 빈 두꺼비는 안쪽을 바탕색으로 막아, 뛰어넘을 때 뒤의 말이 비치지 않게 한다
+        if (!first) g.append(svg('path', { d: spriteInsidePath(toadSprite), transform: at, class: 'sprite-inside' }));
         g.append(svg('path', { d: spritePath(first ? frogSprite : toadSprite), transform: at, class: 'sprite' }));
         // 마지막에 움직인 말: 머리 위의 빈자리에 점 하나. 그림을 가리지 않는다 (머리는 그림의 21번째 열)
         if (i === s.last) g.append(svg('rect', { x: first ? x + 25 : x + 13, y: 3, width: 3, height: 3, class: 'mark-on-white' }));
-        if (i === s.last && from >= 0) mover = g;
+        groups[i] = g;
         return [g];
       }));
       cells.forEach((r, i) => r.setAttribute('class', target(i) >= 0 ? 'live' : ''));
       show(-1);
       // 한 칸은 낮게 살짝, 두 칸은 상대를 넘어 높이 뛴다. 오프셋은 도착 칸 기준이고 방향에 맞춰 뒤집는다
-      const g = mover as SVGGElement | null;
-      if (g && !reduceMotion()) {
-        const dir = Math.sign(s.last - from);
-        const frames = Math.abs(s.last - from) === 2 ? JUMP : HOP;
-        const step = (k: number) => {
-          if (k === frames.length) { g.removeAttribute('transform'); return; }
-          g.setAttribute('transform', `translate(${frames[k][0] * dir} ${frames[k][1]})`);
-          timer = window.setTimeout(() => step(k + 1), FRAME_MS);
-        };
-        step(0);
-      }
+      paintFrame();
     },
   };
 }

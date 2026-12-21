@@ -21,6 +21,11 @@ import { createDomineeringView } from './domineeringView';
 import type { DomineeringParams } from '../families/domineering';
 import { createHackenbushView } from './hackenbushView';
 import type { HackenbushParams } from '../families/hackenbush';
+import { territory } from '../families/territory';
+import { createToadsView } from './toadsView';
+import type { ToadsParams } from '../families/toads';
+import { createFoxView } from './foxView';
+import type { FoxParams } from '../families/foxhounds';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -55,12 +60,18 @@ export function createView(familyId: string, params: unknown): BoardView {
       return createBrusselsView();
     case 'polygon':
       return createPolygonView((params as PolygonParams).n);
-    case 'domineering': {
-      const p = params as DomineeringParams;
-      return createDomineeringView(p.rows, p.cols);
-    }
+    case 'domineering':
+      return createDomineeringView(params as DomineeringParams);
     case 'hackenbush':
       return createHackenbushView(params as HackenbushParams);
+    case 'territory': {
+      const p = params as SpacingParams;
+      return createSpacingView(p.rows, p.cols, territory);
+    }
+    case 'toads':
+      return createToadsView((params as ToadsParams).board.length);
+    case 'foxhounds':
+      return createFoxView((params as FoxParams).size);
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);
   }

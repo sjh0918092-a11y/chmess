@@ -7,6 +7,8 @@ export interface HackenbushParams {
   nodes: [number, number][];
   /** 가지: 잇는 꼭짓점 번호 두 개. 번호(1부터)가 기보 표기다 */
   edges: [number, number][];
+  /** 가지마다 자를 수 있는 쪽(두 색 나무 베기). 없으면 누구나 아무 가지나 자른다 */
+  owners?: Player[];
 }
 export interface HackenbushState {
   p: HackenbushParams;
@@ -29,10 +31,15 @@ export function grounded(p: HackenbushParams, alive: number): number {
   return keep;
 }
 
+/** 지금 차례인 쪽이 가지 i를 자를 수 있는가 */
+export const canCut = (s: HackenbushState, i: number) =>
+  !!(s.alive >> i & 1) && (!s.p.owners || s.p.owners[i] === s.turn);
+
 export const hackenbush: GameFamily<HackenbushState, number, HackenbushParams> = {
   id: 'hackenbush',
   init(p) {
     if (p.edges.length < 1 || p.edges.length > 30) throw new RangeError('가지는 1~30개여야 합니다');
+    if (p.owners && p.owners.length !== p.edges.length) throw new Error('가지마다 주인이 있어야 합니다');
     const all = (1 << p.edges.length) - 1;
     if (grounded(p, all) !== all) throw new Error('땅과 이어지지 않은 가지가 있습니다');
     return { p, alive: all, turn: 0 };
@@ -41,14 +48,14 @@ export const hackenbush: GameFamily<HackenbushState, number, HackenbushParams> =
   toMove: (s) => s.turn,
   moves(s) {
     const out: number[] = [];
-    s.p.edges.forEach((_, i) => { if (s.alive >> i & 1) out.push(i); });
+    s.p.edges.forEach((_, i) => { if (canCut(s, i)) out.push(i); });
     return out;
   },
   play(s, m) {
-    if (!(s.alive >> m & 1)) throw new Error('이미 없는 가지입니다');
+    if (!canCut(s, m)) throw new Error('자를 수 없는 가지입니다');
     return { p: s.p, alive: grounded(s.p, s.alive & ~(1 << m)), turn: (1 - s.turn) as Player };
   },
-  outcome: (s) => (s.alive === 0 ? { winner: (1 - s.turn) as Player } : null),
+  outcome: (s) => (hackenbush.moves(s).length ? null : { winner: (1 - s.turn) as Player }),
   effect: () => ({ action: 'cut' }),
   label: (_s, m) => String(m + 1),
 };

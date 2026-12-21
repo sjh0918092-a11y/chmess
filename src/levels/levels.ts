@@ -13,6 +13,8 @@ import type { BrusselsParams } from '../families/brussels';
 import type { PolygonParams } from '../families/polygon';
 import type { DomineeringParams } from '../families/domineering';
 import type { HackenbushParams } from '../families/hackenbush';
+import type { ToadsParams } from '../families/toads';
+import type { FoxParams } from '../families/foxhounds';
 
 
 export interface LevelDef {
@@ -41,6 +43,7 @@ export const chapters: ChapterDef[] = [
   { id: 'np', truth: 3 },
   { id: 'invariant', truth: 3 },
   { id: 'sum', truth: 12 },
+  { id: 'asymmetry', truth: 15 },
 ];
 
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };
@@ -90,11 +93,26 @@ export const allLevels: LevelDef[] = [
     edges: [[0, 1], [1, 2], [1, 3], [4, 5], [5, 6], [6, 7], [6, 8], [8, 9], [10, 11], [11, 12]],
   } satisfies HackenbushParams },
 
+  // ---------- 6장 비대칭 ----------
+  // 양쪽이 둘 수 있는 수가 다른 게임들. 남은 수를 세고(도미노) → 상대가 수를 낭비하게 하고(두꺼비) → 상대 수를 직접 깎는다(두 색 나무).
+  // 여우와 사냥개만 목표 지점에 닿는 게임이라 마지막에 둔다.
+  { id: 'domineering-4x5', number: 22, chapter: 'asymmetry', family: 'domineering', params: { rows: 4, cols: 5 } satisfies DomineeringParams },
+  { id: 'toads-3-3', number: 25, chapter: 'asymmetry', family: 'toads', params: { board: 'TTT...FFF' } satisfies ToadsParams },
+  // 합 장의 나무 베기와 같은 나무에 주인만 붙였다.
+  { id: 'hackenbush-owned', number: 26, chapter: 'asymmetry', family: 'hackenbush', params: {
+    nodes: [[1, 0], [1, 1], [0.3, 2], [1.7, 2], [4, 0], [4, 1], [4, 2], [3.3, 3], [4.7, 3], [4.7, 4], [7, 0], [7, 1], [7, 2]],
+    edges: [[0, 1], [1, 2], [1, 3], [4, 5], [5, 6], [6, 7], [6, 8], [8, 9], [10, 11], [11, 12]],
+    owners: [1, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+  } satisfies HackenbushParams },
+  { id: 'foxhounds-5x5', number: 27, chapter: 'asymmetry', family: 'foxhounds', params: { size: 5 } satisfies FoxParams },
+
   // ---------- 숨김 ----------
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
   // 무승부가 나는 게임이라 규칙을 정할 때까지 숨긴다.
   { id: 'tic-tactic-toe', number: 4, chapter: 'intro', family: 'nmok', params: tactic, hidden: true },
+  // 가운데를 잡고 점대칭으로 따라 두면 이기지만, 가운데만 잡아도 수읽기로 이겨져 원리가 드러나지 않고 따로따로와 겹쳐 보류한다.
+  { id: 'territory-3x4', number: 24, chapter: 'asymmetry', family: 'territory', params: { rows: 3, cols: 4 } satisfies SpacingParams, hidden: true },
 ];
 
 /** 플레이어에게 보이는 레벨 */

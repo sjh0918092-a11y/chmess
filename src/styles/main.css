@@ -396,6 +396,7 @@ p { margin: 0; }
   .paper .take-view { width: min(100cqw, 520px); }
   .paper .take-view > .pile:not(.large-pile) { width: min(100%, 480px); }
   .paper .two-pile-view { width: min(100cqw, 520px); gap: 40px; }
+  .paper .toads-view { width: min(100cqw, 760px); }
   .paper .two-pile-view.three { width: min(100cqw, 600px); gap: 32px; }
   .paper .heap .pile { width: 100%; gap: 12px; }
   .paper .throw-view {
@@ -857,8 +858,8 @@ h1, h2, h3 { font-weight: 400; }
 .polygon-draft.visible { display: inline; }
 .polygon-draft.snap { stroke-dasharray: none; }
 .polygon-draft.rejected { stroke: var(--faint); stroke-dasharray: none; }
-.domino-view, .hack-view { width: var(--board); user-select: none; }
-.domino-board, .hack-board { display: block; width: 100%; overflow: visible; }
+.domino-view, .hack-view, .toads-view, .fox-view { width: var(--board); user-select: none; }
+.domino-board, .hack-board, .toads-board, .fox-board { display: block; width: 100%; overflow: visible; }
 .domino-frame { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .domino-grid line { stroke: var(--rule); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .domino-coords text { fill: var(--muted); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
@@ -870,10 +871,21 @@ h1, h2, h3 { font-weight: 400; }
 .domino-preview { display: none; fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .domino-preview.visible { display: inline; }
 .domino-view.interactive.can-place .domino-board { cursor: var(--cursor-pointer); }
+.domino-pieces polygon { stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
+.domino-pieces .first polygon { fill: var(--ink); }
+.domino-pieces .second polygon { fill: var(--bg); }
+.piece-hits rect { fill: transparent; pointer-events: none; }
+.piece-hits rect.live { pointer-events: all; cursor: var(--cursor-pointer); }
+.fox-squares rect { fill: var(--rule); }
+.fox-target, .mark-on-white { fill: var(--ink); }
+.mark-on-black { fill: var(--bg); }
 .hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .hack-branches line { stroke: var(--ink); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .hack-branches line.gone, .hack-labels text.gone, .hack-joints rect.gone { display: none; }
 .hack-branches line.cut, .hack-branches line.falling { stroke-dasharray: 4 4; }
+.owned .hack-branches line { stroke-width: 9px; stroke-linecap: butt; }
+.owned .hack-branches line.core { stroke: var(--bg); stroke-width: 4px; }
+.owned .hack-branches line.cut, .owned .hack-branches line.falling { stroke-dasharray: 5 5; }
 .hack-joints rect { fill: var(--ink); }
 .hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hack-hits line { stroke: transparent; stroke-width: 18px; stroke-linecap: round; pointer-events: none; }

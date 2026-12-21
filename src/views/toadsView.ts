@@ -8,8 +8,8 @@ import type { BoardView, ViewOptions } from './types';
 
 const CELL = 40;
 const PAD = 22;
-/** 움직임 애니메이션은 일부러 프레임을 적게 둔다(약 11프레임/초). 칸 단위 오프셋: [가로, 세로] */
-const FRAME_MS = 90;
+/** 움직임 애니메이션은 일부러 프레임 수를 적게 둔다(한 칸 2장, 뛰어넘기 4장). 칸 단위 오프셋: [가로, 세로] */
+const FRAME_MS = 60;
 const HOP: [number, number][] = [[-27, -3], [-13, -3]];
 const JUMP: [number, number][] = [[-64, -12], [-48, -19], [-32, -19], [-16, -12]];
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

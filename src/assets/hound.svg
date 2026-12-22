@@ -474,7 +474,7 @@
 <rect x="21" y="15" width="1" height="1" fill="#000000" />
 <rect x="22" y="15" width="1" height="1" fill="#000000" />
 <rect x="23" y="15" width="1" height="1" fill="#000000" />
-<rect x="24" y="15" width="1" height="1" fill="#FFFFFF" />
+<rect x="24" y="15" width="1" height="1" fill="#000000" />
 <rect x="25" y="15" width="1" height="1" fill="#FFFFFF" />
 <rect x="26" y="15" width="1" height="1" fill="#FFFFFF" />
 <rect x="27" y="15" width="1" height="1" fill="#FFFFFF" />
@@ -501,10 +501,10 @@
 <rect x="18" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="19" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="20" y="16" width="1" height="1" fill="#FFFFFF" />
-<rect x="21" y="16" width="1" height="1" fill="#000000" />
+<rect x="21" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="22" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="23" y="16" width="1" height="1" fill="#FFFFFF" />
-<rect x="24" y="16" width="1" height="1" fill="#FFFFFF" />
+<rect x="24" y="16" width="1" height="1" fill="#000000" />
 <rect x="25" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="26" y="16" width="1" height="1" fill="#FFFFFF" />
 <rect x="27" y="16" width="1" height="1" fill="#FFFFFF" />
@@ -531,10 +531,10 @@
 <rect x="18" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="19" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="20" y="17" width="1" height="1" fill="#FFFFFF" />
-<rect x="21" y="17" width="1" height="1" fill="#000000" />
+<rect x="21" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="22" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="23" y="17" width="1" height="1" fill="#FFFFFF" />
-<rect x="24" y="17" width="1" height="1" fill="#FFFFFF" />
+<rect x="24" y="17" width="1" height="1" fill="#000000" />
 <rect x="25" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="26" y="17" width="1" height="1" fill="#FFFFFF" />
 <rect x="27" y="17" width="1" height="1" fill="#FFFFFF" />
@@ -562,8 +562,8 @@
 <rect x="19" y="18" width="1" height="1" fill="#FFFFFF" />
 <rect x="20" y="18" width="1" height="1" fill="#FFFFFF" />
 <rect x="21" y="18" width="1" height="1" fill="#FFFFFF" />
-<rect x="22" y="18" width="1" height="1" fill="#000000" />
-<rect x="23" y="18" width="1" height="1" fill="#FFFFFF" />
+<rect x="22" y="18" width="1" height="1" fill="#FFFFFF" />
+<rect x="23" y="18" width="1" height="1" fill="#000000" />
 <rect x="24" y="18" width="1" height="1" fill="#FFFFFF" />
 <rect x="25" y="18" width="1" height="1" fill="#FFFFFF" />
 <rect x="26" y="18" width="1" height="1" fill="#FFFFFF" />

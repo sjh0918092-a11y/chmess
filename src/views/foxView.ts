@@ -1,7 +1,8 @@
 import stoneBlack from '../assets/stone-black.svg';
-import stoneWhite from '../assets/stone-white.svg';
+import houndSprite from '../assets/hound.svg?sprite';
 import { foxCell, foxhounds, type FoxMove, type FoxState } from '../families/foxhounds';
 import { h } from '../ui/dom';
+import { spriteInsidePath, spritePath } from './spritePath';
 import { svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
@@ -9,7 +10,7 @@ const CELL = 40;
 const PAD = 22;
 
 /**
- * 여우와 사냥개 판. 여우는 검은 돌, 사냥개는 흰 돌이다. 말이 다니지 않는 칸은 어둡게 칠한다.
+ * 여우와 사냥개 판. 여우는 검은 돌(그림이 생기기 전 임시), 사냥개는 사용자가 그린 그림이다. 말이 다니지 않는 칸은 어둡게 칠한다.
  * 여우는 하나뿐이라 갈 칸을 바로 누른다. 사냥개는 말을 누르고 갈 칸을 누르며, 그 칸에 갈 수 있는 말이 하나면 칸만 눌러도 된다.
  */
 export function createFoxView(size: number): BoardView {
@@ -73,11 +74,19 @@ export function createFoxView(size: number): BoardView {
       selected = legal.length && s.turn === 0 ? s.fox : -1;
       pieces.replaceChildren(...[s.fox, ...s.hounds].flatMap((i, k) => {
         const { x, y } = xy(i);
-        const stone = svg('image', { href: k === 0 ? stoneBlack : stoneWhite, x: x + 3, y: y + 3, width: 34, height: 34 });
-        stone.setAttribute('aria-label', k === 0 ? '여우' : '사냥개');
-        return i === s.last
-          ? [stone, svg('rect', { x: x + 17, y: y + 17, width: 6, height: 6, class: k === 0 ? 'mark-on-black' : 'mark-on-white' })]
-          : [stone];
+        if (k === 0) {
+          // 여우는 아직 그림이 없어 검은 돌로 둔다
+          const stone = svg('image', { href: stoneBlack, x: x + 3, y: y + 3, width: 34, height: 34 });
+          stone.setAttribute('aria-label', '여우');
+          return i === s.last ? [stone, svg('rect', { x: x + 17, y: y + 17, width: 6, height: 6, class: 'mark-on-black' })] : [stone];
+        }
+        // 사냥개: 사용자가 그린 30×30 그림(속이 빈 그림). 안쪽을 바탕색으로 막고, 최근 수는 머리 위 점으로 표시한다
+        const g = svg('g', { 'aria-label': '사냥개' });
+        const at = `translate(${x + 5} ${y + 5})`;
+        g.append(svg('path', { d: spriteInsidePath(houndSprite), transform: at, class: 'sprite-inside' }),
+          svg('path', { d: spritePath(houndSprite), transform: at, class: 'sprite' }));
+        if (i === s.last) g.append(svg('rect', { x: x + 23, y: y + 2, width: 3, height: 3, class: 'mark-on-white' }));
+        return [g];
       }));
       paintMarks();
     },

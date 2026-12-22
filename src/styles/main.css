@@ -6,6 +6,7 @@
   --muted: #3f512b;
   --faint: #586f3b;
   --rule: #607b3e;
+  --light: #d8e6ad; /* 흰 기물의 속. 메인 킹·커서와 같은 색 */
   --accent: #11190e;
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;
@@ -865,7 +866,7 @@ h1, h2, h3 { font-weight: 400; }
 .domino-coords text { fill: var(--muted); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
 .domino-pieces rect { stroke: var(--ink); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
 .domino-pieces .first rect { fill: var(--ink); }
-.domino-pieces .second rect { fill: var(--bg); }
+.domino-pieces .second rect { fill: var(--light); }
 .domino-pieces .first rect.mark { fill: var(--bg); stroke: none; }
 .domino-pieces .second rect.mark { fill: var(--ink); stroke: none; }
 .domino-preview { display: none; fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
@@ -873,9 +874,9 @@ h1, h2, h3 { font-weight: 400; }
 .domino-view.interactive.can-place .domino-board { cursor: var(--cursor-pointer); }
 .domino-pieces polygon { stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
 .domino-pieces .first polygon { fill: var(--ink); }
-.domino-pieces .second polygon { fill: var(--bg); }
+.domino-pieces .second polygon { fill: var(--light); }
 .domino-pieces path.sprite, .fox-pieces path.sprite { fill: var(--ink); stroke: none; }
-.domino-pieces path.sprite-inside, .fox-pieces path.sprite-inside { fill: var(--bg); stroke: none; }
+.domino-pieces path.sprite-inside, .fox-pieces path.sprite-inside { fill: var(--light); stroke: none; }
 .domino-pieces rect.mark-on-white { fill: var(--ink); stroke: none; }
 .piece-hits rect { fill: transparent; pointer-events: none; }
 .piece-hits rect.live { pointer-events: all; cursor: var(--cursor-pointer); }
@@ -887,7 +888,7 @@ h1, h2, h3 { font-weight: 400; }
 .hack-branches line.gone, .hack-labels text.gone, .hack-joints rect.gone { display: none; }
 .hack-branches line.cut, .hack-branches line.falling { stroke-dasharray: 4 4; }
 .owned .hack-branches line { stroke-width: 9px; stroke-linecap: butt; }
-.owned .hack-branches line.core { stroke: var(--bg); stroke-width: 4px; }
+.owned .hack-branches line.core { stroke: var(--light); stroke-width: 4px; }
 .owned .hack-branches line.cut, .owned .hack-branches line.falling { stroke-dasharray: 5 5; }
 .hack-joints rect { fill: var(--ink); }
 .hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }

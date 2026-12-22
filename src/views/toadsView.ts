@@ -8,10 +8,20 @@ import type { BoardView, ViewOptions } from './types';
 
 const CELL = 40;
 const PAD = 22;
-/** 움직임 애니메이션은 일부러 프레임 수를 적게 둔다(한 칸 2장, 뛰어넘기 4장). 칸 단위 오프셋: [가로, 세로] */
-const FRAME_MS = 60;
-const HOP: [number, number][] = [[-27, -3], [-13, -3]];
-const JUMP: [number, number][] = [[-64, -12], [-48, -19], [-32, -19], [-16, -12]];
+/**
+ * 움직임 애니메이션: 초당 약 30장으로 부드럽게 움직이되, 위치는 늘 정수(판 1단위 = 그림 1픽셀)로 맞춰 도트가 번지지 않게 한다.
+ * 칸 단위 오프셋 [가로, 세로]를 도착 칸 기준으로 적는다. 한 칸은 낮게 살짝, 두 칸은 상대를 넘어 높이 뛴다.
+ */
+const FRAME_MS = 33;
+const arc = (distance: number, height: number, ms: number): [number, number][] => {
+  const n = Math.round(ms / FRAME_MS);
+  return Array.from({ length: n - 1 }, (_, i) => {
+    const t = (i + 1) / n;
+    return [Math.round(-(1 - t) * distance), Math.round(-4 * height * t * (1 - t))];
+  });
+};
+const HOP = arc(CELL, 3, 180);
+const JUMP = arc(2 * CELL, 19, 300);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** prev에서 한 수 만에 s가 되었으면 움직인 말의 출발 칸, 아니면 -1 (수순을 되돌릴 때는 움직이지 않는다) */

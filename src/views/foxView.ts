@@ -86,7 +86,8 @@ export function createFoxView(size: number): BoardView {
         const fox = k === 0;
         const g = svg('g', { 'aria-label': fox ? '여우' : '사냥개' });
         const at = `translate(${x + 5} ${y + 5})`;
-        if (!fox) g.append(svg('path', { d: spriteInsidePath(houndSprite), transform: at, class: 'sprite-inside' }));
+        // 꼬리와 몸 사이 틈(그림의 25, 13)은 선으로 막혀 있어도 비워 둔다
+        if (!fox) g.append(svg('path', { d: spriteInsidePath(houndSprite, [[25, 13]]), transform: at, class: 'sprite-inside' }));
         g.append(svg('path', { d: spritePath(fox ? foxSprite : houndSprite), transform: at, class: 'sprite' }));
         // 몸의 빈 곳(여우는 그림의 15, 15, 사냥개는 목 19, 17)에 속이 빈 네모를 찍는다. 갈 수 있는 칸의 꽉 찬 점과 헷갈리지 않게 한다
         // 큰 네모 위에 몸 색의 작은 네모를 겹쳐 테두리만 남긴다. 여우는 밝은 테두리, 사냥개는 먹색 테두리

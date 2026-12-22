@@ -23,11 +23,17 @@ export function spritePath(sprite: Sprite): string {
   return d;
 }
 
-const insides = new WeakMap<Sprite, string>();
+const insides = new WeakMap<Sprite, Map<string, string>>();
 
-/** 윤곽선 안쪽의 빈칸(바깥에서 빈칸으로 이어지지 않는 칸)만 path로. 속이 빈 그림 뒤를 바탕색으로 막을 때 쓴다. */
-export function spriteInsidePath(sprite: Sprite): string {
-  let d = insides.get(sprite);
+/**
+ * 윤곽선 안쪽의 빈칸(바깥에서 빈칸으로 이어지지 않는 칸)만 path로. 속이 빈 그림 뒤를 밝은색으로 막을 때 쓴다.
+ * keepEmpty: 선으로 둘러싸였지만 비워 둘 틈(꼬리와 몸 사이 등) 안의 칸 하나씩. 그 칸과 이어진 빈칸은 채우지 않는다.
+ */
+export function spriteInsidePath(sprite: Sprite, keepEmpty: [number, number][] = []): string {
+  const memoKey = keepEmpty.join(';');
+  const cache = insides.get(sprite) ?? new Map<string, string>();
+  insides.set(sprite, cache);
+  let d = cache.get(memoKey);
   if (d !== undefined) return d;
   const { width: w, height: h } = sprite;
   const bytes = atob(sprite.bits);
@@ -36,6 +42,7 @@ export function spriteInsidePath(sprite: Sprite): string {
   const stack: number[] = [];
   for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
   for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+  for (const [x, y] of keepEmpty) stack.push(y * w + x);
   while (stack.length) {
     const i = stack.pop()!;
     if (outside[i] || on(i)) continue;
@@ -48,6 +55,6 @@ export function spriteInsidePath(sprite: Sprite): string {
   }
   const parts: string[] = [];
   for (let i = 0; i < w * h; i++) if (!outside[i] && !on(i)) parts.push(`M${i % w} ${Math.floor(i / w)}h1v1h-1z`);
-  insides.set(sprite, (d = parts.join('')));
+  cache.set(memoKey, (d = parts.join('')));
   return d;
 }

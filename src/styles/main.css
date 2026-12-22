@@ -882,6 +882,12 @@ h1, h2, h3 { font-weight: 400; }
 .piece-hits rect.live { pointer-events: all; cursor: var(--cursor-pointer); }
 .fox-squares rect { fill: var(--rule); }
 .fox-target, .mark-on-white { fill: var(--ink); }
+/* 점 크기는 칸 크기에 비례하되 화면 px로 상한·하한을 둔다. 칸 = 판 폭 × 40/224, 판 폭 = 100cqw */
+.fox-view { container-type: inline-size; }
+.fox-dot { fill: none; stroke: var(--ink); stroke-linecap: square; vector-effect: non-scaling-stroke; pointer-events: none; }
+.fox-dot.fox-target { stroke-width: clamp(4px, 2.14cqw, 8px); } /* 열쇠와 구멍의 갈 수 있는 칸과 같은 12% */
+.fox-dot.fox-last { stroke-width: max(5px, 1.25cqw); } /* 격자판 최근 수와 같은 7% */
+.fox-dot.on-black { stroke: var(--light); }
 .mark-on-black { fill: var(--bg); }
 .hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .hack-branches line { stroke: var(--ink); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }

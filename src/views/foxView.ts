@@ -10,6 +10,12 @@ const CELL = 40;
 const PAD = 22;
 
 /**
+ * 판 크기와 상관없이 화면 픽셀로 크기를 정하는 네모 점. 길이 0인 선에 네모 끝을 달고, 굵기는 CSS에서 px로 준다.
+ * 다른 판(열쇠와 구멍의 갈 수 있는 칸, 격자판의 최근 수)과 같은 크기가 된다.
+ */
+const dot = (x: number, y: number, cls: string) => svg('path', { d: `M${x - 0.001} ${y}h0.002`, class: `fox-dot ${cls}` });
+
+/**
  * 여우와 사냥개 판. 여우와 사냥개 모두 사용자가 그린 그림이다. 말이 다니지 않는 칸은 어둡게 칠한다.
  * 여우는 하나뿐이라 갈 칸을 바로 누른다. 사냥개는 말을 누르고 갈 칸을 누르며, 그 칸에 갈 수 있는 말이 하나면 칸만 눌러도 된다.
  */
@@ -30,7 +36,8 @@ export function createFoxView(size: number): BoardView {
     const row = svg('text', { x: -PAD / 2, y: i * CELL + CELL / 2 }); row.textContent = String(size - i);
     coords.append(col, row);
   }
-  root.append(squares, svg('rect', { x: 0, y: 0, width: S, height: S, class: 'domino-frame' }), coords, pieces, marks, hits);
+  // 판 테두리는 긋지 않는다. 체크무늬만으로 판의 끝이 보인다
+  root.append(squares, coords, pieces, marks, hits);
   const el = h('div', { class: 'fox-view' }, root);
 
   let state: FoxState | null = null;
@@ -42,7 +49,7 @@ export function createFoxView(size: number): BoardView {
     const targets = legal.filter((m) => m.from === selected).map((m) => m.to);
     marks.replaceChildren(...targets.map((i) => {
       const { x, y } = xy(i);
-      return svg('rect', { x: x + 16, y: y + 16, width: 8, height: 8, class: 'fox-target' });
+      return dot(x + CELL / 2, y + CELL / 2, 'fox-target');
     }));
     if (selected >= 0 && state?.turn === 1) {
       const { x, y } = xy(selected);
@@ -81,7 +88,8 @@ export function createFoxView(size: number): BoardView {
         const at = `translate(${x + 5} ${y + 5})`;
         if (!fox) g.append(svg('path', { d: spriteInsidePath(houndSprite), transform: at, class: 'sprite-inside' }));
         g.append(svg('path', { d: spritePath(fox ? foxSprite : houndSprite), transform: at, class: 'sprite' }));
-        if (i === s.last) g.append(svg('rect', { x: x + (fox ? 11 : 23), y: y + 1, width: 3, height: 3, class: 'mark-on-white' }));
+        // 몸 가운데(그림의 15, 15)에 찍는다. 채운 여우는 밝은 점, 속이 빈 사냥개는 먹색 점
+        if (i === s.last) g.append(dot(x + 20, y + 20, fox ? 'fox-last on-black' : 'fox-last'));
         return [g];
       }));
       paintMarks();

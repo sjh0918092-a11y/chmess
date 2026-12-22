@@ -886,7 +886,8 @@ h1, h2, h3 { font-weight: 400; }
 .fox-view { container-type: inline-size; }
 .fox-dot { fill: none; stroke: var(--ink); stroke-linecap: square; vector-effect: non-scaling-stroke; pointer-events: none; }
 .fox-dot.fox-target { stroke-width: clamp(4px, 2.14cqw, 8px); } /* 열쇠와 구멍의 갈 수 있는 칸과 같은 12% */
-.fox-dot.fox-last { stroke-width: max(5px, 1.25cqw); } /* 격자판 최근 수와 같은 7% */
+.fox-dot.fox-last.ring { stroke-width: max(9px, calc(1.25cqw + 4px)); } /* 격자판 최근 수(7%)에 2px 테두리 */
+.fox-dot.fox-last.hole { stroke-width: max(5px, 1.25cqw); }
 .fox-dot.on-black { stroke: var(--light); }
 .mark-on-black { fill: var(--bg); }
 .hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }

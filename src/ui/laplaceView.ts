@@ -3,7 +3,8 @@ import { portraits, standing, type Face } from './laplace';
 import { createSprite } from './sprite';
 import { createWingedHeart } from './wingedHeart';
 
-// 'classic'으로 바꾸면 두 화면에서 기존 입상·초상화와 대본의 표정 5종을 다시 사용한다.
+// 악마가 말하지 않게 되어 지금은 쓰는 화면이 없다(빌드에도 들어가지 않음).
+// 기존 입상·초상화와 표정 5종을 다시 쓸 때를 위해 남겨 둔다: 'classic'이 기존 디자인.
 const DESIGN: 'winged-heart' | 'classic' = 'winged-heart';
 
 export function createLaplaceView(view: 'standing' | 'portrait', label: string,

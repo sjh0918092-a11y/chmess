@@ -8,6 +8,7 @@ test('날개 달린 심장 — 14.4초 반복, 부유 8단계, 고정된 기어 
     const f = wingedHeartFrame(i * TICK_MS);
     deepStrictEqual(f, wingedHeartFrame(i * TICK_MS + 14400));
     equal(f.gear, Math.floor(i / 4) % 3);
+    equal(f.halo, Math.floor(i / 2) % 6);
     equal(f.y, [6, 7, 4, -1, -6, -7, -4, 1][Math.floor(i / 3) % 8]);
     ok(f.heart >= 0 && f.heart <= 3 && f.wing >= 0 && f.wing <= 2);
   }

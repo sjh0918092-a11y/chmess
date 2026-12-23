@@ -5,6 +5,7 @@ import { levels } from '../../levels/levels';
 import { progress } from '../../store/progress';
 import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
+import { clearEyelids, closeEyes } from '../eyelids';
 import { isUnlocked } from '../../levels/progression';
 import { music } from '../music';
 
@@ -18,7 +19,10 @@ export function continueTarget(): string {
 
 export function titleScreen(): Screen {
   const demo = createKingDemo((direction) => {
-    if (direction === 'n') go(progress.get().prologueSeen ? 'level-' + continueTarget() : 'prologue');
+    if (direction === 'n') {
+      if (progress.get().prologueSeen) go('level-' + continueTarget());
+      else closeEyes(() => go('prologue')); // 눈을 감으면 꿈(프롤로그)이 시작된다
+    }
     else if (direction === 'e') go('contents');
     else if (direction === 'w') go('options');
     // 남쪽 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
@@ -37,5 +41,5 @@ export function titleScreen(): Screen {
     ),
     h('figure', { class: 'title-board' }, demo.el),
   );
-  return { el, dispose: demo.dispose };
+  return { el, dispose() { demo.dispose(); clearEyelids(); } };
 }

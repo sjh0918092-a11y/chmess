@@ -112,7 +112,7 @@ export const ui = {
   proof: "증명",
   you: (side: string) => `당신은 ${side}`,
   yourTurn: "내 차례",
-  thinking: "라플라스 차례",
+  thinking: "상대 차례",
   resign: "포기",
   failTitle: "패배",
   gameOver: "GAME OVER",
@@ -135,6 +135,6 @@ export const ui = {
   truth: (n: number) => `진리 ${n}`,
   truthChange: (from: number, to: number) => `진리 ${from}에서 ${to}로`,
   sparCost: "한 판에 영혼 1",
+  noSoulToSpar: "영혼이 없어 연습할 수 없습니다.",
   skip: "건너뛰기",
-  confirm: "확인",
 };

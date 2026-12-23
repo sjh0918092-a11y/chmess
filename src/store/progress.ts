@@ -5,7 +5,7 @@ export interface LevelProgress {
   cleared: boolean;
 }
 
-/** 영혼: 라플라스와의 계약에서 거는 값. 레벨마다가 아니라 하나를 공유한다. */
+/** 영혼: 악마와의 대국에 거는 값. 레벨마다가 아니라 하나를 공유한다. */
 export const SOUL_MIN = 0;
 export const SOUL_MAX = 10;
 export const SOUL_START = 8;
@@ -23,14 +23,12 @@ export interface Progress {
   lastLevel: string | null;
   /** 프롤로그를 끝까지 보거나 건너뛰었는지 */
   prologueSeen: boolean;
-  /** 프롤로그에서 라플라스에게 한 질문. 엔딩에서 다시 쓴다. */
-  question: string | null;
-  /** 처음 한 번만 나오는 라플라스 대사 중 이미 본 것 */
+  /** 처음 한 번만 나오는 안내 글 중 이미 본 것 */
   talksSeen: Record<string, boolean>;
 }
 
 const empty = (): Progress => ({
-  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, question: null, talksSeen: {},
+  levels: {}, soul: SOUL_START, rulesSeen: {}, lastLevel: null, prologueSeen: false, talksSeen: {},
 });
 
 function load(): Progress {
@@ -39,8 +37,9 @@ function load(): Progress {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Progress>;
       const loaded = { ...empty(), ...saved };
-      // 없앤 설정(착수 속도)은 버린다.
+      // 없앤 설정(착수 속도)과 프롤로그 질문은 버린다.
       delete (loaded as Partial<Progress> & { settings?: unknown }).settings;
+      delete (loaded as Partial<Progress> & { question?: unknown }).question;
       // 별 시절 기록: 이미 깬 레벨마다 첫 클리어 보상을 준 것으로 친다.
       if (typeof saved.soul !== 'number') {
         const cleared = Object.values(loaded.levels).filter((l) => l.cleared).length;
@@ -102,7 +101,6 @@ export const progress = {
     save();
     return data.soul - before;
   },
-  setQuestion(question: string) { data.question = question; save(); },
   hasSeenTalk(id: string): boolean { return !!data.talksSeen[id]; },
   markTalkSeen(id: string) { data.talksSeen[id] = true; save(); },
   markPrologueSeen() { data.prologueSeen = true; save(); },

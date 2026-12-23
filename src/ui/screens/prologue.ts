@@ -1,57 +1,64 @@
-// 프롤로그: 640×360 가상 화면 가운데 라플라스, 아래 대화창.
-// 클릭·Enter·Space로 넘기고, 건너뛰기는 아직 질문을 받지 않았으면 질문 입력으로 간다.
+// 프롤로그: 메인에서 눈을 감으면 검은 화면에 글이 한 줄씩 쌓이고, 끝나면 악마가 깜빡이며 잠깐 나온 뒤 레벨에서 눈을 뜬다.
+// 클릭·Enter·Space로 넘기고, 건너뛰기는 바로 레벨로 간다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
-import { prologue, questionMaxLength, speaker, type PrologueStep } from '../../content/ko/prologue';
+import { prologue } from '../../content/ko/prologue';
 import { ui } from '../../content/ko/ui';
 import { progress } from '../../store/progress';
 import { h } from '../dom';
-import { createLaplaceView } from '../laplaceView';
+import { openEyes } from '../eyelids';
 import { createVirtualScreen } from '../virtualScreen';
+import { createWingedHeart } from '../wingedHeart';
 import { continueTarget } from './title';
 
 const TYPE_MS = 35;
+/** 마지막 글 다음의 장면 [악마가 보이는가, 지속 시간(ms)]. 번쩍임은 두 번뿐이다(광과민성 배려). */
+const FLASH: [boolean, number][] = [[false, 350], [true, 100], [false, 200], [true, 1000]];
+/** 동작 줄이기 설정에서는 깜빡이지 않고 한 번만 보여 준다. */
+const FLASH_REDUCED: [boolean, number][] = [[true, 1200]];
 
 export function prologueScreen(): Screen {
-  const screen = createVirtualScreen('prologue-screen');
-  const sprite = createLaplaceView('standing', ui.laplace);
-  const name = h('p', { class: 'dialog-name' });
-  const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
-  const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
-  const box = h('section', { class: 'dialog-box' }, name, body, next);
-  const skip = h('button', { class: 'link', onclick: () => skipAhead() }, ui.skip);
+  const lines = h('div', { class: 'prologue-lines', 'aria-live': 'polite' });
+  const next = h('span', { class: 'prologue-next', 'aria-hidden': 'true' }, '▼');
+  const skip = h('button', { class: 'link', type: 'button', onclick: () => finish() }, ui.skip);
   const tools = h('div', { class: 'prologue-tools' }, skip);
-  screen.stage.append(sprite.el, box, tools);
-  const { el, stage } = screen;
+  const demon = createVirtualScreen('prologue-demon');
+  demon.el.hidden = true;
+  const el = h('div', { class: 'screen prologue-screen' },
+    h('div', { class: 'prologue-text' }, lines, next), tools, demon.el);
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const inputIndex = prologue.findIndex((s) => 'input' in s);
   let index = -1;
   let typing = 0;
-  let shown = 0;
+  let timer = 0;
   let fullText = '';
   let textNode: Text | null = null;
-  let choiceWindow: HTMLElement | null = null;
-  let choiceKey: ((e: KeyboardEvent) => void) | null = null;
+  let flashing = false;
+  let disposed = false;
+
+  // 글을 읽는 동안 미리 불러 둔다. 못 불러오면 악마 없이 레벨로 간다.
+  let heart: Awaited<ReturnType<typeof createWingedHeart>> | null = null;
+  const ready = createWingedHeart().then((body) => {
+    if (disposed) { body.destroy(); return; }
+    heart = body;
+    demon.stage.append(body.el);
+  }).catch((error) => console.error('악마 그림을 불러오지 못했습니다.', error));
 
   function stopTyping() {
     clearInterval(typing);
     typing = 0;
     if (textNode) textNode.data = fullText;
-    box.classList.remove('typing');
+    el.classList.remove('typing');
   }
 
-  function say(step: Extract<PrologueStep, { text: string }>) {
-    sprite.show(step.face);
-    name.textContent = speaker;
-    name.hidden = false;
-    fullText = step.text;
+  function show(i: number) {
+    index = i;
+    fullText = prologue[i];
     textNode = document.createTextNode('');
-    body.replaceChildren(h('p', { class: 'dialog-text' }, textNode));
-    box.classList.add('waiting');
+    lines.append(h('p', {}, textNode));
     if (reduce.matches) { textNode.data = fullText; return; }
-    shown = 0;
-    box.classList.add('typing');
+    let shown = 0;
+    el.classList.add('typing');
     typing = window.setInterval(() => {
       shown++;
       textNode!.data = fullText.slice(0, shown);
@@ -59,105 +66,41 @@ export function prologueScreen(): Screen {
     }, TYPE_MS);
   }
 
-  function ask(prompt: string) {
-    name.hidden = true;
-    box.classList.remove('waiting');
-    const input = h('input', {
-      class: 'dialog-input', type: 'text', maxlength: questionMaxLength, autocomplete: 'off',
-      'aria-label': prompt,
-    });
-    const submit = h('button', { class: 'btn primary small', type: 'submit', disabled: true }, ui.confirm);
-    input.addEventListener('input', () => { submit.disabled = !input.value.trim(); });
-    const form = h('form', { class: 'dialog-form' }, input, submit);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const question = input.value.trim();
-      if (!question) return;
-      progress.setQuestion(question);
-      advance();
-    });
-    body.replaceChildren(h('p', { class: 'dialog-text' }, prompt), form);
-    input.focus();
-  }
-
-  /** 대화창의 마지막 대사는 그대로 두고, 대화창 오른쪽 위에 작은 선택 창을 띄운다. */
-  function choose(options: string[]) {
-    box.classList.remove('waiting');
-    let selected = 0;
-    const items = options.map((label, i) => h('button', {
-      class: 'choice-item', type: 'button', role: 'menuitem',
-      onclick: () => advance(),
-      onmouseenter: () => select(i),
-      onfocus: () => select(i),
-    }, label));
-    const select = (i: number) => {
-      selected = (i + items.length) % items.length;
-      items.forEach((item, j) => item.classList.toggle('on', j === selected));
+  /** 글을 지우고 악마를 잠깐 보여 준 뒤 레벨로 */
+  async function flash() {
+    flashing = true;
+    el.classList.add('flashing');
+    await ready;
+    if (disposed) return;
+    if (!heart) { finish(); return; }
+    const steps = reduce.matches ? FLASH_REDUCED : FLASH;
+    heart.play();
+    const step = (i: number) => {
+      if (i === steps.length) { finish(); return; }
+      demon.el.hidden = !steps[i][0];
+      timer = window.setTimeout(() => step(i + 1), steps[i][1]);
     };
-    choiceKey = (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        select(selected + (e.key === 'ArrowDown' ? 1 : -1));
-        items[selected].focus();
-      } else if ((e.key === 'Enter' || e.key === ' ') && !items.includes(e.target as HTMLButtonElement)) {
-        // 다른 곳을 눌러 선택지에서 포커스가 빠졌어도 키보드로 고를 수 있게 한다.
-        e.preventDefault();
-        items[selected].click();
-      }
-    };
-    choiceWindow = h('div', { class: 'choice-window', role: 'menu' }, ...items);
-    box.append(choiceWindow);
-    select(0);
-    items[0].focus();
+    step(0);
   }
-
-  function show(i: number) {
-    stopTyping();
-    choiceWindow?.remove();
-    choiceWindow = choiceKey = null;
-    index = i;
-    const step = prologue[i];
-    if (!step) return finish();
-    if ('text' in step) say(step);
-    else if ('input' in step) ask(step.input);
-    else choose(step.choice);
-  }
-
-  function advance() { show(index + 1); }
 
   function finish() {
     progress.markPrologueSeen();
+    openEyes(); // 감은 상태에서 시작하므로 화면이 바뀌는 것은 보이지 않는다
     go('level-' + continueTarget());
   }
 
-  function skipAhead() {
-    if (inputIndex > index && !progress.get().question) show(inputIndex);
-    else finish();
-  }
-
-  /** 대사를 넘긴다. 글자가 나오는 중이면 먼저 문장을 다 보여 준다. */
+  /** 글자가 나오는 중이면 먼저 문장을 다 보여 주고, 아니면 다음 줄로 */
   function proceed() {
-    const step = prologue[index];
-    if (!step || !('text' in step)) return;
+    if (flashing) return;
     if (typing) stopTyping();
-    else advance();
+    else if (index + 1 < prologue.length) show(index + 1);
+    else void flash();
   }
 
-  box.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('button, input, form')) return;
-    proceed();
-  });
-  // 선택지를 고르면 선택 창이 바로 사라지므로, 지금 위치가 아니라 클릭이 시작된 경로로 판단한다.
-  stage.addEventListener('click', (e) => {
-    const path = e.composedPath();
-    if (path.includes(box) || path.includes(tools)) return;
-    proceed();
-  });
+  el.addEventListener('click', (e) => { if (!tools.contains(e.target as Node)) proceed(); });
   const onKey = (e: KeyboardEvent) => {
-    if (e.isComposing) return;
-    if (choiceKey) return choiceKey(e);
-    if (e.repeat) return;
-    if ((e.target as HTMLElement).closest?.('input, button')) return;
+    if (e.isComposing || e.repeat) return;
+    if (tools.contains(e.target as Node)) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); proceed(); }
   };
   window.addEventListener('keydown', onKey);
@@ -166,9 +109,11 @@ export function prologueScreen(): Screen {
   return {
     el,
     dispose() {
+      disposed = true;
       stopTyping();
-      sprite.destroy();
-      screen.dispose();
+      clearTimeout(timer);
+      heart?.destroy();
+      demon.dispose();
       window.removeEventListener('keydown', onKey);
     },
   };

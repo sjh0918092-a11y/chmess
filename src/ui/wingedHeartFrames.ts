@@ -26,6 +26,7 @@ export function wingedHeartFrame(ms: number) {
   const t = Math.floor(Math.max(0, ms) / TICK_MS) % LOOP_TICKS;
   return {
     gear: Math.floor(t / 4) % 3,
+    halo: Math.floor(t / 2) % 6,
     heart: pulse[t % pulse.length],
     wing: Math.round(1 + Math.cos(2 * Math.PI * t / 24)),
     y: floatY[Math.floor(t / 3) % floatY.length],

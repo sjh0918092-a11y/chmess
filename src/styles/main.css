@@ -273,29 +273,37 @@ p { margin: 0; }
 /* 돌이 왼쪽부터 놓이므로 이름·개수도 왼쪽에 맞춘다 */
 .three .heap { justify-items: start; }
 .three .heap-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.skull-view { width: min(100%, 580px); display: grid; grid-template-columns: 44px minmax(0, 1fr) 112px; column-gap: 8px; align-items: center; }
-.skull-stage { height: clamp(232px, 44svh, 440px); display: grid; place-items: center; }
-.skull-canvas { display: block; image-rendering: pixelated; }
-.skull-counts, .skull-controls { position: relative; height: var(--skull-height, 232px); }
+.board-wrap:has(.skull-view) { width: 100%; }
+.board-fig:has(.skull-view) { width: 100%; }
+.skull-view { --skull-controls-width: 84px; --skull-gap: 8px; position: relative; width: 100%; }
+.skull-sizer { position: absolute; top: 0; width: 100%; height: clamp(218px, 60svh, 872px); visibility: hidden; pointer-events: none; }
+.skull-stage { height: var(--skull-height, 218px); display: grid; place-items: center; }
+.skull-canvas { position: relative; display: block; image-rendering: pixelated; }
+.skull-counts, .skull-controls { position: absolute; top: 0; height: var(--skull-height, 218px); }
+.skull-counts { left: calc(50% - var(--skull-jaw-half, 52px) - var(--skull-gap) - 40px); width: 40px; text-align: right; }
+.skull-controls { left: calc(50% + var(--skull-jaw-half, 52px) + var(--skull-gap)); width: var(--skull-controls-width); }
 .skull-upper, .skull-lower { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
-.skull-upper { top: calc(65% - 10px); }
-.skull-lower { top: calc(82% + 14px); }
-.skull-counts p { display: grid; gap: 2px; }
-.skull-counts span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.skull-upper { top: calc(66% - 8px); }
+.skull-lower { top: max(calc(86% + 12px), calc(66% + 52px)); }
 .skull-counts strong { font-size: 20px; font-weight: 400; white-space: nowrap; }
 .skull-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .skull-buttons .btn { padding: 0; min-height: 36px; font-size: 15px; }
 .skull-buttons .btn:hover:not(:disabled), .skull-buttons .btn:focus-visible, .skull-buttons .btn.key { background: var(--ink); color: var(--bg); }
 .skull-buttons .btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 @media (max-width: 380px) {
-  .skull-view { grid-template-columns: 36px minmax(0, 1fr) 84px; column-gap: 4px; }
+  .skull-view { --skull-controls-width: 78px; --skull-gap: 4px; }
   .skull-buttons { gap: 3px; }
   .skull-buttons .btn { min-height: 34px; font-size: 13px; }
   .skull-counts strong { font-size: 18px; }
 }
 @media (min-width: 1000px) {
-  .skull-stage { height: clamp(232px, calc(100cqh - 84px), 464px); }
+  .skull-view { --skull-controls-width: 112px; }
+  .skull-sizer { height: max(218px, calc(100cqh - 64px)); }
+  @container (max-width: 480px) {
+    .skull-view { --skull-controls-width: 84px; }
+  }
 }
+.board-fig:has(.skull-view) > .status { height: 52px; padding-top: 0; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
@@ -415,6 +423,9 @@ p { margin: 0; }
     container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 76px), 600px);
   }
   .paper .board-fig { justify-content: safe center; }
+  .paper:has(.skull-view) { row-gap: 8px; }
+  .paper:has(.skull-view) .lead:empty { display: none; }
+  .paper .board-fig:has(.skull-view) { padding-top: 4px; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */
   /* 돌 줍기·두 무더기는 종이가 넓으니 돌을 크게: 판 폭을 넓히고 무더기 폭 제한을 푼다(돌 크기는 정수 배율로 맞춰짐) */
   .paper .take-view { width: min(100cqw, 520px); }

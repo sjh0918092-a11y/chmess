@@ -5,7 +5,8 @@ import { SKULL_PARTS } from '../ui/skullPartsLayout';
 import { remainingTeeth } from '../ui/skullTeeth';
 import type { BoardView, ViewOptions } from './types';
 
-const WIDTH = 140, HEIGHT = 232, JAW = 28;
+// 그림의 위아래 빈 픽셀을 덜어 실제 뼈가 차지하는 높이에 맞춘다.
+const WIDTH = 140, HEIGHT = 218, TOP = 5, JAW = 28, JAW_HALF = 52;
 const NAMES = ['위턱', '아래턱'];
 const TEETH = SKULL_PARTS.filter(name => name.startsWith('tooth_'));
 const DURATION = 420, STAGGER = 25;
@@ -13,12 +14,13 @@ const DURATION = 420, STAGGER = 25;
 export function createSkullView(p: TwoPilesParams): BoardView {
   const canvas = h('canvas', { class: 'skull-canvas', role: 'img', 'aria-label': '이빨을 뽑을 해골' });
   const stage = h('div', { class: 'skull-stage' }, canvas);
+  const sizer = h('div', { class: 'skull-sizer', 'aria-hidden': 'true' });
   const counts = NAMES.map(() => h('strong'));
   const groups = NAMES.map(name => h('div', { class: 'skull-buttons', role: 'group', 'aria-label': `${name}에서 뽑을 개수` }));
   const el = h('div', { class: 'skull-view' },
     h('div', { class: 'skull-counts' }, ...NAMES.map((name, i) =>
-      h('p', { class: i ? 'skull-lower' : 'skull-upper' }, h('span', {}, name), counts[i]))),
-    stage,
+      h('p', { class: i ? 'skull-lower' : 'skull-upper', 'aria-label': `${name}에 남은 이빨` }, counts[i]))),
+    stage, sizer,
     h('div', { class: 'skull-controls' }, ...groups.map((group, i) =>
       h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))));
   const context = canvas.getContext('2d')!;
@@ -44,7 +46,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       ? remainingTeeth(hover.pile, p.piles[hover.pile], state.piles[hover.pile]).slice(0, hover.take) : [];
     const blinking = preview.length > 0 && !reducedMotion.matches;
     const blinkOff = blinking && Math.floor((now - hoverStart) / 350) % 2 === 1;
-    skull.draw(context, -30 * scale, 0, scale, {
+    skull.draw(context, -30 * scale, -TOP * scale, scale, {
       jaw: { y: JAW }, hidden: TEETH.filter(name => !visible.includes(name) || (blinkOff && preview.includes(name))),
     });
     // 마우스와 키보드로 고른 치아만 천천히 깜빡인다. 미리보기에서는 움직이지 않는다.
@@ -61,7 +63,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       const pull = Math.min(1, t / .6) * 23 * direction;
       const fade = Math.max(0, (t - .6) / .4);
       context.globalAlpha = 1 - fade;
-      skull!.draw(context, -30 * scale, 0, scale, {
+      skull!.draw(context, -30 * scale, -TOP * scale, scale, {
         jaw: { y: JAW }, hidden: SKULL_PARTS.filter(part => part !== name),
         parts: { [name]: { x: shake, y: Math.round(pull) } },
       });
@@ -107,19 +109,43 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     }, String(take));
   })));
 
+  function align() {
+    if (disposed) return;
+    canvas.style.left = canvas.style.top = '0px';
+    const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
+    const x = rect.left + window.scrollX, y = rect.top + window.scrollY;
+    canvas.style.left = `${Math.round(x * dpr) / dpr - x}px`;
+    canvas.style.top = `${Math.round(y * dpr) / dpr - y}px`;
+  }
+
   function resize() {
     if (disposed) return;
     const dpr = window.devicePixelRatio || 1;
-    scale = Math.max(1, Math.floor(Math.min(stage.clientWidth / WIDTH, stage.clientHeight / HEIGHT) * dpr));
+    const style = getComputedStyle(el);
+    const controlsWidth = parseFloat(style.getPropertyValue('--skull-controls-width'));
+    const gap = parseFloat(style.getPropertyValue('--skull-gap'));
+    // 조작부는 머리보다 낮게 있다. 턱 너비를 기준으로 간격을 잡아 머리 위 공간까지 좁히지 않는다.
+    const room = Math.min(sizer.clientWidth / WIDTH, (sizer.clientWidth / 2 - controlsWidth - gap) / JAW_HALF);
+    scale = Math.max(1, Math.floor(Math.min(room, sizer.clientHeight / HEIGHT) * dpr));
+    const bottomRoom = (unit: number) => {
+      const height = HEIGHT * unit;
+      const lowerCenter = Math.max(height * .86 + 12, height * .66 + 52);
+      return Math.max(0, Math.ceil(lowerCenter + groups[1].offsetHeight / 2 + 4 - height));
+    };
+    while (scale > 1 && HEIGHT * scale / dpr + bottomRoom(scale / dpr) > sizer.clientHeight) scale--;
     canvas.width = WIDTH * scale; canvas.height = HEIGHT * scale;
     canvas.style.width = `${canvas.width / dpr}px`; canvas.style.height = `${canvas.height / dpr}px`;
     el.style.setProperty('--skull-height', `${canvas.height / dpr}px`);
+    el.style.setProperty('--skull-jaw-half', `${JAW_HALF * scale / dpr}px`);
+    el.style.paddingBottom = `${bottomRoom(scale / dpr)}px`;
+    align();
     // 연출 중에는 기존 rAF가 다음 프레임에 다시 그린다.
     if (!extraction) render();
   }
   const observer = new ResizeObserver(resize);
-  observer.observe(stage);
+  observer.observe(sizer);
   window.addEventListener('resize', resize);
+  window.addEventListener('scroll', align, true);
   void loadSkull('--light').then(loaded => {
     if (disposed) return;
     skull = loaded; el.dataset.loaded = 'true'; resize();
@@ -155,6 +181,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     dispose() {
       disposed = true; cancelAnimationFrame(frame); observer.disconnect();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', align, true);
     },
   };
 }

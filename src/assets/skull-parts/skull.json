@@ -1,0 +1,307 @@
+{ "frames": {
+   "Layer 1": {
+    "frame": { "x": 125, "y": 0, "w": 101, "h": 79 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 50, "y": 116, "w": 101, "h": 79 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_01": {
+    "frame": { "x": 209, "y": 90, "w": 8, "h": 13 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 73, "y": 153, "w": 8, "h": 13 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_14": {
+    "frame": { "x": 218, "y": 90, "w": 8, "h": 13 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 119, "y": 153, "w": 8, "h": 13 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_02": {
+    "frame": { "x": 227, "y": 37, "w": 7, "h": 14 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 76, "y": 155, "w": 7, "h": 14 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_13": {
+    "frame": { "x": 125, "y": 102, "w": 7, "h": 14 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 117, "y": 155, "w": 7, "h": 14 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_03": {
+    "frame": { "x": 235, "y": 36, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 78, "y": 156, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_12": {
+    "frame": { "x": 227, "y": 52, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 114, "y": 156, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_04": {
+    "frame": { "x": 193, "y": 90, "w": 7, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 81, "y": 157, "w": 7, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_11": {
+    "frame": { "x": 201, "y": 90, "w": 7, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 112, "y": 157, "w": 7, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_05": {
+    "frame": { "x": 149, "y": 102, "w": 6, "h": 16 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 84, "y": 158, "w": 6, "h": 16 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_10": {
+    "frame": { "x": 156, "y": 102, "w": 6, "h": 16 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 110, "y": 158, "w": 6, "h": 16 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_06": {
+    "frame": { "x": 163, "y": 102, "w": 6, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 89, "y": 159, "w": 6, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_09": {
+    "frame": { "x": 170, "y": 102, "w": 6, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 105, "y": 159, "w": 6, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_07": {
+    "frame": { "x": 234, "y": 102, "w": 6, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 94, "y": 160, "w": 6, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_lower_08": {
+    "frame": { "x": 241, "y": 102, "w": 6, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 100, "y": 160, "w": 6, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "Lower gum cover": {
+    "frame": { "x": 125, "y": 80, "w": 52, "h": 21 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 73, "y": 154, "w": 52, "h": 21 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "Layer": {
+    "frame": { "x": 0, "y": 0, "w": 124, "h": 145 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 39, "y": 6, "w": 124, "h": 145 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_01": {
+    "frame": { "x": 133, "y": 102, "w": 7, "h": 14 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 73, "y": 141, "w": 7, "h": 14 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_14": {
+    "frame": { "x": 141, "y": 102, "w": 7, "h": 14 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 120, "y": 141, "w": 7, "h": 14 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_02": {
+    "frame": { "x": 236, "y": 52, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 74, "y": 141, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_13": {
+    "frame": { "x": 231, "y": 68, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 118, "y": 141, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_03": {
+    "frame": { "x": 240, "y": 68, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 77, "y": 141, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_12": {
+    "frame": { "x": 231, "y": 84, "w": 8, "h": 15 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 115, "y": 141, "w": 8, "h": 15 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_04": {
+    "frame": { "x": 236, "y": 0, "w": 8, "h": 16 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 79, "y": 141, "w": 8, "h": 16 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_11": {
+    "frame": { "x": 227, "y": 0, "w": 8, "h": 17 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 113, "y": 141, "w": 8, "h": 17 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_05": {
+    "frame": { "x": 186, "y": 90, "w": 6, "h": 18 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 82, "y": 140, "w": 6, "h": 18 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_10": {
+    "frame": { "x": 227, "y": 100, "w": 6, "h": 17 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 112, "y": 140, "w": 6, "h": 17 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_06": {
+    "frame": { "x": 240, "y": 84, "w": 7, "h": 17 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 87, "y": 141, "w": 7, "h": 17 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_09": {
+    "frame": { "x": 178, "y": 90, "w": 7, "h": 17 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 106, "y": 141, "w": 7, "h": 17 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_07": {
+    "frame": { "x": 236, "y": 17, "w": 7, "h": 18 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 93, "y": 140, "w": 7, "h": 18 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "tooth_upper_08": {
+    "frame": { "x": 227, "y": 18, "w": 7, "h": 18 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 100, "y": 140, "w": 7, "h": 18 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   },
+   "Upper gum cover": {
+    "frame": { "x": 178, "y": 80, "w": 52, "h": 9 },
+    "rotated": false,
+    "trimmed": true,
+    "spriteSourceSize": { "x": 74, "y": 140, "w": 52, "h": 9 },
+    "sourceSize": { "w": 200, "h": 200 },
+    "duration": 100
+   }
+ },
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.14.2-x64",
+  "image": "skull.png",
+  "format": "I8",
+  "size": { "w": 248, "h": 145 },
+  "scale": "1",
+  "frameTags": [
+  ],
+  "layers": [
+   { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
+   { "name": "Lower teeth" },
+   { "name": "tooth_lower_01", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_14", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_02", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_13", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_03", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_12", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_04", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_11", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_05", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_10", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_06", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_09", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_07", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_lower_08", "group": "Lower teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "Lower gum cover", "opacity": 255, "blendMode": "normal" },
+   { "name": "Layer", "opacity": 255, "blendMode": "normal" },
+   { "name": "Upper teeth" },
+   { "name": "tooth_upper_01", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_14", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_02", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_13", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_03", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_12", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_04", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_11", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_05", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_10", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_06", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_09", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_07", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "tooth_upper_08", "group": "Upper teeth", "opacity": 255, "blendMode": "normal" },
+   { "name": "Upper gum cover", "opacity": 255, "blendMode": "normal" }
+  ],
+  "slices": [
+  ]
+ }
+}

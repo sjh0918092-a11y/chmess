@@ -13,8 +13,8 @@ function surface(width: number, height: number) {
   return ctx;
 }
 
-// 흰색은 불투명한 바탕색으로, 검은색은 잉크로 바꾼다. 투명한 칸은 그대로 둔다.
-async function sheet(url: string, count: number, ink: string, bg: string) {
+// 흰색은 넘겨받은 색(톱니는 바탕색, 나머지는 밝은색)으로, 검은색은 잉크로 바꾼다. 투명한 칸은 그대로 둔다.
+async function sheet(url: string, count: number, ink: string, paper: string) {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -25,7 +25,7 @@ async function sheet(url: string, count: number, ink: string, bg: string) {
   const palette = surface(2, 1);
   palette.fillStyle = ink;
   palette.fillRect(0, 0, 1, 1);
-  palette.fillStyle = bg;
+  palette.fillStyle = paper;
   palette.fillRect(1, 0, 1, 1);
   const rgb = palette.getImageData(0, 0, 2, 1).data;
   const data = pixels.data;
@@ -44,9 +44,11 @@ export async function createWingedHeart(view: 'standing' | 'portrait' = 'standin
   const style = getComputedStyle(document.documentElement);
   const ink = style.getPropertyValue('--ink').trim() || '#11190e';
   const bg = style.getPropertyValue('--bg').trim() || '#87a451';
+  // 심장·날개·눈은 발치의 해골과 같은 밝은색. 톱니는 뒤로 물러나게 바탕색을 쓴다.
+  const light = style.getPropertyValue('--light').trim() || '#d8e6ad';
   const [gear, heart, wing, eye] = await Promise.all([
-    sheet(gearUrl, 3, ink, bg), sheet(heartUrl, 4, ink, bg),
-    sheet(wingUrl, 3, ink, bg), sheet(eyeUrl, 13, ink, bg),
+    sheet(gearUrl, 3, ink, bg), sheet(heartUrl, 4, ink, light),
+    sheet(wingUrl, 3, ink, light), sheet(eyeUrl, 13, ink, light),
   ]);
   const positions = [[-68, -26], [76, 2], [10, 96]];
   const ctx = view === 'portrait' ? surface(268, 268) : surface(1280, 720);

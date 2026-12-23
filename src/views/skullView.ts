@@ -58,14 +58,13 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     extraction.names.forEach((name, i) => {
       const t = Math.max(0, Math.min(1, (elapsed - Math.min(i * STAGGER, 100)) / DURATION));
       const direction = extraction!.pile === 0 ? 1 : -1;
-      const shake = t < .2 ? Math.round(Math.sin(t * 90)) : 0;
       // 뿌리가 보일 때까지 뽑은 뒤 그 자리에서 흐려진다. 다른 조각보다 앞에 그린다.
       const pull = Math.min(1, t / .6) * 23 * direction;
       const fade = Math.max(0, (t - .6) / .4);
       context.globalAlpha = 1 - fade;
       skull!.draw(context, -30 * scale, -TOP * scale, scale, {
         jaw: { y: JAW }, hidden: SKULL_PARTS.filter(part => part !== name),
-        parts: { [name]: { x: shake, y: Math.round(pull) } },
+        parts: { [name]: { y: Math.round(pull) } },
       });
     });
     context.globalAlpha = 1;

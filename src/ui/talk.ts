@@ -1,13 +1,11 @@
 // 레벨 화면 위에 띄우는 라플라스 대화. 프롤로그와 같은 640×360 가상 화면·대화창을 쓰고,
-// 스탠딩 대신 초상화를 대화창 왼쪽의 테두리 창(얼굴창) 안에 넣는다. 초상화는 좌우반전해 대화창 쪽을 보게 하고,
-// 머리 위에 여백을 두어 창 아래 끝에서 목이 잘리게 한다(창 크기와 여백은 CSS).
+// 대화창 왼쪽에 현재 디자인의 초상화를 넣는다.
 // 화면을 어둡게 덮지 않아 판은 보이지만, 대사가 떠 있는 동안에는 판과 버튼을 누를 수 없다.
 import { speaker } from '../content/ko/prologue';
 import type { TalkLine, TalkTarget } from '../content/ko/talks';
 import { ui } from '../content/ko/ui';
 import { h } from './dom';
-import { portraits } from './laplace';
-import { createSprite } from './sprite';
+import { createLaplaceView } from './laplaceView';
 import { createVirtualScreen } from './virtualScreen';
 
 const TYPE_MS = 35;
@@ -24,7 +22,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
   targets: Partial<Record<TalkTarget, Element | null>> = {}, frame?: Element,
   options: { endDark?: boolean } = {}): () => void {
   const screen = createVirtualScreen('talk-overlay');
-  const portrait = createSprite('talk-portrait', ui.laplace);
+  const portrait = createLaplaceView('portrait', ui.laplace);
   const name = h('p', { class: 'dialog-name' }, speaker);
   const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
@@ -98,7 +96,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
       return;
     }
     if (!!line.dark !== dark) { fade(!!line.dark, () => show(i)); return; }
-    portrait.show(portraits[line.face]);
+    portrait.show(line.face);
     point(line.target ? targets[line.target] ?? null : null);
     fullText = line.text;
     textNode = document.createTextNode('');
@@ -136,6 +134,7 @@ export function showTalk(parent: HTMLElement, lines: TalkLine[], onDone: () => v
     closed = true;
     stopTyping();
     clearTimeout(fading);
+    portrait.destroy();
     screen.dispose();
     window.removeEventListener('resize', realign);
     cancelAnimationFrame(frameRequest);

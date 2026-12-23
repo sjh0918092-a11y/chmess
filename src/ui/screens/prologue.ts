@@ -1,4 +1,4 @@
-// 프롤로그: 640×360 가상 화면 가운데 라플라스 전신 입상, 아래 대화창.
+// 프롤로그: 640×360 가상 화면 가운데 라플라스, 아래 대화창.
 // 클릭·Enter·Space로 넘기고, 건너뛰기는 아직 질문을 받지 않았으면 질문 입력으로 간다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
@@ -6,8 +6,7 @@ import { prologue, questionMaxLength, speaker, type PrologueStep } from '../../c
 import { ui } from '../../content/ko/ui';
 import { progress } from '../../store/progress';
 import { h } from '../dom';
-import { standing } from '../laplace';
-import { createSprite } from '../sprite';
+import { createLaplaceView } from '../laplaceView';
 import { createVirtualScreen } from '../virtualScreen';
 import { continueTarget } from './title';
 
@@ -15,7 +14,7 @@ const TYPE_MS = 35;
 
 export function prologueScreen(): Screen {
   const screen = createVirtualScreen('prologue-screen');
-  const sprite = createSprite('prologue-standing', ui.laplace);
+  const sprite = createLaplaceView('standing', ui.laplace);
   const name = h('p', { class: 'dialog-name' });
   const body = h('div', { class: 'dialog-body', 'aria-live': 'polite' });
   const next = h('span', { class: 'dialog-next', 'aria-hidden': 'true' }, '▼');
@@ -43,7 +42,7 @@ export function prologueScreen(): Screen {
   }
 
   function say(step: Extract<PrologueStep, { text: string }>) {
-    sprite.show(standing[step.face]);
+    sprite.show(step.face);
     name.textContent = speaker;
     name.hidden = false;
     fullText = step.text;
@@ -168,6 +167,7 @@ export function prologueScreen(): Screen {
     el,
     dispose() {
       stopTyping();
+      sprite.destroy();
       screen.dispose();
       window.removeEventListener('keydown', onKey);
     },

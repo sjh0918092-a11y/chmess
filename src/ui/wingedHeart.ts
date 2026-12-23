@@ -40,7 +40,7 @@ async function sheet(url: string, count: number, ink: string, bg: string) {
 }
 
 /** 640×360 가상 무대용. 첫 프레임에서 대기하며 play()로 시작한다. */
-export async function createWingedHeart() {
+export async function createWingedHeart(view: 'standing' | 'portrait' = 'standing') {
   const style = getComputedStyle(document.documentElement);
   const ink = style.getPropertyValue('--ink').trim() || '#11190e';
   const bg = style.getPropertyValue('--bg').trim() || '#87a451';
@@ -48,8 +48,18 @@ export async function createWingedHeart() {
     sheet(gearUrl, 3, ink, bg), sheet(heartUrl, 4, ink, bg),
     sheet(wingUrl, 3, ink, bg), sheet(eyeUrl, 13, ink, bg),
   ]);
+  const positions = [[-68, -26], [76, 2], [10, 96]];
+  const ctx = view === 'portrait' ? surface(268, 268) : surface(1280, 720);
+  const el = ctx.canvas;
+  el.className = 'sprite';
+  el.style.width = view === 'portrait' ? 'calc(268px / 3)' : '640px';
+  el.style.height = view === 'portrait' ? 'calc(268px / 3)' : '360px';
+  el.style.left = el.style.top = '0';
+  el.style.imageRendering = 'pixelated';
+  el.style.pointerEvents = 'none';
+
   // 심장 주위 4px 여백을 미리 구워 기어와 분리한다.
-  const hearts = Array.from({ length: 4 }, (_, frame) => {
+  const hearts = view === 'portrait' ? [] : Array.from({ length: 4 }, (_, frame) => {
     const layer = surface(508, 508);
     for (let y = 0; y <= 8; y += 2) {
       for (let x = 0; x <= 8; x += 2) heart(layer, frame, x, y, 2);
@@ -61,19 +71,16 @@ export async function createWingedHeart() {
     heart(layer, frame, 4, 4, 2);
     return layer.canvas;
   });
-  const ctx = surface(1280, 720);
-  const el = ctx.canvas;
-  el.className = 'sprite';
-  el.style.width = '640px';
-  el.style.height = '360px';
-  el.style.left = el.style.top = '0';
-  el.style.imageRendering = 'pixelated';
-  el.style.pointerEvents = 'none';
-  const positions = [[-68, -26], [76, 2], [10, 96]];
   function draw(ms: number) {
     const f = wingedHeartFrame(ms);
     const y = 360 + 2 * f.y;
     ctx.clearRect(0, 0, el.width, el.height);
+    if (view === 'portrait') {
+      // 얼굴 칸에서는 심장과 눈을 원본 1배로 그린다. 1080p에서 물리 1픽셀.
+      heart(ctx, f.heart, 9, 9 + f.y, 1);
+      positions.forEach(([dx, dy], i) => eye(ctx, f.eyes[i], 118 + dx / 2, 118 + f.y + dy / 2, 1));
+      return;
+    }
     gear(ctx, f.gear, 340, 60, 3);
     ctx.drawImage(hearts[f.heart], 380, y - 258);
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {

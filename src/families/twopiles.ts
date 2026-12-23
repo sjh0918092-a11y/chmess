@@ -5,9 +5,9 @@ export interface TwoPilesParams { piles: number[] }
 export interface TwoPilesState { p: TwoPilesParams; piles: number[]; turn: Player }
 export interface TwoPilesMove { pile: number; take: number }
 
-const NAMES: Record<number, string[]> = { 2: ['왼쪽', '오른쪽'], 3: ['왼쪽', '가운데', '오른쪽'] };
+const NAMES: Record<number, string[]> = { 2: ['위턱', '아래턱'], 3: ['왼쪽', '가운데', '오른쪽'] };
 
-/** 무더기 이름 (왼쪽부터) */
+/** 두 무더기는 위턱·아래턱, 세 무더기는 왼쪽부터 */
 export const pileName = (count: number, i: number): string => NAMES[count][i];
 
 export const twopiles: GameFamily<TwoPilesState, TwoPilesMove, TwoPilesParams> = {

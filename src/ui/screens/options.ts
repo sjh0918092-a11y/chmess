@@ -23,6 +23,11 @@ export function optionsScreen(): Screen {
     h('nav', { class: 'topnav' }, h('button', { class: 'link', onclick: () => go('') }, '← ' + ui.back), h('span', {})),
     h('h1', { class: 'page-title' }, ui.options),
     h('section', { class: 'card' }, resetArea),
+    h('section', { class: 'card fine' },
+      h('h2', { class: 'panel-title' }, '소재 출처'),
+      h('p', {}, h('a', { href: 'https://sketchfab.com/3d-models/skeleton-4de7b96a351a4a35b1b6e5415277ff07', target: '_blank', rel: 'noopener noreferrer' }, '“Skeleton”'), ' by Diego Luján García'),
+      h('p', {}, h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0')),
+      h('p', {}, '손·두개골·아래턱·치아를 따로 렌더링하고 1비트 픽셀 아트로 변환했습니다.')),
   );
   return { el };
 }

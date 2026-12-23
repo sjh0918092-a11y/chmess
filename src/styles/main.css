@@ -273,6 +273,30 @@ p { margin: 0; }
 /* 돌이 왼쪽부터 놓이므로 이름·개수도 왼쪽에 맞춘다 */
 .three .heap { justify-items: start; }
 .three .heap-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.skull-view { width: min(100%, 580px); display: grid; grid-template-columns: 44px minmax(0, 1fr) 112px; column-gap: 8px; align-items: center; }
+.skull-stage { height: clamp(232px, 44svh, 440px); display: grid; place-items: center; }
+.skull-canvas { display: block; image-rendering: pixelated; }
+.skull-counts, .skull-controls { position: relative; height: var(--skull-height, 232px); }
+.skull-upper, .skull-lower { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
+.skull-upper { top: calc(65% - 10px); }
+.skull-lower { top: calc(82% + 14px); }
+.skull-counts p { display: grid; gap: 2px; }
+.skull-counts span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.skull-counts strong { font-size: 20px; font-weight: 400; white-space: nowrap; }
+.skull-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.skull-buttons .btn { padding: 0; min-height: 36px; font-size: 15px; }
+.skull-buttons .btn:hover:not(:disabled), .skull-buttons .btn:focus-visible, .skull-buttons .btn.key { background: var(--ink); color: var(--bg); }
+.skull-buttons .btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.skull-hint { grid-column: 1 / -1; min-height: 1.6em; margin-top: 8px; text-align: center; font-size: 12px; color: var(--muted); }
+@media (max-width: 380px) {
+  .skull-view { grid-template-columns: 36px minmax(0, 1fr) 84px; column-gap: 4px; }
+  .skull-buttons { gap: 3px; }
+  .skull-buttons .btn { min-height: 34px; font-size: 13px; }
+  .skull-counts strong { font-size: 18px; }
+}
+@media (min-width: 1000px) {
+  .skull-stage { height: clamp(232px, calc(100cqh - 84px), 464px); }
+}
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */

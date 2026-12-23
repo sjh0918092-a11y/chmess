@@ -8,7 +8,7 @@
 - 원본: https://sketchfab.com/3d-models/skeleton-4de7b96a351a4a35b1b6e5415277ff07
 - 라이선스: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (상업적 이용·수정 가능, 출처와 변경 사항 표시 필요)
 - 변경: 손, 두개골, 아래턱, 치아를 나눠 렌더링해 1비트 픽셀 아트로 변환(두개골 조각은 `src/assets/skull-parts/`). 실제 작업이 다르면 아래 문구의 `Modified` 줄도 고친다.
-- 게임 안 표시: 아직 안 함
+- 게임 안 표시: 설정 → 소재 출처
 
 표시 문구:
 

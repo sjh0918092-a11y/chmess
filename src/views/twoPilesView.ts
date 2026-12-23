@@ -1,9 +1,11 @@
 import { pileName, type TwoPilesMove, type TwoPilesParams, type TwoPilesState } from '../families/twopiles';
 import { h } from '../ui/dom';
 import { createStonePile } from '../ui/stonePile';
+import { createSkullView } from './skullView';
 import type { BoardView, ViewOptions } from './types';
 
 export function createTwoPilesView(p: TwoPilesParams): BoardView {
+  if (p.piles.length === 2 && p.piles.every(n => n <= 14)) return createSkullView(p);
   const size = Math.max(...p.piles);
   const name = (i: number) => pileName(p.piles.length, i);
   const piles = p.piles.map(() => createStonePile({ slots: size, columns: Math.min(size, 3), className: 'pile' }));

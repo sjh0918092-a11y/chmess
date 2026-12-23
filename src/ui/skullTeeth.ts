@@ -1,8 +1,9 @@
-/** 한 턱의 14개 치아 중 처음 놓을 자리를 고르게 고른다. 빠진 자리는 기보를 되돌려도 같다. */
+/** 한 턱의 치아를 중앙 쪽에 고르게 놓는다. 빠진 자리는 기보를 되돌려도 같다. */
 export function toothSlots(pile: number, capacity: number): string[] {
   if (!Number.isInteger(capacity) || capacity < 0 || capacity > 14) throw new RangeError('한 턱에는 이빨을 0~14개 놓을 수 있습니다');
+  const inset = Math.min(2, Math.floor((14 - capacity) / 2));
   return Array.from({ length: capacity }, (_, i) => {
-    const n = capacity === 1 ? 7 : 1 + Math.round(i * 13 / (capacity - 1));
+    const n = capacity === 1 ? 7 : 1 + inset + Math.round(i * (13 - 2 * inset) / (capacity - 1));
     return `tooth_${pile === 0 ? 'upper' : 'lower'}_${String(n).padStart(2, '0')}`;
   });
 }

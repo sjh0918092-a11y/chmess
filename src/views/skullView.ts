@@ -1,7 +1,7 @@
 import type { TwoPilesMove, TwoPilesParams, TwoPilesState } from '../families/twopiles';
 import { h } from '../ui/dom';
 import { loadSkull } from '../ui/skullParts';
-import { SKULL_PARTS, skullLayout, type SkullPose } from '../ui/skullPartsLayout';
+import { SKULL_PARTS } from '../ui/skullPartsLayout';
 import { remainingTeeth } from '../ui/skullTeeth';
 import type { BoardView, ViewOptions } from './types';
 
@@ -15,18 +15,18 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   const stage = h('div', { class: 'skull-stage' }, canvas);
   const counts = NAMES.map(() => h('strong'));
   const groups = NAMES.map(name => h('div', { class: 'skull-buttons', role: 'group', 'aria-label': `${name}에서 뽑을 개수` }));
-  const hint = h('p', { class: 'skull-hint', 'aria-live': 'polite' });
   const el = h('div', { class: 'skull-view' },
     h('div', { class: 'skull-counts' }, ...NAMES.map((name, i) =>
       h('p', { class: i ? 'skull-lower' : 'skull-upper' }, h('span', {}, name), counts[i]))),
     stage,
     h('div', { class: 'skull-controls' }, ...groups.map((group, i) =>
-      h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))), hint);
+      h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))));
   const context = canvas.getContext('2d')!;
   let skull: Awaited<ReturnType<typeof loadSkull>> | null = null;
   let state: TwoPilesState | null = null;
   let options: ViewOptions = { interactive: false };
   let hover: TwoPilesMove | null = null;
+  let hoverStart = 0;
   let extraction: { names: string[]; pile: number; start: number } | null = null;
   let frame = 0, scale = 1, disposed = false;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,44 +36,40 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   }
 
   function render(now = performance.now()) {
+    cancelAnimationFrame(frame); frame = 0;
     if (disposed || !skull || !state) return;
     context.clearRect(0, 0, canvas.width, canvas.height);
     const visible = visibleTeeth();
-    const parts: SkullPose['parts'] = {};
-    const preview = hover && !extraction
+    const preview = hover && options.interactive && !extraction
       ? remainingTeeth(hover.pile, p.piles[hover.pile], state.piles[hover.pile]).slice(0, hover.take) : [];
-    for (const name of preview) parts[name] = { y: hover!.pile === 0 ? 3 : -3 };
+    const blinking = preview.length > 0 && !reducedMotion.matches;
+    const blinkOff = blinking && Math.floor((now - hoverStart) / 350) % 2 === 1;
     skull.draw(context, -30 * scale, 0, scale, {
-      jaw: { y: JAW }, hidden: TEETH.filter(name => !visible.includes(name)), parts,
+      jaw: { y: JAW }, hidden: TEETH.filter(name => !visible.includes(name) || (blinkOff && preview.includes(name))),
     });
-    // 작은 점선으로 뽑힐 이빨을 짚는다. 키보드 포커스도 같은 미리보기를 쓴다.
-    context.strokeStyle = getComputedStyle(el).getPropertyValue('--ink').trim() || '#11190e';
-    context.lineWidth = scale;
-    context.setLineDash([2 * scale, 2 * scale]);
-    for (const part of skullLayout({ jaw: { y: JAW }, parts }).filter(part => preview.includes(part.name))) {
-      context.strokeRect((part.x - 31) * scale, (part.y - 1) * scale, (part.w + 2) * scale, (part.h + 2) * scale);
+    // 마우스와 키보드로 고른 치아만 천천히 깜빡인다. 미리보기에서는 움직이지 않는다.
+    if (!extraction) {
+      if (blinking) frame = requestAnimationFrame(render);
+      return;
     }
-    context.setLineDash([]);
-    if (!extraction) return;
     const elapsed = now - extraction.start;
     extraction.names.forEach((name, i) => {
       const t = Math.max(0, Math.min(1, (elapsed - Math.min(i * STAGGER, 100)) / DURATION));
       const direction = extraction!.pile === 0 ? 1 : -1;
       const shake = t < .2 ? Math.round(Math.sin(t * 90)) : 0;
-      // 잇몸에서 뿌리까지 꺼낸 뒤 위로 날린다. 다른 조각보다 앞에 그려 뿌리가 보인다.
+      // 뿌리가 보일 때까지 뽑은 뒤 그 자리에서 흐려진다. 다른 조각보다 앞에 그린다.
       const pull = Math.min(1, t / .6) * 23 * direction;
-      const fly = Math.max(0, (t - .6) / .4);
-      context.globalAlpha = 1 - fly;
+      const fade = Math.max(0, (t - .6) / .4);
+      context.globalAlpha = 1 - fade;
       skull!.draw(context, -30 * scale, 0, scale, {
         jaw: { y: JAW }, hidden: SKULL_PARTS.filter(part => part !== name),
-        parts: { [name]: { x: shake + Math.round(fly * (i % 2 ? 8 : -8)), y: Math.round(pull - fly * 65) } },
+        parts: { [name]: { x: shake, y: Math.round(pull) } },
       });
     });
     context.globalAlpha = 1;
     if (elapsed >= DURATION + Math.min((extraction.names.length - 1) * STAGGER, 100)) {
       extraction = null;
       el.classList.remove('extracting');
-      hint.textContent = state.piles.every(n => n === 0) ? '이빨을 모두 뽑았습니다.' : '한쪽 턱에서 뽑을 개수를 고르세요.';
       refreshButtons();
       render();
     } else frame = requestAnimationFrame(render);
@@ -81,9 +77,9 @@ export function createSkullView(p: TwoPilesParams): BoardView {
 
   function preview(move: TwoPilesMove | null) {
     if (extraction) return;
+    if (move?.pile !== hover?.pile || move?.take !== hover?.take) hoverStart = performance.now();
     hover = move;
-    hint.textContent = move ? `${NAMES[move.pile]}에서 ${move.take}개 뽑기` : '한쪽 턱에서 뽑을 개수를 고르세요.';
-    if (!extraction) render();
+    render();
   }
 
   function refreshButtons() {
@@ -127,7 +123,9 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   void loadSkull('--light').then(loaded => {
     if (disposed) return;
     skull = loaded; el.dataset.loaded = 'true'; resize();
-  }).catch(() => { if (!disposed) hint.textContent = '해골을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'; });
+  }).catch(() => {
+    if (!disposed) el.append(h('p', { role: 'alert' }, '해골을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
+  });
 
   return {
     el,
@@ -150,8 +148,6 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       canvas.setAttribute('aria-label', `해골: 윗니 ${next.piles[0]}개, 아랫니 ${next.piles[1]}개`);
       counts.forEach((count, i) => { count.textContent = `${next.piles[i]}개`; });
       el.classList.toggle('extracting', !!extraction);
-      hint.textContent = extraction ? `${NAMES[extraction.pile]}에서 ${extraction.names.length}개 뽑는 중…`
-        : next.piles.every(n => n === 0) ? '이빨을 모두 뽑았습니다.' : '한쪽 턱에서 뽑을 개수를 고르세요.';
       refreshButtons();
       // AI가 생각 중으로 바뀌는 같은 국면 갱신은 진행 중인 연출을 끊지 않는다.
       if (changed || !extraction) render();

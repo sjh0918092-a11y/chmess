@@ -15,8 +15,8 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   const canvas = h('canvas', { class: 'skull-canvas', role: 'img', 'aria-label': '이빨을 뽑을 해골' });
   const stage = h('div', { class: 'skull-stage' }, canvas);
   const sizer = h('div', { class: 'skull-sizer', 'aria-hidden': 'true' });
-  const counts = NAMES.map(() => h('strong'));
-  const groups = NAMES.map(name => h('div', { class: 'skull-buttons', role: 'group', 'aria-label': `${name}에서 뽑을 개수` }));
+  const counts = NAMES.map(() => h('span', { class: 'pile-count' }));
+  const groups = NAMES.map(name => h('div', { class: 'heap-buttons skull-buttons', role: 'group', 'aria-label': `${name}에서 뽑을 개수` }));
   const el = h('div', { class: 'skull-view' },
     h('div', { class: 'skull-counts' }, ...NAMES.map((name, i) =>
       h('p', { class: i ? 'skull-lower' : 'skull-upper', 'aria-label': `${name}에 남은 이빨` }, counts[i]))),
@@ -128,7 +128,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     scale = Math.max(1, Math.floor(Math.min(room, sizer.clientHeight / HEIGHT) * dpr));
     const bottomRoom = (unit: number) => {
       const height = HEIGHT * unit;
-      const lowerCenter = Math.max(height * .86 + 12, height * .66 + 52);
+      const lowerCenter = Math.max(height * .86 + 12, height * .66 + 60);
       return Math.max(0, Math.ceil(lowerCenter + groups[1].offsetHeight / 2 + 4 - height));
     };
     while (scale > 1 && HEIGHT * scale / dpr + bottomRoom(scale / dpr) > sizer.clientHeight) scale--;

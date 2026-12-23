@@ -264,7 +264,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'two-piles-gate': {
-    name: '이빨 뽑기',
+    name: '발치',
     rules: [
       '해골의 위턱과 아래턱에 이빨이 3개씩 있습니다.',
       '자기 차례에 한쪽 턱을 골라 이빨을 1개 이상 원하는 만큼 뽑습니다. 두 턱에서 한꺼번에 뽑을 수는 없습니다.',
@@ -277,7 +277,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'two-piles-unequal': {
-    name: '이빨 뽑기 2',
+    name: '발치 2',
     rules: [
       '해골의 위턱에 이빨 3개, 아래턱에 이빨 5개가 있습니다.',
       '자기 차례에 한쪽 턱을 골라 이빨을 1개 이상 원하는 만큼 뽑습니다. 두 턱에서 한꺼번에 뽑을 수는 없습니다.',

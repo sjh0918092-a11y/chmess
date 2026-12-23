@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 검은 돌·흰 돌 | `stone-black.svg`, `stone-white.svg` | 17×17 | 두 무더기·세 무더기, 돌 줍기, 따로따로 |
 | 해골 | `skull.svg` | 30×32 | 독 초콜릿의 독 칸 |
-| 해골 조각 | `skull-parts/skull.png` + `skull.json` | 시트 248×145, 조립 200×200 | 이빨 뽑기·이빨 뽑기 2 (32조각, 턱·치아 개별 이동) |
+| 해골 조각 | `skull-parts/skull.png` + `skull.json` | 시트 248×145, 조립 200×200 | 발치·발치 2 (32조각, 턱·치아 개별 이동) |
 | 열쇠·열쇠구멍 | `key.svg`, `keyhole.svg` | 19×11, 10×17 | 열쇠와 구멍 |
 | 영혼·진리 | `soul.svg`, `truth.svg` | 19×19 | 상단, 클리어 카드, 목차 |
 | 라플라스 얼굴 | `laplace/portrait-*.svg` 5장 | 112×131 | 대사 |

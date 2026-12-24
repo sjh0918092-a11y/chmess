@@ -1,9 +1,9 @@
-// 개안(따로따로) 화면: 빈칸을 누르면 금이 벌어지며 그 자리에서 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
+// 개안(따로따로) 화면: 빈칸을 누르면 그 자리에서 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
 // 두 사람이 뜨게 하는 눈은 같다. 누가 떴는지는 수순에서만 알 수 있다.
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { crackColumn, EYE_FRONT, EYE_PEEK, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
+import { EYE_FRONT, EYE_PEEK, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
 import { recolorSheet } from '../ui/recolorSheet';
 import type { BoardView, ViewOptions } from './types';
 
@@ -13,20 +13,6 @@ const CELL = 36, INSET = (CELL - EYE_SIZE) / 2;
 const CROSS = 10;
 /** 왼쪽·아래 좌표 글자 자리(CSS 픽셀) */
 const PAD = 26;
-
-/** 시트의 감은 눈과 뜨는 장면(0~3)을 금이 벌어지는 장면으로 바꾼다. 틈으로는 정면 눈이 보인다. */
-function drawCracks(sheet: HTMLCanvasElement) {
-  const ctx = sheet.getContext('2d')!;
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
-  ctx.clearRect(0, 0, EYE_FRONT * EYE_SIZE, EYE_SIZE);
-  for (let n = 0; n < EYE_FRONT; n++) for (let x = 0; x < EYE_SIZE; x++) {
-    const gap = crackColumn(n, x);
-    if (!gap) continue;
-    const left = n * EYE_SIZE + x, height = gap.bottom - gap.top + 1;
-    ctx.fillRect(left, gap.top, 1, height);
-    if (height > 2) ctx.drawImage(sheet, EYE_FRONT * EYE_SIZE + x, gap.top + 1, 1, height - 2, left, gap.top + 1, 1, height - 2);
-  }
-}
 
 export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const W = cols * CELL, H = rows * CELL;
@@ -132,7 +118,6 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   window.addEventListener('scroll', align, true);
   void recolorSheet(eyeUrl, '--light').then(loaded => {
     if (disposed) return;
-    drawCracks(loaded);
     sheet = loaded; el.dataset.loaded = 'true'; resize();
   }).catch(() => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '눈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));

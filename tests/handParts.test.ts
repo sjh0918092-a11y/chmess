@@ -5,7 +5,7 @@ import { FINGER_COUNT, HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerP
 import { levelById } from '../src/levels/levels';
 import type { TakeawayParams } from '../src/families/takeaway';
 
-test('손가락 자르기 두 레벨의 개수가 두 손의 손가락 수와 같다', () => {
+test('절단 두 레벨의 개수가 두 손의 손가락 수와 같다', () => {
   for (const id of ['take-12', 'take-12-misere'])
     assert.equal((levelById(id)!.params as TakeawayParams).n, FINGER_COUNT);
 });

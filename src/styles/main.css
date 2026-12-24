@@ -239,7 +239,7 @@ p { margin: 0; }
 .take-buttons .btn { flex: 1; min-height: 48px; }
 .btn.take.key { border-color: var(--accent); color: var(--accent); }
 
-/* ---------- 손가락 자르기 ---------- */
+/* ---------- 절단 ---------- */
 .board-wrap:has(.finger-view), .board-fig:has(.finger-view) { width: 100%; }
 .finger-view { position: relative; width: 100%; display: grid; justify-items: center; gap: 12px; }
 .finger-sizer { position: absolute; top: 0; width: 100%; height: clamp(257px, 45svh, 771px); visibility: hidden; pointer-events: none; }

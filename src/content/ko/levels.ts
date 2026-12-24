@@ -27,7 +27,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'take-12': {
-    name: '손가락 자르기',
+    name: '절단',
     rules: [
       '손가락이 6개씩 달린 손이 두 개 있습니다. 손가락은 모두 12개입니다.',
       '선공과 후공이 번갈아 손가락을 1개에서 3개까지 자릅니다.',
@@ -35,7 +35,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'take-12-misere': {
-    name: '손가락 자르기 2',
+    name: '절단 2',
     rules: [
       '손가락이 6개씩 달린 손이 두 개 있습니다. 손가락은 모두 12개입니다.',
       '선공과 후공이 번갈아 손가락을 1개에서 3개까지 자릅니다.',

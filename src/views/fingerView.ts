@@ -1,4 +1,4 @@
-// 손가락 자르기 화면: 육손 두 개에서 왼쪽부터 손가락을 자른다. 규칙은 돌 가져가기와 같다.
+// 절단 화면: 육손 두 개에서 왼쪽부터 손가락을 자른다. 규칙은 돌 가져가기와 같다.
 import type { TakeawayState } from '../families/takeaway';
 import handUrl from '../assets/hand-parts/hand.png';
 import { h } from '../ui/dom';

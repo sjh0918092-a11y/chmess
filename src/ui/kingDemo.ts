@@ -1,12 +1,14 @@
-import kingSprite from '../assets/king.svg';
+import kingSprite from '../assets/king.png';
 import { ui } from '../content/ko/ui';
 import { h } from './dom';
 
-// 판·킹·목적지는 이 좌표계에서만 배치하고 완성된 판 전체를 확대한다.
+// 판·목적지는 이 좌표계에서 배치하고, 캔버스는 화면의 실제 픽셀 수로 그린다.
 const CELL = 36;
 const BOARD = CELL * 5;
-const KING_WIDTH = 24;
-const KING_HEIGHT = 32;
+// 킹은 디더링이 뭉개지지 않게 실제 픽셀의 정수 배로만 확대한다. 이 칸 수를 넘지 않는 가장 큰 배율을 쓴다.
+const KING_WIDTH = 93;
+const KING_HEIGHT = 177;
+const KING_MAX_CELLS = 1.75;
 const MOVE_MS = 900;
 const DIRECTIONS = [
   [-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'],
@@ -29,7 +31,6 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     class: 'king-canvas', width: BOARD, height: BOARD, role: 'img', 'aria-label': ui.kingPiece,
   });
   const context = canvas.getContext('2d')!;
-  context.imageSmoothingEnabled = false;
   const range = h('div', {
     class: 'king-move-range', id: 'king-move-range', role: 'group',
     'aria-label': ui.kingMoveRange,
@@ -55,25 +56,43 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
 
   function draw() {
     if (disposed) return;
+    const size = canvas.width;
+    const scale = size / BOARD;
+    // 칸 경계를 실제 픽셀에 맞춰 칸 사이에 틈이 생기지 않게 한다.
+    const fill = (x: number, y: number, w: number, h: number) => {
+      const left = Math.round(x * scale), top = Math.round(y * scale);
+      context.fillRect(left, top, Math.round((x + w) * scale) - left, Math.round((y + h) * scale) - top);
+    };
+    context.imageSmoothingEnabled = false; // 캔버스 크기를 바꾸면 초기화된다
     context.fillStyle = background;
-    context.fillRect(0, 0, BOARD, BOARD);
+    context.fillRect(0, 0, size, size);
     context.fillStyle = dark;
     // 주변 2칸도 그려 어느 방향으로 2칸 이동해도 판 전체를 채운다.
     for (let row = -2; row < 7; row++) {
       for (let col = -2; col < 7; col++) {
         if ((row + col) % 2 !== 0)
-          context.fillRect(col * CELL - offsetX, row * CELL - offsetY, CELL, CELL);
+          fill(col * CELL - offsetX, row * CELL - offsetY, CELL, CELL);
       }
     }
-    if (imageReady)
-      context.drawImage(image, (BOARD - KING_WIDTH) / 2, (BOARD - KING_HEIGHT) / 2, KING_WIDTH, KING_HEIGHT);
+    if (imageReady) {
+      const zoom = Math.max(1, Math.floor(CELL * scale * KING_MAX_CELLS / KING_HEIGHT));
+      const width = KING_WIDTH * zoom, height = KING_HEIGHT * zoom;
+      context.drawImage(image, Math.round((size - width) / 2), Math.round((size - height) / 2), width, height);
+    }
     if (!pending && !leaving) {
       for (const [x, y, direction] of DIRECTIONS) {
         if (direction in MENU_LABELS) continue;
         context.fillStyle = hovered === direction ? '#d8e6ad' : ink;
-        context.fillRect((2 + x * 2) * CELL + CELL / 2 - 1, (2 + y * 2) * CELL + CELL / 2 - 1, 2, 2);
+        fill((2 + x * 2) * CELL + CELL / 2 - 1, (2 + y * 2) * CELL + CELL / 2 - 1, 2, 2);
       }
     }
+  }
+
+  function resize() {
+    const size = Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1));
+    if (!size || size === canvas.width) return;
+    canvas.width = canvas.height = size;
+    draw();
   }
 
   function cancelAnimation() {
@@ -153,6 +172,9 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   el.dataset.cameraX = '0';
   el.dataset.cameraY = '0';
   draw();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  window.addEventListener('resize', resize); // 배율(devicePixelRatio)만 바뀔 때
   reduce.addEventListener('change', onMotionChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -162,6 +184,8 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
       disposed = true;
       cancelAnimation();
       pending = null;
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
       image.removeEventListener('load', onLoad);
       reduce.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);

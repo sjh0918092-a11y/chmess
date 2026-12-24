@@ -11,6 +11,10 @@ import type { BoardView, ViewOptions } from './types';
 const CELL = 36, INSET = (CELL - EYE_SIZE) / 2;
 /** × 한 변의 그림 픽셀 */
 const CROSS = 10;
+/** 두 레벨의 눈 크기가 같도록 판이 좁아도 여섯 칸 너비로 배율을 정한다. */
+const FIT_COLS = 6;
+/** PC에서 판이 종이를 꽉 채우지 않게 남기는 비율과, 그래도 지키는 가장 작은 배율(CSS 픽셀) */
+const FILL = .75, MIN_SCALE = 2;
 /** 왼쪽·아래 좌표 글자 자리(CSS 픽셀) */
 const PAD = 26;
 
@@ -33,6 +37,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const context = canvas.getContext('2d')!;
   const theme = getComputedStyle(document.documentElement);
   const rule = theme.getPropertyValue('--rule').trim(), faint = theme.getPropertyValue('--faint').trim();
+  const desktop = window.matchMedia('(min-width: 1000px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let sheet: HTMLCanvasElement | null = null;
@@ -88,9 +93,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     if (disposed) return;
     const dpr = window.devicePixelRatio || 1;
     // 눈이 가운데에 오도록 좌표 글자 자리를 양옆에 똑같이 비운다.
-    const fit = Math.min((sizer.clientWidth - 2 * PAD) / W, (sizer.clientHeight - PAD) / H) * dpr;
+    const fit = Math.min((sizer.clientWidth - 2 * PAD) / (Math.max(cols, FIT_COLS) * CELL), (sizer.clientHeight - PAD) / H) * dpr;
     if (!(fit > 0)) return;
-    const shown = fit < 1 ? fit : Math.floor(fit);
+    const full = Math.floor(fit);
+    const calm = desktop.matches ? Math.max(Math.floor(fit * FILL), Math.min(full, Math.ceil(MIN_SCALE * dpr))) : full;
+    const shown = fit < 1 ? fit : calm;
     scale = Math.max(1, shown);
     canvas.width = W * scale; canvas.height = H * scale;
     board.style.width = `${W * shown / dpr}px`; board.style.height = `${H * shown / dpr}px`;

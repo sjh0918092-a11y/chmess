@@ -1,14 +1,15 @@
 import kingSprite from '../assets/king.png';
 import { ui } from '../content/ko/ui';
+import { ditherResize } from './ditherResize';
 import { h } from './dom';
 
 // 판·목적지는 이 좌표계에서 배치하고, 캔버스는 화면의 실제 픽셀 수로 그린다.
 const CELL = 36;
 const BOARD = CELL * 5;
-// 킹은 디더링이 뭉개지지 않게 실제 픽셀의 정수 배로만 확대한다. 이 칸 수를 넘지 않는 가장 큰 배율을 쓴다.
-const KING_WIDTH = 93;
-const KING_HEIGHT = 177;
-const KING_MAX_CELLS = 1.75;
+// 킹 높이(칸 높이에 대한 비율). 그 크기에 맞춰 점무늬를 다시 찍고, 원본보다 커지면 정수 배로 확대한다.
+const KING_FILL = 0.92;
+const KING_LIGHT: [number, number, number] = [0xd8, 0xe6, 0xad];
+const KING_DARK: [number, number, number] = [0x11, 0x19, 0x0e];
 const MOVE_MS = 900;
 const DIRECTIONS = [
   [-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'],
@@ -43,6 +44,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const image = new Image();
   let imageReady = false;
+  let king: HTMLCanvasElement | null = null;
   let cameraX = 0;
   let cameraY = 0;
   let offsetX = 0;
@@ -75,9 +77,12 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
       }
     }
     if (imageReady) {
-      const zoom = Math.max(1, Math.floor(CELL * scale * KING_MAX_CELLS / KING_HEIGHT));
-      const width = KING_WIDTH * zoom, height = KING_HEIGHT * zoom;
-      context.drawImage(image, Math.round((size - width) / 2), Math.round((size - height) / 2), width, height);
+      const target = CELL * scale * KING_FILL;
+      const zoom = Math.ceil(target / image.naturalHeight);
+      const artHeight = Math.max(1, Math.floor(target / zoom));
+      if (king?.height !== artHeight) king = ditherResize(image, artHeight, KING_LIGHT, KING_DARK);
+      const width = king.width * zoom, height = king.height * zoom;
+      context.drawImage(king, Math.round((size - width) / 2), Math.round((size - height) / 2), width, height);
     }
     if (!pending && !leaving) {
       for (const [x, y, direction] of DIRECTIONS) {

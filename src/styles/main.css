@@ -594,7 +594,7 @@ h1, h2, h3 { font-weight: 400; }
   .title-screen .title-text h1 { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 60px; font-weight: 400; line-height: 1.2; text-wrap: initial; }
   .title-screen .subtitle { margin-top: 24px; font-size: 36px; line-height: 1.5; word-break: keep-all; text-wrap: balance; }
   .title-screen .title-board { grid-area: board; align-self: center; justify-content: flex-start; width: 100%; padding: 0; }
-  .title-screen .title-board .king-demo { width: min(100%, 72svh, 720px); }
+  .title-screen .title-board .king-demo { width: min(100%, 77svh, 840px); }
   .king-menu-label { font-size: 24px; }
 }
 @media (min-width: 1280px) {

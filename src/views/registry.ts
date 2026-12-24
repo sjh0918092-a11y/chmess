@@ -8,6 +8,7 @@ import type { TwoPilesParams } from '../families/twopiles';
 import type { SpacingParams } from '../families/spacing';
 import { createTwoPilesView } from './twoPilesView';
 import { createSpacingView } from './spacingView';
+import { createEyeView } from './eyeView';
 import { createKeyholeView } from './keyholeView';
 import type { KeyholeParams } from '../families/keyhole';
 import { createChompView } from './chompView';
@@ -40,10 +41,8 @@ export function createView(familyId: string, params: unknown): BoardView {
       return createThrowView();
     case 'twopiles':
       return createTwoPilesView(params as TwoPilesParams);
-    case 'spacing': {
-      const p = params as SpacingParams;
-      return createSpacingView(p.rows, p.cols);
-    }
+    case 'spacing':
+      return createEyeView(params as SpacingParams);
     case 'keyhole': {
       const p = params as KeyholeParams;
       return createKeyholeView(p.rows, p.cols);

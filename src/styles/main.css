@@ -286,8 +286,8 @@ p { margin: 0; }
 /* 돌이 왼쪽부터 놓이므로 이름·개수도 왼쪽에 맞춘다 */
 .three .heap { justify-items: start; }
 .three .heap-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.board-wrap:has(.skull-view) { width: 100%; }
-.board-fig:has(.skull-view) { width: 100%; }
+.board-wrap:has(.skull-view, .eye-view) { width: 100%; }
+.board-fig:has(.skull-view, .eye-view) { width: 100%; }
 .skull-view { --skull-controls-width: 84px; --skull-gap: 8px; position: relative; width: 100%; }
 .skull-sizer { position: absolute; top: 0; width: 100%; height: clamp(218px, 60svh, 872px); visibility: hidden; pointer-events: none; }
 .skull-stage { height: var(--skull-height, 218px); display: grid; place-items: center; }
@@ -310,7 +310,7 @@ p { margin: 0; }
     .skull-view { --skull-controls-width: 84px; }
   }
 }
-.board-fig:has(.skull-view) > .status { height: 52px; padding-top: 0; }
+.board-fig:has(.skull-view, .eye-view) > .status { height: 52px; padding-top: 0; }
 .cell .blocked-mark { color: var(--faint); font: 24px/1 sans-serif; }
 
 /* ---------- 레벨 화면: 모바일 (기본) ---------- */
@@ -435,9 +435,9 @@ p { margin: 0; }
   .paper:has(.grave-view) { row-gap: 8px; }
   .paper:has(.grave-view) .lead:empty { display: none; }
   .paper .board-fig:has(.grave-view) { padding-top: 4px; }
-  .paper:has(.skull-view, .finger-view) { row-gap: 8px; }
-  .paper:has(.skull-view, .finger-view) .lead:empty { display: none; }
-  .paper .board-fig:has(.skull-view, .finger-view) { padding-top: 4px; }
+  .paper:has(.skull-view, .finger-view, .eye-view) { row-gap: 8px; }
+  .paper:has(.skull-view, .finger-view, .eye-view) .lead:empty { display: none; }
+  .paper .board-fig:has(.skull-view, .finger-view, .eye-view) { padding-top: 4px; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */
   /* 돌 줍기·두 무더기는 종이가 넓으니 돌을 크게: 판 폭을 넓히고 무더기 폭 제한을 푼다(돌 크기는 정수 배율로 맞춰짐) */
   .paper .take-view { width: min(100cqw, 520px); }
@@ -947,3 +947,19 @@ h1, h2, h3 { font-weight: 400; }
 .hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hack-hits line { stroke: transparent; stroke-width: 18px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }
+
+/* ---------- 개안(따로따로) ---------- */
+.eye-view { position: relative; width: 100%; display: grid; justify-items: center; user-select: none; }
+.eye-sizer { position: absolute; top: 0; width: 100%; height: clamp(218px, 60svh, 872px); visibility: hidden; pointer-events: none; }
+/* 오른쪽에도 글자 자리만큼 비워 눈이 종이 가운데에 온다 */
+.eye-frame { display: grid; grid-template: auto var(--eye-pad) / var(--eye-pad) auto var(--eye-pad); }
+.eye-board { position: relative; grid-area: 1 / 2; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); }
+.eye-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.eye-board.interactive .cell:not(:disabled) { cursor: var(--cursor-pointer); }
+.eye-rows, .eye-cols { display: grid; color: var(--muted); }
+.eye-rows { grid-area: 1 / 1; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
+.eye-cols { grid-area: 2 / 2; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.eye-rows span, .eye-cols span { display: grid; place-items: center; }
+@media (min-width: 1000px) {
+  .eye-sizer { height: max(218px, calc(100cqh - 64px)); }
+}

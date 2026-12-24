@@ -2,7 +2,7 @@
 import type { GameFamily, Player } from '../core/types';
 import type { SpacingParams, SpacingState } from './spacing';
 
-/** 놓인 돌을 화면에 그리는 방식이 따로따로와 같아 국면 모양을 함께 쓴다. */
+/** 국면 모양은 따로따로와 함께 쓴다. */
 export const territory: GameFamily<SpacingState, number, SpacingParams> = {
   id: 'territory',
   init(p) {

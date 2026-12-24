@@ -1,11 +1,11 @@
 import type { GameFamily } from '../core/types';
-import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
+import type { SpacingParams, SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
 import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
 
-/** 따로따로와 편 가르기가 함께 쓴다. ×는 지금 차례인 쪽이 놓을 수 없는 빈칸이다. */
-export function createSpacingView(rows: number, cols: number, family: GameFamily<SpacingState, number, SpacingParams> = spacing): BoardView {
+/** 편 가르기의 돌 판. 같은 국면 모양을 쓰는 개안(따로따로)은 eyeView가 그린다. ×는 지금 차례인 쪽이 놓을 수 없는 빈칸이다. */
+export function createSpacingView(rows: number, cols: number, family: GameFamily<SpacingState, number, SpacingParams>): BoardView {
   const view = createGridView(rows, cols);
   return {
     el: view.el,

@@ -902,7 +902,7 @@ h1, h2, h3 { font-weight: 400; }
 .grave-board { position: relative; display: block; shape-rendering: crispEdges; }
 .grave-board image { image-rendering: pixelated; }
 .grave-ground { fill: var(--rule); }
-.grave-frame, .graves .pit-edge { fill: var(--ink); }
+.grave-frame { fill: var(--ink); }
 .graves .pit { fill: var(--rule); }
 .graves .first .mark { fill: var(--light); }
 .graves .second .mark { fill: var(--ink); }

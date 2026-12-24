@@ -10,8 +10,6 @@ import type { BoardView, ViewOptions } from './types';
 const CELL = 64;
 /** 왼쪽·아래 좌표 글자 자리 */
 const PAD = 22;
-/** 구덩이와 칸 경계 사이 */
-const INSET = 2;
 /** 풀포기 한 종류의 점 자리 */
 const TUFT = 'M0 1h1v2h-1zM2 0h1v3h-1zM4 1h1v2h-1z';
 
@@ -49,7 +47,8 @@ export function createGraveView(params: DomineeringParams): BoardView {
   }
   const graves = svg('g', { class: 'graves' });
   const preview = svg('rect', { class: 'domino-preview' });
-  root.append(ground, frame, coords, graves, preview);
+  // 구덩이가 칸을 꽉 채우므로 판 테두리는 그 위에 그린다.
+  root.append(ground, graves, frame, coords, preview);
   const sizer = h('div', { class: 'grave-sizer', 'aria-hidden': 'true' });
   const el = h('div', { class: 'grave-view' }, sizer, root);
   /** 검은 관, 흰 관 */
@@ -82,7 +81,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
     const m = live() ? moveAt(hover) : -1;
     el.classList.toggle('can-place', m >= 0);
     if (m < 0 || !state) { preview.setAttribute('class', 'domino-preview'); return; }
-    for (const [k, v] of Object.entries(rectOf(m, state.turn, INSET + 1))) preview.setAttribute(k, String(v));
+    for (const [k, v] of Object.entries(rectOf(m, state.turn, 3))) preview.setAttribute(k, String(v));
     preview.setAttribute('class', `domino-preview visible ${state.turn === 0 ? 'first' : 'second'}`);
     preview.setAttribute('aria-label', domineering.label(state, m));
   };
@@ -98,10 +97,10 @@ export function createGraveView(params: DomineeringParams): BoardView {
     if (!state) return;
     const { p, pieces } = state;
     graves.replaceChildren(...pieces.map(([m, by], i) => {
-      const pit = rectOf(m, by, INSET), across = isHorizontal(p, by);
+      const pit = rectOf(m, by, 0), across = isHorizontal(p, by);
       const x = (m % cols) * CELL, y = Math.floor(m / cols) * CELL;
       const g = svg('g', { class: by === 0 ? 'first' : 'second' });
-      g.append(svg('rect', { ...pit, class: 'pit-edge' }), svg('rect', { ...rectOf(m, by, INSET + 2), class: 'pit' }));
+      g.append(svg('rect', { ...pit, class: 'pit' }));
       // 가로 관은 돌리지 않고 가로·세로 축을 맞바꾼다. 그래야 그림자가 세로 관처럼 오른쪽 아래에 진다.
       if (coffins[by]) g.append(svg('image', {
         href: coffins[by], width: CELL, height: CELL * 2, transform: across ? `matrix(0 1 1 0 ${x} ${y})` : `translate(${x} ${y})`,

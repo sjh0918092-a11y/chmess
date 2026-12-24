@@ -1,5 +1,5 @@
-/** 흑백 시트를 게임 색으로 바꾼 캔버스. 검은색은 잉크, 흰색은 고른 색으로 칠하고 투명한 칸은 그대로 둔다. */
-export async function recolorSheet(url: string, paper: '--bg' | '--light'): Promise<HTMLCanvasElement> {
+/** 흑백 시트를 게임 색으로 바꾼 캔버스. 검은색은 잉크(또는 고른 색), 흰색은 고른 색으로 칠하고 투명한 칸은 그대로 둔다. */
+export async function recolorSheet(url: string, paper: '--bg' | '--light' | '--ink', dark: '--ink' | '--bg' = '--ink'): Promise<HTMLCanvasElement> {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -15,7 +15,8 @@ export async function recolorSheet(url: string, paper: '--bg' | '--light'): Prom
     sheet.clearRect(0, 0, 1, 1);
     return rgb;
   };
-  const ink = color('--ink', '#11190e'), light = color(paper, paper === '--light' ? '#d8e6ad' : '#87a451');
+  const fallback = { '--ink': '#11190e', '--bg': '#87a451', '--light': '#d8e6ad' };
+  const ink = color(dark, fallback[dark]), light = color(paper, fallback[paper]);
   sheet.drawImage(image, 0, 0);
   const pixels = sheet.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < pixels.data.length; i += 4) {

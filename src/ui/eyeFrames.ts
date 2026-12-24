@@ -26,3 +26,6 @@ export function turningFrame(from: number, to: number, ms: number): number {
   const steps = Math.min(Math.abs(turn), Math.floor((ms - TURN_START) / TURN_STEP) + 1);
   return 5 + (from - 5 + Math.sign(turn) * steps + 8) % 8;
 }
+
+/** 보던 장면에서 새 장면 쪽으로 한 방향만 돈 장면 */
+export const stepGaze = (from: number, to: number) => turningFrame(from, to, TURN_START);

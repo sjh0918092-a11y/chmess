@@ -25,6 +25,8 @@ import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
 import { clearEyelids, enterClosedEyes, eyelidsRemaining, leaveClosedEyes } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
+import { createWatchers, type Watchers } from '../watchers';
+import type { Mood } from '../watcherRules';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
 import { intro } from '../../content/ko/talks';
@@ -111,6 +113,7 @@ export function levelScreen(lv: LevelDef): Screen {
   let modalOpen = false;
   let closingEyes = false; // 도전에 들어가거나 나오려고 화면이 검어지는 중
   let disposed = false;
+  let watchers: Watchers | null = null; // 도전 중 어둠 속에서 지켜보는 눈
 
   // ---------- 뼈대 ----------
   const chIndex = chapters.findIndex((c) => c.id === lv.chapter);
@@ -605,7 +608,7 @@ export function levelScreen(lv: LevelDef): Screen {
     later(() => {
       screenEl.classList.add('shown');
       sfx.play('result'); // 결과 카드 대신 GAME OVER 글자가 뜰 때
-      setDarkWorld(false); // 화면이 다 검으므로 바뀌는 것이 보이지 않는다
+      endDark(); // 화면이 다 검으므로 바뀌는 것이 보이지 않는다
       retry.disabled = false;
       retry.focus({ preventScroll: true });
     }, GAME_OVER_FADE);
@@ -726,6 +729,7 @@ export function levelScreen(lv: LevelDef): Screen {
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
     })));
+    if (proof && !g.over && !o) watch(g.busy ? 'thinking' : 'waiting');
   }
 
   function push(g: Match, m: unknown) {
@@ -797,12 +801,27 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
-    throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, maybeAi);
+    throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, () => {
+      watchers = createWatchers(el);
+      watch('waiting');
+      maybeAi();
+    });
+  }
+
+  function watch(mood: Mood) {
+    watchers?.set(mood, progress.soul(), progress.failEndsGame(lv.id));
+  }
+
+  /** 어둠을 바로 걷는다 */
+  function endDark() {
+    watchers?.dispose();
+    watchers = null;
+    setDarkWorld(false);
   }
 
   /** 결과 카드를 닫으면 눈을 뜨고 원래 화면으로 돌아온다 */
   function leaveDark(next: () => void) {
-    throughDark(leaveClosedEyes, () => { setDarkWorld(false); next(); });
+    throughDark(leaveClosedEyes, () => { endDark(); next(); });
   }
 
   function startProof(answer: Answer) {
@@ -832,6 +851,7 @@ export function levelScreen(lv: LevelDef): Screen {
       }
       match.over = true;
       syncLayer();
+      watch('lost');
       if (progress.failEndsGame(lv.id)) { gameOver(); return; }
       showFail(progress.fail(lv.id));
     });
@@ -843,6 +863,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
+    watch(pass ? 'won' : 'lost');
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
     const soulLost = !pass ? progress.fail(lv.id) : 0;
@@ -952,7 +973,7 @@ export function levelScreen(lv: LevelDef): Screen {
     dispose() {
       disposed = true;
       if (closingEyes) clearEyelids();
-      setDarkWorld(false);
+      endDark();
       closeTreeMenu();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

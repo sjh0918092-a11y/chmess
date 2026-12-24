@@ -814,6 +814,8 @@ h1, h2, h3 { font-weight: 400; }
 @media (min-width: 1800px) and (min-height: 900px) { .screen.prologue-screen { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .prologue-next { animation: none; } }
 /* 눈꺼풀: 모든 화면 위에 덮인다. 덮인 동안 클릭을 막는다. */
+/* 어둠 속 눈: 바탕 바로 위, 글자와 판 뒤 */
+.watchers { position: fixed; left: 0; top: 0; z-index: -1; pointer-events: none; image-rendering: pixelated; }
 /* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, GAME OVER(21)보다 아래 */
 .dark-veil { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 /* 막을 거치면 바탕색이 먹색이 되므로, 카드 뒤를 어둡게 하려면 바탕색으로 덮는다 */

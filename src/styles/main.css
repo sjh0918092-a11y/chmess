@@ -814,6 +814,10 @@ h1, h2, h3 { font-weight: 400; }
 @media (min-width: 1800px) and (min-height: 900px) { .screen.prologue-screen { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .prologue-next { animation: none; } }
 /* 눈꺼풀: 모든 화면 위에 덮인다. 덮인 동안 클릭을 막는다. */
+/* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, GAME OVER(21)보다 아래 */
+.dark-veil { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+/* 막을 거치면 바탕색이 먹색이 되므로, 카드 뒤를 어둡게 하려면 바탕색으로 덮는다 */
+.dark-world .backdrop { background: rgb(135 164 81 / 60%); }
 .eyelids { position: fixed; inset: 0; z-index: 29; width: 100%; height: 100%; image-rendering: pixelated; }
 /* 옛 디자인('classic')의 입상. 지금은 쓰는 화면이 없다. */
 .prologue-standing { left: 220px; top: 8px; width: 199px; height: 406px; }
@@ -842,8 +846,8 @@ h1, h2, h3 { font-weight: 400; }
 }
 .game-over.in { opacity: 1; }
 .game-over.leaving { opacity: 0; pointer-events: none; }
-.game-over > * { opacity: 0; transition: opacity 1.5s linear; }
-.game-over.shown > * { opacity: 1; }
+.game-over > * { transition: opacity 1.5s linear; }
+.game-over:not(.shown) > * { opacity: 0; } /* 비활성 버튼의 투명도(.35)보다 앞선다 */
 .game-over-title { font-size: 72px; line-height: 1; letter-spacing: .05em; }
 .game-over .btn { min-width: 240px; background: #000; color: var(--bg); border-color: var(--bg); box-shadow: none; }
 .game-over .btn:hover:not(:disabled) { background: var(--bg); color: #000; }

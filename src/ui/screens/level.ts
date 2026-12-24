@@ -23,7 +23,8 @@ import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
-import { eyelidsRemaining } from '../eyelids';
+import { blinkEyes, clearEyelids, eyelidsRemaining } from '../eyelids';
+import { setDarkWorld } from '../darkWorld';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
 import { intro } from '../../content/ko/talks';
@@ -108,6 +109,8 @@ export function levelScreen(lv: LevelDef): Screen {
   let proof: Proof | null = null;
   let match: Match | null = null; // 지금 화면에 있는 대국
   let modalOpen = false;
+  let closingEyes = false; // 도전에 들어가거나 나오려고 눈을 감는 중
+  let disposed = false;
 
   // ---------- 뼈대 ----------
   const chIndex = chapters.findIndex((c) => c.id === lv.chapter);
@@ -602,6 +605,7 @@ export function levelScreen(lv: LevelDef): Screen {
     later(() => {
       screenEl.classList.add('shown');
       sfx.play('result'); // 결과 카드 대신 GAME OVER 글자가 뜰 때
+      setDarkWorld(false); // 화면이 다 검으므로 바뀌는 것이 보이지 않는다
       retry.disabled = false;
       retry.focus({ preventScroll: true });
     }, GAME_OVER_FADE);
@@ -772,7 +776,7 @@ export function levelScreen(lv: LevelDef): Screen {
   /** 고르는 즉시 증명이 시작된다. 이 창을 여는 것(정답 선택)이 한 번 더 누르는 확인 역할을 한다. */
   function showAnswerSheet() {
     let close = () => {};
-    const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); startProof(v); } },
+    const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); enterDark(v); } },
       ui.challenge(sideWord(v === 'FIRST' ? 0 : 1)));
     close = openModal(h('div', { class: 'answer' },
       h('div', { class: 'row' }, pick('FIRST'), pick('SECOND')),
@@ -781,6 +785,26 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 증명 모드 ----------
+  /** 눈을 감았다 뜨는 사이에 화면을 바꾼다. 그동안 판과 버튼은 눌리지 않는다. */
+  function blink(change: () => void, onOpen = () => {}) {
+    closingEyes = true;
+    el.inert = true;
+    blinkEyes(() => { closingEyes = false; change(); }, () => {
+      el.inert = false;
+      if (!disposed) onOpen();
+    });
+  }
+
+  /** 눈을 감았다 뜨면 어두운 화면에서 도전이 시작된다. 라플라스는 눈을 다 뜬 뒤에 둔다. */
+  function enterDark(answer: Answer) {
+    blink(() => { setDarkWorld(true); startProof(answer); }, maybeAi);
+  }
+
+  /** 결과 카드를 닫으면 다시 눈을 감았다 뜨며 원래 화면으로 돌아온다 */
+  function leaveDark(next: () => void) {
+    blink(() => { setDarkWorld(false); next(); });
+  }
+
   function startProof(answer: Answer) {
     proof = { answer };
     el.classList.add('proving');
@@ -813,7 +837,6 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     actions.replaceChildren(resign);
     renderMatch(false);
-    maybeAi(); // 후공이면 라플라스의 첫 수
   }
 
   function proofGameEnded(o: Outcome) {
@@ -857,8 +880,8 @@ export function levelScreen(lv: LevelDef): Screen {
       h('h2', { class: 'result-title' }, ui.failTitle),
       soulResult(-lost),
       h('div', { class: 'row' },
-        h('button', { class: 'btn primary', onclick: () => { close(); enterStudy(); } }, ui.backToResearch),
-        h('button', { class: 'btn', onclick: () => { close(); go('contents'); } }, ui.contents)),
+        h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(enterStudy); } }, ui.backToResearch),
+        h('button', { class: 'btn', onclick: () => { close(); leaveDark(() => go('contents')); } }, ui.contents)),
     ));
     proof = null;
   }
@@ -880,16 +903,16 @@ export function levelScreen(lv: LevelDef): Screen {
       opened.length ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(opened.map((ch) => chapterTitles[ch.id]))) : null,
       !nl ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       h('div', { class: 'row' },
-        target ? h('button', { class: 'btn primary', onclick: () => { close(); go('level-' + target.id); } },
+        target ? h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(() => go('level-' + target.id)); } },
           ui.nextLevel) : null,
-        h('button', { class: target ? 'btn' : 'btn primary', onclick: () => { close(); go('contents'); } }, ui.contents)),
+        h('button', { class: target ? 'btn' : 'btn primary', onclick: () => { close(); leaveDark(() => go('contents')); } }, ui.contents)),
     ));
   }
 
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
-    if (modalOpen || gameOverEl) return;
+    if (modalOpen || gameOverEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
@@ -927,6 +950,9 @@ export function levelScreen(lv: LevelDef): Screen {
   return {
     el,
     dispose() {
+      disposed = true;
+      if (closingEyes) clearEyelids();
+      setDarkWorld(false);
       closeTreeMenu();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

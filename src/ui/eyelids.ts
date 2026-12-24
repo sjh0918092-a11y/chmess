@@ -9,6 +9,10 @@ export const CLOSE_KEYS: readonly Key[] = [[0, 1], [900, 0], [1200, 0]];
 /** 감은 채로 잠깐 있다가, 가늘게 떴다 감고 다시 뜬다. */
 export const OPEN_KEYS: readonly Key[] = [[0, 0], [350, 0], [650, .32], [900, .1], [1600, 1]];
 
+/** 도전에 들어가고 나올 때. 자주 보게 되므로 짧게 한 번만 감았다 뜬다. */
+export const BLINK_CLOSE_KEYS: readonly Key[] = [[0, 1], [450, 0], [600, 0]];
+export const BLINK_OPEN_KEYS: readonly Key[] = [[0, 0], [150, 0], [750, 1]];
+
 /** 시각 ms에서 눈을 뜬 정도 */
 export function openness(keys: readonly Key[], ms: number): number {
   const i = keys.findIndex(([at]) => at > ms);
@@ -86,3 +90,8 @@ function run(keys: readonly Key[], onDone: () => void) {
 export const closeEyes = (onDone: () => void) => run(CLOSE_KEYS, onDone);
 /** 감은 상태에서 눈을 뜨고, 다 뜨면 치운다. */
 export const openEyes = () => run(OPEN_KEYS, clearEyelids);
+/** 짧게 눈을 감았다 뜬다. change는 감은 동안, onOpen은 다 뜬 뒤에 부른다. */
+export const blinkEyes = (change: () => void, onOpen: () => void = () => {}) => run(BLINK_CLOSE_KEYS, () => {
+  change();
+  run(BLINK_OPEN_KEYS, () => { clearEyelids(); onOpen(); });
+});

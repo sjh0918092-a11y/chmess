@@ -3,7 +3,7 @@
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { EYE_FRONT, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
+import { EYE_FRONT, EYE_SIZE, gazeFrame, openingFrame, EYES_SETTLED, turningFrame } from '../ui/eyeFrames';
 import { recolorSheet } from '../ui/recolorSheet';
 import type { BoardView, ViewOptions } from './types';
 
@@ -49,8 +49,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
 
   function eyeAt(i: number, elapsed: number): number {
     if (i === last) return openingFrame(elapsed);
-    if (elapsed < TURN_START) return look(i, previous);
-    return elapsed < TURN_END ? EYE_FRONT : look(i, last);
+    return turningFrame(look(i, previous), look(i, last), elapsed);
   }
 
   function drawCross(i: number) {
@@ -80,7 +79,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
       context.drawImage(sheet, eyeAt(i, elapsed) * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE,
         (i % cols) * CELL + INSET, Math.floor(i / cols) * CELL + INSET, EYE_SIZE, EYE_SIZE);
     }
-    if (elapsed < TURN_END) frame = requestAnimationFrame(render);
+    if (elapsed < EYES_SETTLED) frame = requestAnimationFrame(render);
     else opening = -1;
   }
 

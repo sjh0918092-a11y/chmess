@@ -1,16 +1,32 @@
-// 개안(따로따로) 화면: 뜰 수 있는 칸에는 감긴 눈이 있고, 누르면 그 자리에서 눈을 뜬다. 맞닿은 감긴 눈은 사라진다.
+// 개안(따로따로) 화면: 빈칸을 누르면 금이 벌어지며 그 자리에서 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
 // 두 사람이 뜨게 하는 눈은 같다. 누가 떴는지는 수순에서만 알 수 있다.
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { EYE_CLOSED, EYE_FRONT, EYE_PEEK, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
+import { crackColumn, EYE_FRONT, EYE_PEEK, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
 import { recolorSheet } from '../ui/recolorSheet';
 import type { BoardView, ViewOptions } from './types';
 
 /** 칸 하나의 그림 픽셀. 32픽셀 눈 둘레에 2픽셀씩 비운다. */
 const CELL = 36, INSET = (CELL - EYE_SIZE) / 2;
+/** × 한 변의 그림 픽셀 */
+const CROSS = 10;
 /** 왼쪽·아래 좌표 글자 자리(CSS 픽셀) */
 const PAD = 26;
+
+/** 시트의 감은 눈과 뜨는 장면(0~3)을 금이 벌어지는 장면으로 바꾼다. 틈으로는 정면 눈이 보인다. */
+function drawCracks(sheet: HTMLCanvasElement) {
+  const ctx = sheet.getContext('2d')!;
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+  ctx.clearRect(0, 0, EYE_FRONT * EYE_SIZE, EYE_SIZE);
+  for (let n = 0; n < EYE_FRONT; n++) for (let x = 0; x < EYE_SIZE; x++) {
+    const gap = crackColumn(n, x);
+    if (!gap) continue;
+    const left = n * EYE_SIZE + x, height = gap.bottom - gap.top + 1;
+    ctx.fillRect(left, gap.top, 1, height);
+    if (height > 2) ctx.drawImage(sheet, EYE_FRONT * EYE_SIZE + x, gap.top + 1, 1, height - 2, left, gap.top + 1, 1, height - 2);
+  }
+}
 
 export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const W = cols * CELL, H = rows * CELL;
@@ -33,7 +49,8 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const el = h('div', { class: 'eye-view', style: `--eye-pad:${PAD}px` }, sizer,
     h('div', { class: 'eye-frame' }, numbers, board, letters));
   const context = canvas.getContext('2d')!;
-  const rule = getComputedStyle(document.documentElement).getPropertyValue('--rule').trim();
+  const theme = getComputedStyle(document.documentElement);
+  const rule = theme.getPropertyValue('--rule').trim(), faint = theme.getPropertyValue('--faint').trim();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let sheet: HTMLCanvasElement | null = null;
@@ -50,12 +67,20 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
 
   function eyeAt(i: number, elapsed: number): number | null {
     if (state!.cells[i] === -1) {
-      if (!legal.has(i)) return null;
-      return !cells[i].disabled && (i === hover || i === focused) ? EYE_PEEK : EYE_CLOSED;
+      return !cells[i].disabled && (i === hover || i === focused) ? EYE_PEEK : null;
     }
     if (i === last) return openingFrame(elapsed);
     if (elapsed < TURN_START) return look(i, previous);
     return elapsed < TURN_END ? EYE_FRONT : look(i, last);
+  }
+
+  function drawCross(i: number) {
+    const x = (i % cols) * CELL + (CELL - CROSS) / 2, y = Math.floor(i / cols) * CELL + (CELL - CROSS) / 2;
+    context.fillStyle = faint;
+    for (let k = 0; k < CROSS; k++) {
+      context.fillRect(x + k, y + k, 1, 1);
+      context.fillRect(x + CROSS - 1 - k, y + k, 1, 1);
+    }
   }
 
   function render() {
@@ -69,6 +94,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     for (let c = 1; c < cols; c++) context.fillRect(c * CELL, 0, 1, H);
     for (let r = 1; r < rows; r++) context.fillRect(0, r * CELL, W, 1);
     for (let i = 0; i < cells.length; i++) {
+      if (state.cells[i] === -1 && !legal.has(i)) { drawCross(i); continue; }
       const n = eyeAt(i, elapsed);
       if (n === null) continue;
       context.drawImage(sheet, n * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE,
@@ -106,6 +132,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   window.addEventListener('scroll', align, true);
   void recolorSheet(eyeUrl, '--light').then(loaded => {
     if (disposed) return;
+    drawCracks(loaded);
     sheet = loaded; el.dataset.loaded = 'true'; resize();
   }).catch(() => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '눈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
@@ -131,7 +158,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
         const open = next.cells[i] !== -1;
         cell.disabled = !opts.interactive || !legal.has(i);
         cell.classList.toggle('key', key.has(i));
-        cell.setAttribute('aria-label', `${spacing.label(next, i)} ${open ? '뜬 눈' : legal.has(i) ? '감긴 눈' : '뜰 수 없음'}`);
+        cell.setAttribute('aria-label', `${spacing.label(next, i)} ${open ? '뜬 눈' : legal.has(i) ? '빈칸' : '눈을 뜨게 할 수 없음'}`);
       });
       render();
     },

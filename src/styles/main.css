@@ -412,7 +412,6 @@ p { margin: 0; }
     box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 12px 32px rgba(0, 0, 0, .07);
 
   }
-  .proving .paper { outline: 1.5px solid var(--accent); }
   .paper .level-head { grid-area: head; margin: 0; }
   .paper .actions { grid-area: act; justify-self: end; align-self: end; }
   /* 영혼 보유량: 종이 오른쪽 위, 제목 줄. 그 아래 줄의 새 게임·포기와 겹치지 않는다 */
@@ -814,6 +813,16 @@ h1, h2, h3 { font-weight: 400; }
 @media (min-width: 1800px) and (min-height: 900px) { .screen.prologue-screen { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .prologue-next { animation: none; } }
 /* 눈꺼풀: 모든 화면 위에 덮인다. 덮인 동안 클릭을 막는다. */
+/* 도전 중에는 판과 포기 깃발만 남긴다. 자리는 그대로 두어 판이 연구 화면과 같은 곳에 있다.
+   차례 안내도 숨기고, 지난 국면을 보고 있을 때와 승부가 났을 때만 글을 보인다. */
+.proving :is(.topbar, .runhead, .topnav, .col-left, .col-right, .level-head, .soul-line, .tabs),
+.proving .status:not(:has(.reviewing, .result)) { visibility: hidden; }
+.proving .paper { background: none; border-color: transparent; box-shadow: none; }
+.proving .actions { position: fixed; top: 24px; right: 24px; z-index: 6; }
+@media (min-width: 1000px) {
+  /* 양옆을 같은 폭으로 맞춰 판이 화면 가운데에 온다 */
+  .proving .layout { grid-template-columns: clamp(320px, round(down, 21vw, 1px), 400px) minmax(0, 1fr) clamp(320px, round(down, 21vw, 1px), 400px); }
+}
 /* 어둠 속 눈: 글자보다 위, 결과 카드(10)보다 아래 */
 .watchers { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; image-rendering: pixelated; }
 /* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, GAME OVER(21)보다 아래 */

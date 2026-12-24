@@ -700,7 +700,7 @@ export function levelScreen(lv: LevelDef): Screen {
     }
     renderSoul();
     status.replaceChildren(!atLatest
-      ? h('span', {}, ui.reviewing(g.view, last))
+      ? h('span', { class: 'reviewing' }, ui.reviewing(g.view, last))
       : o
         ? h('span', { class: 'result' }, outcomeText(o))
         : turn === g.side

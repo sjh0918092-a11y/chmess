@@ -1,6 +1,6 @@
 // 도전 중 판 바깥의 어둠에서 떴다 감기는 악마의 눈.
 // 개안의 눈과 같은 그림이지만 표준 초록으로 그려 판 위의 눈(밝은색)과 구분한다.
-// 글자보다 위에 그리되 판(종이)·수순·상단 바와는 겹치지 않는다. 규칙 글은 덮을 수 있다.
+// 판과 포기 버튼만 피해 화면 어디에나 뜬다.
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';
@@ -11,11 +11,8 @@ import { overlaps, pickScale, pickSpot, watcherCount, type Mood, type Rect } fro
 const TICK = 80;
 /** 새로 뜬 눈이 적어도 떠 있는 시간(ms) */
 const MIN_LIFE = 900;
-/** 판·수순과 띄우는 간격, 눈끼리 띄우는 간격(그림 픽셀) */
+/** 판과 띄우는 간격, 눈끼리 띄우는 간격(그림 픽셀) */
 const MARGIN = 3, APART = 10;
-/** 수순이 곧 늘어날 자리로 비워 두는 높이(CSS 픽셀, 두 줄) */
-const NEXT_ROWS = 84;
-
 /** 장면 1~12의 눈동자 중심(그림 픽셀)과 반지름. 감은 장면 0에는 없다. */
 const PUPILS = [
   [16.5, 16], [16.5, 16], [16.5, 16], [16.5, 16],
@@ -72,15 +69,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
   }
 
   function blockedRects(): Rect[] {
-    const rects = [...screen.querySelectorAll('.topbar, .paper, .moves-head, .mpair, .move-nav')].map((node) => {
-      const r = node.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    });
-    const rows = screen.querySelectorAll('.mpair'), last = rows[rows.length - 1] ?? screen.querySelector('.moves-head');
-    if (last) {
-      const r = last.getBoundingClientRect();
-      rects.push({ left: r.left, right: r.right, top: r.bottom, bottom: r.bottom + NEXT_ROWS });
-    }
+    const rects = [...screen.querySelectorAll('.board-wrap, .calculator, .status, .actions')].map((node) => node.getBoundingClientRect());
     return rects.map((r) => ({
       left: r.left * unit - MARGIN, top: r.top * unit - MARGIN, right: r.right * unit + MARGIN, bottom: r.bottom * unit + MARGIN,
     }));
@@ -153,7 +142,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
       if (next !== mood) nextSpawn = next === 'waiting' ? performance.now() + between(1000, 3000) : 0;
       mood = next;
       target = watcherCount(next, soul, danger);
-      // 수순이 늘어나 겹치게 된 눈은 감는다
+      // 판이 커져 겹치게 된 눈은 감는다
       const blocked = blockedRects();
       for (const eye of eyes) if (overlaps(eye.x, eye.y, eye.size, blocked)) eye.closing = true;
     },

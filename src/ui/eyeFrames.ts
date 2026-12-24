@@ -1,6 +1,5 @@
 // 눈 시트(winged-heart/eye.png)의 장면 번호. 0 감은 눈, 1~3 뜨는 중, 4 정면, 5부터 아래·왼쪽 아래·왼쪽… 시계 방향으로 여덟 시선.
 export const EYE_SIZE = 32;
-export const EYE_PEEK = 1;
 export const EYE_FRONT = 4;
 
 /** 눈에서 (dx, dy)만큼 떨어진 곳을 보는 장면. 가장 가까운 여덟 방향으로 고른다. dy는 아래가 양수. */

@@ -3,7 +3,7 @@
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { EYE_FRONT, EYE_PEEK, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
+import { EYE_FRONT, EYE_SIZE, gazeFrame, openingFrame, TURN_END, TURN_START } from '../ui/eyeFrames';
 import { recolorSheet } from '../ui/recolorSheet';
 import type { BoardView, ViewOptions } from './types';
 
@@ -20,10 +20,6 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const cells = Array.from({ length: rows * cols }, (_, i) => h('button', {
     class: 'cell', type: 'button', role: 'gridcell',
     onclick: () => { if (!cells[i].disabled) options.onMove?.(i); },
-    onpointerenter: (e: Event) => { if ((e as PointerEvent).pointerType !== 'touch') { hover = i; render(); } },
-    onpointerleave: () => { hover = -1; render(); },
-    onfocus: () => { focused = cells[i].matches(':focus-visible') ? i : -1; render(); },
-    onblur: () => { focused = -1; render(); },
   }) as HTMLButtonElement);
   const board = h('div', { class: 'eye-board', role: 'grid', 'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 판`, style: `--rows:${rows};--cols:${cols}` },
     canvas, ...cells);
@@ -45,16 +41,13 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   let legal = new Set<number>();
   /** 마지막에 뜬 눈과 그 직전에 뜬 눈. 다른 눈은 마지막 눈을 본다. */
   let last = -1, previous = -1;
-  let hover = -1, focused = -1, opening = -1;
+  let opening = -1;
   let frame = 0, scale = 1, disposed = false;
 
   const look = (i: number, target: number) => target < 0 ? EYE_FRONT
     : gazeFrame(target % cols - i % cols, Math.floor(target / cols) - Math.floor(i / cols));
 
-  function eyeAt(i: number, elapsed: number): number | null {
-    if (state!.cells[i] === -1) {
-      return !cells[i].disabled && (i === hover || i === focused) ? EYE_PEEK : null;
-    }
+  function eyeAt(i: number, elapsed: number): number {
     if (i === last) return openingFrame(elapsed);
     if (elapsed < TURN_START) return look(i, previous);
     return elapsed < TURN_END ? EYE_FRONT : look(i, last);
@@ -80,10 +73,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     for (let c = 1; c < cols; c++) context.fillRect(c * CELL, 0, 1, H);
     for (let r = 1; r < rows; r++) context.fillRect(0, r * CELL, W, 1);
     for (let i = 0; i < cells.length; i++) {
-      if (state.cells[i] === -1 && !legal.has(i)) { drawCross(i); continue; }
-      const n = eyeAt(i, elapsed);
-      if (n === null) continue;
-      context.drawImage(sheet, n * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE,
+      if (state.cells[i] === -1) {
+        if (!legal.has(i)) drawCross(i);
+        continue;
+      }
+      context.drawImage(sheet, eyeAt(i, elapsed) * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE,
         (i % cols) * CELL + INSET, Math.floor(i / cols) * CELL + INSET, EYE_SIZE, EYE_SIZE);
     }
     if (elapsed < TURN_END) frame = requestAnimationFrame(render);

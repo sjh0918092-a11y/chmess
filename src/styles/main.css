@@ -296,8 +296,8 @@ p { margin: 0; }
 .skull-counts { left: calc(50% - var(--skull-jaw-half, 52px) - var(--skull-gap) - 40px); width: 40px; text-align: right; }
 .skull-controls { left: calc(50% + var(--skull-jaw-half, 52px) + var(--skull-gap)); width: var(--skull-controls-width); }
 .skull-upper, .skull-lower { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
-.skull-upper { top: calc(66% - 8px); }
-.skull-lower { top: max(calc(86% + 12px), calc(66% + 60px)); }
+.skull-upper { top: calc(45% - 8px); }
+.skull-lower { top: max(calc(77% + 12px), calc(45% + 60px)); }
 .skull-buttons .btn:hover:not(:disabled), .skull-buttons .btn:focus-visible, .skull-buttons .btn.key { background: var(--ink); color: var(--bg); }
 .skull-buttons .btn:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 @media (max-width: 380px) {

@@ -5,10 +5,14 @@ import { SKULL_PARTS } from '../ui/skullPartsLayout';
 import { remainingTeeth } from '../ui/skullTeeth';
 import type { BoardView, ViewOptions } from './types';
 
-// 그림의 위아래 빈 픽셀을 덜어 실제 뼈가 차지하는 높이에 맞춘다.
-const WIDTH = 140, HEIGHT = 218, TOP = 5, JAW = 28, JAW_HALF = 52;
+// 이가 크게 보이도록 눈 중간에서 위를 잘라 내고 턱 쪽만 보여 준다.
+// 높이 134는 1280×720 화면의 판 높이(402px)에 3배로 꼭 맞는다.
+const WIDTH = 140, HEIGHT = 134, TOP = 89, JAW = 28, JAW_HALF = 52;
+// 이를 뿌리 쪽에서 조금 빼내 더 길게 드러낸다.
+const EXPOSE = 3, PULL = 23;
 const NAMES = ['위턱', '아래턱'];
 const TEETH = SKULL_PARTS.filter(name => name.startsWith('tooth_'));
+const EXPOSED = Object.fromEntries(TEETH.map(name => [name, { y: name.startsWith('tooth_upper_') ? EXPOSE : -EXPOSE }]));
 const DURATION = 420, STAGGER = 25;
 
 export function createSkullView(p: TwoPilesParams): BoardView {
@@ -47,7 +51,8 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     const blinking = preview.length > 0 && !reducedMotion.matches;
     const blinkOff = blinking && Math.floor((now - hoverStart) / 350) % 2 === 1;
     skull.draw(context, -30 * scale, -TOP * scale, scale, {
-      jaw: { y: JAW }, hidden: TEETH.filter(name => !visible.includes(name) || (blinkOff && preview.includes(name))),
+      jaw: { y: JAW }, parts: EXPOSED, outlineTeeth: true,
+      hidden: TEETH.filter(name => !visible.includes(name) || (blinkOff && preview.includes(name))),
     });
     // 마우스와 키보드로 고른 치아만 천천히 깜빡인다. 미리보기에서는 움직이지 않는다.
     if (!extraction) {
@@ -59,11 +64,11 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       const t = Math.max(0, Math.min(1, (elapsed - Math.min(i * STAGGER, 100)) / DURATION));
       const direction = extraction!.pile === 0 ? 1 : -1;
       // 뿌리가 보일 때까지 뽑은 뒤 그 자리에서 흐려진다. 다른 조각보다 앞에 그린다.
-      const pull = Math.min(1, t / .6) * 23 * direction;
+      const pull = (EXPOSE + Math.min(1, t / .6) * (PULL - EXPOSE)) * direction;
       const fade = Math.max(0, (t - .6) / .4);
       context.globalAlpha = 1 - fade;
       skull!.draw(context, -30 * scale, -TOP * scale, scale, {
-        jaw: { y: JAW }, hidden: SKULL_PARTS.filter(part => part !== name),
+        jaw: { y: JAW }, outlineTeeth: true, hidden: SKULL_PARTS.filter(part => part !== name),
         parts: { [name]: { y: Math.round(pull) } },
       });
     });
@@ -128,7 +133,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     scale = Math.max(1, Math.floor(Math.min(room, sizer.clientHeight / HEIGHT) * dpr));
     const bottomRoom = (unit: number) => {
       const height = HEIGHT * unit;
-      const lowerCenter = Math.max(height * .86 + 12, height * .66 + 60);
+      const lowerCenter = Math.max(height * .77 + 12, height * .45 + 60);
       return Math.max(0, Math.ceil(lowerCenter + groups[1].offsetHeight / 2 + 4 - height));
     };
     while (scale > 1 && HEIGHT * scale / dpr + bottomRoom(scale / dpr) > sizer.clientHeight) scale--;

@@ -8,6 +8,8 @@ export interface SkullPose {
   parts?: Record<string, Offset>;
   /** 그리지 않을 조각 이름. */
   hidden?: string[];
+  /** 이마다 둘레 1픽셀을 비워 뼈·옆 이와 떨어져 보이게 한다. */
+  outlineTeeth?: boolean;
 }
 
 /** 조각 좌표의 기준이 되는 원본 캔버스 크기. */

@@ -12,6 +12,7 @@ skull.draw(ctx, 0, 0, 2, {
   parts: { tooth_upper_07: { y: 30 } },          // 앞니 하나 떨어뜨리기
   hidden: ['tooth_lower_08'],                    // 이빨 하나 빼기
 });
+skull.draw(ctx, 0, 0, 2, { outlineTeeth: true }); // 이마다 둘레 1픽셀 비우기
 ```
 
 `draw()`는 캔버스를 지우지 않으므로 매번 `clearRect`를 먼저 부른다. 이동량은 확대하기 전의 원본 픽셀 단위다. 배율은 정수로만 쓴다.

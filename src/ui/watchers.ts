@@ -5,7 +5,7 @@ import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';
 import { recolorSheet } from './recolorSheet';
-import { overlaps, pickScale, pickSpot, watcherCount, type Mood, type Rect } from './watcherRules';
+import { overlaps, pickSpot, scaleDeck, watcherCount, type Mood, type Rect } from './watcherRules';
 
 /** 장면 하나의 길이(ms). 판 위의 눈보다 천천히 뜬다. */
 const TICK = 80;
@@ -51,6 +51,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
 
   let sheet: HTMLCanvasElement | null = null;
   let eyes: Eye[] = [];
+  const nextScale = scaleDeck();
   let mood: Mood = 'waiting', target = 0;
   /** CSS 픽셀 하나에 들어가는 그림 픽셀 수 */
   let unit = 1;
@@ -86,9 +87,10 @@ export function createWatchers(screen: HTMLElement): Watchers {
       left: e.x - APART, top: e.y - APART, right: e.x + e.size + APART, bottom: e.y + e.size + APART,
     }));
     const blocked = [...blockedRects(), ...taken];
+    const centers = eyes.map((e) => ({ x: e.x + e.size / 2, y: e.y + e.size / 2 }));
     // 큰 눈이 들어갈 자리가 없으면 한 단계씩 작은 눈으로
-    for (let scale = pickScale(); scale > 0; scale--) {
-      const size = EYE_SIZE * scale, spot = pickSpot(canvas.width, canvas.height, size, blocked);
+    for (let scale = nextScale(); scale > 0; scale--) {
+      const size = EYE_SIZE * scale, spot = pickSpot(canvas.width, canvas.height, size, blocked, centers);
       if (!spot) continue;
       eyes.push({ ...spot, size, frame: 0, closeAt: Infinity, closing: false });
       return;

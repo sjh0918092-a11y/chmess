@@ -9,12 +9,14 @@ export function gazeFrame(dx: number, dy: number): number {
   return 5 + ((octant + 14) % 8);
 }
 
+/** 뜨는 장면 하나의 길이(ms) */
+const OPEN_STEP = 50;
 /** 뜨기 시작한 지 ms 뒤, 새로 뜨는 눈의 장면 */
-export const openingFrame = (ms: number) => Math.min(EYE_FRONT, Math.floor(Math.max(0, ms) / 70));
+export const openingFrame = (ms: number) => Math.min(EYE_FRONT, Math.floor(Math.max(0, ms) / OPEN_STEP));
 
 /** 다른 눈은 새 눈이 조금 뜬 뒤부터 한 방향씩 돌아본다. 반대쪽까지 가장 멀어도 네 걸음이다. */
-const TURN_START = 100, TURN_STEP = 50;
-export const EYES_SETTLED = Math.max(70 * EYE_FRONT, TURN_START + TURN_STEP * 3);
+const TURN_START = 70, TURN_STEP = 40;
+export const EYES_SETTLED = Math.max(OPEN_STEP * EYE_FRONT, TURN_START + TURN_STEP * 3);
 
 /** 보던 장면(from)에서 새 장면(to)으로 가까운 쪽을 따라 도는 중의 장면. 정면을 보던 눈은 바로 옮긴다. */
 export function turningFrame(from: number, to: number, ms: number): number {

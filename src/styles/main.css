@@ -904,7 +904,7 @@ h1, h2, h3 { font-weight: 400; }
 .grave-ground { fill: var(--rule); }
 .grave-frame { fill: var(--ink); }
 .grave-pits { fill: var(--rule); }
-.grave-seams { fill: var(--light); }
+.grave-seams { fill: var(--bg); }
 .graves .first .mark { fill: var(--light); }
 .graves .second .mark { fill: var(--ink); }
 .grave-view.interactive.can-place .grave-board { cursor: var(--cursor-pointer); }

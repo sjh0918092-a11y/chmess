@@ -95,7 +95,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
     if (m >= 0) options.onMove?.(m);
   });
 
-  /** 어두운 칸끼리 붙어 뭉쳐 보이지 않게, 서로 다른 관이 맞닿은 경계에만 밝은 금을 긋는다. */
+  /** 어두운 칸끼리 붙어 뭉쳐 보이지 않게, 서로 다른 관이 맞닿은 경계에만 바탕색 금을 긋는다. */
   function drawSeams() {
     const { p, pieces } = state!;
     const owner = new Map<number, number>();

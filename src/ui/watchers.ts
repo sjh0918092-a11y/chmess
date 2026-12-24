@@ -1,6 +1,6 @@
 // 도전 중 판 바깥의 어둠에서 떴다 감기는 악마의 눈.
 // 개안의 눈과 같은 그림이지만 표준 초록으로 그려 판 위의 눈(밝은색)과 구분한다.
-// 글자보다 뒤에 그리고, 판(종이)·수순·상단 바와는 겹치지 않는다. 규칙 글 뒤에는 뜰 수 있다.
+// 글자보다 위에 그리되 판(종이)·수순·상단 바와는 겹치지 않는다. 규칙 글은 덮을 수 있다.
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';

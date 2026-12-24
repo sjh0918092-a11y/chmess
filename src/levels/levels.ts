@@ -25,6 +25,8 @@ export interface LevelDef {
   params: unknown;
   /** 이 레벨에 상시 표시할 보조 계산기. */
   calculator?: boolean;
+  /** 수가 아주 많은 레벨. 도전에서도 라플라스가 뜸 들이지 않고 둔다. */
+  quickReply?: boolean;
   /** 나중에 다른 자리에 넣을 레벨. 목차·진행에서 빠지고, 솔버 검사에만 남는다. */
   hidden?: boolean;
 }
@@ -78,7 +80,7 @@ export const allLevels: LevelDef[] = [
   { id: 'chocobreak-4x6', number: 14, chapter: 'invariant', family: 'chocobreak', params: { rows: 4, cols: 6 } satisfies ChocoBreakParams },
   // 처음엔 30×30이었으나 클릭이 너무 많아 15×15로 줄였다. 진행 기록을 잇기 위해 ID는 그대로 둔다.
   // 범용 솔버 대신 남은 쪼개기 횟수의 홀짝으로 계산한다(solver/chocobreak.ts).
-  { id: 'chocobreak-30x30', number: 15, chapter: 'invariant', family: 'chocobreak', params: { rows: 15, cols: 15 } satisfies ChocoBreakParams },
+  { id: 'chocobreak-30x30', number: 15, chapter: 'invariant', family: 'chocobreak', params: { rows: 15, cols: 15 } satisfies ChocoBreakParams, quickReply: true },
   // 초콜릿과 같은 수 세기를 도형으로 옮긴 다리. 브뤼셀 새싹 앞에 둔다. 남은 대각선 수의 홀짝으로 계산한다(solver/polygon.ts).
   { id: 'polygon-20', number: 17, chapter: 'invariant', family: 'polygon', params: { n: 20 } satisfies PolygonParams },
   // 선을 직접 그리는 계열. 국면을 열거하지 않고 전용 계산을 쓴다(solver/brussels.ts).

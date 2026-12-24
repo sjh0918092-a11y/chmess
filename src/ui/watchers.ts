@@ -16,6 +16,25 @@ const MARGIN = 3, APART = 10;
 /** 수순이 곧 늘어날 자리로 비워 두는 높이(CSS 픽셀, 두 줄) */
 const NEXT_ROWS = 84;
 
+/** 장면 1~12의 눈동자 중심(그림 픽셀)과 반지름. 감은 장면 0에는 없다. */
+const PUPILS = [
+  [16.5, 16], [16.5, 16], [16.5, 16], [16.5, 16],
+  [16.5, 24], [10.5, 22], [9, 16], [11, 11], [16.5, 9.5], [21, 11], [23, 16], [21.5, 22],
+] as const;
+const PUPIL_RADIUS = 5.7;
+
+/** 작게 그리면 눈동자의 흰 점들이 지저분해 보이므로 눈동자를 한 가지 색으로 채운다. 눈 바깥(투명)은 칠하지 않는다. */
+function fillPupils(sheet: HTMLCanvasElement) {
+  const context = sheet.getContext('2d')!;
+  context.globalCompositeOperation = 'source-atop';
+  context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  PUPILS.forEach(([cx, cy], i) => {
+    for (let y = 0; y < EYE_SIZE; y++) for (let x = 0; x < EYE_SIZE; x++) {
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= PUPIL_RADIUS ** 2) context.fillRect((i + 1) * EYE_SIZE + x, y, 1, 1);
+    }
+  });
+}
+
 interface Eye { x: number; y: number; frame: number; born: number; closeAt: number; closing: boolean }
 
 export interface Watchers {
@@ -119,7 +138,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
   window.addEventListener('pointermove', onPointer);
   const timer = window.setInterval(tick, TICK);
   // 어둠을 거치면 먹색과 바탕색이 뒤바뀌므로 흰자를 먹색으로, 눈동자를 바탕색으로 칠한다.
-  void recolorSheet(eyeUrl, '--ink', '--bg').then((loaded) => { if (!disposed) sheet = loaded; }).catch(() => { /* 없어도 둘 수 있다 */ });
+  void recolorSheet(eyeUrl, '--ink', '--bg').then((loaded) => { if (disposed) return; fillPupils(loaded); sheet = loaded; }).catch(() => { /* 없어도 둘 수 있다 */ });
 
   return {
     set(next, soul, danger) {

@@ -40,6 +40,8 @@ const solutions = new Map<string, Solution>();
 
 /** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
 const AI_DELAY = 600;
+/** 도전에서 기다리는 시간. 어둠 속 눈들이 떠서 판을 보는 것이 보이게 더 길다. */
+const AI_DELAY_PROOF = 1100;
 /** GAME OVER 글자·버튼이 떠오르는 시간, 다시 밝아지는 시간(ms). CSS .game-over transition과 같게 */
 const GAME_OVER_FADE = 1500;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
@@ -764,7 +766,7 @@ export function levelScreen(lv: LevelDef): Screen {
       g.busy = false;
       renderMatch(true);
       checkEnd(g);
-    }, AI_DELAY);
+    }, proof && !lv.quickReply ? AI_DELAY_PROOF : AI_DELAY);
   }
 
   function checkEnd(g: Match): boolean {

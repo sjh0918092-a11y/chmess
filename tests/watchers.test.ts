@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
 import { overlaps, pickScale, pickSpot, watcherCount } from '../src/ui/watcherRules';
 
-test('어둠 속 눈 — 영혼이 적을수록 줄지 않고, 이기면 없다', () => {
-  for (const mood of ['waiting', 'thinking', 'lost'] as const) {
+test('어둠 속 눈 — 악마 차례와 졌을 때만 뜨고, 영혼이 적을수록 줄지 않는다', () => {
+  for (const mood of ['thinking', 'lost'] as const) {
     for (let soul = 1; soul <= 10; soul++) ok(watcherCount(mood, soul - 1, false) >= watcherCount(mood, soul, false));
     ok(watcherCount(mood, 0, true) > watcherCount(mood, 0, false));
   }
-  ok(watcherCount('thinking', 8, false) > watcherCount('waiting', 8, false));
+  equal(watcherCount('waiting', 0, true), 0);
   equal(watcherCount('won', 0, true), 0);
 });
 

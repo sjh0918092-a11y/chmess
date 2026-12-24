@@ -1,4 +1,4 @@
-// 도전 중 판 바깥의 어둠에서 떴다 감기는 악마의 눈.
+// 도전 중 악마 차례에 판 바깥의 어둠에서 떴다가, 수를 두면 감기는 악마의 눈.
 // 개안의 눈과 같은 그림이지만 표준 초록으로 그려 판 위의 눈(밝은색)과 구분한다.
 // 판과 포기 버튼만 피해 화면 어디에나 뜬다.
 import eyeUrl from '../assets/winged-heart/eye.png';
@@ -9,8 +9,8 @@ import { overlaps, pickScale, pickSpot, watcherCount, type Mood, type Rect } fro
 
 /** 장면 하나의 길이(ms). 판 위의 눈보다 천천히 뜬다. */
 const TICK = 80;
-/** 새로 뜬 눈이 적어도 떠 있는 시간(ms) */
-const MIN_LIFE = 900;
+/** 눈들이 모두 뜨기 시작하기까지의 장면 수, 감기 시작하는 때가 흩어지는 폭(ms) */
+const OPEN_TICKS = 4, CLOSE_SPREAD = 500;
 /** 판과 띄우는 간격, 눈끼리 띄우는 간격(그림 픽셀) */
 const MARGIN = 3, APART = 10;
 /** 장면 1~12의 눈동자 중심(그림 픽셀)과 반지름. 감은 장면 0에는 없다. */
@@ -33,14 +33,12 @@ function fillPupils(sheet: HTMLCanvasElement) {
 }
 
 /** size는 화면에 그리는 한 변(EYE_SIZE의 1~3배) */
-interface Eye { x: number; y: number; size: number; frame: number; born: number; closeAt: number; closing: boolean }
+interface Eye { x: number; y: number; size: number; frame: number; closeAt: number; closing: boolean }
 
 export interface Watchers {
   set(mood: Mood, soul: number, danger: boolean): void;
   dispose(): void;
 }
-
-const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 export function createWatchers(screen: HTMLElement): Watchers {
   // 좁은 화면에는 판 바깥 자리가 없다.
@@ -53,8 +51,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
 
   let sheet: HTMLCanvasElement | null = null;
   let eyes: Eye[] = [];
-  let mood: Mood = 'waiting', target = 0, nextSpawn = 0;
-  let pointer: { x: number; y: number } | null = null;
+  let mood: Mood = 'waiting', target = 0;
   /** CSS 픽셀 하나에 들어가는 그림 픽셀 수 */
   let unit = 1;
   let disposed = false;
@@ -75,19 +72,16 @@ export function createWatchers(screen: HTMLElement): Watchers {
     }));
   }
 
-  /** 내 차례에는 마우스를, 악마 차례에는 판을, 지면 나를(정면) 본다. */
+  /** 판을 보고, 지면 나를(정면) 본다. */
   function gazeOf(eye: Eye): number {
     if (mood === 'lost') return EYE_FRONT;
-    let at = mood === 'waiting' ? pointer : null;
-    if (!at) {
-      const r = (screen.querySelector('.board-wrap') ?? screen).getBoundingClientRect();
-      at = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
-    }
+    const r = (screen.querySelector('.board-wrap') ?? screen).getBoundingClientRect();
+    const at = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
     const dx = at.x * unit - eye.x - eye.size / 2, dy = at.y * unit - eye.y - eye.size / 2;
     return Math.hypot(dx, dy) < eye.size / 2 ? EYE_FRONT : gazeFrame(dx, dy);
   }
 
-  function spawn(now: number) {
+  function spawn() {
     const taken = eyes.map((e) => ({
       left: e.x - APART, top: e.y - APART, right: e.x + e.size + APART, bottom: e.y + e.size + APART,
     }));
@@ -96,7 +90,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
     for (let scale = pickScale(); scale > 0; scale--) {
       const size = EYE_SIZE * scale, spot = pickSpot(canvas.width, canvas.height, size, blocked);
       if (!spot) continue;
-      eyes.push({ ...spot, size, frame: 0, born: now, closeAt: now + between(3000, 7000), closing: false });
+      eyes.push({ ...spot, size, frame: 0, closeAt: Infinity, closing: false });
       return;
     }
   }
@@ -106,42 +100,35 @@ export function createWatchers(screen: HTMLElement): Watchers {
     const now = performance.now();
     const before = eyes.map((e) => e.frame).join() + eyes.length;
     for (const eye of eyes) {
-      if (now >= eye.closeAt && mood !== 'lost') eye.closing = true;
+      if (now >= eye.closeAt) eye.closing = true;
       if (eye.closing) eye.frame = Math.min(eye.frame, EYE_FRONT) - 1;
       else if (eye.frame < EYE_FRONT) eye.frame++;
       else eye.frame = stepGaze(eye.frame, gazeOf(eye));
     }
     eyes = eyes.filter((e) => e.frame >= 0);
 
-    const open = eyes.filter((e) => !e.closing);
-    if (open.length > target) {
-      // 오래된 눈부터 하나씩 감는다
-      const oldest = open[0];
-      if (now - oldest.born >= MIN_LIFE) oldest.closing = true;
-    } else if (open.length < target && now >= nextSpawn) {
-      spawn(now);
-      // 내 차례에 한두 개만 떠 있을 때는 드물게, 많을 때는 자주 갈아 뜬다
-      nextSpawn = mood === 'waiting' ? now + between(4000, 9000) / target : now;
-    }
+    // 몇 개가 뜨든 OPEN_TICKS 안에 모두 뜨기 시작한다
+    const missing = target - eyes.filter((e) => !e.closing).length;
+    for (let k = Math.min(missing, Math.ceil(target / OPEN_TICKS)); k > 0; k--) spawn();
     if (eyes.map((e) => e.frame).join() + eyes.length === before) return;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
     for (const e of eyes) context.drawImage(sheet, e.frame * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE, e.x, e.y, e.size, e.size);
   }
 
-  const onPointer = (e: PointerEvent) => { pointer = { x: e.clientX, y: e.clientY }; };
   resize();
   window.addEventListener('resize', resize);
-  window.addEventListener('pointermove', onPointer);
   const timer = window.setInterval(tick, TICK);
   // 어둠을 거치면 먹색과 바탕색이 뒤바뀌므로 흰자를 먹색으로, 눈동자를 바탕색으로 칠한다.
   void recolorSheet(eyeUrl, '--ink', '--bg').then((loaded) => { if (disposed) return; fillPupils(loaded); sheet = loaded; }).catch(() => { /* 없어도 둘 수 있다 */ });
 
   return {
     set(next, soul, danger) {
-      if (next !== mood) nextSpawn = next === 'waiting' ? performance.now() + between(1000, 3000) : 0;
       mood = next;
       target = watcherCount(next, soul, danger);
+      // 수를 두고 나면 저마다 조금씩 다른 때에 감는다
+      const now = performance.now();
+      for (const eye of eyes) eye.closeAt = target ? Infinity : Math.min(eye.closeAt, now + Math.random() * CLOSE_SPREAD);
       // 판이 커져 겹치게 된 눈은 감는다
       const blocked = blockedRects();
       for (const eye of eyes) if (overlaps(eye.x, eye.y, eye.size, blocked)) eye.closing = true;
@@ -150,7 +137,6 @@ export function createWatchers(screen: HTMLElement): Watchers {
       disposed = true;
       window.clearInterval(timer);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointer);
       canvas.remove();
     },
   };

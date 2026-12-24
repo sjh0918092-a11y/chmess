@@ -5,11 +5,11 @@ export interface Rect { left: number; top: number; right: number; bottom: number
 /** thinking 악마 차례, waiting 내 차례, lost·won 승부가 난 뒤 */
 export type Mood = 'waiting' | 'thinking' | 'lost' | 'won';
 
-/** 영혼이 적을수록 많이 뜬다. danger는 지면 게임 오버인 판 */
+/** 내 차례에는 없고 악마 차례에만 뜬다. 영혼이 적을수록 많다. danger는 지면 게임 오버인 판 */
 export function watcherCount(mood: Mood, soul: number, danger: boolean): number {
-  if (mood === 'won') return 0;
-  const calm = danger ? 10 : soul >= 7 ? 1 : soul >= 4 ? 2 : 4;
-  return calm + (mood === 'thinking' ? 4 : mood === 'lost' ? 12 : 0);
+  if (mood === 'won' || mood === 'waiting') return 0;
+  const count = danger ? 14 : soul >= 7 ? 5 : soul >= 4 ? 6 : 8;
+  return mood === 'lost' ? count + 8 : count;
 }
 
 /** 눈의 배율(1~3배)을 고른다. 작은 눈이 많고 큰 눈은 드물다. */

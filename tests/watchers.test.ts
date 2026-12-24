@@ -1,6 +1,6 @@
 import { test } from 'node:test';
-import { deepEqual, equal, ok } from 'node:assert/strict';
-import { overlaps, pickSpot, scaleDeck, watcherCount } from '../src/ui/watcherRules';
+import { equal, ok } from 'node:assert/strict';
+import { overlaps, pickSpot, watcherCount } from '../src/ui/watcherRules';
 
 test('어둠 속 눈 — 악마 차례와 졌을 때만 뜨고, 영혼이 적을수록 줄지 않는다', () => {
   for (const mood of ['thinking', 'lost'] as const) {
@@ -21,13 +21,6 @@ test('어둠 속 눈 — 막힌 곳과 겹치지 않고 화면 안에 뜬다', (
   }
   equal(pickSpot(200, 100, 32, [{ left: 0, top: 0, right: 200, bottom: 100 }]), null);
   equal(pickSpot(20, 100, 32, []), null);
-});
-
-test('어둠 속 눈 — 크기는 여섯 개마다 작은 눈 셋, 중간 눈 둘, 큰 눈 하나다', () => {
-  const next = scaleDeck();
-  for (let k = 0; k < 20; k++) {
-    deepEqual(Array.from({ length: 6 }, next).sort(), [1, 1, 1, 2, 2, 3]);
-  }
 });
 
 test('어둠 속 눈 — 한쪽으로 몰리지 않고, 가장자리만 고르지도 않는다', () => {

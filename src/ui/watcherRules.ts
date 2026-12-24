@@ -12,18 +12,6 @@ export function watcherCount(mood: Mood, soul: number, danger: boolean): number 
   return mood === 'lost' ? count + 8 : count;
 }
 
-/** 눈의 배율(1~3배) 한 벌. 작은 눈이 많고 큰 눈은 드물다. */
-const SCALES = [1, 1, 1, 2, 2, 3];
-
-/** 한 벌을 섞어 하나씩 꺼내고, 다 쓰면 다시 섞는다. 크기가 한쪽으로 몰리지 않는다. */
-export function scaleDeck(random: () => number = Math.random): () => number {
-  let deck: number[] = [];
-  return () => {
-    if (!deck.length) deck = [...SCALES];
-    return deck.splice(Math.floor(random() * deck.length), 1)[0];
-  };
-}
-
 /** 자리 하나를 고를 때 견주어 보는 후보 수. 많을수록 고르게 퍼지고, 적을수록 제멋대로다. */
 const CANDIDATES = 12;
 

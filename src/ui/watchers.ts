@@ -5,14 +5,14 @@ import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';
 import { recolorSheet } from './recolorSheet';
-import { overlaps, pickSpot, scaleDeck, watcherCount, type Mood, type Rect } from './watcherRules';
+import { overlaps, pickSpot, watcherCount, type Mood, type Rect } from './watcherRules';
 
 /** 장면 하나의 길이(ms). 판 위의 눈보다 천천히 뜬다. */
 const TICK = 80;
 /** 눈들이 모두 뜨기 시작하기까지의 장면 수, 감기 시작하는 때가 흩어지는 폭(ms) */
 const OPEN_TICKS = 4, CLOSE_SPREAD = 500;
 /** 판과 띄우는 간격, 눈끼리 띄우는 간격(그림 픽셀) */
-const MARGIN = 3, APART = 10;
+const MARGIN = 2, APART = 5;
 /** 장면 1~12의 눈동자 중심(그림 픽셀)과 반지름. 감은 장면 0에는 없다. */
 const PUPILS = [
   [16.5, 16], [16.5, 16], [16.5, 16], [16.5, 16],
@@ -32,8 +32,7 @@ function fillPupils(sheet: HTMLCanvasElement) {
   });
 }
 
-/** size는 화면에 그리는 한 변(EYE_SIZE의 1~3배) */
-interface Eye { x: number; y: number; size: number; frame: number; closeAt: number; closing: boolean }
+interface Eye { x: number; y: number; frame: number; closeAt: number; closing: boolean }
 
 export interface Watchers {
   set(mood: Mood, soul: number, danger: boolean): void;
@@ -51,7 +50,6 @@ export function createWatchers(screen: HTMLElement): Watchers {
 
   let sheet: HTMLCanvasElement | null = null;
   let eyes: Eye[] = [];
-  const nextScale = scaleDeck();
   let mood: Mood = 'waiting', target = 0;
   /** CSS 픽셀 하나에 들어가는 그림 픽셀 수 */
   let unit = 1;
@@ -59,7 +57,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
-    const scale = Math.max(1, Math.round(dpr * window.innerHeight / 1080)); // 가장 작은 눈의 그림 한 픽셀이 차지하는 물리 픽셀 수
+    const scale = 2 * Math.max(1, Math.round(dpr * window.innerHeight / 1080)); // 그림 한 픽셀이 차지하는 물리 픽셀 수
     unit = dpr / scale;
     canvas.width = Math.floor(window.innerWidth * unit); canvas.height = Math.floor(window.innerHeight * unit);
     canvas.style.width = `${canvas.width / unit}px`; canvas.style.height = `${canvas.height / unit}px`;
@@ -78,23 +76,18 @@ export function createWatchers(screen: HTMLElement): Watchers {
     if (mood === 'lost') return EYE_FRONT;
     const r = (screen.querySelector('.board-wrap') ?? screen).getBoundingClientRect();
     const at = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
-    const dx = at.x * unit - eye.x - eye.size / 2, dy = at.y * unit - eye.y - eye.size / 2;
-    return Math.hypot(dx, dy) < eye.size / 2 ? EYE_FRONT : gazeFrame(dx, dy);
+    const dx = at.x * unit - eye.x - EYE_SIZE / 2, dy = at.y * unit - eye.y - EYE_SIZE / 2;
+    return Math.hypot(dx, dy) < EYE_SIZE / 2 ? EYE_FRONT : gazeFrame(dx, dy);
   }
 
   function spawn() {
     const taken = eyes.map((e) => ({
-      left: e.x - APART, top: e.y - APART, right: e.x + e.size + APART, bottom: e.y + e.size + APART,
+      left: e.x - APART, top: e.y - APART, right: e.x + EYE_SIZE + APART, bottom: e.y + EYE_SIZE + APART,
     }));
     const blocked = [...blockedRects(), ...taken];
-    const centers = eyes.map((e) => ({ x: e.x + e.size / 2, y: e.y + e.size / 2 }));
-    // 큰 눈이 들어갈 자리가 없으면 한 단계씩 작은 눈으로
-    for (let scale = nextScale(); scale > 0; scale--) {
-      const size = EYE_SIZE * scale, spot = pickSpot(canvas.width, canvas.height, size, blocked, centers);
-      if (!spot) continue;
-      eyes.push({ ...spot, size, frame: 0, closeAt: Infinity, closing: false });
-      return;
-    }
+    const centers = eyes.map((e) => ({ x: e.x + EYE_SIZE / 2, y: e.y + EYE_SIZE / 2 }));
+    const spot = pickSpot(canvas.width, canvas.height, EYE_SIZE, blocked, centers);
+    if (spot) eyes.push({ ...spot, frame: 0, closeAt: Infinity, closing: false });
   }
 
   function tick() {
@@ -113,9 +106,8 @@ export function createWatchers(screen: HTMLElement): Watchers {
     const missing = target - eyes.filter((e) => !e.closing).length;
     for (let k = Math.min(missing, Math.ceil(target / OPEN_TICKS)); k > 0; k--) spawn();
     if (eyes.map((e) => e.frame).join() + eyes.length === before) return;
-    context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const e of eyes) context.drawImage(sheet, e.frame * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE, e.x, e.y, e.size, e.size);
+    for (const e of eyes) context.drawImage(sheet, e.frame * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE, e.x, e.y, EYE_SIZE, EYE_SIZE);
   }
 
   resize();
@@ -133,7 +125,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
       for (const eye of eyes) eye.closeAt = target ? Infinity : Math.min(eye.closeAt, now + Math.random() * CLOSE_SPREAD);
       // 판이 커져 겹치게 된 눈은 감는다
       const blocked = blockedRects();
-      for (const eye of eyes) if (overlaps(eye.x, eye.y, eye.size, blocked)) eye.closing = true;
+      for (const eye of eyes) if (overlaps(eye.x, eye.y, EYE_SIZE, blocked)) eye.closing = true;
     },
     dispose() {
       disposed = true;

@@ -10,10 +10,34 @@ import type { BoardView, ViewOptions } from './types';
 const WIDTH = 140, HEIGHT = 134, TOP = 89, JAW = 28, JAW_HALF = 52;
 // 이를 뿌리 쪽에서 조금 빼내 더 길게 드러낸다.
 const EXPOSE = 3, PULL = 23;
+// 잘린 윗부분은 이 높이에 걸쳐 점무늬로 흐려진다. 점 하나는 그림의 한 픽셀이다.
+const FADE = 28;
+/** 8×8 정렬 디더링의 문턱값(0~1) */
+function threshold(x: number, y: number): number {
+  let v = 0;
+  for (let bit = 0; bit < 3; bit++) {
+    const bx = (x >> bit) & 1, by = (y >> bit) & 1;
+    v = v * 4 + ((bx ^ by) * 2 + by);
+  }
+  return (v + .5) / 64;
+}
 const NAMES = ['위턱', '아래턱'];
 const TEETH = SKULL_PARTS.filter(name => name.startsWith('tooth_'));
 const EXPOSED = Object.fromEntries(TEETH.map(name => [name, { y: name.startsWith('tooth_upper_') ? EXPOSE : -EXPOSE }]));
 const DURATION = 420, STAGGER = 25;
+
+/** 지울 픽셀만 칠한 원본 크기 그림. 맨 위는 다 지우고 아래로 갈수록 덜 지운다. 양옆은 조금 더 내려와 둥글게 흐려진다. */
+function createFadeMask() {
+  const mask = document.createElement('canvas');
+  mask.width = WIDTH; mask.height = FADE;
+  const ctx = mask.getContext('2d')!;
+  for (let y = 0; y < FADE; y++) for (let x = 0; x < WIDTH; x++) {
+    const side = (x + .5) / (WIDTH / 2) - 1;
+    const t = Math.max(0, (y + .5) / FADE - .3 * side * side) / (1 - .3 * side * side);
+    if (threshold(x, y) > t * t * (3 - 2 * t)) ctx.fillRect(x, y, 1, 1);
+  }
+  return mask;
+}
 
 export function createSkullView(p: TwoPilesParams): BoardView {
   const canvas = h('canvas', { class: 'skull-canvas', role: 'img', 'aria-label': '이빨을 뽑을 해골' });
@@ -28,6 +52,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     h('div', { class: 'skull-controls' }, ...groups.map((group, i) =>
       h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))));
   const context = canvas.getContext('2d')!;
+  const fadeMask = createFadeMask();
   let skull: Awaited<ReturnType<typeof loadSkull>> | null = null;
   let state: TwoPilesState | null = null;
   let options: ViewOptions = { interactive: false };
@@ -54,6 +79,9 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       jaw: { y: JAW }, parts: EXPOSED, outlineTeeth: true,
       hidden: TEETH.filter(name => !visible.includes(name) || (blinkOff && preview.includes(name))),
     });
+    context.globalCompositeOperation = 'destination-out';
+    context.drawImage(fadeMask, 0, 0, WIDTH * scale, FADE * scale);
+    context.globalCompositeOperation = 'source-over';
     // 마우스와 키보드로 고른 치아만 천천히 깜빡인다. 미리보기에서는 움직이지 않는다.
     if (!extraction) {
       if (blinking) frame = requestAnimationFrame(render);

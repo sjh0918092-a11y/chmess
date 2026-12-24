@@ -9,9 +9,11 @@ export const CLOSE_KEYS: readonly Key[] = [[0, 1], [900, 0], [1200, 0]];
 /** 감은 채로 잠깐 있다가, 가늘게 떴다 감고 다시 뜬다. */
 export const OPEN_KEYS: readonly Key[] = [[0, 0], [350, 0], [650, .32], [900, .1], [1600, 1]];
 
-/** 도전에 들어가고 나올 때. 자주 보게 되므로 짧게 한 번만 감았다 뜬다. */
-export const BLINK_CLOSE_KEYS: readonly Key[] = [[0, 1], [450, 0], [600, 0]];
-export const BLINK_OPEN_KEYS: readonly Key[] = [[0, 0], [150, 0], [750, 1]];
+/** 도전에 들어갈 때 감기, 나올 때 뜨기. 자주 보게 되므로 짧게 한다. */
+export const QUICK_CLOSE_KEYS: readonly Key[] = [[0, 1], [450, 0], [700, 0]];
+export const QUICK_OPEN_KEYS: readonly Key[] = [[0, 0], [150, 0], [750, 1]];
+/** 감은 눈 속의 화면이 어둠에서 떠오르는 시간, 다시 어둠에 잠기는 시간(ms) */
+const SURFACE = 800, SINK = 350;
 
 /** 시각 ms에서 눈을 뜬 정도 */
 export function openness(keys: readonly Key[], ms: number): number {
@@ -90,8 +92,32 @@ function run(keys: readonly Key[], onDone: () => void) {
 export const closeEyes = (onDone: () => void) => run(CLOSE_KEYS, onDone);
 /** 감은 상태에서 눈을 뜨고, 다 뜨면 치운다. */
 export const openEyes = () => run(OPEN_KEYS, clearEyelids);
-/** 짧게 눈을 감았다 뜬다. change는 감은 동안, onOpen은 다 뜬 뒤에 부른다. */
-export const blinkEyes = (change: () => void, onOpen: () => void = () => {}) => run(BLINK_CLOSE_KEYS, () => {
+/** 화면 전체를 덮은 어둠의 불투명도를 바꾼다. 끝나도 남아 있으므로 onDone에서 치우거나 이어 간다. */
+function fade(from: number, to: number, duration: number, onDone: () => void) {
+  clearEyelids();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onDone(); return; }
+  const el = h('canvas', { class: 'eyelids', width: 1, height: 1, 'aria-hidden': 'true' });
+  el.style.background = '#000';
+  el.style.opacity = String(from);
+  const start = performance.now();
+  const state = active = { el, frame: 0, until: start + duration };
+  const tick = () => {
+    const t = Math.min(1, Math.max(0, (performance.now() - start) / duration));
+    el.style.opacity = String(from + (to - from) * t);
+    if (t < 1) state.frame = requestAnimationFrame(tick);
+    else onDone();
+  };
+  document.body.append(el);
+  state.frame = requestAnimationFrame(tick);
+}
+
+/** 눈을 감으면 그 어둠 속에서 화면이 떠오른다. 눈은 뜨지 않는다. change는 다 감았을 때 부른다. */
+export const enterClosedEyes = (change: () => void, onDone: () => void) => run(QUICK_CLOSE_KEYS, () => {
   change();
-  run(BLINK_OPEN_KEYS, () => { clearEyelids(); onOpen(); });
+  fade(1, 0, SURFACE, () => { clearEyelids(); onDone(); });
+});
+/** 감은 눈 속의 화면이 어둠에 잠기고, 눈을 뜨면 바깥이다. change는 다 잠겼을 때 부른다. */
+export const leaveClosedEyes = (change: () => void, onDone: () => void) => fade(0, 1, SINK, () => {
+  change();
+  run(QUICK_OPEN_KEYS, () => { clearEyelids(); onDone(); });
 });

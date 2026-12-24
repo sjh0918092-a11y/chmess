@@ -23,7 +23,7 @@ import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
-import { blinkEyes, clearEyelids, eyelidsRemaining } from '../eyelids';
+import { clearEyelids, enterClosedEyes, eyelidsRemaining, leaveClosedEyes } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
@@ -109,7 +109,7 @@ export function levelScreen(lv: LevelDef): Screen {
   let proof: Proof | null = null;
   let match: Match | null = null; // 지금 화면에 있는 대국
   let modalOpen = false;
-  let closingEyes = false; // 도전에 들어가거나 나오려고 눈을 감는 중
+  let closingEyes = false; // 도전에 들어가거나 나오려고 화면이 검어지는 중
   let disposed = false;
 
   // ---------- 뼈대 ----------
@@ -785,24 +785,24 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // ---------- 증명 모드 ----------
-  /** 눈을 감았다 뜨는 사이에 화면을 바꾼다. 그동안 판과 버튼은 눌리지 않는다. */
-  function blink(change: () => void, onOpen = () => {}) {
+  /** 다 검어졌을 때 화면을 바꾼다. 움직임이 끝날 때까지 판과 버튼은 눌리지 않는다. */
+  function throughDark(move: typeof enterClosedEyes, change: () => void, onDone = () => {}) {
     closingEyes = true;
     el.inert = true;
-    blinkEyes(() => { closingEyes = false; change(); }, () => {
+    move(() => { closingEyes = false; change(); }, () => {
       el.inert = false;
-      if (!disposed) onOpen();
+      if (!disposed) onDone();
     });
   }
 
-  /** 눈을 감았다 뜨면 어두운 화면에서 도전이 시작된다. 라플라스는 눈을 다 뜬 뒤에 둔다. */
+  /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
-    blink(() => { setDarkWorld(true); startProof(answer); }, maybeAi);
+    throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, maybeAi);
   }
 
-  /** 결과 카드를 닫으면 다시 눈을 감았다 뜨며 원래 화면으로 돌아온다 */
+  /** 결과 카드를 닫으면 눈을 뜨고 원래 화면으로 돌아온다 */
   function leaveDark(next: () => void) {
-    blink(() => { setDarkWorld(false); next(); });
+    throughDark(leaveClosedEyes, () => { setDarkWorld(false); next(); });
   }
 
   function startProof(answer: Answer) {

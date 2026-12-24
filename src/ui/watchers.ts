@@ -5,7 +5,7 @@ import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';
 import { recolorSheet } from './recolorSheet';
-import { overlaps, pickSpot, watcherCount, type Mood, type Rect } from './watcherRules';
+import { overlaps, pickScale, pickSpot, watcherCount, type Mood, type Rect } from './watcherRules';
 
 /** 장면 하나의 길이(ms). 판 위의 눈보다 천천히 뜬다. */
 const TICK = 80;
@@ -35,7 +35,8 @@ function fillPupils(sheet: HTMLCanvasElement) {
   });
 }
 
-interface Eye { x: number; y: number; frame: number; born: number; closeAt: number; closing: boolean }
+/** size는 화면에 그리는 한 변(EYE_SIZE의 1~3배) */
+interface Eye { x: number; y: number; size: number; frame: number; born: number; closeAt: number; closing: boolean }
 
 export interface Watchers {
   set(mood: Mood, soul: number, danger: boolean): void;
@@ -63,7 +64,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
-    const scale = Math.max(1, Math.round(dpr * window.innerHeight / 720)); // 그림 한 픽셀의 물리 픽셀 수
+    const scale = Math.max(1, Math.round(dpr * window.innerHeight / 1080)); // 가장 작은 눈의 그림 한 픽셀이 차지하는 물리 픽셀 수
     unit = dpr / scale;
     canvas.width = Math.floor(window.innerWidth * unit); canvas.height = Math.floor(window.innerHeight * unit);
     canvas.style.width = `${canvas.width / unit}px`; canvas.style.height = `${canvas.height / unit}px`;
@@ -93,16 +94,22 @@ export function createWatchers(screen: HTMLElement): Watchers {
       const r = (screen.querySelector('.board-wrap') ?? screen).getBoundingClientRect();
       at = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
     }
-    const dx = at.x * unit - eye.x - EYE_SIZE / 2, dy = at.y * unit - eye.y - EYE_SIZE / 2;
-    return Math.hypot(dx, dy) < EYE_SIZE / 2 ? EYE_FRONT : gazeFrame(dx, dy);
+    const dx = at.x * unit - eye.x - eye.size / 2, dy = at.y * unit - eye.y - eye.size / 2;
+    return Math.hypot(dx, dy) < eye.size / 2 ? EYE_FRONT : gazeFrame(dx, dy);
   }
 
   function spawn(now: number) {
     const taken = eyes.map((e) => ({
-      left: e.x - APART, top: e.y - APART, right: e.x + EYE_SIZE + APART, bottom: e.y + EYE_SIZE + APART,
+      left: e.x - APART, top: e.y - APART, right: e.x + e.size + APART, bottom: e.y + e.size + APART,
     }));
-    const spot = pickSpot(canvas.width, canvas.height, EYE_SIZE, [...blockedRects(), ...taken]);
-    if (spot) eyes.push({ ...spot, frame: 0, born: now, closeAt: now + between(3000, 7000), closing: false });
+    const blocked = [...blockedRects(), ...taken];
+    // 큰 눈이 들어갈 자리가 없으면 한 단계씩 작은 눈으로
+    for (let scale = pickScale(); scale > 0; scale--) {
+      const size = EYE_SIZE * scale, spot = pickSpot(canvas.width, canvas.height, size, blocked);
+      if (!spot) continue;
+      eyes.push({ ...spot, size, frame: 0, born: now, closeAt: now + between(3000, 7000), closing: false });
+      return;
+    }
   }
 
   function tick() {
@@ -128,8 +135,9 @@ export function createWatchers(screen: HTMLElement): Watchers {
       nextSpawn = mood === 'waiting' ? now + between(4000, 9000) / target : now;
     }
     if (eyes.map((e) => e.frame).join() + eyes.length === before) return;
+    context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const e of eyes) context.drawImage(sheet, e.frame * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE, e.x, e.y, EYE_SIZE, EYE_SIZE);
+    for (const e of eyes) context.drawImage(sheet, e.frame * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE, e.x, e.y, e.size, e.size);
   }
 
   const onPointer = (e: PointerEvent) => { pointer = { x: e.clientX, y: e.clientY }; };
@@ -147,7 +155,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
       target = watcherCount(next, soul, danger);
       // 수순이 늘어나 겹치게 된 눈은 감는다
       const blocked = blockedRects();
-      for (const eye of eyes) if (overlaps(eye.x, eye.y, EYE_SIZE, blocked)) eye.closing = true;
+      for (const eye of eyes) if (overlaps(eye.x, eye.y, eye.size, blocked)) eye.closing = true;
     },
     dispose() {
       disposed = true;

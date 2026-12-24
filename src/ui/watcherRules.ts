@@ -12,6 +12,12 @@ export function watcherCount(mood: Mood, soul: number, danger: boolean): number 
   return calm + (mood === 'thinking' ? 4 : mood === 'lost' ? 12 : 0);
 }
 
+/** 눈의 배율(1~3배)을 고른다. 작은 눈이 많고 큰 눈은 드물다. */
+export function pickScale(random: () => number = Math.random): number {
+  const r = random();
+  return r < .5 ? 1 : r < .85 ? 2 : 3;
+}
+
 /** 막힌 곳을 피해 한 변이 size인 네모를 놓을 자리를 무작위로 고른다. 몇 번 해 보고 없으면 null */
 export function pickSpot(width: number, height: number, size: number, blocked: readonly Rect[],
   random: () => number = Math.random): { x: number; y: number } | null {

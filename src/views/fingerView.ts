@@ -1,9 +1,9 @@
-// 절단 화면: 육손 두 개에서 왼쪽부터 손가락을 자른다. 규칙은 돌 가져가기와 같다.
+// 절단 화면: 육손 두 개에서 무작위 순서로 손가락을 자른다. 규칙은 돌 가져가기와 같다.
 import type { TakeawayState } from '../families/takeaway';
 import handUrl from '../assets/hand-parts/hand.png';
 import { h } from '../ui/dom';
 import {
-  FINGER_COUNT, HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerPiece, handsLayout, nextFingers,
+  HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerPiece, handsLayout, nextFingers, shuffledFingers,
   type HandPiece,
 } from '../ui/handPartsLayout';
 import { recolorSheet } from '../ui/recolorSheet';
@@ -17,6 +17,8 @@ export function createFingerView(): BoardView {
   const count = h('p', { class: 'pile-count' });
   const buttons = h('div', { class: 'take-buttons', role: 'group', 'aria-label': '자를 손가락 개수' });
   const el = h('div', { class: 'finger-view' }, sizer, canvas, count, buttons);
+  // 순서는 화면에 들어올 때 한 번만 섞는다. 국면과 기보에는 개수만 있으면 된다.
+  const order = shuffledFingers();
   const context = canvas.getContext('2d')!;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let sheet: HTMLCanvasElement | null = null;
@@ -40,12 +42,12 @@ export function createFingerView(): BoardView {
     if (disposed || !sheet || !state) return;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    const first = FINGER_COUNT - state.left;
+    const present = nextFingers(order, state.left);
     // 고른 손가락은 단면과 번갈아 깜빡여 어디가 잘리는지 보여 준다.
-    const preview = hover && options.interactive && !cutting ? nextFingers(state.left, hover) : [];
+    const preview = hover && options.interactive && !cutting ? nextFingers(order, state.left, hover) : [];
     const blinking = preview.length > 0 && !reducedMotion.matches;
     const off = blinking && Math.floor((now - hoverStart) / BLINK) % 2 === 1;
-    for (const piece of handsLayout(i => i >= first && !(off && preview.includes(i)))) drawPiece(piece);
+    for (const piece of handsLayout(i => present.includes(i) && !(off && preview.includes(i)))) drawPiece(piece);
     if (!cutting) {
       if (blinking) frame = requestAnimationFrame(render);
       return;
@@ -142,7 +144,7 @@ export function createFingerView(): BoardView {
       if (changed) {
         cutting = null; hover = 0;
         if (old && next.left < old.left && opts.animate && !reducedMotion.matches && sheet)
-          cutting = { fingers: nextFingers(old.left, old.left - next.left), start: performance.now() };
+          cutting = { fingers: nextFingers(order, old.left, old.left - next.left), start: performance.now() };
       }
       state = next;
       Object.assign(el.dataset, { left: String(next.left), turn: String(next.turn) });

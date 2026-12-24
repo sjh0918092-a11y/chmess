@@ -43,10 +43,20 @@ export function fingerDirection(index: number): [number, number] {
   return [flip ? -x : x, y];
 }
 
-/** 늘 화면 왼쪽부터 자른다. count개가 남았을 때 다음에 잘릴 take개의 자리. */
-export function nextFingers(count: number, take: number): number[] {
-  const first = FINGER_COUNT - count;
-  return Array.from({ length: Math.min(take, count) }, (_, i) => first + i);
+/** 손가락을 자를 순서를 섞는다. 한 화면에서 한 번만 정해 두면 되돌려도 같은 손가락이 남는다. */
+export function shuffledFingers(random: () => number = Math.random): number[] {
+  const order = Array.from({ length: FINGER_COUNT }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+/** order 순서로 자를 때, count개가 남은 국면에서 다음에 잘릴 take개의 자리. take를 빼면 남은 손가락 전부. */
+export function nextFingers(order: readonly number[], count: number, take = count): number[] {
+  const first = order.length - count;
+  return order.slice(first, first + Math.min(take, count));
 }
 
 /** 손바닥 두 개와, 자리마다 손가락 또는 단면. present에 없는 손가락은 단면을 그린다. */

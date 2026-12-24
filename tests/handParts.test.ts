@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { FINGER_COUNT, HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerPiece, handsLayout, nextFingers } from '../src/ui/handPartsLayout';
+import { FINGER_COUNT, HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerPiece, handsLayout, nextFingers, shuffledFingers } from '../src/ui/handPartsLayout';
 import { levelById } from '../src/levels/levels';
 import type { TakeawayParams } from '../src/families/takeaway';
 
@@ -30,10 +30,15 @@ test('두 엄지가 함께 잘려 나가도 겹치지 않는다', () => {
   assert.ok(end < right.x + Math.round(fingerDirection(6)[0] * PULL));
 });
 
-test('손가락은 왼쪽부터 빠짐없이 한 번씩 잘린다', () => {
-  assert.deepEqual([...nextFingers(12, 3), ...nextFingers(9, 1), ...nextFingers(8, 3)], [0, 1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(nextFingers(2, 3), [10, 11]);
-  const lefts = Array.from({ length: FINGER_COUNT }, (_, i) => fingerPiece(i).x + fingerPiece(i).w / 2);
-  // 맨 왼쪽 두 손가락은 거의 같은 자리라 손 단위로만 순서를 본다.
-  assert.ok(Math.max(...lefts.slice(0, 6)) < Math.min(...lefts.slice(6)));
+test('섞은 순서대로 손가락이 빠짐없이 한 번씩 잘리고, 되돌리면 같은 손가락이 남는다', () => {
+  let seed = 7;
+  const order = shuffledFingers(() => (seed = seed * 16807 % 2147483647) / 2147483647);
+  assert.deepEqual([...order].sort((a, b) => a - b), Array.from({ length: FINGER_COUNT }, (_, i) => i));
+  assert.notDeepEqual(order, [...order].sort((a, b) => a - b));
+  assert.deepEqual([...nextFingers(order, 12, 3), ...nextFingers(order, 9, 1), ...nextFingers(order, 8, 3), ...nextFingers(order, 5)], order);
+  assert.deepEqual(nextFingers(order, 2, 3), order.slice(10));
+  // 미리 깜빡인 손가락이 그대로 잘리고, 남은 손가락과 겹치지 않는다.
+  const cut = nextFingers(order, 9, 2), left = nextFingers(order, 7);
+  assert.deepEqual([...cut, ...left], nextFingers(order, 9));
+  assert.deepEqual(nextFingers(order, 0), []);
 });

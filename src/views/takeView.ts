@@ -1,12 +1,15 @@
-// 돌 가져가기 화면: 남은 돌을 늘어놓고, 가져갈 개수를 버튼으로 고른다.
+// 돌 가져가기 화면: 남은 돌을 늘어놓고, 가져갈 개수를 버튼으로 고른다. 열두 개짜리는 두 손의 손가락으로 보여 준다.
 import type { TakeawayState } from '../families/takeaway';
 import { ui } from '../content/ko/ui';
 import { h } from '../ui/dom';
 import { backspaceIcon } from '../ui/sprite';
 import { createStonePile } from '../ui/stonePile';
+import { FINGER_COUNT } from '../ui/handPartsLayout';
+import { createFingerView } from './fingerView';
 import type { BoardView, ViewOptions } from './types';
 
 export function createTakeView(n: number): BoardView {
+  if (n === FINGER_COUNT) return createFingerView();
   if (n > 60) return createLargeTakeView(n);
   const pile = createStonePile({ slots: n, columns: Math.min(n, 6), className: 'pile' });
   const count = h('p', { class: 'pile-count' });

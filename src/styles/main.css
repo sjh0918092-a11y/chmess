@@ -239,6 +239,19 @@ p { margin: 0; }
 .take-buttons .btn { flex: 1; min-height: 48px; }
 .btn.take.key { border-color: var(--accent); color: var(--accent); }
 
+/* ---------- 손가락 자르기 ---------- */
+.board-wrap:has(.finger-view), .board-fig:has(.finger-view) { width: 100%; }
+.finger-view { position: relative; width: 100%; display: grid; justify-items: center; gap: 12px; }
+.finger-sizer { position: absolute; top: 0; width: 100%; height: clamp(257px, 45svh, 771px); visibility: hidden; pointer-events: none; }
+.finger-canvas { position: relative; display: block; image-rendering: pixelated; }
+.finger-view .take-buttons { width: min(100%, 420px); }
+.finger-view .btn:hover:not(:disabled), .finger-view .btn:focus-visible, .finger-view .btn.key { background: var(--ink); color: var(--bg); }
+@media (min-width: 1000px) {
+  /* 잔여 개수·버튼(약 112px)과 아래 차례 표시(60px)를 뺀 높이 */
+  .finger-sizer { height: max(257px, calc(100cqh - 180px)); }
+}
+.board-fig:has(.finger-view) > .status { height: 52px; padding-top: 0; }
+
 /* ---------- 돌 주워서 던지기 ---------- */
 .throw-view { width: var(--board); display: grid; gap: 10px; padding: 4px 0; }
 .tp-row { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--muted); }
@@ -417,9 +430,9 @@ p { margin: 0; }
     container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 76px), 600px);
   }
   .paper .board-fig { justify-content: safe center; }
-  .paper:has(.skull-view) { row-gap: 8px; }
-  .paper:has(.skull-view) .lead:empty { display: none; }
-  .paper .board-fig:has(.skull-view) { padding-top: 4px; }
+  .paper:has(.skull-view, .finger-view) { row-gap: 8px; }
+  .paper:has(.skull-view, .finger-view) .lead:empty { display: none; }
+  .paper .board-fig:has(.skull-view, .finger-view) { padding-top: 4px; }
   /* 격자가 아닌 판은 폭 기준으로: 돌 가져가기는 한 덩어리, 돌 던지기는 가로 3칸(선공 | 땅 | 후공) */
   /* 돌 줍기·두 무더기는 종이가 넓으니 돌을 크게: 판 폭을 넓히고 무더기 폭 제한을 푼다(돌 크기는 정수 배율로 맞춰짐) */
   .paper .take-view { width: min(100cqw, 520px); }

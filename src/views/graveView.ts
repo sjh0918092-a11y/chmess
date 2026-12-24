@@ -35,9 +35,8 @@ export function createGraveView(params: DomineeringParams): BoardView {
     'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 묘지. 칸을 누르면 그 칸을 덮는 관을 묻습니다.` });
   const ground = svg('g', { class: 'grave-ground' });
   ground.append(...tufts(rows * cols, cols));
-  const lines = svg('g', { class: 'grave-lines' });
-  for (let c = 1; c < cols; c++) lines.append(svg('rect', { x: c * CELL, y: 0, width: 1, height: H }));
-  for (let r = 1; r < rows; r++) lines.append(svg('rect', { x: 0, y: r * CELL, width: W, height: 1 }));
+  for (let c = 1; c < cols; c++) ground.append(svg('rect', { x: c * CELL, y: 0, width: 1, height: H }));
+  for (let r = 1; r < rows; r++) ground.append(svg('rect', { x: 0, y: r * CELL, width: W, height: 1 }));
   const frame = svg('path', { class: 'grave-frame', d: `M-1 -1H${W + 1}V${H + 1}H-1zM1 1V${H - 1}H${W - 1}V1z`, 'fill-rule': 'evenodd' });
   const coords = svg('g', { class: 'domino-coords' });
   for (let c = 0; c < cols; c++) {
@@ -47,10 +46,11 @@ export function createGraveView(params: DomineeringParams): BoardView {
     const t = svg('text', { x: -PAD / 2, y: r * CELL + CELL / 2 }); t.textContent = String(rows - r); coords.append(t);
   }
   const pits = svg('g', { class: 'grave-pits' });
+  const seams = svg('g', { class: 'grave-seams' });
   const graves = svg('g', { class: 'graves' });
   const preview = svg('rect', { class: 'domino-preview' });
-  // 구덩이가 칸을 꽉 채우므로 칸 경계와 판 테두리는 그 위에, 관은 칸 경계 위에 그린다.
-  root.append(ground, pits, lines, graves, frame, coords, preview);
+  // 구덩이가 칸을 꽉 채우므로 판 테두리는 그 위에 그린다.
+  root.append(ground, pits, seams, graves, frame, coords, preview);
   const sizer = h('div', { class: 'grave-sizer', 'aria-hidden': 'true' });
   const el = h('div', { class: 'grave-view' }, sizer, root);
   /** 검은 관, 흰 관 */
@@ -95,18 +95,29 @@ export function createGraveView(params: DomineeringParams): BoardView {
     if (m >= 0) options.onMove?.(m);
   });
 
+  /** 어두운 칸끼리 붙어 뭉쳐 보이지 않게, 서로 다른 관이 맞닿은 경계에만 밝은 금을 긋는다. */
+  function drawSeams() {
+    const { p, pieces } = state!;
+    const owner = new Map<number, number>();
+    pieces.forEach(([m, by], i) => { owner.set(m, i); owner.set(partner(p, by, m), i); });
+    const split = (a: number, b: number) => owner.has(a) && owner.has(b) && owner.get(a) !== owner.get(b);
+    seams.replaceChildren();
+    for (let i = 0; i < rows * cols; i++) {
+      const c = i % cols, r = Math.floor(i / cols);
+      if (c > 0 && split(i - 1, i)) seams.append(svg('rect', { x: c * CELL, y: r * CELL, width: 1, height: CELL }));
+      if (r > 0 && split(i - cols, i)) seams.append(svg('rect', { x: c * CELL, y: r * CELL, width: CELL, height: 1 }));
+    }
+  }
+
   function drawGraves() {
     if (!state) return;
     const { p, pieces } = state;
     pits.replaceChildren(...pieces.map(([m, by]) => svg('rect', rectOf(m, by, 0))));
+    drawSeams();
     graves.replaceChildren(...pieces.map(([m, by], i) => {
       const pit = rectOf(m, by, 0), across = isHorizontal(p, by);
       const x = (m % cols) * CELL, y = Math.floor(m / cols) * CELL;
       const g = svg('g', { class: by === 0 ? 'first' : 'second' });
-      // 관 하나가 차지한 두 칸 사이의 금은 지운다.
-      g.append(svg('rect', across
-        ? { x: x + CELL, y: y + 1, width: 1, height: CELL - 1, class: 'seam' }
-        : { x: x + 1, y: y + CELL, width: CELL - 1, height: 1, class: 'seam' }));
       // 가로 관은 돌리지 않고 가로·세로 축을 맞바꾼다. 그래야 그림자가 세로 관처럼 오른쪽 아래에 진다.
       if (coffins[by]) g.append(svg('image', {
         href: coffins[by], width: CELL, height: CELL * 2, transform: across ? `matrix(0 1 1 0 ${x} ${y})` : `translate(${x} ${y})`,

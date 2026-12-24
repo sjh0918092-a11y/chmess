@@ -29,15 +29,13 @@ function tufts(cells: number, cols: number) {
 export function createGraveView(params: DomineeringParams): BoardView {
   const { rows, cols } = params;
   const W = cols * CELL, H = rows * CELL;
-  // 테두리 선이 잘리지 않게 위와 오른쪽에 1을 더 둔다.
-  const VIEW_W = PAD + W + 1, VIEW_H = H + PAD + 1;
-  const root = svg('svg', { viewBox: `${-PAD} -1 ${VIEW_W} ${VIEW_H}`, class: 'grave-board', role: 'img',
+  const VIEW_W = PAD + W, VIEW_H = H + PAD;
+  const root = svg('svg', { viewBox: `${-PAD} 0 ${VIEW_W} ${VIEW_H}`, class: 'grave-board', role: 'img',
     'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 묘지. 칸을 누르면 그 칸을 덮는 관을 묻습니다.` });
   const ground = svg('g', { class: 'grave-ground' });
   ground.append(...tufts(rows * cols, cols));
   for (let c = 1; c < cols; c++) ground.append(svg('rect', { x: c * CELL, y: 0, width: 1, height: H }));
   for (let r = 1; r < rows; r++) ground.append(svg('rect', { x: 0, y: r * CELL, width: W, height: 1 }));
-  const frame = svg('path', { class: 'grave-frame', d: `M-1 -1H${W + 1}V${H + 1}H-1zM1 1V${H - 1}H${W - 1}V1z`, 'fill-rule': 'evenodd' });
   const coords = svg('g', { class: 'domino-coords' });
   for (let c = 0; c < cols; c++) {
     const t = svg('text', { x: c * CELL + CELL / 2, y: H + PAD / 2 + 2 }); t.textContent = String.fromCharCode(97 + c); coords.append(t);
@@ -49,8 +47,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
   const seams = svg('g', { class: 'grave-seams' });
   const graves = svg('g', { class: 'graves' });
   const preview = svg('rect', { class: 'domino-preview' });
-  // 구덩이가 칸을 꽉 채우므로 판 테두리는 그 위에 그린다.
-  root.append(ground, pits, seams, graves, frame, coords, preview);
+  root.append(ground, pits, seams, graves, coords, preview);
   const sizer = h('div', { class: 'grave-sizer', 'aria-hidden': 'true' });
   const el = h('div', { class: 'grave-view' }, sizer, root);
   /** 검은 관, 흰 관 */
@@ -75,7 +72,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
   };
   const cellAt = (e: PointerEvent): number => {
     const r = root.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * VIEW_W - PAD, y = ((e.clientY - r.top) / r.height) * VIEW_H - 1;
+    const x = ((e.clientX - r.left) / r.width) * VIEW_W - PAD, y = ((e.clientY - r.top) / r.height) * VIEW_H;
     if (x < 0 || y < 0 || x >= W || y >= H) return -1;
     return Math.floor(y / CELL) * cols + Math.floor(x / CELL);
   };

@@ -17,7 +17,7 @@ import type { ChocoBreakParams } from '../families/chocobreak';
 import { createBrusselsView } from './brusselsView';
 import { createPolygonView } from './polygonView';
 import type { PolygonParams } from '../families/polygon';
-import { createDomineeringView } from './domineeringView';
+import { createGraveView } from './graveView';
 import type { DomineeringParams } from '../families/domineering';
 import { createHackenbushView } from './hackenbushView';
 import type { HackenbushParams } from '../families/hackenbush';
@@ -61,7 +61,7 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'polygon':
       return createPolygonView((params as PolygonParams).n);
     case 'domineering':
-      return createDomineeringView(params as DomineeringParams);
+      return createGraveView(params as DomineeringParams);
     case 'hackenbush':
       return createHackenbushView(params as HackenbushParams);
     case 'territory': {

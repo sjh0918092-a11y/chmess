@@ -430,6 +430,11 @@ p { margin: 0; }
     container-type: size; --board: min(calc(100cqw - 56px), calc(100cqh - 76px), 600px);
   }
   .paper .board-fig { justify-content: safe center; }
+  /* 묘지는 정수 배율이 끊기지 않게 판 크기 상한을 넓힌다 */
+  .paper .board-fig:has(.grave-view) { --board: min(calc(100cqw - 24px), calc(100cqh - 68px), 1200px); }
+  .paper:has(.grave-view) { row-gap: 8px; }
+  .paper:has(.grave-view) .lead:empty { display: none; }
+  .paper .board-fig:has(.grave-view) { padding-top: 4px; }
   .paper:has(.skull-view, .finger-view) { row-gap: 8px; }
   .paper:has(.skull-view, .finger-view) .lead:empty { display: none; }
   .paper .board-fig:has(.skull-view, .finger-view) { padding-top: 4px; }
@@ -889,8 +894,20 @@ h1, h2, h3 { font-weight: 400; }
 .polygon-draft.visible { display: inline; }
 .polygon-draft.snap { stroke-dasharray: none; }
 .polygon-draft.rejected { stroke: var(--faint); stroke-dasharray: none; }
-.domino-view, .hack-view, .toads-view, .fox-view { width: var(--board); user-select: none; }
-.domino-board, .hack-board, .toads-board, .fox-board { display: block; width: 100%; overflow: visible; }
+.hack-view, .toads-view, .fox-view { width: var(--board); user-select: none; }
+.hack-board, .toads-board, .fox-board { display: block; width: 100%; overflow: visible; }
+/* 매장: 칸 크기는 그림 배율에 맞춰 코드에서 정한다 */
+.grave-view { position: relative; display: grid; justify-items: center; width: 100%; user-select: none; }
+.grave-sizer { position: absolute; top: 0; width: var(--board); height: 0; visibility: hidden; pointer-events: none; }
+.grave-board { position: relative; display: block; shape-rendering: crispEdges; }
+.grave-board image { image-rendering: pixelated; }
+.grave-ground { fill: var(--rule); }
+.grave-frame, .graves .pit-edge { fill: var(--ink); }
+.graves .pit { fill: var(--rule); }
+.graves .first .mark { fill: var(--light); }
+.graves .second .mark { fill: var(--ink); }
+.grave-view.interactive.can-place .grave-board { cursor: var(--cursor-pointer); }
+.board-wrap:has(.grave-view) { width: 100%; }
 .domino-frame { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .domino-grid line { stroke: var(--rule); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .domino-coords text { fill: var(--muted); font-size: 11px; text-anchor: middle; dominant-baseline: central; }
@@ -901,7 +918,6 @@ h1, h2, h3 { font-weight: 400; }
 .domino-pieces .second rect.mark { fill: var(--ink); stroke: none; }
 .domino-preview { display: none; fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .domino-preview.visible { display: inline; }
-.domino-view.interactive.can-place .domino-board { cursor: var(--cursor-pointer); }
 .domino-pieces polygon { stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
 .domino-pieces .first polygon { fill: var(--ink); }
 .domino-pieces .second polygon { fill: var(--light); }

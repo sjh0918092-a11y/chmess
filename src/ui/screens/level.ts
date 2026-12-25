@@ -591,7 +591,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 잠에서 깸 ----------
   let wakeEl: HTMLElement | null = null;
   let ceiling: Ceiling | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
-  /** 도전 실패로 영혼이 0보다 작아지게 됐다: 영혼은 건드리지 않고, 악몽에서 깼다가 다시 잠들면 도전 직전(연구 화면)으로 */
+  /** 도전 실패로 영혼이 0 이하가 되게 됐다: 영혼은 건드리지 않고, 악몽에서 깼다가 다시 잠들면 도전 직전(연구 화면)으로 */
   function wakeUp() {
     actions.replaceChildren();
     proof = null;

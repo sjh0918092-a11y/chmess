@@ -38,11 +38,14 @@ test('영혼은 10을 넘는 몫을 버린다', () => {
   progress.reset();
 });
 
-test('도전에 져서 영혼이 0보다 작아지면 잠에서 깨고, 0까지는 아니며 깬 레벨도 아니다', () => {
+test('도전에 져서 영혼이 0 이하가 되면 잠에서 깨고, 1이라도 남거나 깬 레벨이면 아니다', () => {
+  progress.reset();
+  for (let i = 0; i < 5; i++) progress.paySpar(); // 3
+  assert.equal(progress.failEndsGame('two-piles-gate'), false); // 3 → 1
   progress.reset();
   for (let i = 0; i < 3; i++) progress.fail('two-piles-gate'); // 8 → 2
   assert.equal(progress.soul(), 2);
-  assert.equal(progress.failEndsGame('two-piles-gate'), false); // 2 → 0은 아직
+  assert.equal(progress.failEndsGame('two-piles-gate'), true); // 2 → 0
   progress.fail('two-piles-gate');
   assert.equal(progress.soul(), 0);
   assert.equal(progress.failEndsGame('two-piles-gate'), true); // 0 → −2

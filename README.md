@@ -1,4 +1,4 @@
-# Higher-Order Truths about Chmess — 데모
+# Higher-Order Dreams about Chmess — 데모
 
 사이트: https://sjh0918092-a11y.github.io/chmess/
 

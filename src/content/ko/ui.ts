@@ -2,8 +2,8 @@
 import type { Verdict } from "../../core/types";
 
 export const ui = {
-  title: "Higher-Order Truths about Chmess",
-  subtitle: "체메스에 관한 고차원적 진리들",
+  title: "Higher-Order Dreams about Chmess",
+  subtitle: "체메스에 관한 고차원적 꿈들",
   kingDemo: "킹 체스판",
   kingPiece: "킹",
   kingMoveRange: "이동 가능한 칸",

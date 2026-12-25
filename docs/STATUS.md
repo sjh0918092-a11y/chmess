@@ -4,6 +4,8 @@
 
 이 문서는 현재 구현을 설명합니다. 원문 기획서와 다른 결정은 아래에 정리하며, 레벨의 실제 크기·순서는 `src/levels/levels.ts`, 화면 규칙은 `src/content/ko/levels.ts`를 기준으로 확인합니다.
 
+제목은 악몽 설정에 맞춰 원래의 Higher-Order Truths about Chmess(대니얼 데닛의 논문 제목)에서 Higher-Order Dreams about Chmess로 바꿨습니다. 게임 안의 진리는 이름을 그대로 둡니다.
+
 ## 구현됨
 
 ### 핵심 흐름

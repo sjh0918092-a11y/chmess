@@ -4,8 +4,9 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 type Rgb = [number, number, number];
 
 /** 불투명한 점은 light·dark 두 색이어야 한다. 원본과 높이가 같으면 그대로 복사한다. */
-export function ditherResize(image: HTMLImageElement, height: number, light: Rgb, dark: Rgb): HTMLCanvasElement {
-  const sw = image.naturalWidth, sh = image.naturalHeight;
+export function ditherResize(image: HTMLImageElement | HTMLCanvasElement, height: number, light: Rgb, dark: Rgb): HTMLCanvasElement {
+  const sw = image instanceof HTMLImageElement ? image.naturalWidth : image.width;
+  const sh = image instanceof HTMLImageElement ? image.naturalHeight : image.height;
   const ratio = sh / height;
   const width = Math.max(1, Math.round(sw / ratio));
   const canvas = document.createElement('canvas');

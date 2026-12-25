@@ -678,7 +678,7 @@ h1, h2, h3 { font-weight: 400; }
   content: ''; position: absolute; inset: 3px; background: var(--ink); pointer-events: none;
   mask: var(--bite-frame) 0 0 / 100% 100% no-repeat; -webkit-mask: var(--bite-frame) 0 0 / 100% 100% no-repeat;
 }
-.chomp-cell .chomp-skull { color: var(--ink); pointer-events: none; }
+.chomp-cell .chomp-skull { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .keyhole-board { border: 0; }
 .keyhole-cell { background: var(--bg); }
 .keyhole-cell.dark { background: var(--rule); }

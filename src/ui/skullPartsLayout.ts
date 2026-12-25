@@ -18,8 +18,10 @@ export const SKULL_SIZE = 200;
 /** 뒤에서 앞으로 그리는 순서. 그룹 이름은 그림이 없으므로 뺀다. */
 export const SKULL_PARTS = sheet.meta.layers.map(layer => layer.name).filter(name => name in sheet.frames);
 
-const JAW = new Set(SKULL_PARTS.filter(name =>
-  name === 'Layer 1' || name === 'Lower gum cover' || name.startsWith('tooth_lower_')));
+/** 아래턱에 딸린 조각. hidden에 넘기면 아래턱 없는 해골이 된다. */
+export const JAW_PARTS = SKULL_PARTS.filter(name =>
+  name === 'Layer 1' || name === 'Lower gum cover' || name.startsWith('tooth_lower_'));
+const JAW = new Set(JAW_PARTS);
 
 /** 그릴 조각을 순서대로 돌려준다. sx·sy·w·h는 시트에서 자를 칸, x·y는 200×200 캔버스에서 놓을 자리. */
 export function skullLayout(pose: SkullPose = {}) {

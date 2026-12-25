@@ -843,6 +843,11 @@ h1, h2, h3 { font-weight: 400; }
 /* 잠에서 깸: 도전하다 영혼이 바닥나면 바로 방 천장으로 바뀐다. 꿈 밖이라 초록과 LCD 줄무늬를 쓰지 않는다. */
 .wake { position: fixed; inset: 0; z-index: 21; overflow: hidden; background: #0c0c0c; }
 body:has(.wake)::after { display: none; }
+/* 커서도 초록을 뺀다. 눈꺼풀 위에서도 바뀌게 body에서 정한다 */
+body:has(.wake) {
+  --cursor-default: url('../assets/cursors/arrow-gray.svg') 0 0, default;
+  --cursor-pointer: url('../assets/cursors/hand-gray.svg') 12 0, pointer;
+}
 .ceiling { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
 /* GAME OVER와 버튼은 함께 떠오른다 */
 .wake-menu {
@@ -852,8 +857,13 @@ body:has(.wake)::after { display: none; }
 .wake.quick .wake-menu { transition-duration: .5s; }
 .wake.shown .wake-menu { opacity: 1; visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .wake .wake-menu { transition: none; } }
-/* 점무늬 위에서도 읽히게 글자에도 버튼처럼 어두운 칸을 깐다 */
-.wake-title { margin: 0; padding: 4px 20px; background: #0c0c0c; color: #c8c8c8; font-size: clamp(32px, 6vh, 64px); line-height: 1.25; white-space: nowrap; }
+/* 메인 제목과 같은 글꼴. 20의 배수 크기라야 점이 고르다. 점무늬 위에서도 읽히게 버튼처럼 어두운 칸을 깐다 */
+.wake-title {
+  margin: 0; padding: 4px 20px; background: #0c0c0c; color: #c8c8c8; white-space: nowrap;
+  font-family: 'Kodus Pixel', 'Galmuri11', serif; font-size: 40px; font-weight: 400; line-height: 1.2;
+}
+@media (min-width: 1000px) { .wake-title { font-size: 60px; } }
+@media (min-width: 1800px) { .wake-title { font-size: 80px; } }
 .wake .btn { min-width: 200px; background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none; }
 .wake .btn:hover:not(:disabled) { background: #c8c8c8; color: #0c0c0c; }
 .talk-window {

@@ -20,7 +20,7 @@ import { createPolygonView } from './polygonView';
 import type { PolygonParams } from '../families/polygon';
 import { createGraveView } from './graveView';
 import type { DomineeringParams } from '../families/domineering';
-import { createHackenbushView } from './hackenbushView';
+import { createBoneView } from './boneView';
 import type { HackenbushParams } from '../families/hackenbush';
 import { territory } from '../families/territory';
 import { createToadsView } from './toadsView';
@@ -62,7 +62,7 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'domineering':
       return createGraveView(params as DomineeringParams);
     case 'hackenbush':
-      return createHackenbushView(params as HackenbushParams);
+      return createBoneView(params as HackenbushParams);
     case 'territory': {
       const p = params as SpacingParams;
       return createSpacingView(p.rows, p.cols, territory);

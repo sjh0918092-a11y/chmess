@@ -89,7 +89,7 @@ export const allLevels: LevelDef[] = [
   // ---------- 5장 합 ----------
   { id: 'three-piles-123', number: 20, chapter: 'sum', family: 'twopiles', params: { piles: [1, 2, 3] } satisfies TwoPilesParams },
   { id: 'three-piles-345', number: 21, chapter: 'sum', family: 'twopiles', params: { piles: [3, 4, 5] } satisfies TwoPilesParams },
-  // 가지가 갈라진 나무 세 그루. 무더기로 치면 1·5·2와 같다.
+  // 갈라진 뼈 세 줄기. 무더기로 치면 1·5·2와 같다.
   { id: 'hackenbush-1', number: 19, chapter: 'sum', family: 'hackenbush', params: {
     nodes: [[1, 0], [1, 1], [0.3, 2], [1.7, 2], [4, 0], [4, 1], [4, 2], [3.3, 3], [4.7, 3], [4.7, 4], [7, 0], [7, 1], [7, 2]],
     edges: [[0, 1], [1, 2], [1, 3], [4, 5], [5, 6], [6, 7], [6, 8], [8, 9], [10, 11], [11, 12]],
@@ -100,7 +100,7 @@ export const allLevels: LevelDef[] = [
   // 여우와 사냥개만 목표 지점에 닿는 게임이라 마지막에 둔다.
   { id: 'domineering-4x5', number: 22, chapter: 'asymmetry', family: 'domineering', params: { rows: 4, cols: 5 } satisfies DomineeringParams },
   { id: 'toads-3-3', number: 25, chapter: 'asymmetry', family: 'toads', params: { board: 'TTT...FFF' } satisfies ToadsParams },
-  // 합 장의 나무 베기와 같은 나무에 주인만 붙였다.
+  // 합 장의 골절과 같은 모양에 주인만 붙였다.
   { id: 'hackenbush-owned', number: 26, chapter: 'asymmetry', family: 'hackenbush', params: {
     nodes: [[1, 0], [1, 1], [0.3, 2], [1.7, 2], [4, 0], [4, 1], [4, 2], [3.3, 3], [4.7, 3], [4.7, 4], [7, 0], [7, 1], [7, 2]],
     edges: [[0, 1], [1, 2], [1, 3], [4, 5], [5, 6], [6, 7], [6, 8], [8, 9], [10, 11], [11, 12]],

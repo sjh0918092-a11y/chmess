@@ -1,0 +1,178 @@
+// 골절(해켄부시) 화면: 땅에서 솟은 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
+import sheetUrl from '../assets/bones/bones.webp';
+import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
+import { inkBone, type BoneLook } from '../ui/boneDots';
+import { h } from '../ui/dom';
+import { svg } from './svg';
+import type { BoardView, ViewOptions } from './types';
+
+const UNIT = 60;
+const PAD = 30;
+/** 시트에서 뼈마다의 [왼쪽, 너비, 높이]. 모두 위에 붙어 있고, 굵은 쪽이 아래다. */
+const BONES = [[0, 38, 126], [38, 46, 170], [84, 48, 186], [132, 38, 124], [170, 37, 123],
+  [207, 47, 212], [254, 48, 180], [302, 37, 123], [339, 42, 176], [381, 40, 108]] as const;
+/** 두 색 판에서 겹친 뼈 사이를 비우는 폭(점). 같은 색 뼈가 이어져도 몇 개인지 보이게 한다 */
+const GAP = 2;
+/** 관절에서 앞뒤로 겹치는 길이, 땅에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
+const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
+
+/**
+ * 뼈마다 번호를 붙이고(기보 표기), 부러뜨려도 번호는 그대로 둔다.
+ * 주인이 있는 판에서는 선공의 뼈를 검게, 후공의 뼈를 희게 그린다.
+ * 뼈에 마우스를 올리면 그 뼈와 함께 떨어질 뼈를 점선으로 보여 주고, 누르면 부러뜨린다.
+ */
+export function createBoneView(params: HackenbushState['p']): BoardView {
+  const xs = params.nodes.map(([x]) => x), ys = params.nodes.map(([, y]) => y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), maxY = Math.max(...ys);
+  const W = (maxX - minX) * UNIT + 2 * PAD, H = maxY * UNIT + 2 * PAD;
+  const at = (i: number): [number, number] => [(params.nodes[i][0] - minX) * UNIT + PAD, (maxY - params.nodes[i][1]) * UNIT + PAD];
+  /** 뼈의 [아래 끝, 위 끝] */
+  const ends = params.edges.map(([a, b]) => (params.nodes[a][1] <= params.nodes[b][1] ? [at(a), at(b)] : [at(b), at(a)]));
+  const canvas = h('canvas', { class: 'bone-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hack-board', role: 'img',
+    'aria-label': '골절 판. 뼈를 누르면 부러뜨립니다.' });
+  const ground = svg('line', { x1: 0, y1: maxY * UNIT + PAD, x2: W, y2: maxY * UNIT + PAD, class: 'hack-ground' });
+  const labels = svg('g', { class: 'hack-labels' });
+  const hits = svg('g', { class: 'hack-hits' });
+  root.append(ground, labels, hits);
+  const el = h('div', { class: 'hack-view' }, canvas, root);
+
+  const nums = ends.map(([[x1, y1], [x2, y2]], i) => {
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    // 뼈의 가운데에서 옆으로 비켜 적는다. 오른쪽으로 기운 뼈는 오른쪽, 나머지는 왼쪽
+    const gap = x2 > x1 ? -19 : 19;
+    const t = svg('text', { x: (x1 + x2) / 2 + ((y2 - y1) / len) * gap, y: (y1 + y2) / 2 - ((x2 - x1) / len) * gap });
+    t.textContent = String(i + 1);
+    return t;
+  });
+  labels.append(...nums);
+  const hitLines = ends.map(([[x1, y1], [x2, y2]], i) => {
+    const l = svg('line', { x1, y1, x2, y2, 'data-edge': i });
+    l.addEventListener('pointerenter', () => { hover = i; paint(); });
+    l.addEventListener('pointerleave', () => { if (hover === i) { hover = -1; paint(); } });
+    l.addEventListener('click', () => { if (live() && state && canCut(state, i)) options.onMove?.(i); });
+    return l;
+  });
+  hits.append(...hitLines);
+  // 관절에서는 아래쪽 뼈가 앞에 온다
+  const order = ends.map((_, i) => i).sort((a, b) => ends[a][0][1] - ends[b][0][1]);
+
+  let state: HackenbushState | null = null;
+  let options: ViewOptions = { interactive: false };
+  let hover = -1;
+  let disposed = false;
+  /** 지금 크기로 찍어 둔 뼈. x·y는 캔버스에서의 자리 */
+  let bones: { x: number; y: number; solid: HTMLCanvasElement; ghost: HTMLCanvasElement }[] = [];
+  const live = () => !!state && options.interactive && !hackenbush.outcome(state);
+
+  const image = new Image();
+  const theme = getComputedStyle(document.documentElement);
+  const rgb = (name: string): [number, number, number] => {
+    const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
+    return [n >> 16, n >> 8 & 255, n & 255];
+  };
+  const light = rgb('--light'), ink = rgb('--ink');
+
+  /** 뼈 i를 배율 scale(판 1단위의 물리 픽셀 수)에서 찍는다 */
+  function render(i: number, scale: number) {
+    const [[x1, y1], [x2, y2]] = ends[i];
+    const [sx, sw, sh] = BONES[i % BONES.length];
+    const unit = UNIT * scale;
+    const angle = Math.atan2(x2 - x1, y1 - y2);
+    const span = Math.hypot(x2 - x1, y2 - y1) * scale;
+    const below = (y1 === maxY * UNIT + PAD ? BURIED : OVERLAP) * unit, above = OVERLAP * unit;
+    const length = span + below + above;
+    const width = Math.min(THICK * unit, Math.max(THIN * unit, sw * length / sh));
+    const reach = Math.ceil(Math.max(span + above, below) + width);
+    const x = Math.round(x1 * scale) - reach, y = Math.round(y1 * scale) - reach;
+    const draw = (look: BoneLook) => {
+      const one = h('canvas', { width: reach * 2, height: reach * 2 });
+      const context = one.getContext('2d', { willReadFrequently: true })!;
+      context.imageSmoothingQuality = 'high';
+      context.translate(reach, reach);
+      context.rotate(angle);
+      context.drawImage(image, sx, 0, sw, sh, -width / 2, -span - above, width, length);
+      const pixels = context.getImageData(0, 0, one.width, one.height);
+      inkBone(pixels.data, one.width, look, light, ink);
+      context.putImageData(pixels, 0, 0);
+      return one;
+    };
+    const owner = params.owners?.[i];
+    return { x, y, solid: draw(owner === undefined ? 'plain' : owner === 0 ? 'black' : 'white'), ghost: draw('ghost') };
+  }
+
+  /** 점 하나가 물리 픽셀 하나에 놓이게 크기와 자리를 맞춘다. */
+  function resize() {
+    if (disposed || !image.naturalWidth) return;
+    const dpr = window.devicePixelRatio || 1, box = root.getBoundingClientRect();
+    const width = Math.round(box.width * dpr), height = Math.round(box.height * dpr);
+    if (!width || !height) return;
+    if (width !== canvas.width || !bones.length) {
+      canvas.width = width; canvas.height = height;
+      canvas.style.width = `${width / dpr}px`; canvas.style.height = `${height / dpr}px`;
+      bones = ends.map((_, i) => render(i, width / W));
+      el.dataset.loaded = 'true';
+    }
+    paint();
+  }
+  function align() {
+    const dpr = window.devicePixelRatio || 1, box = el.getBoundingClientRect();
+    canvas.style.left = `${Math.round(box.left * dpr) / dpr - box.left}px`;
+    canvas.style.top = `${Math.round(box.top * dpr) / dpr - box.top}px`;
+  }
+
+  function paint() {
+    if (!state || disposed) return;
+    const s = state;
+    const cutting = live() && hover >= 0 && canCut(s, hover) ? hover : -1;
+    const after = cutting >= 0 ? grounded(s.p, s.alive & ~(1 << cutting)) : s.alive;
+    nums.forEach((n, i) => {
+      n.setAttribute('class', s.alive >> i & 1 ? '' : 'gone');
+      hitLines[i].setAttribute('class', live() && canCut(s, i) ? 'live' : '');
+    });
+    if (!bones.length) return;
+    align();
+    const context = canvas.getContext('2d')!;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.save();
+    context.beginPath(); // 땅 아래는 묻혀서 보이지 않는다
+    context.rect(0, 0, canvas.width, Math.round((maxY * UNIT + PAD) * canvas.width / W));
+    context.clip();
+    for (const i of order) {
+      if (!(s.alive >> i & 1)) continue;
+      const { x, y, solid, ghost } = bones[i];
+      if (params.owners) {
+        context.globalCompositeOperation = 'destination-out';
+        for (const dx of [-GAP, 0, GAP]) for (const dy of [-GAP, 0, GAP]) context.drawImage(solid, x + dx, y + dy);
+        context.globalCompositeOperation = 'source-over';
+      }
+      context.drawImage(after >> i & 1 ? solid : ghost, x, y);
+    }
+    context.restore();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(el);
+  window.addEventListener('resize', resize);
+  image.addEventListener('load', resize, { once: true });
+  image.addEventListener('error', () => {
+    if (!disposed) el.append(h('p', { role: 'alert' }, '뼈를 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
+  }, { once: true });
+  image.src = sheetUrl;
+
+  return {
+    el,
+    update(raw, opts) {
+      state = raw as HackenbushState;
+      options = opts;
+      hover = -1;
+      el.classList.toggle('interactive', live());
+      paint();
+    },
+    dispose() {
+      disposed = true;
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
+    },
+  };
+}

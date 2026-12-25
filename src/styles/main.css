@@ -907,8 +907,8 @@ body:has(.wake)::after { display: none; }
 .polygon-draft.visible { display: inline; }
 .polygon-draft.snap { stroke-dasharray: none; }
 .polygon-draft.rejected { stroke: var(--faint); stroke-dasharray: none; }
-.hack-view, .toads-view, .fox-view { width: var(--board); user-select: none; }
-.hack-board, .toads-board, .fox-board { display: block; width: 100%; overflow: visible; }
+.hack-view, .toads-view, .fox-view { position: relative; width: var(--board); user-select: none; }
+.hack-board, .toads-board, .fox-board { position: relative; display: block; width: 100%; overflow: visible; }
 /* 매장: 칸 크기는 그림 배율에 맞춰 코드에서 정한다 */
 .grave-view { position: relative; display: grid; justify-items: center; width: 100%; user-select: none; }
 .grave-sizer { position: absolute; top: 0; width: var(--board); height: 0; visibility: hidden; pointer-events: none; }
@@ -950,15 +950,10 @@ body:has(.wake)::after { display: none; }
 .fox-dot.on-black { stroke: var(--light); }
 .mark-on-black { fill: var(--bg); }
 .hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.hack-branches line { stroke: var(--ink); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.hack-branches line.gone, .hack-labels text.gone, .hack-joints rect.gone { display: none; }
-.hack-branches line.cut, .hack-branches line.falling { stroke-dasharray: 4 4; }
-.owned .hack-branches line { stroke-width: 9px; stroke-linecap: butt; }
-.owned .hack-branches line.core { stroke: var(--light); stroke-width: 4px; }
-.owned .hack-branches line.cut, .owned .hack-branches line.falling { stroke-dasharray: 5 5; }
-.hack-joints rect { fill: var(--ink); }
+.hack-labels text.gone { display: none; }
+.bone-canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 .hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.hack-hits line { stroke: transparent; stroke-width: 18px; stroke-linecap: round; pointer-events: none; }
+.hack-hits line { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }
 
 /* ---------- 개안(따로따로) ---------- */

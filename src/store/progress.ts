@@ -80,7 +80,7 @@ export const progress = {
     save();
     return true;
   },
-  /** 이번 도전에 지면 영혼이 0보다 작아지는가. 그러면 게임 오버이고, 영혼은 도전 직전 그대로 둔다. */
+  /** 이번 도전에 지면 영혼이 0보다 작아지는가. 그러면 잠에서 깨고, 영혼은 도전 직전 그대로 둔다. */
   failEndsGame(id: string): boolean {
     return !this.level(id).cleared && data.soul - SOUL_FAIL_COST < SOUL_MIN;
   },

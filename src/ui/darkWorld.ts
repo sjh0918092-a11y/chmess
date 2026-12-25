@@ -1,6 +1,6 @@
 // 어둠(감은 눈 속): 도전하는 동안 화면의 명암을 뒤집는다. 바탕은 먹색, 글자와 선은 초록이 된다.
 // 그림마다 색을 다시 칠하지 않고, 화면 전체를 덮은 투명한 막(backdrop-filter)이 뒤의 색을 바꾼다.
-// 막은 눈꺼풀과 GAME OVER보다 아래에 있어(z-index) 둘의 검은색은 그대로다.
+// 막은 눈꺼풀과 잠에서 깬 화면보다 아래에 있어(z-index) 둘의 색은 그대로다.
 import { h } from './dom';
 
 type Rgb = readonly [number, number, number];

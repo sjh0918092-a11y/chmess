@@ -38,7 +38,7 @@ test('영혼은 10을 넘는 몫을 버린다', () => {
   progress.reset();
 });
 
-test('도전에 져서 영혼이 0보다 작아지면 게임 오버이고, 0까지는 아니며 깬 레벨도 아니다', () => {
+test('도전에 져서 영혼이 0보다 작아지면 잠에서 깨고, 0까지는 아니며 깬 레벨도 아니다', () => {
   progress.reset();
   for (let i = 0; i < 3; i++) progress.fail('two-piles-gate'); // 8 → 2
   assert.equal(progress.soul(), 2);

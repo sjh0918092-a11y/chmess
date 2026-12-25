@@ -14,6 +14,8 @@ export const QUICK_CLOSE_KEYS: readonly Key[] = [[0, 1], [450, 0], [700, 0]];
 export const QUICK_OPEN_KEYS: readonly Key[] = [[0, 0], [150, 0], [750, 1]];
 /** 감은 눈 속의 화면이 어둠에서 떠오르는 시간, 다시 어둠에 잠기는 시간(ms) */
 const SURFACE = 800, SINK = 350;
+/** 다시 잠들 때 꿈이 떠오르는 시간(ms) */
+const DREAM = 1500;
 
 /** 시각 ms에서 눈을 뜬 정도 */
 export function openness(keys: readonly Key[], ms: number): number {
@@ -115,6 +117,11 @@ function fade(from: number, to: number, duration: number, onDone: () => void) {
 export const enterClosedEyes = (change: () => void, onDone: () => void) => run(QUICK_CLOSE_KEYS, () => {
   change();
   fade(1, 0, SURFACE, () => { clearEyelids(); onDone(); });
+});
+/** 깨어 있다가 천천히 다시 잠든다. 감은 어둠 속에서 꿈이 떠오른다. change는 다 감았을 때 부른다. */
+export const fallAsleep = (change: () => void, onDone: () => void) => run(CLOSE_KEYS, () => {
+  change();
+  fade(1, 0, DREAM, () => { clearEyelids(); onDone(); });
 });
 /** 감은 눈 속의 화면이 어둠에 잠기고, 눈을 뜨면 바깥이다. change는 다 잠겼을 때 부른다. */
 export const leaveClosedEyes = (change: () => void, onDone: () => void) => fade(0, 1, SINK, () => {

@@ -825,7 +825,7 @@ h1, h2, h3 { font-weight: 400; }
 }
 /* 어둠 속 눈: 글자보다 위, 결과 카드(10)보다 아래 */
 .watchers { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; image-rendering: pixelated; }
-/* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, GAME OVER(21)보다 아래 */
+/* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, 잠에서 깬 화면(21)보다 아래 */
 .dark-veil { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 /* 막을 거치면 바탕색이 먹색이 되므로, 카드 뒤를 어둡게 하려면 바탕색으로 덮는다 */
 .dark-world .backdrop { background: rgb(135 164 81 / 60%); }
@@ -850,19 +850,17 @@ h1, h2, h3 { font-weight: 400; }
 /* ---------- 레벨 화면의 안내 글 ----------
    화면은 어둡게 덮지 않는다(판이 보이게). 덮개는 투명하지만 클릭을 받아 판과 버튼을 막는다. */
 .screen.virtual-screen.talk-overlay { z-index: 20; background: transparent; cursor: var(--cursor-pointer); }
-/* GAME OVER: 화면이 1.5초 동안 어두워진 뒤(in) 글자와 버튼이 떠오르고(shown), 버튼을 누르면 다시 밝아진다(leaving) */
-.game-over {
-  position: fixed; inset: 0; z-index: 21; display: grid; place-content: center; justify-items: center; gap: 48px;
-  background: #000; color: var(--bg); opacity: 0; transition: opacity 1.5s linear;
+/* 잠에서 깸: 도전하다 영혼이 바닥나면 바로 방 천장으로 바뀐다. 꿈 밖이라 초록과 LCD 줄무늬를 쓰지 않는다. */
+.wake { position: fixed; inset: 0; z-index: 21; overflow: hidden; background: #0c0c0c; }
+body:has(.wake)::after { display: none; }
+.ceiling { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+.wake .btn {
+  /* .btn:active가 transform을 쓰므로 가운데 맞춤에 transform을 쓰지 않는다 */
+  position: absolute; left: 0; right: 0; top: 72%; width: fit-content; min-width: 200px; margin: 0 auto;
+  background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none;
 }
-.game-over.in { opacity: 1; }
-.game-over.leaving { opacity: 0; pointer-events: none; }
-.game-over > * { transition: opacity 1.5s linear; }
-.game-over:not(.shown) > * { opacity: 0; } /* 비활성 버튼의 투명도(.35)보다 앞선다 */
-.game-over-title { font-size: 72px; line-height: 1; letter-spacing: .05em; }
-.game-over .btn { min-width: 240px; background: #000; color: var(--bg); border-color: var(--bg); box-shadow: none; }
-.game-over .btn:hover:not(:disabled) { background: var(--bg); color: #000; }
-@media (prefers-reduced-motion: reduce) { .game-over, .game-over > * { transition: none; } }
+.wake .btn:hover:not(:disabled) { background: #c8c8c8; color: #0c0c0c; }
+.wake:not(.shown) .btn { visibility: hidden; }
 .talk-window {
   position: absolute; left: 6px; right: calc(640px - 484px); bottom: 3px; display: flex; min-height: 48px;
   background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);

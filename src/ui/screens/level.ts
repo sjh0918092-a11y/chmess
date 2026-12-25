@@ -23,7 +23,8 @@ import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
-import { clearEyelids, enterClosedEyes, eyelidsRemaining, leaveClosedEyes } from '../eyelids';
+import { createCeiling, type Ceiling } from '../ceiling';
+import { clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
@@ -42,8 +43,8 @@ const solutions = new Map<string, Solution>();
 const AI_DELAY = 600;
 /** 도전에서 기다리는 시간. 어둠 속 눈들이 떠서 판을 보는 것이 보이게 더 길다. */
 const AI_DELAY_PROOF = 1100;
-/** GAME OVER 글자·버튼이 떠오르는 시간, 다시 밝아지는 시간(ms). CSS .game-over transition과 같게 */
-const GAME_OVER_FADE = 1500;
+/** 처음 깼을 때 천장만 보여 주는 시간(ms). 그 뒤에 버튼이 나온다 */
+const FIRST_WAKE = 2000;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
@@ -587,33 +588,44 @@ export function levelScreen(lv: LevelDef): Screen {
     }, el.querySelector('.paper') ?? undefined);
   }
 
-  // ---------- 게임 오버 ----------
-  let gameOverEl: HTMLElement | null = null;
-  /** 도전 실패로 영혼이 0보다 작아지게 됐다: 영혼은 건드리지 않고, 암전 → GAME OVER → 도전 직전(연구 화면)으로 */
-  function gameOver() {
+  // ---------- 잠에서 깸 ----------
+  let wakeEl: HTMLElement | null = null;
+  let ceiling: Ceiling | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
+  /** 도전 실패로 영혼이 0보다 작아지게 됐다: 영혼은 건드리지 않고, 악몽에서 깼다가 다시 잠들면 도전 직전(연구 화면)으로 */
+  function wakeUp() {
     actions.replaceChildren();
     proof = null;
-    const retry = h('button', { class: 'btn', type: 'button', disabled: true }, ui.gameOverRetry);
-    const screenEl = h('div', { class: 'game-over', role: 'dialog', 'aria-label': ui.gameOver },
-      h('p', { class: 'game-over-title' }, ui.gameOver), retry);
-    retry.addEventListener('click', () => {
-      retry.disabled = true;
-      enterStudy();
-      screenEl.classList.add('leaving'); // 다시 밝아진다
-      later(() => { screenEl.remove(); if (gameOverEl === screenEl) gameOverEl = null; }, GAME_OVER_FADE);
+    const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
+    ceiling ??= createCeiling();
+    const screenEl = h('div', { class: 'wake', role: 'dialog', 'aria-label': ui.awake }, ceiling.el, again);
+    again.addEventListener('click', () => {
+      again.disabled = true;
+      throughDark(fallAsleep, () => {
+        screenEl.remove();
+        wakeEl = null;
+        dropCeiling();
+        music.setSilent(false);
+        enterStudy();
+      });
     });
-    gameOverEl = screenEl;
-    (document.activeElement as HTMLElement | null)?.blur(); // 어두워지는 동안 뒤의 버튼이 눌리지 않게
+    wakeEl = screenEl;
+    (document.activeElement as HTMLElement | null)?.blur();
+    // 꿈이 뚝 끊긴다: 서서히 바뀌지 않고, 음악도 그 순간 멎는다
     el.append(screenEl);
-    // 다음 프레임부터 서서히 어두워지고, 다 어두워지면 글자와 버튼이 떠오른다
-    requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.add('in')));
-    later(() => {
+    endDark();
+    music.setSilent(true);
+    // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
+    const show = () => {
       screenEl.classList.add('shown');
-      sfx.play('result'); // 결과 카드 대신 GAME OVER 글자가 뜰 때
-      endDark(); // 화면이 다 검으므로 바뀌는 것이 보이지 않는다
-      retry.disabled = false;
-      retry.focus({ preventScroll: true });
-    }, GAME_OVER_FADE);
+      again.disabled = false;
+      again.focus({ preventScroll: true });
+    };
+    if (progress.hasSeenTalk('wake')) show();
+    else { progress.markTalkSeen('wake'); later(show, FIRST_WAKE); }
+  }
+  function dropCeiling() {
+    ceiling?.dispose();
+    ceiling = null;
   }
 
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
@@ -803,6 +815,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
+    if (progress.failEndsGame(lv.id)) ceiling ??= createCeiling();
     throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, () => {
       watchers = createWatchers(el);
       watch('waiting');
@@ -854,11 +867,16 @@ export function levelScreen(lv: LevelDef): Screen {
       match.over = true;
       syncLayer();
       watch('lost');
-      if (progress.failEndsGame(lv.id)) { gameOver(); return; }
+      if (progress.failEndsGame(lv.id)) { wakeSoon(proof); return; }
       showFail(progress.fail(lv.id));
     });
     actions.replaceChildren(resign);
     renderMatch(false);
+  }
+
+  /** 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 깬다 */
+  function wakeSoon(p: Proof) {
+    later(() => { if (proof === p) wakeUp(); }, 900);
   }
 
   function proofGameEnded(o: Outcome) {
@@ -867,7 +885,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const pass = 'winner' in o && o.winner === g.side;
     watch(pass ? 'won' : 'lost');
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
-    if (!pass && progress.failEndsGame(lv.id)) { later(() => { if (proof === p) gameOver(); }, 900); return; }
+    if (!pass && progress.failEndsGame(lv.id)) { wakeSoon(p); return; }
     const soulLost = !pass ? progress.fail(lv.id) : 0;
     const truthBefore = truth();
     const gained = pass ? progress.clear(lv.id) : 0;
@@ -935,7 +953,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
-    if (modalOpen || gameOverEl || closingEyes) return;
+    if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
@@ -976,6 +994,8 @@ export function levelScreen(lv: LevelDef): Screen {
       disposed = true;
       if (closingEyes) clearEyelids();
       endDark();
+      dropCeiling();
+      music.setSilent(false);
       closeTreeMenu();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

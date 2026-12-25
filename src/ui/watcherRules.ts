@@ -5,7 +5,7 @@ export interface Rect { left: number; top: number; right: number; bottom: number
 /** thinking 악마 차례, waiting 내 차례, lost·won 승부가 난 뒤 */
 export type Mood = 'waiting' | 'thinking' | 'lost' | 'won';
 
-/** 내 차례에는 없고 악마 차례에만 뜬다. 영혼이 적을수록 많다. danger는 지면 게임 오버인 판 */
+/** 내 차례에는 없고 악마 차례에만 뜬다. 영혼이 적을수록 많다. danger는 지면 잠에서 깨는 판 */
 export function watcherCount(mood: Mood, soul: number, danger: boolean): number {
   if (mood === 'won' || mood === 'waiting') return 0;
   const count = danger ? 14 : soul >= 7 ? 5 : soul >= 4 ? 6 : 8;

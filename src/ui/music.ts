@@ -28,6 +28,9 @@ const LAME_DELAY_S = 1105 / 44100;
 /** 추가 층: 다음 박에서 시작해 1마디 동안 키움, 끝나면 바로 이만큼 줄임 */
 const LAYER_IN_S = BAR_S;
 const LAYER_OUT_S = 1.5;
+/** 잠에서 깰 때는 뚝 끊고(잡음이 나지 않을 만큼만), 다시 잠들면 천천히 돌아온다 */
+const SILENCE_S = 0.02;
+const UNSILENCE_S = 1.5;
 /** 14마디 층을 풀 때 8마디 끝까지 이만큼도 안 남았으면, 처음으로 돌아간 뒤에 푼다 */
 const RELEASE_MARGIN_S = 0.05;
 
@@ -39,6 +42,8 @@ interface Engine {
   ctx: AudioContext;
   main: Track; game8: Track; game14: Track;
   titleBus: GainNode; gameBus: GainNode;
+  /** 두 묶음이 모두 지나는 전체 음량. 잠에서 깬 동안 0 */
+  master: GainNode;
   layers: Record<Layer, GainNode>;
   /** 모든 루프의 0마디 시각 */
   t0: number;
@@ -50,6 +55,7 @@ let mode: Mode = 'none';
 let engine: Promise<Engine | null> | null = null;
 let rehold = 0;
 let layer: Layer | null = null;
+let silent = false;
 
 async function loadTrack(ctx: AudioContext, url: string, bars: number): Promise<Track> {
   const buffer = await loadBuffer(ctx, url);
@@ -86,8 +92,11 @@ function boot(): Promise<Engine | null> {
       const titleBus = ctx.createGain(), gameBus = ctx.createGain();
       titleBus.gain.value = 0;
       gameBus.gain.value = 0;
-      titleBus.connect(ctx.destination);
-      gameBus.connect(ctx.destination);
+      const master = ctx.createGain();
+      master.gain.value = silent ? 0 : 1;
+      master.connect(ctx.destination);
+      titleBus.connect(master);
+      gameBus.connect(master);
       const t0 = ctx.currentTime + 0.05;
       // 처음부터 게임이면(레벨에서 새로고침 등) 14마디 층을 묶지 않고 1마디부터 그대로 진행한다.
       const held = mode !== 'game';
@@ -103,7 +112,8 @@ function boot(): Promise<Engine | null> {
         loopSource(ctx, track, L8, g).start(t0, track.start);
         layers[name] = g;
       }
-      const e: Engine = { ctx, main, game8, game14, titleBus, gameBus, layers, t0, g14, g14Held: held };
+      const e: Engine = { ctx, main, game8, game14, titleBus, gameBus, master, layers, t0, g14, g14Held: held };
+      master.gain.value = silent ? 0 : 1; // 불러오는 사이에 바뀌었을 수 있다
       applyLayer(e);
       return e;
     } catch {
@@ -191,6 +201,14 @@ export const music = {
   toTitle() { void apply('title'); },
   /** 레벨·프롤로그로 갈 때(메인 북쪽은 킹이 움직이기 시작할 때) */
   toGame() { void apply('game'); },
+  /** 잠에서 깬 동안 음악을 끊는다. 루프는 무음으로 계속 돌아 박자가 어긋나지 않는다. */
+  setSilent(next: boolean) {
+    if (silent === next) return;
+    silent = next;
+    if (engine) void engine.then((e) => {
+      if (e && silent === next) fade(e.ctx, e.master.gain, next ? 0 : 1, next ? SILENCE_S : UNSILENCE_S);
+    });
+  },
   /** 대국 추가 층. 도전 대국 중 'challenge', 연습 대국 중 'bot', 대국이 없거나 끝났으면 null */
   setLayer(next: Layer | null) {
     if (layer === next) return;

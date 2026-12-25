@@ -6,7 +6,7 @@ import { JAW_PARTS, SKULL_SIZE, skullLayout } from '../ui/skullPartsLayout';
 import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
 
-const GAP = 3; // 조각 사이 틈(CSS px). 점선 테두리는 이 틈 안쪽에 붙는다.
+const GAP = 3; // 먹힐 조각의 점선 테두리를 칸 안쪽으로 들이는 폭(CSS px)
 const SKULL_ROOM = 0.54; // 칸에서 해골이 차지하는 비율. 빗면을 덮지 않게 윗면 안에 넣는다
 const dashCache = new Map<string, string>();
 
@@ -19,7 +19,7 @@ function dashedFrame(width: number, height: number, dpr: number): string {
   const key = `${w}x${hgt}`;
   let url = dashCache.get(key);
   if (url) return url;
-  const t = Math.max(1, Math.round(GAP * dpr)); // 선 굵기 = 틈 굵기
+  const t = Math.max(1, Math.round(GAP * dpr)); // 선 굵기 = 들인 폭
   const dash = 2 * t;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = hgt;
@@ -98,7 +98,7 @@ export function createChompView(rows: number, cols: number): BoardView {
   resize.observe(board);
   /** 남은 조각을 그린다. 먹힐 조각은 비우고 점선 테두리만 남긴다. */
   const paint = () => chocolate.paint(cells().map((cell) =>
-    cell.classList.contains('piece') && !cell.classList.contains('bite') ? [GAP, GAP, GAP, GAP] : null));
+    cell.classList.contains('piece') && !cell.classList.contains('bite') ? [0, 0, 0, 0] : null));
   const showBite = (pick: number) => { cells().forEach((cell, i) => {
     const bite = pick >= 0 && cell.classList.contains('piece') && chompBites(p, pick, i);
     cell.classList.toggle('bite', bite);

@@ -1,4 +1,4 @@
-// 비대칭 장. 어느 쪽이 이기는지는 일부러 적지 않는다 (만드는 사람도 답을 모르고 풀어 본다).
+// 비대칭 장. 어느 쪽이 이기는지는 일부러 적지 않는다 (풀 사람을 위해. 만드는 사람은 답을 모르는 채로 다 풀었다).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chooseMove } from '../src/ai/tenacious';

@@ -5,7 +5,7 @@ import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
 
 /**
- * 초콜릿 쪼개기 판: 조각은 원래 자리에 두고 조각 사이를 바탕색 틈으로 벌린다. 조각 안의 칸은 딱 붙인다.
+ * 해체 판: 조각은 원래 자리에 두고 조각 사이를 바탕색 틈으로 벌린다. 조각 안의 칸은 딱 붙인다.
  * 쪼갤 수 있는 홈마다 투명한 버튼을 겹쳐 두고, 마우스를 올리면 그 홈을 점선으로 보여 준다.
  */
 export function createChocoBreakView(rows: number, cols: number): BoardView {

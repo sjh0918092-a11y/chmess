@@ -3,7 +3,7 @@ import { chocobreak, type ChocoBreakState } from '../families/chocobreak';
 import { Solution, type Value } from './solution';
 
 /**
- * 초콜릿 쪼개기 전용 계산. 한 번 쪼갤 때마다 조각이 정확히 1개 늘므로 남은 쪼개기 횟수는
+ * 해체 전용 계산. 한 번 쪼갤 때마다 조각이 정확히 1개 늘므로 남은 쪼개기 횟수는
  * (칸 수 − 조각 수)로 정해져 있고, 어떻게 두든 그만큼 두고 끝난다. 국면을 열거하지 않고 이 값의 홀짝으로 정한다.
  */
 class ChocoBreakSolution extends Solution {

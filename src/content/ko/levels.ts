@@ -69,7 +69,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'chomp-4x6': {
-    name: '독이 든 초콜릿',
+    name: '중독',
     rules: [
       '가로 4칸, 세로 3칸의 초콜릿이 있습니다. 왼쪽 아래 조각에는 독이 들어 있습니다.',
       '선공부터 번갈아 남은 조각 하나를 고릅니다. 고른 조각을 왼쪽 아래 모서리로 하는 직사각형 안의 조각을 모두 먹습니다.',
@@ -77,7 +77,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'chocobreak-4x6': {
-    name: '초콜릿 쪼개기',
+    name: '해체',
     rules: [
       '가로 6칸, 세로 4칸의 초콜릿이 있습니다.',
       '선공부터 번갈아 조각 하나를 골라, 홈을 따라 끝에서 끝까지 곧게 쪼개 두 조각으로 나눕니다.',
@@ -85,7 +85,7 @@ export const levelTexts: Record<string, LevelText> = {
     ],
   },
   'chocobreak-30x30': {
-    name: '아주 큰 초콜릿 쪼개기',
+    name: '해체 2',
     rules: [
       '가로 15칸, 세로 15칸의 초콜릿이 있습니다.',
       '선공부터 번갈아 조각 하나를 골라, 홈을 따라 끝에서 끝까지 곧게 쪼개 두 조각으로 나눕니다.',

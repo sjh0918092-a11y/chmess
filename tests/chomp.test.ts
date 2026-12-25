@@ -6,7 +6,7 @@ import { solve } from '../src/solver/retrograde';
 
 const p = { rows: 4, cols: 6 };
 
-test('독이 든 초콜릿: 고른 조각을 왼쪽 아래 모서리로 하는 직사각형을 먹는다', () => {
+test('중독: 고른 조각을 왼쪽 아래 모서리로 하는 직사각형을 먹는다', () => {
   const start = chomp.init(p);
   assert.equal(chompPoison(p), 18);
   assert.equal(chomp.moves(start).length, 24);
@@ -22,7 +22,7 @@ test('독이 든 초콜릿: 고른 조각을 왼쪽 아래 모서리로 하는 �
   assert.deepEqual(b.heights, [4, 0, 0, 0, 0, 0]);
 });
 
-test('독이 든 초콜릿: 독을 먹은 쪽이 진다', () => {
+test('중독: 독을 먹은 쪽이 진다', () => {
   const start = chomp.init(p);
   for (const turn of [0, 1] as const) {
     const after = chomp.play({ ...start, turn }, chompPoison(p));
@@ -31,7 +31,7 @@ test('독이 든 초콜릿: 독을 먹은 쪽이 진다', () => {
   }
 });
 
-test('독이 든 초콜릿: 모든 도달 국면에서 규칙·계산·봇이 일치한다', () => {
+test('중독: 모든 도달 국면에서 규칙·계산·봇이 일치한다', () => {
   const start = chomp.init(p);
   const solution = solve(chomp, start);
   assert.notEqual(solution.verdict(start), 'DRAW');

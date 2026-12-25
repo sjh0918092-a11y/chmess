@@ -7,7 +7,7 @@ import { solve, solveRetrograde } from '../src/solver/retrograde';
 
 const p = { rows: 4, cols: 6 };
 
-test('초콜릿 쪼개기: 홈을 따라 조각 하나를 둘로 나누고, 자리는 그대로 둔다', () => {
+test('해체: 홈을 따라 조각 하나를 둘로 나누고, 자리는 그대로 둔다', () => {
   const start = chocobreak.init(p);
   assert.equal(chocobreak.moves(start).length, 5 + 3);
   const a = chocobreak.play(start, 'v2,0'); // b/c 세로
@@ -28,7 +28,7 @@ test('초콜릿 쪼개기: 홈을 따라 조각 하나를 둘로 나누고, 자�
   assert.equal(chocobreak.key(chocobreak.play(a, 'v4,0')), chocobreak.key(chocobreak.play(c, 'v2,0')));
 });
 
-test('초콜릿 쪼개기: 한 칸짜리만 남으면 차례인 쪽이 진다', () => {
+test('해체: 한 칸짜리만 남으면 차례인 쪽이 진다', () => {
   let s = chocobreak.init({ rows: 1, cols: 3 });
   s = chocobreak.play(s, 'v1,0');
   assert.equal(chocobreak.outcome(s), null);
@@ -37,7 +37,7 @@ test('초콜릿 쪼개기: 한 칸짜리만 남으면 차례인 쪽이 진다', 
   assert.deepEqual(chocobreak.moves(s), []);
 });
 
-test('초콜릿 쪼개기: 기보를 저장했다가 다시 불러올 수 있다', () => {
+test('해체: 기보를 저장했다가 다시 불러올 수 있다', () => {
   const tree = new HistoryTree(chocobreak, chocobreak.init(p));
   tree.play('v2,0');
   tree.play('h1,2');
@@ -47,7 +47,7 @@ test('초콜릿 쪼개기: 기보를 저장했다가 다시 불러올 수 있다
   assert.equal(back.tree.size(), tree.size());
 });
 
-test('초콜릿 쪼개기: 모든 도달 국면에서 규칙·계산·봇이 일치한다', () => {
+test('해체: 모든 도달 국면에서 규칙·계산·봇이 일치한다', () => {
   const start = chocobreak.init(p);
   const solution = solve(chocobreak, start);
   assert.notEqual(solution.verdict(start), 'DRAW');
@@ -66,7 +66,7 @@ test('초콜릿 쪼개기: 모든 도달 국면에서 규칙·계산·봇이 일
   }
 });
 
-test('초콜릿 쪼개기: 큰 판 전용 계산은 범용 솔버와 같은 승패를 내고, 900칸도 바로 끝난다', () => {
+test('해체: 큰 판 전용 계산은 범용 솔버와 같은 승패를 내고, 900칸도 바로 끝난다', () => {
   for (const q of [{ rows: 3, cols: 4 }, { rows: 4, cols: 5 }, { rows: 5, cols: 5 }]) {
     const start = chocobreak.init(q);
     const full = solveRetrograde(chocobreak, start);

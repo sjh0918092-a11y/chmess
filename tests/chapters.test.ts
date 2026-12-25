@@ -74,7 +74,7 @@ test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 
   assert.equal(nextLevel('missing'), undefined);
 });
 
-test('불변량 장은 초콜릿 쪼개기 → 아주 큰 초콜릿 쪼개기 → 정이십각형 자르기 → 브뤼셀 새싹 순서다', () => {
+test('불변량 장은 해체 → 해체 2 → 정이십각형 자르기 → 브뤼셀 새싹 순서다', () => {
   assert.deepEqual(chapterLevels('invariant').map((l) => l.id), ['chocobreak-4x6', 'chocobreak-30x30', 'polygon-20', 'brussels-2']);
   assert.equal(levelCode(levelById('chocobreak-30x30')!), '4-2');
   assert.equal(nextLevel('chocobreak-4x6')?.id, 'chocobreak-30x30');

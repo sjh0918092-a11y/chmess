@@ -848,7 +848,13 @@ body:has(.wake) {
   --cursor-default: url('../assets/cursors/arrow-gray.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand-gray.svg') 12 0, pointer;
 }
-.ceiling { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+.room-photo, .mirror-eyes { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+.bathroom { position: absolute; inset: 0; }
+/* 욕실이 먼저 어두워지고 거울 속 눈만 남는다 */
+.bathroom .room-photo { transition: opacity 1.2s; }
+.bathroom.fading .room-photo { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bathroom .room-photo { transition: none; } }
+.wake-choices { display: flex; gap: 16px; }
 /* GAME OVER와 버튼은 함께 떠오른다 */
 .wake-menu {
   position: absolute; left: 0; right: 0; top: 72%; transform: translateY(-50%);

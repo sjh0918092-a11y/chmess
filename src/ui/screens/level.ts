@@ -23,11 +23,14 @@ import { progress } from '../../store/progress';
 import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../store/records';
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
-import { createCeiling, type Ceiling } from '../ceiling';
+import ceilingPhoto from '../../assets/ceiling.webp';
+import { createBathroom, type Bathroom } from '../bathroom';
 import {
-  BLACKOUT, QUICK_BLACKOUT, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, wakeFromDream,
+  BLACKOUT, QUICK_BLACKOUT, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, sinkIntoDream, wakeFromDream,
+  walkAway,
 } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
+import { createRoomPhoto, type RoomPhoto } from '../roomPhoto';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
@@ -47,6 +50,8 @@ const AI_DELAY = 600;
 const AI_DELAY_PROOF = 1100;
 /** 영혼이 0이 된 결과를 보여 주는 시간(ms). 그 뒤에 암전된다. 두 번째부터는 짧게 한다 */
 const LOSS_HOLD = 2600, QUICK_LOSS_HOLD = 1600;
+/** 천장 사진에서 전등의 가로 위치(0~1). 옆이 잘려도 전등이 남게 한다. */
+const LAMP_X = 0.64;
 /** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 GAME OVER와 버튼이 함께 떠오른다 */
 const FIRST_WAKE = 1000;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
@@ -594,7 +599,8 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 잠에서 깸 ----------
   let wakeEl: HTMLElement | null = null;
-  let ceiling: Ceiling | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
+  let bathroom: Bathroom | null = null;
+  let ceiling: RoomPhoto | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
   /**
    * 도전 실패로 영혼이 0 이하가 되게 됐다. 패배와 영혼이 0이 되는 것을 보여 준 뒤, 암전되며 음악이 줄고, 눈을 뜨면 방이다.
    * 영혼은 실제로 깎지 않는다. 0이 된 것까지 꿈이고, 다시 잠들면 도전 직전(연구 화면)으로 돌아간다.
@@ -610,7 +616,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('p', { class: 'center' }, soulBadge(0, {
         label: soul ? ui.soulChange(soulNumber(soul), soulNumber(0)) : soulLabel(0), from: soul, size: 57,
       }))));
-    ceiling ??= createCeiling();
+    ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     later(() => {
       music.setSilent(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
       let show = () => {};
@@ -621,21 +627,29 @@ export function levelScreen(lv: LevelDef): Screen {
       });
     }, again ? QUICK_LOSS_HOLD : LOSS_HOLD);
   }
-  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 "다시 잠들기"가 함께 떠오른다. */
+  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 고를 것 두 가지가 함께 떠오른다. */
   function wakeUp(quick: boolean): () => void {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
-    ceiling ??= createCeiling();
+    const toBathroom = h('button', { class: 'btn', type: 'button', disabled: true }, ui.goToBathroom);
+    ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.gameOver }, ceiling.el,
-      h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver), again));
-    again.addEventListener('click', () => {
-      again.disabled = true;
-      throughDark(fallAsleep, () => {
-        screenEl.remove();
-        wakeEl = null;
-        dropCeiling();
-        music.setSilent(false);
-        enterStudy();
-      });
+      h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver),
+        h('div', { class: 'wake-choices' }, again, toBathroom)));
+    const freeze = () => { again.disabled = toBathroom.disabled = true; };
+    const backToDream = () => {
+      screenEl.remove();
+      wakeEl = null;
+      dropCeiling();
+      music.setSilent(false);
+      enterStudy();
+    };
+    again.addEventListener('click', () => { freeze(); throughDark(fallAsleep, backToDream); });
+    // 욕실 거울 속 얼굴에는 얻은 진리만큼 눈이 있다. 아직 꿈속이었으므로 다시 잠드는 것과 같은 곳으로 돌아간다.
+    toBathroom.addEventListener('click', () => {
+      freeze();
+      const room = bathroom ??= createBathroom(truth());
+      throughDark(walkAway, () => screenEl.replaceChildren(room.el), () =>
+        room.look(() => throughDark(sinkIntoDream, backToDream)));
     });
     wakeEl = screenEl;
     (document.activeElement as HTMLElement | null)?.blur();
@@ -643,13 +657,15 @@ export function levelScreen(lv: LevelDef): Screen {
     endDark();
     return () => {
       screenEl.classList.add('shown');
-      again.disabled = false;
+      again.disabled = toBathroom.disabled = false;
       again.focus({ preventScroll: true });
     };
   }
   function dropCeiling() {
     ceiling?.dispose();
     ceiling = null;
+    bathroom?.dispose();
+    bathroom = null;
   }
 
   /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
@@ -839,7 +855,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
-    if (progress.failEndsGame(lv.id)) ceiling ??= createCeiling();
+    if (progress.failEndsGame(lv.id)) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, () => {
       watchers = createWatchers(el);
       watch('waiting');

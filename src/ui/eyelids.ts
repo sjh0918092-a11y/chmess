@@ -128,6 +128,16 @@ export const fallAsleep = (change: () => void, onDone: () => void) => run(CLOSE_
   change();
   fade(1, 0, DREAM, () => { clearEyelids(); onDone(); });
 });
+/** 방에서 욕실로. 잠깐 깜깜해졌다가 밝아진다. change는 다 어두워졌을 때 부른다. */
+export const walkAway = (change: () => void, onDone: () => void) => fade(0, 1, 600, () => {
+  change();
+  fade(1, 0, SURFACE, () => { clearEyelids(); onDone(); });
+});
+/** 이미 깜깜한 데서 꿈이 떠오른다. */
+export const sinkIntoDream = (change: () => void, onDone: () => void) => fade(1, 1, 300, () => {
+  change();
+  fade(1, 0, DREAM, () => { clearEyelids(); onDone(); });
+});
 /** 꿈이 암전되고, 눈을 뜨면 방이다. change는 다 어두워졌을 때 부른다. */
 export const wakeFromDream = (quick: boolean) => (change: () => void, onDone: () => void) =>
   fade(0, 1, quick ? QUICK_BLACKOUT : BLACKOUT, () => {

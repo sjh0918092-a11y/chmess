@@ -844,18 +844,18 @@ h1, h2, h3 { font-weight: 400; }
 .wake { position: fixed; inset: 0; z-index: 21; overflow: hidden; background: #0c0c0c; }
 body:has(.wake)::after { display: none; }
 .ceiling { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
-.wake .btn {
-  /* .btn:active가 transform을 쓰므로 가운데 맞춤에 transform을 쓰지 않는다 */
-  position: absolute; left: 0; right: 0; top: 72%; width: fit-content; min-width: 200px; margin: 0 auto;
-  background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none;
+/* GAME OVER와 버튼은 함께 떠오른다 */
+.wake-menu {
+  position: absolute; left: 0; right: 0; top: 72%; transform: translateY(-50%);
+  display: grid; justify-items: center; gap: 20px; opacity: 0; visibility: hidden; transition: opacity 1.4s;
 }
+.wake.quick .wake-menu { transition-duration: .5s; }
+.wake.shown .wake-menu { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .wake .wake-menu { transition: none; } }
+/* 점무늬 위에서도 읽히게 글자에도 버튼처럼 어두운 칸을 깐다 */
+.wake-title { margin: 0; padding: 4px 20px; background: #0c0c0c; color: #c8c8c8; font-size: clamp(32px, 6vh, 64px); line-height: 1.25; white-space: nowrap; }
+.wake .btn { min-width: 200px; background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none; }
 .wake .btn:hover:not(:disabled) { background: #c8c8c8; color: #0c0c0c; }
-.wake:not(.shown) .btn, .wake:not(.titled) .wake-title { visibility: hidden; }
-/* 점무늬 위에서도 읽히게 버튼처럼 어두운 칸을 깐다 */
-.wake-title {
-  position: absolute; left: 0; right: 0; bottom: calc(28% + 20px); width: fit-content; margin: 0 auto; padding: 4px 20px;
-  background: #0c0c0c; color: #c8c8c8; font-size: clamp(32px, 6vh, 64px); line-height: 1.25; white-space: nowrap;
-}
 .talk-window {
   position: absolute; left: 6px; right: calc(640px - 484px); bottom: 3px; display: flex; min-height: 48px;
   background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);

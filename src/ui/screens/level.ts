@@ -47,8 +47,8 @@ const AI_DELAY = 600;
 const AI_DELAY_PROOF = 1100;
 /** 영혼이 0이 된 결과를 보여 주는 시간(ms). 그 뒤에 암전된다. 두 번째부터는 짧게 한다 */
 const LOSS_HOLD = 2600, QUICK_LOSS_HOLD = 1600;
-/** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 버튼이 나온다 */
-const FIRST_WAKE = 1500;
+/** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 GAME OVER와 버튼이 함께 떠오른다 */
+const FIRST_WAKE = 1000;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
@@ -613,22 +613,20 @@ export function levelScreen(lv: LevelDef): Screen {
     ceiling ??= createCeiling();
     later(() => {
       music.setSilent(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
-      let room: ReturnType<typeof wakeUp> | null = null;
-      throughDark(wakeFromDream(again), () => { close(); room = wakeUp(); }, () => {
-        const { showTitle, showButton } = room!;
-        showTitle();
+      let show = () => {};
+      throughDark(wakeFromDream(again), () => { close(); show = wakeUp(again); }, () => {
         // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
-        if (again) showButton();
-        else { progress.markTalkSeen('wake'); later(showButton, FIRST_WAKE); }
+        if (again) show();
+        else { progress.markTalkSeen('wake'); later(show, FIRST_WAKE); }
       });
     }, again ? QUICK_LOSS_HOLD : LOSS_HOLD);
   }
-  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 "다시 잠들기"가 나온다. */
-  function wakeUp() {
+  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 "다시 잠들기"가 함께 떠오른다. */
+  function wakeUp(quick: boolean): () => void {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
     ceiling ??= createCeiling();
-    const screenEl = h('div', { class: 'wake', role: 'dialog', 'aria-label': ui.gameOver }, ceiling.el,
-      h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver), again);
+    const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.gameOver }, ceiling.el,
+      h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver), again));
     again.addEventListener('click', () => {
       again.disabled = true;
       throughDark(fallAsleep, () => {
@@ -643,13 +641,10 @@ export function levelScreen(lv: LevelDef): Screen {
     (document.activeElement as HTMLElement | null)?.blur();
     el.append(screenEl);
     endDark();
-    return {
-      showTitle: () => screenEl.classList.add('titled'),
-      showButton: () => {
-        screenEl.classList.add('shown');
-        again.disabled = false;
-        again.focus({ preventScroll: true });
-      },
+    return () => {
+      screenEl.classList.add('shown');
+      again.disabled = false;
+      again.focus({ preventScroll: true });
     };
   }
   function dropCeiling() {

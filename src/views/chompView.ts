@@ -77,6 +77,7 @@ export function createChompView(rows: number, cols: number): BoardView {
     const scale = Math.max(1, Math.floor(fit));
     const height = fit < 1 ? Math.max(1, Math.round(cranium.height * fit)) : cranium.height;
     if (skull?.height !== height) {
+      skull?.remove();
       skull = ditherResize(cranium, height, rgb('--light'), rgb('--ink'));
       skull.className = 'chomp-skull';
       skull.setAttribute('aria-hidden', 'true');

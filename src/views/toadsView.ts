@@ -13,7 +13,7 @@ import type { BoardView, ViewOptions } from './types';
 
 const PAD = 22;
 /** 판 둘레 여백, 말의 키, 칸 바닥에서 띄우는 높이, 뛰는 말이 판 위로 올라갈 자리 (판 단위) */
-const EDGE = 2, TALL = 31, FOOT = 3, HEADROOM = 32;
+const EDGE = 2, TALL = 31, FOOT = 3, HEADROOM = 40;
 /** 그림에서 앉은 말의 키(픽셀). 자세가 달라도 배율은 같다 */
 const ART_TALL = 320;
 /** 움직임 애니메이션: 초당 약 30장. 위치는 늘 물리 픽셀 정수로 맞춰 점무늬가 번지지 않게 한다. */

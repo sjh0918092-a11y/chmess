@@ -2,16 +2,15 @@ import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
 import { hopFrames, leapFrames } from '../src/views/leap';
 
-test('뛰어넘기 — 발이 땅에서 떨어지며 솟고, 상대 위에서는 배가 머리보다 높고, 앞으로만 간다', () => {
+test('뛰어넘기 — 같은 자세로 앞으로만 가고, 발은 떠날 때와 내려설 때만 땅에 닿는다', () => {
   for (const reach of [46.3, 39.6]) {
     const frames = leapFrames(reach);
-    equal(frames[0].pose, 'high');
-    equal(frames.at(-1)!.pose, 'low');
-    ok(Math.abs(frames[0].y - reach) < 1e-9);
+    equal(frames.at(-1)!.x - frames[0].x, 80);
     frames.forEach((f, i) => {
+      equal(f.pose, 'high');
       if (i) ok(f.x > frames[i - 1].x);
-      if (f.pose === 'high') ok(f.y >= reach - 1e-9); // 뻗은 발이 땅 밑으로 내려가지 않는다
-      if (f.pose === 'low' && f.x < -34) ok(f.y - 15.2 > 31); // 뻗은 앞발도 상대 머리 위
+      if (i === 0 || i === frames.length - 1) ok(Math.abs(f.y - reach) < 1e-9);
+      else ok(f.y > reach);
     });
   }
 });

@@ -28,8 +28,7 @@ const LAME_DELAY_S = 1105 / 44100;
 /** 추가 층: 다음 박에서 시작해 1마디 동안 키움, 끝나면 바로 이만큼 줄임 */
 const LAYER_IN_S = BAR_S;
 const LAYER_OUT_S = 1.5;
-/** 잠에서 깰 때는 뚝 끊고(잡음이 나지 않을 만큼만), 다시 잠들면 천천히 돌아온다 */
-const SILENCE_S = 0.02;
+/** 다시 잠들면 음악이 천천히 돌아온다 */
 const UNSILENCE_S = 1.5;
 /** 14마디 층을 풀 때 8마디 끝까지 이만큼도 안 남았으면, 처음으로 돌아간 뒤에 푼다 */
 const RELEASE_MARGIN_S = 0.05;
@@ -201,12 +200,12 @@ export const music = {
   toTitle() { void apply('title'); },
   /** 레벨·프롤로그로 갈 때(메인 북쪽은 킹이 움직이기 시작할 때) */
   toGame() { void apply('game'); },
-  /** 잠에서 깬 동안 음악을 끊는다. 루프는 무음으로 계속 돌아 박자가 어긋나지 않는다. */
-  setSilent(next: boolean) {
+  /** 잠에서 깬 동안 음악을 끈다. fadeOut은 줄어드는 시간(초). 루프는 무음으로 계속 돌아 박자가 어긋나지 않는다. */
+  setSilent(next: boolean, fadeOut = 0) {
     if (silent === next) return;
     silent = next;
     if (engine) void engine.then((e) => {
-      if (e && silent === next) fade(e.ctx, e.master.gain, next ? 0 : 1, next ? SILENCE_S : UNSILENCE_S);
+      if (e && silent === next) fade(e.ctx, e.master.gain, next ? 0 : 1, next ? fadeOut : UNSILENCE_S);
     });
   },
   /** 대국 추가 층. 도전 대국 중 'challenge', 연습 대국 중 'bot', 대국이 없거나 끝났으면 null */

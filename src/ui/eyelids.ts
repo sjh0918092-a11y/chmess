@@ -12,6 +12,11 @@ export const OPEN_KEYS: readonly Key[] = [[0, 0], [350, 0], [650, .32], [900, .1
 /** 도전에 들어갈 때 감기, 나올 때 뜨기. 자주 보게 되므로 짧게 한다. */
 export const QUICK_CLOSE_KEYS: readonly Key[] = [[0, 1], [450, 0], [700, 0]];
 export const QUICK_OPEN_KEYS: readonly Key[] = [[0, 0], [150, 0], [750, 1]];
+/** 잠에서 깰 때. 어둠 속에 잠깐 머문 뒤 가늘게 떴다 감고 천천히 뜬다. 두 번째부터는 짧게 한다. */
+export const WAKE_KEYS: readonly Key[] = [[0, 0], [800, 0], [1250, .3], [1550, .08], [2500, 1]];
+export const QUICK_WAKE_KEYS: readonly Key[] = [[0, 0], [400, 0], [1200, 1]];
+/** 지고 나서 화면이 암전되는 시간(ms). 음악도 이 동안 줄어든다. 두 번째부터는 짧게 한다. */
+export const BLACKOUT = 1800, QUICK_BLACKOUT = 1200;
 /** 감은 눈 속의 화면이 어둠에서 떠오르는 시간, 다시 어둠에 잠기는 시간(ms) */
 const SURFACE = 800, SINK = 350;
 /** 다시 잠들 때 꿈이 떠오르는 시간(ms) */
@@ -123,6 +128,12 @@ export const fallAsleep = (change: () => void, onDone: () => void) => run(CLOSE_
   change();
   fade(1, 0, DREAM, () => { clearEyelids(); onDone(); });
 });
+/** 꿈이 암전되고, 눈을 뜨면 방이다. change는 다 어두워졌을 때 부른다. */
+export const wakeFromDream = (quick: boolean) => (change: () => void, onDone: () => void) =>
+  fade(0, 1, quick ? QUICK_BLACKOUT : BLACKOUT, () => {
+    change();
+    run(quick ? QUICK_WAKE_KEYS : WAKE_KEYS, () => { clearEyelids(); onDone(); });
+  });
 /** 감은 눈 속의 화면이 어둠에 잠기고, 눈을 뜨면 바깥이다. change는 다 잠겼을 때 부른다. */
 export const leaveClosedEyes = (change: () => void, onDone: () => void) => fade(0, 1, SINK, () => {
   change();

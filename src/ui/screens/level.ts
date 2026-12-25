@@ -24,7 +24,9 @@ import { MAX_RECORDS, RECORD_NAME_MAX, records, type SavedRecord } from '../../s
 import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
 import { createCeiling, type Ceiling } from '../ceiling';
-import { clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes } from '../eyelids';
+import {
+  BLACKOUT, QUICK_BLACKOUT, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, wakeFromDream,
+} from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
@@ -43,8 +45,10 @@ const solutions = new Map<string, Solution>();
 const AI_DELAY = 600;
 /** 도전에서 기다리는 시간. 어둠 속 눈들이 떠서 판을 보는 것이 보이게 더 길다. */
 const AI_DELAY_PROOF = 1100;
-/** 처음 깼을 때 천장만 보여 주는 시간(ms). 그 뒤에 버튼이 나온다 */
-const FIRST_WAKE = 2000;
+/** 영혼이 0이 된 결과를 보여 주는 시간(ms). 그 뒤에 암전된다. 두 번째부터는 짧게 한다 */
+const LOSS_HOLD = 2600, QUICK_LOSS_HOLD = 1600;
+/** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 버튼이 나온다 */
+const FIRST_WAKE = 1500;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
@@ -591,10 +595,34 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 잠에서 깸 ----------
   let wakeEl: HTMLElement | null = null;
   let ceiling: Ceiling | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
-  /** 도전 실패로 영혼이 0 이하가 되게 됐다: 영혼은 건드리지 않고, 악몽에서 깼다가 다시 잠들면 도전 직전(연구 화면)으로 */
-  function wakeUp() {
+  /**
+   * 도전 실패로 영혼이 0 이하가 되게 됐다. 패배와 영혼이 0이 되는 것을 보여 준 뒤, 암전되며 음악이 줄고, 눈을 뜨면 방이다.
+   * 영혼은 실제로 깎지 않는다. 0이 된 것까지 꿈이고, 다시 잠들면 도전 직전(연구 화면)으로 돌아간다.
+   */
+  function loseSoul() {
     actions.replaceChildren();
     proof = null;
+    sfx.play('result');
+    const soul = progress.soul();
+    const again = progress.hasSeenTalk('wake');
+    const close = openModal(h('div', { class: 'result-card', role: 'status' },
+      h('h2', { class: 'result-title' }, ui.failTitle),
+      h('p', { class: 'center' }, soulBadge(0, {
+        label: soul ? ui.soulChange(soulNumber(soul), soulNumber(0)) : soulLabel(0), from: soul, size: 57,
+      }))));
+    ceiling ??= createCeiling();
+    later(() => {
+      music.setSilent(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
+      let show = () => {};
+      throughDark(wakeFromDream(again), () => { close(); show = wakeUp(); }, () => {
+        // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
+        if (again) show();
+        else { progress.markTalkSeen('wake'); later(show, FIRST_WAKE); }
+      });
+    }, again ? QUICK_LOSS_HOLD : LOSS_HOLD);
+  }
+  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 "다시 잠들기"가 나온다. */
+  function wakeUp(): () => void {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
     ceiling ??= createCeiling();
     const screenEl = h('div', { class: 'wake', role: 'dialog', 'aria-label': ui.awake }, ceiling.el, again);
@@ -610,18 +638,13 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     wakeEl = screenEl;
     (document.activeElement as HTMLElement | null)?.blur();
-    // 꿈이 뚝 끊긴다: 서서히 바뀌지 않고, 음악도 그 순간 멎는다
     el.append(screenEl);
     endDark();
-    music.setSilent(true);
-    // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
-    const show = () => {
+    return () => {
       screenEl.classList.add('shown');
       again.disabled = false;
       again.focus({ preventScroll: true });
     };
-    if (progress.hasSeenTalk('wake')) show();
-    else { progress.markTalkSeen('wake'); later(show, FIRST_WAKE); }
   }
   function dropCeiling() {
     ceiling?.dispose();
@@ -874,9 +897,9 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMatch(false);
   }
 
-  /** 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 깬다 */
+  /** 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
   function wakeSoon(p: Proof) {
-    later(() => { if (proof === p) wakeUp(); }, 900);
+    later(() => { if (proof === p) loseSoul(); }, 900);
   }
 
   function proofGameEnded(o: Outcome) {

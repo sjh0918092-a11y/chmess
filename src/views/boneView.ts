@@ -11,8 +11,6 @@ const PAD = 30;
 /** 시트에서 뼈마다의 [왼쪽, 너비, 높이]. 모두 위에 붙어 있고, 굵은 쪽이 아래다. */
 const BONES = [[0, 38, 126], [38, 46, 170], [84, 48, 186], [132, 38, 124], [170, 37, 123],
   [207, 47, 212], [254, 48, 180], [302, 37, 123], [339, 42, 176], [381, 40, 108]] as const;
-/** 겹친 뼈 사이를 비우는 폭(점). 테두리가 없어도 뼈가 몇 개인지 보이게 한다 */
-const GAP = 2;
 /** 관절에서 앞뒤로 겹치는 길이, 땅에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
@@ -62,7 +60,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   let hover = -1;
   let disposed = false;
   /** 지금 크기로 찍어 둔 뼈. x·y는 캔버스에서의 자리 */
-  let bones: { x: number; y: number; solid: HTMLCanvasElement; ghost: HTMLCanvasElement }[] = [];
+  let bones: { x: number; y: number; solid: HTMLCanvasElement; ghost: HTMLCanvasElement; shade: HTMLCanvasElement }[] = [];
   const live = () => !!state && options.interactive && !hackenbush.outcome(state);
 
   const image = new Image();
@@ -99,7 +97,14 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       context.putImageData(pixels, 0, 0);
       return one;
     };
-    return { x, y, solid: draw('solid'), ghost: draw('ghost') };
+    const solid = draw('solid');
+    const shade = h('canvas', { width: solid.width, height: solid.height });
+    const context = shade.getContext('2d')!;
+    context.drawImage(solid, 0, 0);
+    context.globalCompositeOperation = 'source-in';
+    context.fillStyle = `rgb(${ink.join()})`;
+    context.fillRect(0, 0, shade.width, shade.height);
+    return { x, y, solid, ghost: draw('ghost'), shade };
   }
 
   /** 점 하나가 물리 픽셀 하나에 놓이게 크기와 자리를 맞춘다. */
@@ -139,13 +144,17 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     context.beginPath(); // 땅 아래는 묻혀서 보이지 않는다
     context.rect(0, 0, canvas.width, Math.round((maxY * UNIT + PAD) * canvas.width / W));
     context.clip();
+    const contact = Math.max(1, Math.round(canvas.width / W));
     for (const i of order) {
       if (!(s.alive >> i & 1)) continue;
-      const { x, y, solid, ghost } = bones[i];
-      context.globalCompositeOperation = 'destination-out';
-      for (const dx of [-GAP, 0, GAP]) for (const dy of [-GAP, 0, GAP]) context.drawImage(solid, x + dx, y + dy);
+      const { x, y, solid, ghost, shade } = bones[i];
+      const stays = !!(after >> i & 1);
+      // 맞닿은 뼈 위에만 그림자를 한 줄 드리운다. 바탕에는 번지지 않아 뼈가 떠 보이지 않고, 몇 개인지도 보인다.
+      context.globalCompositeOperation = stays ? 'source-atop' : 'destination-out';
+      const d = stays ? contact : 0;
+      for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d]]) context.drawImage(shade, x + dx, y + dy);
       context.globalCompositeOperation = 'source-over';
-      context.drawImage(after >> i & 1 ? solid : ghost, x, y);
+      context.drawImage(stays ? solid : ghost, x, y);
     }
     context.restore();
   }

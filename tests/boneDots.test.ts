@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { inkBone, type BoneLook } from '../src/ui/boneDots';
+import { inkBone, inkTone, type BoneLook } from '../src/ui/boneDots';
 
 const LIGHT = [216, 230, 173] as const, DIM = [96, 123, 62] as const, INK = [17, 25, 14] as const;
 const W = 24;
@@ -29,4 +29,19 @@ test('뼈 점무늬 — 떨어질 뼈는 속을 비우고 윤곽을 점선으로
   equal(g(10, 10)[3], 0);
   const side = Array.from({ length: 20 }, (_, i) => g(2, i + 2)[3]);
   ok(side.includes(0) && side.includes(255));
+});
+
+test('개구리·두꺼비 점무늬 — 어두운 곳과 밝은 곳은 한 색으로 비우고 사이만 섞으며, 투명한 곳은 그대로다', () => {
+  const count = (gray: number, alpha = 255) => {
+    const data = new Uint8ClampedArray(16 * 16 * 4);
+    for (let i = 0; i < data.length; i += 4) data.set([gray, gray, gray, alpha], i);
+    inkTone(data, 16, 0.2, 0.8, LIGHT, INK);
+    let lit = 0, solid = 0;
+    for (let i = 0; i < data.length; i += 4) { if (data[i + 3]) solid++; if (data[i + 3] && data[i] === LIGHT[0]) lit++; }
+    return [lit, solid];
+  };
+  deepEqual(count(40), [0, 256]);
+  deepEqual(count(220), [256, 256]);
+  deepEqual(count(128), [128, 256]);
+  deepEqual(count(220, 60), [0, 0]);
 });

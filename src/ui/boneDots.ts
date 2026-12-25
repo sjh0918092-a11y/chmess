@@ -1,4 +1,4 @@
-// 회색 뼈 그림 한 장(이미 돌리고 줄인 것)을 두 색 점무늬로 찍는다. 점무늬를 찍은 뒤에 돌리면 무늬가 깨지므로 순서를 지킨다.
+// 회색 그림(뼈, 개구리·두꺼비. 이미 돌리고 줄인 것)을 두 색 점무늬로 찍는다. 점무늬를 찍은 뒤에 돌리면 무늬가 깨지므로 순서를 지킨다.
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 type Rgb = readonly [number, number, number];
@@ -24,6 +24,17 @@ export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, 
     }
     const lit = data[i] / 255 > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
     data.set(lit ? fill : ink, i);
+    data[i + 3] = 255;
+  }
+}
+
+/** 회색 그림을 두 색 점무늬로 찍는다. dark 이하는 ink, bright 이상은 fill로 비우고 그 사이만 점으로 섞는다. */
+export function inkTone(data: Uint8ClampedArray, width: number, dark: number, bright: number, fill: Rgb, ink: Rgb) {
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    if (data[i + 3] < 128) { data[i + 3] = 0; continue; }
+    const x = p % width, y = (p - x) / width;
+    const tone = (data[i] / 255 - dark) / (bright - dark);
+    data.set(tone > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 ? fill : ink, i);
     data[i + 3] = 255;
   }
 }

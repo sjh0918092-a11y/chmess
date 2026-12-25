@@ -1,15 +1,17 @@
-import frogSprite from '../assets/frog.svg?sprite';
-import toadSprite from '../assets/toad.svg?sprite';
+import frogUrl from '../assets/frogs/frog.webp';
+import toadUrl from '../assets/frogs/toad.webp';
 import { toads, toadTarget, type ToadsState } from '../families/toads';
+import { inkTone } from '../ui/boneDots';
 import { h } from '../ui/dom';
-import { spriteInsidePath, spritePath } from './spritePath';
 import { svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
 const CELL = 40;
 const PAD = 22;
+/** 판 둘레 여백, 말의 키, 칸 바닥에서 띄우는 높이, 뛰는 말이 판 위로 올라갈 자리 (판 단위) */
+const EDGE = 2, TALL = 31, FOOT = 3, HEADROOM = 20;
 /**
- * 움직임 애니메이션: 초당 약 30장으로 부드럽게 움직이되, 위치는 늘 정수(판 1단위 = 그림 1픽셀)로 맞춰 도트가 번지지 않게 한다.
+ * 움직임 애니메이션: 초당 약 30장으로 부드럽게 움직이되, 위치는 늘 물리 픽셀 정수로 맞춰 점무늬가 번지지 않게 한다.
  * 칸 단위 오프셋 [가로, 세로]를 도착 칸 기준으로 적는다. 한 칸은 낮게 살짝, 두 칸은 상대를 넘어 높이 뛴다.
  */
 const FRAME_MS = 33;
@@ -20,6 +22,8 @@ const arc = (distance: number, height: number, ms: number): [number, number][] =
     return [Math.round(-(1 - t) * distance), Math.round(-4 * height * t * (1 - t))];
   });
 };
+/** 점무늬에서 먹색이 되는 밝기와 밝은색이 되는 밝기(0~1). 개구리는 윤기만, 두꺼비는 그늘만 점으로 남긴다 */
+const FROG_TONE = [0.12, 0.95] as const, TOAD_TONE = [0.15, 0.75] as const;
 const HOP = arc(CELL, 3, 180);
 const JUMP = arc(2 * CELL, 19, 300);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,12 +35,13 @@ function movedFrom(prev: ToadsState | null, s: ToadsState): number {
 }
 
 /**
- * 개구리와 두꺼비 판. 선공은 개구리(채운 그림), 후공은 두꺼비(속이 빈 그림)다. 계열 안에서는 선공 말을 T로 적는다.
- * 두 그림 모두 오른쪽을 보고 그려져 있어 왼쪽으로 가는 두꺼비는 뒤집는다.
+ * 개구리와 두꺼비 판. 선공은 검은 개구리, 후공은 밝은 두꺼비다. 계열 안에서는 선공 말을 T로 적는다.
+ * 두 그림 모두 오른쪽을 보고 그려져 있어 왼쪽으로 가는 두꺼비는 뒤집는다. 회색 렌더를 화면 픽셀 크기로 줄인 뒤 점무늬를 찍는다.
  * 움직일 수 있는 말에 마우스를 올리면 갈 칸을 점선으로 보여 주고, 누르면 움직인다.
  */
 export function createToadsView(length: number): BoardView {
-  const root = svg('svg', { viewBox: `-2 -2 ${length * CELL + 4} ${CELL + PAD + 4}`, class: 'toads-board', role: 'img',
+  const W = length * CELL + 2 * EDGE, H = CELL + PAD + 2 * EDGE;
+  const root = svg('svg', { viewBox: `${-EDGE} ${-EDGE} ${W} ${H}`, class: 'toads-board', role: 'img',
     'aria-label': `한 줄 ${length}칸 판. 말을 누르면 앞으로 움직입니다.` });
   const grid = svg('g', { class: 'domino-grid' });
   grid.append(svg('rect', { x: 0, y: 0, width: length * CELL, height: CELL, class: 'domino-frame' }));
@@ -47,30 +52,90 @@ export function createToadsView(length: number): BoardView {
     t.textContent = String.fromCharCode(97 + c);
     coords.append(t);
   }
-  const pieces = svg('g', { class: 'domino-pieces' });
+  const canvas = h('canvas', { class: 'toads-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const preview = svg('rect', { class: 'domino-preview', y: 4, width: CELL - 8, height: CELL - 8 });
   const hits = svg('g', { class: 'piece-hits' });
-  root.append(grid, coords, pieces, preview, hits);
-  const el = h('div', { class: 'toads-view' }, root);
+  root.append(grid, coords, preview, hits);
+  const el = h('div', { class: 'toads-view' }, root, canvas);
 
   let state: ToadsState | null = null;
   let options: ViewOptions = { interactive: false };
   let timer = 0;
   /** 움직이는 중인 말: 도착 칸, 방향, 프레임, 지금 프레임. 같은 국면으로 다시 그려도 이어서 움직인다 */
   let anim: { to: number; dir: number; frames: [number, number][]; k: number } | null = null;
-  let groups: (SVGGElement | null)[] = [];
-  const paintFrame = () => {
-    const g = anim && groups[anim.to];
-    if (!anim || !g) return;
-    if (anim.k >= anim.frames.length) { g.removeAttribute('transform'); anim = null; return; }
-    const [dx, dy] = anim.frames[anim.k];
-    if (g.nextSibling) pieces.append(g); // 뛰는 말이 넘는 말보다 앞에 보이도록 맨 위로
-    g.setAttribute('transform', `translate(${dx * anim.dir} ${dy})`);
+  let disposed = false;
+  /** 판 1단위의 물리 픽셀 수 */
+  let scale = 1;
+  let art: { frog: HTMLCanvasElement; toad: HTMLCanvasElement } | null = null;
+  const theme = getComputedStyle(document.documentElement);
+  const rgb = (name: string): [number, number, number] => {
+    const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
+    return [n >> 16, n >> 8 & 255, n & 255];
   };
+  const light = rgb('--light'), ink = rgb('--ink');
+  const load = (src: string) => { const image = new Image(); image.src = src; return image; };
+  const frogImage = load(frogUrl), toadImage = load(toadUrl);
+
+  /** 지금 크기의 말 하나를 찍는다 */
+  function render(image: HTMLImageElement, flip: boolean, [dark, bright]: readonly [number, number]) {
+    const height = Math.round(TALL * scale), width = Math.round(height * image.naturalWidth / image.naturalHeight);
+    const one = h('canvas', { width, height });
+    const context = one.getContext('2d', { willReadFrequently: true })!;
+    context.imageSmoothingQuality = 'high';
+    if (flip) { context.translate(width, 0); context.scale(-1, 1); }
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height);
+    inkTone(pixels.data, width, dark, bright, light, ink);
+    context.putImageData(pixels, 0, 0);
+    return one;
+  }
+
+  /** 캔버스는 판보다 HEADROOM만큼 위에서 시작한다. 점 하나가 물리 픽셀 하나에 놓이게 자리를 맞춘다. */
+  function align() {
+    const dpr = window.devicePixelRatio || 1, box = el.getBoundingClientRect();
+    canvas.style.left = `${Math.round(box.left * dpr) / dpr - box.left}px`;
+    canvas.style.top = `${Math.round(box.top * dpr - HEADROOM * scale) / dpr - box.top}px`;
+  }
+  function resize() {
+    if (disposed || !frogImage.naturalWidth || !toadImage.naturalWidth) return;
+    const dpr = window.devicePixelRatio || 1, width = Math.round(root.getBoundingClientRect().width * dpr);
+    if (!width) return;
+    if (width !== canvas.width || !art) {
+      scale = width / W;
+      canvas.width = width; canvas.height = Math.round((HEADROOM + EDGE + CELL) * scale);
+      canvas.style.width = `${canvas.width / dpr}px`; canvas.style.height = `${canvas.height / dpr}px`;
+      art = { frog: render(frogImage, false, FROG_TONE), toad: render(toadImage, true, TOAD_TONE) };
+      el.dataset.loaded = 'true';
+    }
+    align();
+    draw();
+  }
+
+  function draw() {
+    if (!art || !state) return;
+    const context = canvas.getContext('2d')!;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const cells = [...state.cells];
+    // 뛰는 말은 넘는 말보다 앞에 보이도록 마지막에 그린다
+    const order = cells.map((_, i) => i).filter((i) => cells[i] !== '.').sort((a, b) => Number(a === anim?.to) - Number(b === anim?.to));
+    for (const i of order) {
+      const first = cells[i] === 'T', piece = first ? art.frog : art.toad;
+      const [dx, dy] = anim?.to === i ? anim.frames[anim.k] : [0, 0];
+      const x = Math.round((EDGE + i * CELL + CELL / 2 + dx * (anim?.dir ?? 1)) * scale - piece.width / 2);
+      const y = Math.round((HEADROOM + EDGE + CELL - FOOT + dy) * scale) - piece.height;
+      context.drawImage(piece, x, y);
+      // 마지막에 움직인 말: 등 위의 빈자리에 점 하나. 그림을 가리지 않는다
+      if (i === state.last) {
+        const dot = Math.max(2, Math.round(3 * scale));
+        context.fillStyle = `rgb(${ink.join()})`;
+        context.fillRect(first ? x : x + piece.width - dot, y, dot, dot);
+      }
+    }
+  }
   const tick = () => {
     if (!anim) return;
-    anim.k++;
-    paintFrame();
+    if (++anim.k >= anim.frames.length) anim = null;
+    draw();
     if (anim) timer = window.setTimeout(tick, FRAME_MS);
   };
   const target = (i: number) => (state && options.interactive && !toads.outcome(state) ? toadTarget(state, i) : -1);
@@ -88,6 +153,17 @@ export function createToadsView(length: number): BoardView {
   });
   hits.append(...cells);
 
+  const observer = new ResizeObserver(resize);
+  observer.observe(el);
+  window.addEventListener('resize', resize);
+  window.addEventListener('scroll', align, true);
+  for (const image of [frogImage, toadImage]) {
+    image.addEventListener('load', resize, { once: true });
+    image.addEventListener('error', () => {
+      if (!disposed && !el.querySelector('[role=alert]')) el.append(h('p', { role: 'alert' }, '그림을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
+    }, { once: true });
+  }
+
   return {
     el,
     update(raw, opts) {
@@ -104,25 +180,17 @@ export function createToadsView(length: number): BoardView {
         if (anim) timer = window.setTimeout(tick, FRAME_MS);
       }
       options = opts;
-      groups = [];
-      pieces.replaceChildren(...[...s.cells].flatMap((c, i) => {
-        if (c === '.') return [];
-        const x = i * CELL, first = c === 'T';
-        const g = svg('g', { class: first ? 'first' : 'second', 'aria-label': `${String.fromCharCode(97 + i)} ${first ? '개구리' : '두꺼비'}` });
-        // 그림 한 칸 = 판 1단위. 30×30 그림을 40칸 가운데에 두고, 발이 칸 아래쪽에 오도록 조금 내린다
-        const at = first ? `translate(${x + 5} 6)` : `translate(${x + 35} 6) scale(-1 1)`;
-        // 속이 빈 두꺼비는 안쪽을 바탕색으로 막아, 뛰어넘을 때 뒤의 말이 비치지 않게 한다
-        if (!first) g.append(svg('path', { d: spriteInsidePath(toadSprite), transform: at, class: 'sprite-inside' }));
-        g.append(svg('path', { d: spritePath(first ? frogSprite : toadSprite), transform: at, class: 'sprite' }));
-        // 마지막에 움직인 말: 머리 위의 빈자리에 점 하나. 그림을 가리지 않는다 (머리는 그림의 21번째 열)
-        if (i === s.last) g.append(svg('rect', { x: first ? x + 25 : x + 13, y: 3, width: 3, height: 3, class: 'mark-on-white' }));
-        groups[i] = g;
-        return [g];
-      }));
       cells.forEach((r, i) => r.setAttribute('class', target(i) >= 0 ? 'live' : ''));
       show(-1);
-      // 한 칸은 낮게 살짝, 두 칸은 상대를 넘어 높이 뛴다. 오프셋은 도착 칸 기준이고 방향에 맞춰 뒤집는다
-      paintFrame();
+      align();
+      draw();
+    },
+    dispose() {
+      disposed = true;
+      window.clearTimeout(timer);
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', align, true);
     },
   };
 }

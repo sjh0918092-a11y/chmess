@@ -11,7 +11,7 @@ const PAD = 30;
 /** 시트에서 뼈마다의 [왼쪽, 너비, 높이]. 모두 위에 붙어 있고, 굵은 쪽이 아래다. */
 const BONES = [[0, 38, 126], [38, 46, 170], [84, 48, 186], [132, 38, 124], [170, 37, 123],
   [207, 47, 212], [254, 48, 180], [302, 37, 123], [339, 42, 176], [381, 40, 108]] as const;
-/** 두 색 판에서 겹친 뼈 사이를 비우는 폭(점). 같은 색 뼈가 이어져도 몇 개인지 보이게 한다 */
+/** 겹친 뼈 사이를 비우는 폭(점). 테두리가 없어도 뼈가 몇 개인지 보이게 한다 */
 const GAP = 2;
 /** 관절에서 앞뒤로 겹치는 길이, 땅에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
@@ -142,11 +142,9 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     for (const i of order) {
       if (!(s.alive >> i & 1)) continue;
       const { x, y, solid, ghost } = bones[i];
-      if (params.owners) {
-        context.globalCompositeOperation = 'destination-out';
-        for (const dx of [-GAP, 0, GAP]) for (const dy of [-GAP, 0, GAP]) context.drawImage(solid, x + dx, y + dy);
-        context.globalCompositeOperation = 'source-over';
-      }
+      context.globalCompositeOperation = 'destination-out';
+      for (const dx of [-GAP, 0, GAP]) for (const dy of [-GAP, 0, GAP]) context.drawImage(solid, x + dx, y + dy);
+      context.globalCompositeOperation = 'source-over';
       context.drawImage(after >> i & 1 ? solid : ghost, x, y);
     }
     context.restore();

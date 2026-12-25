@@ -12,7 +12,7 @@ function bone(look: BoneLook, fill: readonly [number, number, number]) {
   return (x: number, y: number) => [...data.slice((y * W + x) * 4, (y * W + x) * 4 + 4)];
 }
 
-test('뼈 점무늬 — 두 색 뼈는 그림자와 윤곽이 같고 밝은 면의 색만 다르다', () => {
+test('뼈 점무늬 — 두 색 뼈는 그림자가 같고 밝은 면의 색만 다르다', () => {
   const a = bone('solid', LIGHT), b = bone('solid', DIM);
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     if (a(x, y)[0] === LIGHT[0]) deepEqual(b(x, y), [...DIM, 255]);
@@ -20,7 +20,7 @@ test('뼈 점무늬 — 두 색 뼈는 그림자와 윤곽이 같고 밝은 면�
   }
   deepEqual(a(6, 10), [...LIGHT, 255]);
   deepEqual(a(18, 10), [...INK, 255]); // 그늘
-  deepEqual(a(2, 10), [...INK, 255]); // 윤곽
+  deepEqual(a(2, 10), [...LIGHT, 255]); // 밝은 쪽 가장자리에 테두리가 없다
   equal(a(0, 0)[3], 0);
 });
 

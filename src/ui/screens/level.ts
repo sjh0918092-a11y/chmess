@@ -613,19 +613,22 @@ export function levelScreen(lv: LevelDef): Screen {
     ceiling ??= createCeiling();
     later(() => {
       music.setSilent(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
-      let show = () => {};
-      throughDark(wakeFromDream(again), () => { close(); show = wakeUp(); }, () => {
+      let room: ReturnType<typeof wakeUp> | null = null;
+      throughDark(wakeFromDream(again), () => { close(); room = wakeUp(); }, () => {
+        const { showTitle, showButton } = room!;
+        showTitle();
         // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
-        if (again) show();
-        else { progress.markTalkSeen('wake'); later(show, FIRST_WAKE); }
+        if (again) showButton();
+        else { progress.markTalkSeen('wake'); later(showButton, FIRST_WAKE); }
       });
     }, again ? QUICK_LOSS_HOLD : LOSS_HOLD);
   }
-  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 "다시 잠들기"가 나온다. */
-  function wakeUp(): () => void {
+  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 "다시 잠들기"가 나온다. */
+  function wakeUp() {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
     ceiling ??= createCeiling();
-    const screenEl = h('div', { class: 'wake', role: 'dialog', 'aria-label': ui.awake }, ceiling.el, again);
+    const screenEl = h('div', { class: 'wake', role: 'dialog', 'aria-label': ui.gameOver }, ceiling.el,
+      h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver), again);
     again.addEventListener('click', () => {
       again.disabled = true;
       throughDark(fallAsleep, () => {
@@ -640,10 +643,13 @@ export function levelScreen(lv: LevelDef): Screen {
     (document.activeElement as HTMLElement | null)?.blur();
     el.append(screenEl);
     endDark();
-    return () => {
-      screenEl.classList.add('shown');
-      again.disabled = false;
-      again.focus({ preventScroll: true });
+    return {
+      showTitle: () => screenEl.classList.add('titled'),
+      showButton: () => {
+        screenEl.classList.add('shown');
+        again.disabled = false;
+        again.focus({ preventScroll: true });
+      },
     };
   }
   function dropCeiling() {

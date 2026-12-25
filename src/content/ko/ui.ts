@@ -115,7 +115,7 @@ export const ui = {
   thinking: "상대 차례",
   resign: "포기",
   failTitle: "패배",
-  awake: "잠에서 깸",
+  gameOver: "GAME OVER",
   sleepAgain: "다시 잠들기",
   backToResearch: "연구로 돌아가기",
   successTitle: "승리",

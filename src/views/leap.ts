@@ -7,8 +7,8 @@ export interface LeapFrame { pose: Pose; x: number; y: number }
 
 /** 앉았을 때 몸 중심의 높이 */
 const SITTING = 16;
-/** 뛰어넘을 때 발이 땅에서 뜨는 높이 */
-const LIFT = 11;
+/** 뛰어넘을 때 발이 땅에서 뜨는 높이. 뒷발도 앉은 상대(높이 31)의 머리 위로 지난다 */
+const LIFT = 40;
 /** 솟는 자세에서 몸 중심이 뒷발보다 앞서는 거리. 뒷발이 떠난 칸과 도착 칸을 딛게 한다 */
 const LEAN = 14;
 
@@ -23,7 +23,7 @@ export function hopFrames(): LeapFrame[] {
 
 /** 두 칸: 뒷발로 땅을 차고 솟아(reach는 솟는 자세의 몸 중심에서 발끝까지) 같은 자세로 상대를 넘어 뒷발부터 내려선다. */
 export function leapFrames(reach: number): LeapFrame[] {
-  const n = 13;
+  const n = 16;
   return Array.from({ length: n }, (_, i) => {
     const t = i / (n - 1);
     return { pose: 'high', x: LEAN - 2 * CELL * (1 - t), y: reach + LIFT * 4 * t * (1 - t) };

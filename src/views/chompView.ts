@@ -1,4 +1,5 @@
 import { chomp, chompBites, chompHas, chompPoison, type ChompState } from '../families/chomp';
+import { createChocolateBoard } from '../ui/chocolateBoard';
 import { ditherResize } from '../ui/ditherResize';
 import { loadSkull } from '../ui/skullParts';
 import { JAW_PARTS, SKULL_SIZE, skullLayout } from '../ui/skullPartsLayout';
@@ -6,7 +7,7 @@ import { createGridView } from './gridView';
 import type { BoardView, ViewOptions } from './types';
 
 const GAP = 3; // 조각 사이 틈(CSS px). 점선 테두리는 이 틈 안쪽에 붙는다.
-const SKULL_ROOM = 0.84; // 칸에서 해골이 차지하는 비율
+const SKULL_ROOM = 0.54; // 칸에서 해골이 차지하는 비율. 빗면을 덮지 않게 윗면 안에 넣는다
 const dashCache = new Map<string, string>();
 
 /**
@@ -60,6 +61,7 @@ export function createChompView(rows: number, cols: number): BoardView {
   const board = view.el.querySelector<HTMLElement>('.board')!;
   board.classList.add('chomp-board');
   board.querySelector('.grid-lines')?.remove();
+  const chocolate = createChocolateBoard(board, rows, cols);
   const blank = new Int8Array(rows * cols).fill(-1);
   const p = { rows, cols };
   const cells = () => [...view.el.querySelectorAll<HTMLButtonElement>('.cell')];
@@ -94,17 +96,20 @@ export function createChompView(rows: number, cols: number): BoardView {
   void loadCranium().then((loaded) => { if (!disposed) { cranium = loaded; drawSkull(); } });
   const resize = new ResizeObserver(() => drawSkull());
   resize.observe(board);
-  const showBite = (pick: number) => cells().forEach((cell, i) => {
+  /** 남은 조각을 그린다. 먹힐 조각은 비우고 점선 테두리만 남긴다. */
+  const paint = () => chocolate.paint(cells().map((cell) =>
+    cell.classList.contains('piece') && !cell.classList.contains('bite') ? [GAP, GAP, GAP, GAP] : null));
+  const showBite = (pick: number) => { cells().forEach((cell, i) => {
     const bite = pick >= 0 && cell.classList.contains('piece') && chompBites(p, pick, i);
     cell.classList.toggle('bite', bite);
     if (!bite) return;
     const box = cell.getBoundingClientRect();
     const url = dashedFrame(box.width - 2 * GAP, box.height - 2 * GAP, window.devicePixelRatio || 1);
     cell.style.setProperty('--bite-frame', url);
-  });
+  }); paint(); };
   return {
     el: view.el,
-    dispose: () => { disposed = true; resize.disconnect(); view.dispose?.(); },
+    dispose: () => { disposed = true; chocolate.dispose(); resize.disconnect(); view.dispose?.(); },
     update(raw, opts: ViewOptions) {
       const s = raw as ChompState;
       const finished = !!chomp.outcome(s);
@@ -127,6 +132,7 @@ export function createChompView(rows: number, cols: number): BoardView {
         cell.onpointerleave = () => showBite(-1);
         cell.setAttribute('aria-label', labels.join(' '));
       });
+      paint();
     },
   };
 }

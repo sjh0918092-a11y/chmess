@@ -1,27 +1,32 @@
 import { test } from 'node:test';
-import { equal, ok } from 'node:assert/strict';
-import { boneTone, inkBone, type BoneLook } from '../src/ui/boneDots';
+import { deepEqual, equal, ok } from 'node:assert/strict';
+import { inkBone, type BoneLook } from '../src/ui/boneDots';
 
-const LIGHT = [216, 230, 173] as const, INK = [17, 25, 14] as const;
-/** 왼쪽은 밝고 오른쪽은 그늘진 20×20 뼈(둘레 2칸은 투명)에서 밝은 점의 비율 */
-function lit(look: BoneLook): number {
-  const w = 24, data = new Uint8ClampedArray(w * w * 4);
-  for (let y = 2; y < 22; y++) for (let x = 2; x < 22; x++) data.set(x < 12 ? [250, 250, 250, 255] : [4, 4, 4, 255], (y * w + x) * 4);
-  inkBone(data, w, look, LIGHT, INK);
-  let on = 0;
-  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4, inside = x >= 2 && x < 22 && y >= 2 && y < 22;
-    if (!inside) { equal(data[i + 3], 0); continue; }
-    if (data[i + 3] && data[i] === LIGHT[0]) on++;
-    if (x === 2 || y === 21) ok(data[i] === INK[0]); // 윤곽은 늘 어둡다
-  }
-  return on / 400;
+const LIGHT = [216, 230, 173] as const, DIM = [96, 123, 62] as const, INK = [17, 25, 14] as const;
+const W = 24;
+/** 왼쪽은 밝고 오른쪽은 그늘진 20×20 뼈. 둘레 2칸은 투명 */
+function bone(look: BoneLook, fill: readonly [number, number, number]) {
+  const data = new Uint8ClampedArray(W * W * 4);
+  for (let y = 2; y < 22; y++) for (let x = 2; x < 22; x++) data.set(x < 12 ? [250, 250, 250, 255] : [4, 4, 4, 255], (y * W + x) * 4);
+  inkBone(data, W, look, fill, INK);
+  return (x: number, y: number) => [...data.slice((y * W + x) * 4, (y * W + x) * 4 + 4)];
 }
 
-test('뼈 점무늬 — 두 색 판의 검은 뼈와 흰 뼈는 밝기가 크게 다르다', () => {
-  ok(lit('white') > 0.7);
-  ok(lit('black') < 0.15);
-  ok(lit('plain') > lit('black') && lit('plain') < lit('white'));
-  equal(lit('ghost'), 0);
-  equal(boneTone(0, 'black'), 0);
+test('뼈 점무늬 — 두 색 뼈는 그림자와 윤곽이 같고 밝은 면의 색만 다르다', () => {
+  const a = bone('solid', LIGHT), b = bone('solid', DIM);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    if (a(x, y)[0] === LIGHT[0]) deepEqual(b(x, y), [...DIM, 255]);
+    else deepEqual(b(x, y), a(x, y));
+  }
+  deepEqual(a(6, 10), [...LIGHT, 255]);
+  deepEqual(a(18, 10), [...INK, 255]); // 그늘
+  deepEqual(a(2, 10), [...INK, 255]); // 윤곽
+  equal(a(0, 0)[3], 0);
+});
+
+test('뼈 점무늬 — 떨어질 뼈는 속을 비우고 윤곽을 점선으로 남긴다', () => {
+  const g = bone('ghost', LIGHT);
+  equal(g(10, 10)[3], 0);
+  const side = Array.from({ length: 20 }, (_, i) => g(2, i + 2)[3]);
+  ok(side.includes(0) && side.includes(255));
 });

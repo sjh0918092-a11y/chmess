@@ -18,7 +18,7 @@ const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
 /**
  * 뼈마다 번호를 붙이고(기보 표기), 부러뜨려도 번호는 그대로 둔다.
- * 주인이 있는 판에서는 선공의 뼈를 검게, 후공의 뼈를 희게 그린다.
+ * 주인이 있는 판에서는 선공의 뼈를 어둡게, 후공의 뼈를 밝게 그린다.
  * 뼈에 마우스를 올리면 그 뼈와 함께 떨어질 뼈를 점선으로 보여 주고, 누르면 부러뜨린다.
  */
 export function createBoneView(params: HackenbushState['p']): BoardView {
@@ -71,7 +71,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
     return [n >> 16, n >> 8 & 255, n & 255];
   };
-  const light = rgb('--light'), ink = rgb('--ink');
+  const light = rgb('--light'), dim = rgb('--rule'), ink = rgb('--ink');
 
   /** 뼈 i를 배율 scale(판 1단위의 물리 픽셀 수)에서 찍는다 */
   function render(i: number, scale: number) {
@@ -85,6 +85,8 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     const width = Math.min(THICK * unit, Math.max(THIN * unit, sw * length / sh));
     const reach = Math.ceil(Math.max(span + above, below) + width);
     const x = Math.round(x1 * scale) - reach, y = Math.round(y1 * scale) - reach;
+    // 두 색 판의 선공 뼈는 그림자는 같고 밝은 면의 색만 짙다
+    const fill = params.owners?.[i] === 0 ? dim : light;
     const draw = (look: BoneLook) => {
       const one = h('canvas', { width: reach * 2, height: reach * 2 });
       const context = one.getContext('2d', { willReadFrequently: true })!;
@@ -93,12 +95,11 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       context.rotate(angle);
       context.drawImage(image, sx, 0, sw, sh, -width / 2, -span - above, width, length);
       const pixels = context.getImageData(0, 0, one.width, one.height);
-      inkBone(pixels.data, one.width, look, light, ink);
+      inkBone(pixels.data, one.width, look, fill, ink);
       context.putImageData(pixels, 0, 0);
       return one;
     };
-    const owner = params.owners?.[i];
-    return { x, y, solid: draw(owner === undefined ? 'plain' : owner === 0 ? 'black' : 'white'), ghost: draw('ghost') };
+    return { x, y, solid: draw('solid'), ghost: draw('ghost') };
   }
 
   /** 점 하나가 물리 픽셀 하나에 놓이게 크기와 자리를 맞춘다. */

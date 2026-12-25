@@ -2,18 +2,11 @@
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 type Rgb = readonly [number, number, number];
-/** plain: 주인 없는 뼈. black·white: 두 색 판의 선공·후공 뼈. ghost: 부러지거나 떨어질 뼈의 점선 윤곽 */
-export type BoneLook = 'plain' | 'black' | 'white' | 'ghost';
+/** ghost: 부러지거나 떨어질 뼈의 점선 윤곽 */
+export type BoneLook = 'solid' | 'ghost';
 
-/** 밝은 점의 비율(0~1). 두 색 판에서는 분위기보다 구분이 먼저라 흰 뼈는 그늘까지 밝히고 검은 뼈는 가장 밝은 곳만 남긴다. */
-export function boneTone(gray: number, look: BoneLook): number {
-  if (look === 'white') return 0.8 + gray * 0.4;
-  if (look === 'black') return gray > 0.93 ? 0.2 : 0;
-  return gray;
-}
-
-/** RGBA 픽셀을 제자리에서 바꾼다. 윤곽 한 점은 늘 어두운 색이라 바탕과 섞이지 않는다. */
-export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, light: Rgb, ink: Rgb) {
+/** RGBA 픽셀을 제자리에서 바꾼다. fill은 밝은 면의 색이고 그림자는 늘 ink다. 윤곽 한 점도 ink라 바탕과 섞이지 않는다. */
+export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, fill: Rgb, ink: Rgb) {
   const height = data.length / 4 / width;
   const solid = new Uint8Array(width * height);
   for (let p = 0; p < solid.length; p++) solid[p] = data[p * 4 + 3] >= 128 ? 1 : 0;
@@ -29,8 +22,8 @@ export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, 
       data[i + 3] = edge && along % 6 < 3 ? 255 : 0;
       continue;
     }
-    const lit = !edge && boneTone(data[i] / 255, look) > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-    data.set(lit ? light : ink, i);
+    const lit = !edge && data[i] / 255 > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    data.set(lit ? fill : ink, i);
     data[i + 3] = 255;
   }
 }

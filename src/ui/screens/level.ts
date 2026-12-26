@@ -606,18 +606,18 @@ export function levelScreen(lv: LevelDef): Screen {
   let ceiling: RoomPhoto | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
   /**
    * 도전 실패로 영혼이 0 이하가 되게 됐다. 패배와 영혼이 0이 되는 것을 보여 준 뒤, 암전되며 음악이 줄고, 눈을 뜨면 방이다.
-   * 영혼은 실제로 깎지 않는다. 0이 된 것까지 꿈이고, 다시 잠들면 도전 직전(연구 화면)으로 돌아간다.
+   * 영혼은 wakeSoon에서 이미 0이 되었다(from은 그 전의 값). 깨어난 것도 꿈이라, 다시 잠들면 잃은 채로 연구 화면으로 돌아간다.
    */
-  function loseSoul() {
+  function loseSoul(from: number) {
     actions.replaceChildren();
     proof = null;
     sfx.play('result');
-    const soul = progress.soul();
+    renderSoul(); // 가려진 동안 바꿔 두어, 돌아왔을 때는 이미 0이다
     const again = progress.hasSeenTalk('wake');
     const close = openModal(h('div', { class: 'result-card', role: 'status' },
       h('h2', { class: 'result-title' }, ui.failTitle),
       h('p', { class: 'center' }, soulBadge(0, {
-        label: soul ? ui.soulChange(soulNumber(soul), soulNumber(0)) : soulLabel(0), from: soul, size: 57,
+        label: from ? ui.soulChange(soulNumber(from), soulNumber(0)) : soulLabel(0), from, size: 57,
       }))));
     ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     later(() => {
@@ -967,9 +967,11 @@ export function levelScreen(lv: LevelDef): Screen {
     renderMatch(false);
   }
 
-  /** 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
+  /** 남은 영혼을 바로 잃고, 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
   function wakeSoon(p: Proof) {
-    later(() => { if (proof === p) loseSoul(); }, 900);
+    const from = progress.soul();
+    progress.fail(lv.id);
+    later(() => { if (proof === p) loseSoul(from); }, 900);
   }
 
   function proofGameEnded(o: Outcome) {

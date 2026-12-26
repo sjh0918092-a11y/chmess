@@ -52,6 +52,11 @@ test('도전에 져서 영혼이 0 이하가 되면 잠에서 깨고, 1이라도
   progress.reset();
   for (let i = 0; i < 7; i++) progress.paySpar(); // 1
   assert.equal(progress.failEndsGame('two-piles-gate'), true); // 1 → −1
+  assert.equal(progress.fail('two-piles-gate'), 1); // 남은 만큼만 잃고 0이 된다
+  assert.equal(progress.soul(), 0);
+  assert.equal(progress.canSpar(), false);
+  assert.equal(progress.clear('two-piles-gate'), 3); // 이기면 다시 돌려받는다
+  assert.equal(progress.soul(), 3);
   progress.reset();
   for (let i = 0; i < 8; i++) progress.paySpar(); // 0
   progress.clear('take-12'); // 3

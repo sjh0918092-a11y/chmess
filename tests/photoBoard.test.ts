@@ -19,6 +19,6 @@ test('사진 판 — 어두운 나무는 점으로 차고 밝은 나무는 비�
   ok(count(INK, 0, 20) > 700); equal(count(EMPTY, 20, 40), 800); equal(count(LIGHT, 0, 40), 0);
   stampPiece(photo, gray(8, 8, () => 1), 30, 20);
   equal(count(LIGHT, 0, 40), 64); equal(count(INK, 20, 40), 36); // 한 점 두께의 먹색 테두리
-  stampDot(photo, 0, 0); // 판 밖으로 나가는 점은 버린다
+  stampDot(photo, 0, 0, LIGHT); // 판 밖으로 나가는 점은 버린다
   equal(photo.dots.length, 1600);
 });

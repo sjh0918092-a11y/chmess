@@ -14,7 +14,7 @@ import egg7 from '../assets/fertilization/egg-7.webp';
 import egg8 from '../assets/fertilization/egg-8.webp';
 import { h } from '../ui/dom';
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
-import { EMPTY, INK, ditherBoard, edge, stampCross, stampDot, stampPiece, type Dots } from '../ui/photoBoard';
+import { EMPTY, INK, LIGHT, ditherBoard, edge, stampCross, stampDot, stampPiece, type Dots } from '../ui/photoBoard';
 import type { BoardView, ViewOptions } from './types';
 
 const BOARDS: Record<number, string> = { 4: board4, 5: board5 };
@@ -68,8 +68,8 @@ export function createFertilizationView(size: number): BoardView {
     stampPiece(frame, drawn.eggs[finished ? stage : 0], x(goal), y(goal));
     if (!finished) {
       stampPiece(frame, drawn.sperm, x(state.at), y(state.at));
-      // 난자 위에서는 가려지지 않게 아래 구석에 둔다
-      if (!finished) for (const i of keyhole.moves(state)) i === goal ? stampDot(frame, x(i, .88), y(i, .88)) : stampDot(frame, x(i), y(i));
+      // 난자는 칸을 거의 채우므로, 빛을 받는 쪽에 검은 점을 핵처럼 찍는다
+      for (const i of keyhole.moves(state)) i === goal ? stampDot(frame, x(i, .61), y(i, .46), INK) : stampDot(frame, x(i), y(i), LIGHT);
     }
     const theme = getComputedStyle(page);
     const rgb = (name: string) => { const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };

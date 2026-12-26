@@ -2,9 +2,9 @@
 // 좌표는 셋이다. 판(u, v: 칸 단위), 사진(원본 2352×1568), 그림(점무늬 한 점이 1).
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
+import type { Gray } from './grayImage';
+
 export interface Point { x: number; y: number }
-/** 회색 그림 한 장(0~1). alpha는 킹만 쓴다 */
-export interface Gray { width: number; height: number; value: Float32Array; alpha?: Float32Array }
 type Rgb = readonly [number, number, number];
 
 /** 사진 크기. 넣어 둔 그림은 용량 때문에 그 절반(SOURCE)이다 */
@@ -159,7 +159,7 @@ export function createBoardScene(base: Float32Array, width: number, height: numb
       return sum / 4;
     };
     const body = new Uint8Array((w + 2) * (h + 2));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (read(king.alpha!, x, y) > .5) body[(y + 1) * (w + 2) + x + 1] = 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (read(king.alpha, x, y) > .5) body[(y + 1) * (w + 2) + x + 1] = 1;
     for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
       const px = x0 + x, py = y0 + y, i = (y + 1) * (w + 2) + x + 1;
       if (px < 0 || py < 0 || px >= width || py >= height) continue;

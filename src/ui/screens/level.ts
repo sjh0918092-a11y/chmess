@@ -100,12 +100,8 @@ export function levelScreen(lv: LevelDef): Screen {
   progress.setLast(lv.id);
   sfx.preload();
   // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
-  // 열쇠와 구멍에서 열쇠가 종점(구멍)에 들어가는 수는 착수 소리 대신 열쇠 소리.
-  // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 그 국면 기준으로 같은 소리를 낸다.
-  const placeSound = (after: unknown) => {
-    if (lv.family === 'keyhole' && fam.outcome(after)) sfx.play('key');
-    else if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place');
-  };
+  // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 같은 소리를 낸다.
+  const placeSound = () => { if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place'); };
   const fam = getFamily(lv.family);
   const text = levelTexts[lv.id];
   const start = fam.init(lv.params);
@@ -312,7 +308,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function navSolo(act: () => void) {
     const before = tree.cursor;
     act();
-    if (tree.cursor !== before) placeSound(tree.cursor.state);
+    if (tree.cursor !== before) placeSound();
     renderSolo();
   }
 
@@ -325,7 +321,7 @@ export function levelScreen(lv: LevelDef): Screen {
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
       interactive: !o,
-      onMove: (m) => { tree.play(m); placeSound(tree.cursor.state); renderSolo(true); },
+      onMove: (m) => { tree.play(m); placeSound(); renderSolo(true); },
       effect: node.effect,
       animate,
     });
@@ -780,7 +776,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const before = g.view;
     g.view = Math.max(0, Math.min(g.line.length - 1, i));
     // 보이는 국면이 바뀌었으면 수를 둘 때와 같은 소리
-    if (g.view !== before) placeSound(g.line[g.view]);
+    if (g.view !== before) placeSound();
     renderMatch(false);
   }
 
@@ -846,7 +842,7 @@ export function levelScreen(lv: LevelDef): Screen {
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
-    placeSound(after);
+    placeSound();
   }
 
   function playerMove(m: unknown) {
@@ -968,10 +964,10 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   /** 남은 영혼을 바로 잃고, 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
-  function wakeSoon(p: Proof) {
+  function wakeSoon(p: Proof, ending = 0) {
     const from = progress.soul();
     progress.fail(lv.id);
-    later(() => { if (proof === p) loseSoul(from); }, 900);
+    later(() => { if (proof === p) loseSoul(from); }, 900 + ending);
   }
 
   function proofGameEnded(o: Outcome) {
@@ -979,8 +975,9 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
     watch(pass ? 'won' : 'lost');
+    const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
-    if (!pass && progress.failEndsGame(lv.id)) { wakeSoon(p); return; }
+    if (!pass && progress.failEndsGame(lv.id)) { wakeSoon(p, ending); return; }
     const soulLost = !pass ? progress.fail(lv.id) : 0;
     const truthBefore = truth();
     const gained = pass ? progress.clear(lv.id) : 0;
@@ -988,7 +985,7 @@ export function levelScreen(lv: LevelDef): Screen {
       if (proof !== p) return;
       if (pass) solved(p.answer, gained, truthBefore);
       else showFail(soulLost);
-    }, 900);
+    }, 900 + ending);
   }
 
   /** 영혼 값과 이번 변화. delta는 이번에 바뀐 양 */

@@ -2,8 +2,9 @@ import boardUrl from '../assets/title/board.webp';
 import kingUrl from '../assets/title/king.webp';
 import shadowUrl from '../assets/title/shadow.webp';
 import { ui } from '../content/ko/ui';
-import { PHOTO, boardToPhoto, createBoardScene, dotSize, placeBoard, type BoardPlace, type BoardScene, type Gray } from './boardPhoto';
+import { PHOTO, boardToPhoto, createBoardScene, dotSize, placeBoard, type BoardPlace, type BoardScene } from './boardPhoto';
 import { h } from './dom';
+import { loadImage, readGray, type Gray } from './grayImage';
 
 const MOVE_MS = 900;
 export type KingMenu = 'start' | 'contents' | 'options' | 'quit';
@@ -21,23 +22,6 @@ const center = (n: number) => 1.5 + 2 * n;
 const same = (p: Spot, q: Spot) => p.a === q.a && p.b === q.b;
 
 interface KingMove { to: Spot; menu: KingMenu }
-
-async function loadImage(url: string): Promise<HTMLImageElement> {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return image;
-}
-function readGray(image: HTMLImageElement): Gray {
-  const canvas = document.createElement('canvas');
-  const width = canvas.width = image.naturalWidth, height = canvas.height = image.naturalHeight;
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  context.drawImage(image, 0, 0);
-  const { data } = context.getImageData(0, 0, width, height);
-  const value = new Float32Array(width * height), alpha = new Float32Array(width * height);
-  for (let i = 0; i < value.length; i++) { value[i] = data[i * 4] / 255; alpha[i] = data[i * 4 + 3] / 255; }
-  return { width, height, value, alpha };
-}
 
 /**
  * 메인 화면의 체스판. 화면 전체를 덮는 사진 위에서 킹을 움직여 메뉴를 고른다.

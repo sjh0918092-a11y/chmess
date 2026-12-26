@@ -13,5 +13,7 @@ export interface ViewOptions {
 export interface BoardView {
   el: HTMLElement;
   update(state: unknown, opts: ViewOptions): void;
+  /** 판이 끝난 뒤 이어지는 연출의 길이(ms). 도전의 결과 카드가 이만큼 늦게 뜬다 */
+  endingTime?(): number;
   dispose?(): void;
 }

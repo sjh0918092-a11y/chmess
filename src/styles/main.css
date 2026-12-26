@@ -437,6 +437,10 @@ p { margin: 0; }
   .paper:has(.grave-view) { row-gap: 8px; }
   .paper:has(.grave-view) .lead:empty { display: none; }
   .paper .board-fig:has(.grave-view) { padding-top: 4px; }
+  /* 나무 테두리가 판에 들어가므로 바깥 좌표 자리 대신 판을 키운다 */
+  .paper .board-fig:has(.fertilization-view) { --board: min(100cqw, calc(100cqh - 52px), 720px); padding-top: 4px; }
+  .paper:has(.fertilization-view) { row-gap: 8px; }
+  .paper:has(.fertilization-view) .lead:empty { display: none; }
   .paper:has(.skull-view, .finger-view, .eye-view) { row-gap: 8px; }
   .paper:has(.skull-view, .finger-view, .eye-view) .lead:empty { display: none; }
   .paper .board-fig:has(.skull-view, .finger-view, .eye-view) { padding-top: 4px; }
@@ -647,7 +651,7 @@ h1, h2, h3 { font-weight: 400; }
 .take-backspace .mask-icon, .calculator-backspace .mask-icon { margin: auto; }
 .large-take-view .pile-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-/* 공유하는 열쇠와 종점. 목적지 표시는 합법 수에만 사용한다. */
+
 /* 초콜릿 두 게임의 판 그림(ui/chocolateBoard). 칸 버튼 뒤에 깔린다. */
 .chocolate { position: absolute; image-rendering: pixelated; pointer-events: none; }
 /* 해체: 쪼개진 조각 사이는 바탕색 틈으로 벌린다. 쪼갤 홈은 겹친 투명 버튼이고 올리면 밝은 점선 */
@@ -671,18 +675,13 @@ h1, h2, h3 { font-weight: 400; }
   mask: var(--bite-frame) 0 0 / 100% 100% no-repeat; -webkit-mask: var(--bite-frame) 0 0 / 100% 100% no-repeat;
 }
 .chomp-cell .chomp-skull { position: absolute; image-rendering: pixelated; pointer-events: none; }
-.keyhole-board { border: 0; }
-.keyhole-cell { background: var(--bg); }
-.keyhole-cell.dark { background: var(--rule); }
-.keyhole-cell .mask-icon { pointer-events: none; }
-.keyhole-cell .shared-key { color: var(--ink); z-index: 1; }
-.keyhole-cell .keyhole-lock { color: var(--ink); }
-.keyhole-cell.destination { cursor: var(--cursor-pointer); }
-.key-destination { width: 12%; max-width: 8px; min-width: 4px; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--ink); pointer-events: none; }
-.keyhole-cell.goal .key-destination { position: absolute; right: 8%; bottom: 8%; }
-.keyhole-board.key-arrived .shared-key { opacity: 0; }
-/* 체크무늬 어두운 칸에서도 보이도록 지나온 칸의 ×는 진하게 */
-.keyhole-cell .blocked-mark { color: var(--ink); }
+/* 수정·착상: 체스판 사진. 나무 테두리까지 한 장이고 좌표는 테두리 위에 얹는다. 칸의 자리는 fertilizationView.ts가 정한다. */
+.fertilization-view { position: relative; width: var(--board); aspect-ratio: 1; }
+.photo-board { position: absolute; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.photo-cells { position: absolute; display: grid; }
+.photo-cells .cell:not(:disabled) { cursor: var(--cursor-pointer); }
+.photo-coord { position: absolute; transform: translate(-50%, -50%); color: var(--light); font-size: 12px; line-height: 1; pointer-events: none; }
+@media (min-width: 1000px) { .photo-coord { font-size: 24px; } }
 @media (min-width: 1000px) {
   .take-amount label, .take-amount input { font-size: 24px; }
   .paper .large-pile { width: min(300px, max(90px, calc(100cqh - 360px))); gap: 8px; }
@@ -956,7 +955,7 @@ body:has(.wake) {
 /* 점 크기는 칸 크기에 비례하되 화면 px로 상한·하한을 둔다. 칸 = 판 폭 × 40/224, 판 폭 = 100cqw */
 .fox-view { container-type: inline-size; }
 .fox-dot { fill: none; stroke: var(--ink); stroke-linecap: square; vector-effect: non-scaling-stroke; pointer-events: none; }
-.fox-dot.fox-target { stroke-width: clamp(4px, 2.14cqw, 8px); } /* 열쇠와 구멍의 갈 수 있는 칸과 같은 12% */
+.fox-dot.fox-target { stroke-width: clamp(4px, 2.14cqw, 8px); } /* 예전 열쇠와 구멍의 표시와 같은 12% */
 .fox-dot.fox-last.ring { stroke-width: max(9px, calc(1.25cqw + 4px)); } /* 격자판 최근 수(7%)에 2px 테두리 */
 .fox-dot.fox-last.hole { stroke-width: max(5px, 1.25cqw); }
 .fox-dot.on-black { stroke: var(--light); }

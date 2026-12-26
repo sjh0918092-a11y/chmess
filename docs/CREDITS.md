@@ -25,4 +25,4 @@ Modified: hand, skull, jaw, teeth and hand/foot bones rendered separately and co
 - 원본: https://unsplash.com/photos/cnIK3nLZ0Sg
 - 라이선스: [Unsplash License](https://unsplash.com/license) (상업적 이용·수정 가능, 출처 표시는 선택)
 - 변경: 일부를 잘라 창틀 안에 합성하고 색과 밝기를 조절해 점무늬로 표시(`src/assets/ending/morning*.webp`)
-- 게임 안 표시: 없음. 필수는 아니며, 엔딩을 켤 때 설정 → 소재 출처에 넣으면 엔딩 내용이 미리 드러나므로 넣을 자리를 따로 정한다.
+- 게임 안 표시: 없음. 필수는 아니며, 엔딩을 켤 때 설정 → 소재 출처에 넣으면 엔딩 내용이 미리 드러나므로 엔딩 크레딧에 넣을 예정([구상안](ENDING.md)).

@@ -8,8 +8,8 @@ const CELL = 36;
 const BOARD = CELL * 5;
 // 킹 높이(칸 높이에 대한 비율). 그 크기에 맞춰 점무늬를 다시 찍고, 원본보다 커지면 정수 배로 확대한다.
 const KING_FILL = 0.92;
-const KING_LIGHT: [number, number, number] = [0xd8, 0xe6, 0xad];
-const KING_DARK: [number, number, number] = [0x11, 0x19, 0x0e];
+const KING_LIGHT: [number, number, number] = [0xd2, 0xd8, 0xbd];
+const KING_DARK: [number, number, number] = [0x10, 0x15, 0x0f];
 const MOVE_MS = 900;
 const DIRECTIONS = [
   [-1, -1, 'nw'], [0, -1, 'n'], [1, -1, 'ne'],
@@ -87,7 +87,7 @@ export function createKingDemo(onMenu: (direction: KingMenuDirection) => boolean
     if (!pending && !leaving) {
       for (const [x, y, direction] of DIRECTIONS) {
         if (direction in MENU_LABELS) continue;
-        context.fillStyle = hovered === direction ? '#d8e6ad' : ink;
+        context.fillStyle = hovered === direction ? '#d2d8bd' : ink;
         fill((2 + x * 2) * CELL + CELL / 2 - 1, (2 + y * 2) * CELL + CELL / 2 - 1, 2, 2);
       }
     }

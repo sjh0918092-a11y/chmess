@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  --bg: #87a451;
-  --ink: #11190e;
-  --soft: #28381d;
-  --muted: #3f512b;
-  --faint: #586f3b;
-  --rule: #607b3e;
-  --light: #d8e6ad; /* 흰 기물의 속. 메인 킹·커서와 같은 색 */
-  --accent: #11190e;
+  --bg: #7d8a68;
+  --ink: #10150f;
+  --soft: #1c2118;
+  --muted: #333d29;
+  --faint: #4e5941;
+  --rule: #5a674a;
+  --light: #d2d8bd; /* 흰 기물의 속. 메인 킹·커서와 같은 색 */
+  --accent: #10150f;
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;
   --board: min(calc(100vw - 96px), 340px, 46svh); /* 좌우 좌표 칸(40px)과 여백을 뺀 크기 */
@@ -376,7 +376,7 @@ p { margin: 0; }
    책상(회색) 위에 종이 한 장(흰색)을 올려 둔 작업 화면.
    상단 바 / 왼쪽 규칙 / 가운데 종이 / 오른쪽 수순·정답 선택 */
 @media (min-width: 1000px) {
-  :root { --desk: #87a451; --chrome: #87a451; --edge: #607b3e; }
+  :root { --desk: #7d8a68; --chrome: #7d8a68; --edge: #5a674a; }
   body { background: var(--desk); }
 
   .level-screen {
@@ -484,7 +484,7 @@ p { margin: 0; }
 .resign-label:empty { display: none; }
 .resign:active { opacity: .8; }
 
-/* Pocket LCD theme. Fonts are embedded in the single-file build. */
+/* Pixel theme. Fonts are embedded in the single-file build. */
 @font-face {
   font-family: 'Kodus Pixel'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/KodusPixel-Regular.woff2') format('woff2');
@@ -502,10 +502,6 @@ p { margin: 0; }
   --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%);
 }
 body { background: var(--bg); font-synthesis: none; }
-body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: .1;
-  background: repeating-linear-gradient(0deg, transparent 0 7px, #11190e 7px 8px);
-}
 button, a { touch-action: manipulation; }
 button { border-radius: 0; }
 h1, h2, h3 { font-weight: 400; }
@@ -535,7 +531,7 @@ h1, h2, h3 { font-weight: 400; }
 .segmented button { padding: 0 14px; }
 .segmented button.on { background: var(--ink); color: var(--bg); text-decoration: none; }
 .modal, .sheet { border: 3px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); }
-.backdrop { background: rgb(17 25 14 / 50%); }
+.backdrop { background: rgb(16 21 15 / 50%); }
 .status { color: var(--ink); }
 .status .result { background: var(--ink); color: var(--bg); padding: 6px 12px; }
 .tabs button { font-size: 14px; }
@@ -818,7 +814,7 @@ h1, h2, h3 { font-weight: 400; }
 /* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, 잠에서 깬 화면(21)보다 아래 */
 .dark-veil { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 /* 막을 거치면 바탕색이 먹색이 되므로, 카드 뒤를 어둡게 하려면 바탕색으로 덮는다 */
-.dark-world .backdrop { background: rgb(135 164 81 / 60%); }
+.dark-world .backdrop { background: rgb(125 138 104 / 60%); }
 .eyelids { position: fixed; inset: 0; z-index: 29; width: 100%; height: 100%; image-rendering: pixelated; }
 /* 옛 디자인('classic')의 입상. 지금은 쓰는 화면이 없다. */
 .prologue-standing { left: 220px; top: 8px; width: 199px; height: 406px; }
@@ -840,7 +836,7 @@ h1, h2, h3 { font-weight: 400; }
 /* ---------- 레벨 화면의 안내 글 ----------
    화면은 어둡게 덮지 않는다(판이 보이게). 덮개는 투명하지만 클릭을 받아 판과 버튼을 막는다. */
 .screen.virtual-screen.talk-overlay { z-index: 20; background: transparent; cursor: var(--cursor-pointer); }
-/* 잠에서 깸: 도전하다 영혼이 바닥나면 바로 방 천장으로 바뀐다. 꿈 밖이라 초록과 LCD 줄무늬를 쓰지 않는다. */
+/* 잠에서 깸: 도전하다 영혼이 바닥나면 바로 방 천장으로 바뀐다. 꿈 밖이라 초록을 쓰지 않는다. */
 .wake { position: fixed; inset: 0; z-index: 21; overflow: hidden; background: #0c0c0c; }
 body:has(.wake)::after { display: none; }
 /* 커서도 초록을 뺀다. 눈꺼풀 위에서도 바뀌게 body에서 정한다 */
@@ -884,7 +880,7 @@ body:has(.wake) {
 /* 대사가 짚는 화면 요소: 요소 바깥 6px에 네모난 점선(3px 두께, 6px 간격). 움직임 없음 */
 /* 대사가 짚는 요소. 예전 포커스 테두리와 같은 굵은 점선. 탭은 사이 간격(4px)이 좁아 옆 탭을 넘지 않게 붙여 그린다. */
 .talk-target { outline: 3px dashed var(--ink); outline-offset: 5px; animation: talk-blink 1s steps(1) infinite; }
-/* 부드럽게 흐려지지 않고 켜졌다 꺼졌다만 한다(LCD 느낌). 동작 줄이기 설정에서는 켜 둔 채로 둔다. */
+/* 부드럽게 흐려지지 않고 켜졌다 꺼졌다만 한다. 동작 줄이기 설정에서는 켜 둔 채로 둔다. */
 @keyframes talk-blink { 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .talk-target { animation: none; } }
 .tabs .talk-target { outline-offset: 1px; }

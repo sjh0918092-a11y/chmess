@@ -17,7 +17,7 @@ export async function recolorSheet(url: string, paper: Color, dark: Color = '--i
     sheet.clearRect(0, 0, 1, 1);
     return rgb;
   };
-  const fallback: Record<string, string> = { '--ink': '#11190e', '--bg': '#87a451', '--light': '#d8e6ad' };
+  const fallback: Record<string, string> = { '--ink': '#10150f', '--bg': '#7d8a68', '--light': '#d2d8bd' };
   const ink = color(dark, fallback[dark]), light = color(paper, fallback[paper]);
   sheet.drawImage(image, 0, 0);
   const pixels = sheet.getImageData(0, 0, canvas.width, canvas.height);

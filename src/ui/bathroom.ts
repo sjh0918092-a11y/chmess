@@ -15,6 +15,8 @@ import { createRoomPhoto, type Placement } from './roomPhoto';
 const TICK = 70;
 /** 눈이 뜨기 전의 얼굴을 보여 주는 시간, 다 뜬 눈이 커서를 쫓다가 눈을 감을 수 있게 되기까지의 시간(ms) */
 const BLANK = 1100, STARE = 1500;
+/** 물든 눈의 초록. 바탕색(--bg)은 채도가 낮아 회색 눈과 거의 구분되지 않으므로 여기서만 선명한 초록을 쓴다 */
+const DREAM_GREEN = '#87a451';
 /** 정면을 보는 눈이 초록으로 물드는 시간, 그대로 마주 보다가 감기까지의 시간(ms) */
 const TURN = 700, FACE = 1000;
 
@@ -92,7 +94,7 @@ export function createBathroom(truth: number): Bathroom {
   }
   const follow = (event: PointerEvent) => { pointer = { x: event.clientX, y: event.clientY }; };
   window.addEventListener('pointermove', follow);
-  void Promise.all([recolorSheet(eyeUrl, '#8a8a8a', '#0c0c0c'), recolorSheet(eyeUrl, '--bg')]).then((loaded) => { [gray, green] = loaded; draw(); }).catch(() => { /* 눈이 없어도 돌아갈 수 있다 */ });
+  void Promise.all([recolorSheet(eyeUrl, '#8a8a8a', '#0c0c0c'), recolorSheet(eyeUrl, DREAM_GREEN)]).then((loaded) => { [gray, green] = loaded; draw(); }).catch(() => { /* 눈이 없어도 돌아갈 수 있다 */ });
 
   return {
     el,

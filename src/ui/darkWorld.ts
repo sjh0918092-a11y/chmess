@@ -5,7 +5,7 @@ import { h } from './dom';
 
 type Rgb = readonly [number, number, number];
 /** main.css의 --ink, --bg, --light */
-const INK: Rgb = [0x11, 0x19, 0x0e], BG: Rgb = [0x87, 0xa4, 0x51], LIGHT: Rgb = [0xd8, 0xe6, 0xad];
+const INK: Rgb = [0x10, 0x15, 0x0f], BG: Rgb = [0x7d, 0x8a, 0x68], LIGHT: Rgb = [0xd2, 0xd8, 0xbd];
 
 /** 색 성분 하나(0~255)를 뒤집는다. 먹색↔바탕색을 맞바꾸고, 밝은색(흰 기물의 속)은 그대로 둔다. */
 export function darken(value: number, channel: 0 | 1 | 2): number {

@@ -51,10 +51,10 @@ async function sheet(url: string, count: number, ink: string, paper: string) {
 /** 640×360 가상 무대용. 첫 프레임에서 대기하며 play()로 시작한다. */
 export async function createWingedHeart(view: 'standing' | 'portrait' = 'standing') {
   const style = getComputedStyle(document.documentElement);
-  const ink = style.getPropertyValue('--ink').trim() || '#11190e';
-  const bg = style.getPropertyValue('--bg').trim() || '#87a451';
+  const ink = style.getPropertyValue('--ink').trim() || '#10150f';
+  const bg = style.getPropertyValue('--bg').trim() || '#7d8a68';
   // 몸과 고리는 발치의 해골과 같은 밝은색. 등 뒤 톱니는 뒤로 물러나게 바탕색을 쓴다.
-  const light = style.getPropertyValue('--light').trim() || '#d8e6ad';
+  const light = style.getPropertyValue('--light').trim() || '#d2d8bd';
   const [gear, halo, heart, wing, eye] = await Promise.all([
     sheet(gearUrl, 3, ink, bg), sheet(haloUrl, 6, ink, light), sheet(heartUrl, 4, ink, light),
     sheet(wingUrl, 3, ink, light), sheet(eyeUrl, 13, ink, light),

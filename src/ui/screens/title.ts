@@ -31,7 +31,7 @@ export function titleScreen(): Screen {
     }
     else if (menu === 'contents') go('contents');
     else if (menu === 'options') go('options');
-    // 게임 종료는 Electron 연결 전까지 이동 연출만 표시한다.
+    // 종료는 Electron 연결 전까지 이동 연출만 표시한다.
     else return false;
     return true;
   }, { start: progress.get().prologueSeen ? ui.continue : ui.newGame }, // 아직 프롤로그를 안 봤으면(처음·초기화 뒤) 새 게임

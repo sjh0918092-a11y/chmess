@@ -11,7 +11,7 @@ export type KingMenu = 'start' | 'contents' | 'options' | 'quit';
 interface Spot { a: number; b: number }
 /** 메뉴는 가운데 자리의 대각선 네 칸. 바로 위 칸은 킹의 몸에 가려서 쓰지 않는다. */
 const MENU_SPOTS: Record<KingMenu, Spot> = {
-  options: { a: 1, b: 0 }, start: { a: 0, b: 1 }, quit: { a: 2, b: 1 }, contents: { a: 1, b: 2 },
+  quit: { a: 1, b: 0 }, options: { a: 0, b: 1 }, contents: { a: 2, b: 1 }, start: { a: 1, b: 2 },
 };
 const MENU_LABELS: Record<KingMenu, string> = {
   start: ui.continue, quit: ui.quitGame, contents: ui.contents, options: ui.options,
@@ -120,7 +120,7 @@ export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => b
   }
 
   function renderButtons() {
-    // 지금 서 있는 칸(게임 종료를 누른 뒤)은 뺀다
+    // 지금 서 있는 칸(종료를 누른 뒤)은 뺀다
     const menus = (['start', 'contents', 'options', 'quit'] as const).filter((menu) => !same(MENU_SPOTS[menu], at));
     range.replaceChildren(...menus.map((menu) => h('button', {
       class: 'king-destination', type: 'button',

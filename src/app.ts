@@ -48,7 +48,7 @@ function route() {
   current = next;
   root.replaceChildren(next.el);
   if (fullscreen) {
-    next.el.querySelector('.topbar-nav, .title-tools, .menu-links, .topnav, .prologue-tools')?.append(fullscreen);
+    (next.el.querySelector('.topbar-nav') ?? next.el.querySelector('.title-tools, .menu-links, .topnav, .prologue-tools'))?.append(fullscreen);
   }
   window.scrollTo(0, 0);
 }

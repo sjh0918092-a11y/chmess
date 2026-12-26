@@ -12,6 +12,8 @@ export interface ViewOptions {
 
 export interface BoardView {
   el: HTMLElement;
+  /** 판이 테두리까지 한 장의 그림이다. 아니면 레벨 화면이 판 뒤에 밝은 자리를 깔아 준다 */
+  photo?: boolean;
   update(state: unknown, opts: ViewOptions): void;
   /** 판이 끝난 뒤 이어지는 연출의 길이(ms). 도전의 결과 카드가 이만큼 늦게 뜬다 */
   endingTime?(): number;

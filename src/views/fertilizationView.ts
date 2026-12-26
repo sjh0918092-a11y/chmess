@@ -73,11 +73,9 @@ export function createFertilizationView(size: number): BoardView {
     }
     const theme = getComputedStyle(page);
     const rgb = (name: string) => { const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
-    // 도전 화면의 막(darkWorld)이 바탕색과 먹색을 맞바꾸므로 미리 바꿔 칠한다. 그래야 빛과 칸 색이 그대로다.
-    const dark = page.classList.contains('dark-world'), bg = rgb('--bg'), ink = rgb('--ink'), light = rgb('--light');
-    const empty = dark ? ink : bg, inked = dark ? bg : ink;
+    const bg = rgb('--bg'), ink = rgb('--ink'), light = rgb('--light');
     const context = canvas.getContext('2d')!, pixels = context.createImageData(frame.width, frame.height);
-    frame.dots.forEach((kind, i) => pixels.data.set([...(kind === EMPTY ? empty : kind === INK ? inked : light), 255], i * 4));
+    frame.dots.forEach((kind, i) => pixels.data.set([...(kind === EMPTY ? bg : kind === INK ? ink : light), 255], i * 4));
     context.putImageData(pixels, 0, 0);
   }
 
@@ -115,8 +113,6 @@ export function createFertilizationView(size: number): BoardView {
 
   const observer = new ResizeObserver(layout);
   observer.observe(el);
-  const darkness = new MutationObserver(draw);
-  darkness.observe(page, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', layout);
   window.addEventListener('scroll', align, true);
   void Promise.all([loadImage(BOARDS[size]), loadImage(spermUrl), ...EGGS.map(loadImage)]).then(([photo, sperm, ...eggs]) => {
@@ -126,12 +122,12 @@ export function createFertilizationView(size: number): BoardView {
 
   return {
     el,
+    photo: true,
     endingTime: () => reduce.matches ? 0 : DIVISION[DIVISION.length - 1],
     dispose() {
       disposed = true;
       stopDividing();
       observer.disconnect();
-      darkness.disconnect();
       window.removeEventListener('resize', layout);
       window.removeEventListener('scroll', align, true);
     },

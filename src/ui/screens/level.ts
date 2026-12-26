@@ -30,7 +30,7 @@ import {
   BLACKOUT, QUICK_BLACKOUT, blackOut, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, wakeFromDream,
   walkAway,
 } from '../eyelids';
-import { setDarkWorld } from '../darkWorld';
+import { createMachine, type Box } from '../machine/machine';
 import { createRoomPhoto, type RoomPhoto } from '../roomPhoto';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
@@ -143,7 +143,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
-    h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls),
+    h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls, actions, lead),
     movesList, moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
@@ -187,29 +187,33 @@ export function levelScreen(lv: LevelDef): Screen {
     soulTimer = window.setTimeout(() => { soulTimer = 0; paintSoul(shownSoul); }, SOUL_DELTA_HOLD);
   }
 
-  const topbar = h('header', { class: 'topbar' },
-    h('span', { class: 'crumb' },
-      ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? ''), ' › ', levelNumber, '. ', text.name),
+  // 메뉴: 넓은 화면에서 Esc를 누르거나 'Esc 메뉴'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
+  const resumeBtn = h('button', { class: 'link', type: 'button', onclick: () => closeMenu() }, ui.resume);
+  const menu = h('div', { class: 'pause-menu', role: 'dialog', 'aria-label': ui.menu, hidden: true },
     h('nav', { class: 'topbar-nav' },
-      h('button', { class: 'link', onclick: () => go('') }, ui.home),
-      h('button', { class: 'link', onclick: () => go('contents') }, ui.contents),
-      h('button', { class: 'link', onclick: () => go('options') }, ui.options)));
+      resumeBtn,
+      h('button', { class: 'link', type: 'button', onclick: () => go('contents') }, ui.contents),
+      h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
+      h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
+  const levelTitle = h('header', { class: 'level-title' },
+    h('div', { class: 'level-chapter' },
+      h('span', {}, ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? '')),
+      h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.escMenu)),
+    h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
   const el = h('div', { class: `screen level-screen${lv.calculator ? ' with-calculator' : ''}` },
-    topbar,
     runhead,
     h('nav', { class: 'topnav' }, backBtn, rulesBtn),
     h('div', { class: 'layout' },
       h('aside', { class: 'col-left' },
+        levelTitle,
         rulesPanel,
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
           h('div', { class: 'level-head' },
-            h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)),
-            lead),
+            h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name))),
           soulLine,
-          actions,
           tabs,
           h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
             h('div', { class: 'board-wrap' }, view.el), status,
@@ -222,7 +226,69 @@ export function levelScreen(lv: LevelDef): Screen {
       ),
     ),
     overlay,
+    menu,
   );
+
+  // ---------- 배경의 기계 ----------
+  const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
+  if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); }
+  const SHEET_PAD = 24; // 판 그림이 따로 없는 게임은 내용 둘레에 이만큼 밝은 자리를 둔다
+  let relightRequest = 0;
+  /** 지금까지 판의 내용이 차지한 가장 넓은 자리. 돌이나 이빨이 줄어도 밝은 자리는 그대로 둔다 */
+  let sheet: Box | null = null;
+  const around = (nodes: Iterable<Element>, pad: number): Box | null => {
+    const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
+    return rects.length ? {
+      left: Math.min(...rects.map((r) => r.left)) - pad, top: Math.min(...rects.map((r) => r.top)) - pad,
+      right: Math.max(...rects.map((r) => r.right)) + pad, bottom: Math.max(...rects.map((r) => r.bottom)) + pad,
+    } : null;
+  };
+  /** 판과 글의 자리에 맞춰 빛을 다시 놓는다. 자리가 정해진 다음 프레임에 잰다 */
+  function relight() {
+    if (!machine || relightRequest || disposed) return;
+    relightRequest = requestAnimationFrame(() => {
+      relightRequest = 0;
+      if (disposed) return;
+      const open = !menu.hidden, photo = !open && !!view.photo;
+      let board = open ? around([menu.firstElementChild!], SHEET_PAD) : photo ? around([view.el], 0)
+        : around(el.querySelectorAll(':is(.board-wrap, .calculator) :is(canvas:not(.toads-canvas), svg, button, input, span, output)'), SHEET_PAD);
+      if (!board) return;
+      if (!open && !photo) {
+        // 화면 가운데에서 양옆으로 같은 만큼 벌린다
+        const middle = window.innerWidth / 2, half = Math.max(middle - board.left, board.right - middle);
+        board = { ...board, left: middle - half, right: middle + half };
+        sheet = sheet ? {
+          left: Math.min(sheet.left, board.left), top: Math.min(sheet.top, board.top), right: Math.max(sheet.right, board.right), bottom: Math.max(sheet.bottom, board.bottom),
+        } : board;
+        board = sheet;
+      }
+      const talking = !open && getComputedStyle(status).visibility !== 'hidden';
+      machine.light({ board, sheet: !photo, words: talking ? around(status.children, 8) : null });
+    });
+  }
+  const remeasure = () => { sheet = null; relight(); };
+  const sizes = new ResizeObserver(remeasure);
+  const words = new MutationObserver(relight);
+  if (machine) {
+    sizes.observe(view.el); sizes.observe(status); sizes.observe(menu);
+    words.observe(status, { childList: true, subtree: true, characterData: true });
+    window.addEventListener('resize', remeasure);
+  }
+
+  function openMenu() {
+    if (proof || !menu.hidden || modalOpen || wakeEl || closingEyes || !matchMedia('(min-width: 1000px)').matches) return;
+    closeTreeMenu();
+    menu.hidden = false;
+    el.classList.add('paused');
+    machine?.hideWords(true); machine?.rest('menu'); relight();
+    resumeBtn.focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    el.classList.remove('paused');
+    machine?.hideWords(false); machine?.rest(); relight();
+  }
 
 
   /** 수 번호 칸 폭을 가장 긴 번호(예: "112.")에 맞춘다. 100수가 넘으면 번호가 수와 겹치지 않게 */
@@ -276,7 +342,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderTabs() {
     const tab = (m: Mode, label: string) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
-      onclick: () => { mode = m; enterStudy(); },
+      onclick: () => { mode = m; machine?.setTab(m === 'solo' ? 0 : 1, true); enterStudy(); },
     }, label);
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
   }
@@ -285,6 +351,9 @@ export function levelScreen(lv: LevelDef): Screen {
   function enterStudy() {
     proof = null;
     el.classList.remove('proving');
+    machine?.hideWords(false);
+    machine?.setTab(mode === 'solo' ? 0 : 1, false);
+    relight();
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
     renderSoul();
@@ -905,7 +974,8 @@ export function levelScreen(lv: LevelDef): Screen {
   /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
     if (progress.failEndsGame(lv.id)) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
-    throughDark(enterClosedEyes, () => { setDarkWorld(true); startProof(answer); }, () => {
+    throughDark(enterClosedEyes, () => { startProof(answer); }, () => {
+      machine?.wake();
       watchers = createWatchers(el);
       watch('waiting');
       maybeAi();
@@ -916,11 +986,11 @@ export function levelScreen(lv: LevelDef): Screen {
     watchers?.set(mood, progress.soul(), progress.failEndsGame(lv.id));
   }
 
-  /** 어둠을 바로 걷는다 */
+  /** 도전 화면을 바로 걷는다: 눈을 치우고 기계를 멈춘다 */
   function endDark() {
     watchers?.dispose();
     watchers = null;
-    setDarkWorld(false);
+    machine?.rest();
   }
 
   /** 결과 카드를 닫으면 눈을 뜨고 원래 화면으로 돌아온다 */
@@ -931,6 +1001,8 @@ export function levelScreen(lv: LevelDef): Screen {
   function startProof(answer: Answer) {
     proof = { answer };
     el.classList.add('proving');
+    machine?.hideWords(true);
+    relight();
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
     footer.replaceChildren();
@@ -956,6 +1028,7 @@ export function levelScreen(lv: LevelDef): Screen {
       match.over = true;
       syncLayer();
       watch('lost');
+      machine?.stop(false);
       if (progress.failEndsGame(lv.id)) { wakeSoon(proof); return; }
       showFail(progress.fail(lv.id));
     });
@@ -975,6 +1048,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
     watch(pass ? 'won' : 'lost');
+    machine?.stop(pass); // 이기면 돌던 칸을 마저 돌고 걸리고, 지면 그 자리에서 멎는다
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && progress.failEndsGame(lv.id)) { wakeSoon(p, ending); return; }
@@ -1052,8 +1126,10 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
+    if (!menu.hidden) { if (e.key === 'Escape') closeMenu(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (e.key === 'Escape') { openMenu(); return; }
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
       const g = match;
@@ -1096,6 +1172,11 @@ export function levelScreen(lv: LevelDef): Screen {
       dropCeiling();
       music.setSilent(false);
       closeTreeMenu();
+      sizes.disconnect();
+      words.disconnect();
+      window.removeEventListener('resize', remeasure);
+      cancelAnimationFrame(relightRequest);
+      machine?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

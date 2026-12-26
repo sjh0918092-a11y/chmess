@@ -8,6 +8,9 @@
   --rule: #5a674a;
   --light: #d2d8bd; /* 흰 기물의 속. 메인의 킹·커서와 같은 색 */
   --accent: #10150f;
+  /* 레벨 화면 배경의 기계: 점의 두 색 */
+  --machine-light: #7d8a68;
+  --machine-dark: #10150f;
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;
   --board: min(calc(100vw - 96px), 340px, 46svh); /* 좌우 좌표 칸(40px)과 여백을 뺀 크기 */
@@ -806,20 +809,11 @@ h1, h2, h3 { font-weight: 400; }
 /* 눈꺼풀: 모든 화면 위에 덮인다. 덮인 동안 클릭을 막는다. */
 /* 도전 중에는 판과 포기 깃발만 남긴다. 자리는 그대로 두어 판이 연구 화면과 같은 곳에 있다.
    차례 안내도 숨기고, 지난 국면을 보고 있을 때와 승부가 났을 때만 글을 보인다. */
-.proving :is(.topbar, .runhead, .topnav, .col-left, .col-right, .level-head, .soul-line, .tabs),
+.proving :is(.runhead, .topnav, .col-left, .col-right, .level-head, .soul-line, .tabs),
 .proving .status:not(:has(.reviewing, .result)) { visibility: hidden; }
-.proving .paper { background: none; border-color: transparent; box-shadow: none; }
-.proving .actions { position: fixed; top: 24px; right: 24px; z-index: 6; }
-@media (min-width: 1000px) {
-  /* 양옆을 같은 폭으로 맞춰 판이 화면 가운데에 온다 */
-  .proving .layout { grid-template-columns: clamp(320px, round(down, 21vw, 1px), 400px) minmax(0, 1fr) clamp(320px, round(down, 21vw, 1px), 400px); }
-}
+.proving .actions { position: fixed; top: 24px; right: 24px; z-index: 6; visibility: visible; }
 /* 어둠 속 눈: 글자보다 위, 결과 카드(10)보다 아래 */
 .watchers { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; image-rendering: pixelated; }
-/* 어둠(도전 중): 뒤의 색을 바꾸는 막. 결과 카드(10)보다 위, 잠에서 깬 화면(21)보다 아래 */
-.dark-veil { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-/* 막을 거치면 바탕색이 먹색이 되므로, 카드 뒤를 어둡게 하려면 바탕색으로 덮는다 */
-.dark-world .backdrop { background: rgb(125 138 104 / 60%); }
 .eyelids { position: fixed; inset: 0; z-index: 29; width: 100%; height: 100%; image-rendering: pixelated; }
 /* 옛 디자인('classic')의 입상. 지금은 쓰는 화면이 없다. */
 .prologue-standing { left: 220px; top: 8px; width: 199px; height: 406px; }

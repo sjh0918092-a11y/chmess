@@ -24,7 +24,7 @@ const PUPIL_RADIUS = 5.7;
 function fillPupils(sheet: HTMLCanvasElement) {
   const context = sheet.getContext('2d')!;
   context.globalCompositeOperation = 'source-atop';
-  context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   PUPILS.forEach(([cx, cy], i) => {
     for (let y = 0; y < EYE_SIZE; y++) for (let x = 0; x < EYE_SIZE; x++) {
       if ((x - cx) ** 2 + (y - cy) ** 2 <= PUPIL_RADIUS ** 2) context.fillRect((i + 1) * EYE_SIZE + x, y, 1, 1);
@@ -113,8 +113,8 @@ export function createWatchers(screen: HTMLElement): Watchers {
   resize();
   window.addEventListener('resize', resize);
   const timer = window.setInterval(tick, TICK);
-  // 어둠을 거치면 먹색과 바탕색이 뒤바뀌므로 흰자를 먹색으로, 눈동자를 바탕색으로 칠한다.
-  void recolorSheet(eyeUrl, '--ink', '--bg').then((loaded) => { if (disposed) return; fillPupils(loaded); sheet = loaded; }).catch(() => { /* 없어도 둘 수 있다 */ });
+  // 어두운 기계 앞에 뜨므로 흰자를 바탕색으로, 눈동자를 먹색으로 칠한다.
+  void recolorSheet(eyeUrl, '--bg', '--ink').then((loaded) => { if (disposed) return; fillPupils(loaded); sheet = loaded; }).catch(() => { /* 없어도 둘 수 있다 */ });
 
   return {
     set(next, soul, danger) {

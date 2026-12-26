@@ -7,7 +7,7 @@ import { h } from './dom';
 
 const MOVE_MS = 900;
 export type KingMenu = 'start' | 'contents' | 'options' | 'quit';
-/** 킹은 두 칸 간격의 아홉 자리(0~2)만 오간다. 화면에서 a는 왼쪽 아래로, b는 오른쪽 아래로 커진다. */
+/** 킹이 서는 자리. 두 칸 간격으로 센다(가운데가 1, 1). 화면에서 a는 왼쪽 아래로, b는 오른쪽 아래로 커진다. */
 interface Spot { a: number; b: number }
 /** 메뉴는 가운데 자리의 대각선 네 칸. 바로 위 칸은 킹의 몸에 가려서 쓰지 않는다. */
 const MENU_SPOTS: Record<KingMenu, Spot> = {
@@ -16,26 +16,11 @@ const MENU_SPOTS: Record<KingMenu, Spot> = {
 const MENU_LABELS: Record<KingMenu, string> = {
   start: ui.continue, quit: ui.quitGame, contents: ui.contents, options: ui.options,
 };
-/** 화면에서 본 방향. [b 변화 + 1][a 변화 + 1] */
-const DIRECTIONS = [['n', 'nw', 'w'], ['ne', null, 'sw'], ['e', 'se', 's']] as const;
 /** 자리 번호를 판 좌표(칸 한가운데)로 */
 const center = (n: number) => 1.5 + 2 * n;
 const same = (p: Spot, q: Spot) => p.a === q.a && p.b === q.b;
 
-export interface KingMove { to: Spot; menu?: KingMenu; label: string }
-/** at에서 갈 수 있는 곳: 지금 서 있는 칸을 뺀 메뉴 네 칸과, 바로 옆의 빈자리들 */
-export function kingMoves(at: Spot, labels: Record<KingMenu, string>): KingMove[] {
-  const moves: KingMove[] = [];
-  for (const menu of ['start', 'contents', 'options', 'quit'] as const) {
-    if (!same(MENU_SPOTS[menu], at)) moves.push({ to: MENU_SPOTS[menu], menu, label: labels[menu] });
-  }
-  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
-    const to = { a, b }, direction = DIRECTIONS[b - at.b + 1]?.[a - at.a + 1];
-    if (!direction || Object.values(MENU_SPOTS).some((s) => same(s, to))) continue;
-    moves.push({ to, label: ui.kingMove(ui.kingDirections[direction]) });
-  }
-  return moves;
-}
+interface KingMove { to: Spot; menu: KingMenu }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
   const image = new Image();
@@ -135,11 +120,13 @@ export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => b
   }
 
   function renderButtons() {
-    range.replaceChildren(...kingMoves(at, menuLabels).map((move) => h('button', {
-      class: `king-destination${move.menu ? ' has-menu' : ''}`, type: 'button', 'aria-label': move.label,
-      'data-a': String(move.to.a), 'data-b': String(move.to.b),
-      onclick: () => start(move),
-    }, h('span', { class: move.menu ? 'king-menu-label' : 'king-dot' }, move.menu ? move.label : ''))));
+    // 지금 서 있는 칸(게임 종료를 누른 뒤)은 뺀다
+    const menus = (['start', 'contents', 'options', 'quit'] as const).filter((menu) => !same(MENU_SPOTS[menu], at));
+    range.replaceChildren(...menus.map((menu) => h('button', {
+      class: 'king-destination', type: 'button',
+      'data-a': String(MENU_SPOTS[menu].a), 'data-b': String(MENU_SPOTS[menu].b),
+      onclick: () => start({ to: MENU_SPOTS[menu], menu }),
+    }, h('span', { class: 'king-menu-label' }, menuLabels[menu]))));
     placeButtons();
   }
 
@@ -150,7 +137,7 @@ export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => b
     pending = null;
     at = to;
     draw();
-    if (menu && onMenu(menu)) { leaving = true; return; }
+    if (onMenu(menu)) { leaving = true; return; }
     const refocus = document.activeElement === document.body && !document.hidden;
     renderButtons();
     range.hidden = false;
@@ -174,7 +161,7 @@ export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => b
     range.hidden = true;
     el.setAttribute('aria-busy', 'true');
     pending = { move, started: performance.now() };
-    if (move.menu) onMenuStart?.(move.menu);
+    onMenuStart?.(move.menu);
     if (reduce.matches) finishMove();
     else frame = requestAnimationFrame(animate);
   }

@@ -118,10 +118,9 @@ p { margin: 0; }
   position: absolute; padding: 0; border: 0; background: transparent;
   display: grid; place-items: center; pointer-events: auto; cursor: var(--cursor-pointer);
 }
-.king-menu-label { width: max-content; padding: 1px 6px; background: var(--bg); font-size: 12px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
-.king-destination:hover .king-menu-label { background: var(--ink); color: var(--bg); }
-.king-dot { width: 8px; height: 8px; background: var(--ink); outline: 4px solid var(--bg); }
-.king-destination:hover .king-dot { background: var(--light); outline-color: var(--ink); }
+/* 바깥의 바탕색 테두리는 칸이 작은 화면에서 옆의 검은 칸과 붙어 보이지 않게 한다 */
+.king-menu-label { width: max-content; padding: 1px 8px; background: var(--ink); color: var(--light); outline: 2px solid var(--bg); font-size: 12px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.king-destination:hover .king-menu-label, .king-destination:focus-visible .king-menu-label { background: var(--light); color: var(--ink); }
 
 /* ---------- 목차, 설정 ---------- */
 .page { padding-bottom: 32px; }

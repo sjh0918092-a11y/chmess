@@ -870,6 +870,11 @@ body:has(.wake) {
 }
 @media (min-width: 1000px) { .wake-title { font-size: 60px; } }
 @media (min-width: 1800px) { .wake-title { font-size: 80px; } }
+/* 엔딩: 장면이 넘어가는 동안 커서를 감추고, 마지막 장면을 본 뒤 버튼이 떠오른다 */
+.ending:not(.shown), body:has(.ending:not(.shown)) .eyelids { cursor: none; }
+.ending-menu { position: absolute; right: 32px; bottom: 32px; opacity: 0; visibility: hidden; transition: opacity 1.4s; }
+.ending.shown .ending-menu { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .ending .ending-menu { transition: none; } }
 .wake .btn { min-width: 200px; background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none; }
 .wake .btn:hover:not(:disabled) { background: #c8c8c8; color: #0c0c0c; }
 .talk-window {

@@ -16,6 +16,7 @@ import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
 import { chapters, levels, nextLevel } from '../../levels/levels';
+import { endingDue } from '../../levels/ending';
 import { chaptersOpenedBetween, truth } from '../../levels/progression';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -26,7 +27,7 @@ import { fill, h } from '../dom';
 import ceilingPhoto from '../../assets/ceiling.webp';
 import { createBathroom, type Bathroom } from '../bathroom';
 import {
-  BLACKOUT, QUICK_BLACKOUT, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, sinkIntoDream, wakeFromDream,
+  BLACKOUT, QUICK_BLACKOUT, blackOut, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, sinkIntoDream, wakeFromDream,
   walkAway,
 } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
@@ -973,6 +974,7 @@ export function levelScreen(lv: LevelDef): Screen {
     // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
     const opened = chaptersOpenedBetween(truthBefore, truth());
     const target = nl;
+    const toEnding = endingDue(truthBefore);
     proof = null;
     sfx.play('result'); // 결과 카드와 함께
     let close = () => {};
@@ -982,12 +984,18 @@ export function levelScreen(lv: LevelDef): Screen {
       truthResult(truthBefore),
       h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
       opened.length ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(opened.map((ch) => chapterTitles[ch.id]))) : null,
-      !nl ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
-      h('div', { class: 'row' },
+      !nl && !toEnding ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
+      toEnding ? h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { close(); wakeForGood(); } }, ui.ok)) : h('div', { class: 'row' },
         target ? h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(() => go('level-' + target.id)); } },
           ui.nextLevel) : null,
         h('button', { class: target ? 'btn' : 'btn primary', onclick: () => { close(); leaveDark(() => go('contents')); } }, ui.contents)),
     ));
+  }
+
+  /** 마지막 진리를 얻었다. 게임 오버와 똑같이 암전되며 음악이 줄고, 엔딩 화면이 이어서 눈을 뜬다. */
+  function wakeForGood() {
+    music.setSilent(true, BLACKOUT / 1000);
+    throughDark((change, onDone) => blackOut(() => { change(); onDone(); }), () => go('ending'));
   }
 
   // ---------- 키보드 ----------

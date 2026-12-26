@@ -144,6 +144,10 @@ export const wakeFromDream = (quick: boolean) => (change: () => void, onDone: ()
     change();
     run(quick ? QUICK_WAKE_KEYS : WAKE_KEYS, () => { clearEyelids(); onDone(); });
   });
+/** 천천히 암전된다. 끝나도 깜깜한 채로 남는다. */
+export const blackOut = (onDone: () => void) => fade(0, 1, BLACKOUT, onDone);
+/** 이미 깜깜한 데서 눈을 뜨면 방이다. 잠에서 깰 때와 같다. */
+export const openInRoom = (onDone: () => void) => run(WAKE_KEYS, () => { clearEyelids(); onDone(); });
 /** 감은 눈 속의 화면이 어둠에 잠기고, 눈을 뜨면 바깥이다. change는 다 잠겼을 때 부른다. */
 export const leaveClosedEyes = (change: () => void, onDone: () => void) => fade(0, 1, SINK, () => {
   change();

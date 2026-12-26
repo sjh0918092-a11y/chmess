@@ -53,8 +53,10 @@ const AI_DELAY_PROOF = 1100;
 const LOSS_HOLD = 2600, QUICK_LOSS_HOLD = 1600;
 /** 천장 사진에서 전등의 가로 위치(0~1). 옆이 잘려도 전등이 남게 한다. */
 const LAMP_X = 0.64;
-/** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 GAME OVER와 버튼이 함께 떠오른다 */
+/** 처음 깼을 때 눈을 다 뜬 뒤 천장만 보여 주는 시간(ms). 그 뒤에 혼잣말이 떠오른다 */
 const FIRST_WAKE = 1000;
+/** 혼잣말을 읽을 시간(ms). 그 뒤에 버튼이 떠오른다 */
+const THOUGHT = 2000;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
 const ARROW_SCALE = 3;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
@@ -628,15 +630,16 @@ export function levelScreen(lv: LevelDef): Screen {
       });
     }, again ? QUICK_LOSS_HOLD : LOSS_HOLD);
   }
-  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 GAME OVER와 고를 것 두 가지가 함께 떠오른다. */
+  /** 암전 속에서 방으로 바꾼다. 돌려준 함수를 부르면 고를 것 두 가지가 떠오른다. 처음 깼을 때만 그 앞에 혼잣말이 나온다. */
   function wakeUp(quick: boolean): () => void {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
     const toBathroom = h('button', { class: 'btn', type: 'button', disabled: true }, ui.goToBathroom);
     ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
-    const menu = h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver),
-      h('div', { class: 'wake-choices' }, again, toBathroom));
+    let thought = quick ? null : h('p', { class: 'wake-thought', role: 'status' }, ui.seemsAwake);
+    const choices = h('div', { class: 'wake-choices' }, again, toBathroom);
+    const menu = h('div', { class: 'wake-menu' }, thought, choices);
     const bed = ceiling;
-    const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.gameOver }, bed.el, menu);
+    const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.seemsAwake }, bed.el, menu);
     const freeze = () => { again.disabled = toBathroom.disabled = true; };
     const backToDream = () => {
       screenEl.remove();
@@ -655,6 +658,8 @@ export function levelScreen(lv: LevelDef): Screen {
     const mirrorMenu = h('div', { class: 'wake-menu' }, h('div', { class: 'wake-choices' }, look, toBed));
     function enterBathroom() {
       bathroom = createBathroom(truth());
+      thought?.remove();
+      thought = null;
       screenEl.classList.remove('shown');
       screenEl.replaceChildren(bathroom.el, mirrorMenu);
     }
@@ -678,9 +683,15 @@ export function levelScreen(lv: LevelDef): Screen {
       }, offerSleep);
     });
     function offerSleep() {
+      const offer = () => {
+        choices.classList.remove('waiting');
+        again.disabled = toBathroom.disabled = false;
+        again.focus({ preventScroll: true });
+      };
+      choices.classList.toggle('waiting', !!thought);
       screenEl.classList.add('shown');
-      again.disabled = toBathroom.disabled = false;
-      again.focus({ preventScroll: true });
+      if (thought) later(offer, THOUGHT);
+      else offer();
     }
     wakeEl = screenEl;
     (document.activeElement as HTMLElement | null)?.blur();

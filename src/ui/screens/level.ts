@@ -633,9 +633,10 @@ export function levelScreen(lv: LevelDef): Screen {
     const again = h('button', { class: 'btn', type: 'button', disabled: true }, ui.sleepAgain);
     const toBathroom = h('button', { class: 'btn', type: 'button', disabled: true }, ui.goToBathroom);
     ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
-    const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.gameOver }, ceiling.el,
-      h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver),
-        h('div', { class: 'wake-choices' }, again, toBathroom)));
+    const menu = h('div', { class: 'wake-menu' }, h('p', { class: 'wake-title', 'aria-hidden': 'true' }, ui.gameOver),
+      h('div', { class: 'wake-choices' }, again, toBathroom));
+    const bed = ceiling;
+    const screenEl = h('div', { class: quick ? 'wake quick' : 'wake', role: 'dialog', 'aria-label': ui.gameOver }, bed.el, menu);
     const freeze = () => { again.disabled = toBathroom.disabled = true; };
     const backToDream = () => {
       screenEl.remove();
@@ -645,22 +646,47 @@ export function levelScreen(lv: LevelDef): Screen {
       enterStudy();
     };
     again.addEventListener('click', () => { freeze(); throughDark(fallAsleep, backToDream); });
-    // 욕실 거울 속 얼굴에는 얻은 진리만큼 눈이 있다. 아직 꿈속이었으므로 다시 잠드는 것과 같은 곳으로 돌아간다.
     toBathroom.addEventListener('click', () => {
       freeze();
-      const room = bathroom ??= createBathroom(truth());
-      throughDark(walkAway, () => screenEl.replaceChildren(room.el), () =>
-        room.look(() => throughDark(sinkIntoDream, backToDream)));
+      throughDark(walkAway, enterBathroom, () => later(offerMirror, FIRST_WAKE));
     });
+    const look = h('button', { class: 'btn', type: 'button', disabled: true }, ui.lookInMirror);
+    const toBed = h('button', { class: 'btn', type: 'button', disabled: true }, ui.backToBed);
+    const mirrorMenu = h('div', { class: 'wake-menu' }, h('div', { class: 'wake-choices' }, look, toBed));
+    function enterBathroom() {
+      bathroom = createBathroom(truth());
+      screenEl.classList.remove('shown');
+      screenEl.replaceChildren(bathroom.el, mirrorMenu);
+    }
+    function offerMirror() {
+      screenEl.classList.add('shown');
+      look.disabled = toBed.disabled = false;
+      look.focus({ preventScroll: true });
+    }
+    // 진리만큼 눈이 뜬다. 아직 꿈속이었으므로 다시 잠드는 것과 같은 곳으로 돌아간다.
+    look.addEventListener('click', () => {
+      look.disabled = toBed.disabled = true;
+      mirrorMenu.remove();
+      bathroom!.look(() => throughDark(sinkIntoDream, backToDream));
+    });
+    toBed.addEventListener('click', () => {
+      look.disabled = toBed.disabled = true;
+      throughDark(walkAway, () => {
+        bathroom?.dispose();
+        bathroom = null;
+        screenEl.replaceChildren(bed.el, menu);
+      }, offerSleep);
+    });
+    function offerSleep() {
+      screenEl.classList.add('shown');
+      again.disabled = toBathroom.disabled = false;
+      again.focus({ preventScroll: true });
+    }
     wakeEl = screenEl;
     (document.activeElement as HTMLElement | null)?.blur();
     el.append(screenEl);
     endDark();
-    return () => {
-      screenEl.classList.add('shown');
-      again.disabled = toBathroom.disabled = false;
-      again.focus({ preventScroll: true });
-    };
+    return offerSleep;
   }
   function dropCeiling() {
     ceiling?.dispose();

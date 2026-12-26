@@ -1,4 +1,4 @@
-// 욕실: 들어서면 세면대가 보이고, 한 컷 뒤 거울 앞이다. 진리 수만큼 눈이 뜬다. 진리는 처음부터 하나라 눈도 적어도 하나다.
+// 욕실: 들어서면 세면대가 보이고, look을 부르면 뚝 끊겨 거울 앞이다. 진리 수만큼 눈이 뜬다. 진리는 처음부터 하나라 눈도 적어도 하나다.
 // 눈은 욕실처럼 회색이다가, 욕실이 어두워지면 초록으로 물든다. 초록은 꿈에만 있는 색이므로 아직 꿈속이라는 뜻이다.
 import photo from '../assets/bathroom.webp';
 import entrancePhoto from '../assets/washstand.webp';
@@ -11,8 +11,6 @@ import { createRoomPhoto, type Placement } from './roomPhoto';
 
 /** 눈 장면 하나의 길이(ms) */
 const TICK = 70;
-/** 욕실에 들어서서 거울 앞에 서기까지(ms) */
-const ENTER = 1300;
 /** 눈이 뜨기 전의 얼굴을 보여 주는 시간, 다 뜬 눈이 마주 보는 시간, 욕실이 어두워진 뒤 눈만 남아 있는 시간(ms) */
 const BLANK = 1100, STARE = 2400, LINGER = 1900;
 /** 욕실이 어두워지며 눈이 초록으로 물드는 시간(ms). CSS .bathroom .room-photo와 같다. */
@@ -105,7 +103,8 @@ export function createBathroom(truth: number): Bathroom {
     el,
     look(onDone) {
       timer = window.setInterval(tick, TICK);
-      later(() => { entrance.el.remove(); atMirror(onDone); }, ENTER);
+      entrance.el.remove();
+      atMirror(onDone);
     },
     dispose() {
       disposed = true;

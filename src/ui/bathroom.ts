@@ -1,5 +1,6 @@
-// 욕실: 거울 속 얼굴에 얻은 진리 수만큼 눈이 뜬다. 초록은 꿈에만 있는 색이므로, 눈의 초록이 아직 꿈속이라는 뜻이다.
+// 욕실: 들어서면 세면대가 보이고, 한 컷 뒤 거울 앞이다. 거울 속 얼굴에 얻은 진리 수만큼 눈이 뜬다. 초록은 꿈에만 있는 색이므로, 눈의 초록이 아직 꿈속이라는 뜻이다.
 import photo from '../assets/bathroom.webp';
+import entrancePhoto from '../assets/washstand.webp';
 import eyeUrl from '../assets/winged-heart/eye.png';
 import { h } from './dom';
 import { EYE_FRONT, EYE_SIZE, gazeFrame, stepGaze } from './eyeFrames';
@@ -9,6 +10,8 @@ import { createRoomPhoto, type Placement } from './roomPhoto';
 
 /** 눈 장면 하나의 길이(ms) */
 const TICK = 70;
+/** 욕실에 들어서서 거울 앞에 서기까지(ms) */
+const ENTER = 1300;
 /** 눈 없는 얼굴을 보여 주는 시간, 다 뜬 눈이 마주 보는 시간, 욕실이 어두워진 뒤 눈만 남아 있는 시간(ms) */
 const BLANK = 1100, STARE = 2400, LINGER = 1900;
 /** 눈이 하나도 없을 때 얼굴을 보여 주는 시간(ms) */
@@ -34,7 +37,8 @@ export function createBathroom(truth: number): Bathroom {
     canvas.style.width = `${at.width / dpr}px`; canvas.style.height = `${at.height / dpr}px`;
     draw();
   });
-  const el = h('div', { class: 'bathroom' }, room.el, canvas);
+  const entrance = createRoomPhoto(entrancePhoto, 0.5);
+  const el = h('div', { class: 'bathroom' }, room.el, canvas, entrance.el);
 
   /** 눈 i의 화면 자리와 그림 배율(물리 픽셀) */
   function spotAt(i: number) {
@@ -73,22 +77,27 @@ export function createBathroom(truth: number): Bathroom {
   window.addEventListener('pointermove', follow);
   void recolorSheet(eyeUrl, '--bg').then((loaded) => { sheet = loaded; draw(); }).catch(() => { /* 눈이 없어도 돌아갈 수 있다 */ });
 
+  /** 거울 앞. 눈이 다 뜨고 욕실이 어두워진 뒤 onDone을 부른다. */
+  function atMirror(onDone: () => void) {
+    const leave = () => {
+      el.classList.add('fading');
+      later(() => { closing = true; }, spots.length ? LINGER : 0);
+      later(onDone, spots.length ? LINGER + TICK * (EYE_FRONT + 3) : 1300);
+    };
+    if (!spots.length) { later(leave, EYELESS); return; }
+    const next = () => {
+      opened++;
+      if (opened < spots.length) later(next, eyeDelay(opened - 1));
+      else later(leave, STARE);
+    };
+    later(next, BLANK);
+  }
+
   return {
     el,
     look(onDone) {
       timer = window.setInterval(tick, TICK);
-      const leave = () => {
-        el.classList.add('fading');
-        later(() => { closing = true; }, spots.length ? LINGER : 0);
-        later(onDone, spots.length ? LINGER + TICK * (EYE_FRONT + 3) : 1300);
-      };
-      if (!spots.length) { later(leave, EYELESS); return; }
-      const next = () => {
-        opened++;
-        if (opened < spots.length) later(next, eyeDelay(opened - 1));
-        else later(leave, STARE);
-      };
-      later(next, BLANK);
+      later(() => { entrance.el.remove(); atMirror(onDone); }, ENTER);
     },
     dispose() {
       disposed = true;
@@ -96,6 +105,7 @@ export function createBathroom(truth: number): Bathroom {
       timers.forEach(clearTimeout);
       window.removeEventListener('pointermove', follow);
       room.dispose();
+      entrance.dispose();
       el.remove();
     },
   };

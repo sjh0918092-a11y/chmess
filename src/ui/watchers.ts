@@ -65,7 +65,7 @@ export function createWatchers(screen: HTMLElement): Watchers {
   }
 
   function blockedRects(): Rect[] {
-    const rects = [...screen.querySelectorAll('.board-wrap, .calculator, .status, .actions')].map((node) => node.getBoundingClientRect());
+    const rects = [...screen.querySelectorAll('.sheet-area, .board-wrap, .calculator, .status, .actions')].map((node) => node.getBoundingClientRect());
     return rects.map((r) => ({
       left: r.left * unit - MARGIN, top: r.top * unit - MARGIN, right: r.right * unit + MARGIN, bottom: r.bottom * unit + MARGIN,
     }));

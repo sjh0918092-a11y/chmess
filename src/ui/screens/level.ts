@@ -201,6 +201,8 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.escMenu)),
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
+  // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다
+  const sheet = h('div', { class: 'sheet-area', 'aria-hidden': 'true' });
   const el = h('div', { class: `screen level-screen${lv.calculator ? ' with-calculator' : ''}` },
     runhead,
     h('nav', { class: 'topnav' }, backBtn, rulesBtn),
@@ -216,6 +218,7 @@ export function levelScreen(lv: LevelDef): Screen {
           soulLine,
           tabs,
           h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
+            sheet,
             h('div', { class: 'board-wrap' }, view.el), status,
             lv.calculator ? createCalculator() : null),
         ),
@@ -232,10 +235,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 배경의 기계 ----------
   const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); }
-  const SHEET_PAD = 24; // 판 그림이 따로 없는 게임은 내용 둘레에 이만큼 밝은 자리를 둔다
   let relightRequest = 0;
-  /** 지금까지 판의 내용이 차지한 가장 넓은 자리. 돌이나 이빨이 줄어도 밝은 자리는 그대로 둔다 */
-  let sheet: Box | null = null;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
     return rects.length ? {
@@ -243,36 +243,25 @@ export function levelScreen(lv: LevelDef): Screen {
       right: Math.max(...rects.map((r) => r.right)) + pad, bottom: Math.max(...rects.map((r) => r.bottom)) + pad,
     } : null;
   };
-  /** 판과 글의 자리에 맞춰 빛을 다시 놓는다. 자리가 정해진 다음 프레임에 잰다 */
+  /** 빛과 글의 자리를 다시 놓는다. 자리가 정해진 다음 프레임에 잰다 */
   function relight() {
     if (!machine || relightRequest || disposed) return;
     relightRequest = requestAnimationFrame(() => {
       relightRequest = 0;
       if (disposed) return;
-      const open = !menu.hidden, photo = !open && !!view.photo;
-      let board = open ? around([menu.firstElementChild!], SHEET_PAD) : photo ? around([view.el], 0)
-        : around(el.querySelectorAll(':is(.board-wrap, .calculator) :is(canvas:not(.toads-canvas), svg, button, input, span, output)'), SHEET_PAD);
+      const open = !menu.hidden;
+      const board = around([open ? menu.firstElementChild! : view.photo ? view.el : sheet], open ? 24 : 0);
       if (!board) return;
-      if (!open && !photo) {
-        // 화면 가운데에서 양옆으로 같은 만큼 벌린다
-        const middle = window.innerWidth / 2, half = Math.max(middle - board.left, board.right - middle);
-        board = { ...board, left: middle - half, right: middle + half };
-        sheet = sheet ? {
-          left: Math.min(sheet.left, board.left), top: Math.min(sheet.top, board.top), right: Math.max(sheet.right, board.right), bottom: Math.max(sheet.bottom, board.bottom),
-        } : board;
-        board = sheet;
-      }
       const talking = !open && getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board, sheet: !photo, words: talking ? around(status.children, 8) : null });
+      machine.light({ board, sheet: open || !view.photo, words: talking ? around(status.children, 8) : null });
     });
   }
-  const remeasure = () => { sheet = null; relight(); };
-  const sizes = new ResizeObserver(remeasure);
+  const sizes = new ResizeObserver(relight);
   const words = new MutationObserver(relight);
   if (machine) {
-    sizes.observe(view.el); sizes.observe(status); sizes.observe(menu);
+    sizes.observe(sheet); sizes.observe(view.el); sizes.observe(status); sizes.observe(menu);
     words.observe(status, { childList: true, subtree: true, characterData: true });
-    window.addEventListener('resize', remeasure);
+    window.addEventListener('resize', relight);
   }
 
   function openMenu() {
@@ -1174,7 +1163,7 @@ export function levelScreen(lv: LevelDef): Screen {
       closeTreeMenu();
       sizes.disconnect();
       words.disconnect();
-      window.removeEventListener('resize', remeasure);
+      window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
       view.dispose?.();

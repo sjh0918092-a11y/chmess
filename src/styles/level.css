@@ -70,20 +70,33 @@
     position: absolute; right: calc(.52 * var(--u)); top: calc(.25 * var(--u) - 18px); height: 36px; margin: 0; align-items: center;
     --ink: #8b9671;
   }
+  /* 밝은 자리: 모든 레벨이 같은 곳, 같은 크기를 쓰고 판을 그 안에 채운다. 체스판 사진(수정·착상)은 이 자리와 딱 같다 */
+  .level-screen { --sheet: round(down, 7.36 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); }
   .level-screen .board-fig {
     position: absolute; inset: round(.64 * var(--u), 1px) 0 0; width: auto; height: auto; margin: 0; padding: 0;
-    justify-content: flex-start; gap: 0; --board: min(calc(100cqw - 104px), calc(100cqh - 160px));
+    justify-content: flex-start; gap: 0; --board: calc(var(--sheet) - 104px);
   }
-  .level-screen .board-fig:not(.with-calculator) > .board-wrap { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .sheet-area { position: absolute; left: calc(50% - var(--sheet) / 2); top: 0; width: var(--sheet); height: var(--sheet); pointer-events: none; }
+  .level-screen .board-fig:not(.with-calculator) > .board-wrap {
+    position: relative; flex: none; width: var(--inner); height: var(--sheet); display: grid; place-items: center; align-content: center;
+  }
   .level-screen .board-fig > .status { flex: none; height: round(.64 * var(--u), 2px); padding: 0; }
-  .level-screen .board-fig:has(.fertilization-view) { --board: round(down, 7.36 * var(--u), 4px); }
-  .level-screen .board-fig:has(.fertilization-view) > .board-wrap { flex: none; }
-
-  /* 두 손은 정수 배로만 키우므로 두 배가 들어갈 폭을 준다 */
-  .level-screen .board-fig:has(.finger-view) { left: calc(-.7 * var(--u)); right: calc(-.7 * var(--u)); }
-  /* 계산기가 있는 판: 차례 안내만 밝은 자리 밖, 다른 레벨과 같은 줄에 둔다 */
-  .level-screen .board-fig.with-calculator { bottom: round(.64 * var(--u), 2px); height: auto; justify-self: stretch; align-content: safe center; }
-  .level-screen .board-fig.with-calculator:has(.large-take-view) { left: max(0px, 50% - 362px); right: max(0px, 50% - 362px); }
+  .level-screen .board-fig:has(.fertilization-view) { --board: var(--sheet); --inner: var(--sheet); }
+  /* 좌표나 번호까지 판 그림 안에 있는 게임은 바깥 자리를 따로 비우지 않는다 */
+  .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .brussels-view, .bone-canvas) { --board: var(--inner); }
+  .level-screen .board-fig:has(.eye-view) { --inner: calc(var(--sheet) - 8px); }
+  .level-screen :is(.skull-sizer, .eye-sizer) { height: var(--inner); }
+  .level-screen :is(.skull-view, .eye-view, .finger-view, .take-view, .two-pile-view, .two-pile-view.three, .toads-view, .throw-view) { width: 100%; }
+  .level-screen .two-pile-view.three { gap: 24px; }
+  .level-screen .three .pixel-frame { margin-inline: 0; }
+  /* 두 손은 두 배로 키우면 이 자리보다 넓어서, 손끝이 기계 위로 나온다 */
+  .level-screen .finger-view { grid-template-columns: 100%; }
+  .level-screen .finger-sizer { width: calc(var(--sheet) + 1.6 * var(--u)); left: calc(50% - (var(--sheet) + 1.6 * var(--u)) / 2); height: calc(var(--inner) - 112px); }
+  /* 계산기가 있는 판 */
+  .level-screen .board-fig.with-calculator {
+    left: calc(50% - var(--inner) / 2); right: calc(50% - var(--inner) / 2); bottom: auto; height: var(--sheet); max-width: none; justify-self: stretch; align-content: safe center;
+  }
+  .level-screen .board-fig.with-calculator > .sheet-area { grid-area: auto; }
   .level-screen .board-fig.with-calculator > .status { grid-area: auto; position: absolute; left: 0; right: 0; bottom: calc(-1 * round(.64 * var(--u), 2px)); }
 
   /* 작은 화면: 글자 크기는 그대로이므로 여백을 줄여 자리를 번다 */

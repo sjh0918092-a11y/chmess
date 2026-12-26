@@ -163,12 +163,12 @@ export function levelScreen(lv: LevelDef): Screen {
   let shownSoul = progress.soul();
   let soulTimer = 0;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 진리는 영혼 왼쪽에 둔다. 줄이 오른쪽에 붙어 있어 진리가 나타나거나 두 자리가 되어도 영혼은 움직이지 않는다.
+  // 진리는 영혼 왼쪽에 둔다. 줄이 오른쪽에 붙어 있어 진리가 두 자리가 되어도 영혼은 움직이지 않는다.
   // 처음 깨기 전에는 보이지 않는다.
   const paintSoul = (n: number, ...extra: HTMLElement[]) => {
     const t = truth();
     soulLine.replaceChildren(
-      ...(t > 0 ? [truthBadge(t, { label: ui.truth(t) })] : []),
+      truthBadge(t, { label: ui.truth(t) }),
       soulBadge(n, { label: soulLabel(n) }), ...extra);
   };
   function renderSoul() {

@@ -37,7 +37,7 @@ export function contentsScreen(): Screen {
   const el = h('div', { class: 'screen page' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, ui.title), h('span', {}, '')),
     h('nav', { class: 'topnav' }, h('button', { class: 'link', onclick: () => go('') }, '← ' + ui.back), h('span', {})),
-    h('h1', { class: 'page-title' }, ui.contents, t > 0 ? truthBadge(t, { label: ui.truth(t) }) : null),
+    h('h1', { class: 'page-title' }, ui.contents, truthBadge(t, { label: ui.truth(t) })),
     list,
   );
   return { el };

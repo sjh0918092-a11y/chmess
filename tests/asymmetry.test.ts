@@ -85,11 +85,11 @@ test('여우와 사냥개: 여우는 네 방향, 사냥개는 아래로만. 윗�
   assert.deepEqual(foxhounds.outcome({ ...s, fox: 12, hounds: [20, 22, 24], turn: 1 }), { winner: 0 });
 });
 
-test('비대칭 장은 진리 15에 열리고, 모든 문제에서 봇이 합법 수만 두며 기보를 다시 불러올 수 있다', () => {
+test('비대칭 장은 진리 16에 열리고, 모든 문제에서 봇이 합법 수만 두며 기보를 다시 불러올 수 있다', () => {
   progress.reset();
   const ch = chapters.find((c) => c.id === 'asymmetry')!;
   for (const id of ['intro', 'symmetry', 'np', 'invariant']) for (const lv of chapterLevels(id)) progress.clear(lv.id);
-  assert.equal(truth(), 15);
+  assert.equal(truth(), 16);
   assert.equal(isChapterUnlocked(ch), true);
   progress.reset();
   for (const lv of chapterLevels('asymmetry')) {

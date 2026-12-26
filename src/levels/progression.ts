@@ -1,9 +1,12 @@
 import { progress } from '../store/progress';
 import { chapters, chapterLevels, levels, type ChapterDef, type LevelDef } from './levels';
 
-/** 진리: 처음 깬 레벨 수. 따로 저장하지 않고 클리어 기록에서 센다. 줄거나 쓰이지 않는다. */
+/** 아무것도 깨지 않아도 갖고 있는 진리. 꿈속에서도 의심할 수 없는 하나, 나는 생각한다 고로 존재한다. */
+export const FIRST_TRUTH = 1;
+
+/** 진리: 처음의 하나와 처음 깬 레벨 수. 따로 저장하지 않고 클리어 기록에서 센다. 줄거나 쓰이지 않는다. */
 export function truth(): number {
-  return levels.filter((l) => progress.level(l.id).cleared).length;
+  return FIRST_TRUTH + levels.filter((l) => progress.level(l.id).cleared).length;
 }
 
 export function isChapterUnlocked(ch: ChapterDef): boolean {

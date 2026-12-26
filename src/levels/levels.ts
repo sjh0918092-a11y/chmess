@@ -33,19 +33,19 @@ export interface LevelDef {
 
 export interface ChapterDef {
   id: string;
-  /** 이 장이 열리는 진리(처음 깬 레벨 수). 없으면 처음부터 열려 있다. */
+  /** 이 장이 열리는 진리(처음의 하나 + 처음 깬 레벨 수). 없으면 처음부터 열려 있다. */
   truth?: number;
 }
 
-// 입문을 모두 깨면(진리 3) 대칭·N/P 국면·불변량이 한꺼번에 열린다.
+// 입문을 모두 깨면(진리 4) 대칭·N/P 국면·불변량이 한꺼번에 열린다.
 // 다음 묶음은 그때까지 얻을 수 있는 최대치(15)보다 낮게 두어, 몇 문제를 못 풀어도 넘어갈 수 있게 한다.
 export const chapters: ChapterDef[] = [
   { id: 'intro' },
-  { id: 'symmetry', truth: 3 },
-  { id: 'np', truth: 3 },
-  { id: 'invariant', truth: 3 },
-  { id: 'sum', truth: 12 },
-  { id: 'asymmetry', truth: 15 },
+  { id: 'symmetry', truth: 4 },
+  { id: 'np', truth: 4 },
+  { id: 'invariant', truth: 4 },
+  { id: 'sum', truth: 13 },
+  { id: 'asymmetry', truth: 16 },
 ];
 
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };

@@ -27,7 +27,7 @@ import { fill, h } from '../dom';
 import ceilingPhoto from '../../assets/ceiling.webp';
 import { createBathroom, type Bathroom } from '../bathroom';
 import {
-  BLACKOUT, QUICK_BLACKOUT, blackOut, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, sinkIntoDream, wakeFromDream,
+  BLACKOUT, QUICK_BLACKOUT, blackOut, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, wakeFromDream,
   walkAway,
 } from '../eyelids';
 import { setDarkWorld } from '../darkWorld';
@@ -671,8 +671,23 @@ export function levelScreen(lv: LevelDef): Screen {
     // 진리만큼 눈이 뜬다. 아직 꿈속이었으므로 다시 잠드는 것과 같은 곳으로 돌아간다.
     look.addEventListener('click', () => {
       look.disabled = toBed.disabled = true;
+      screenEl.classList.remove('shown');
+      mirrorMenu.replaceChildren(h('div', { class: 'wake-choices' }, shutEyes));
+      bathroom!.look(() => {
+        screenEl.classList.add('shown');
+        shutEyes.disabled = false;
+        shutEyes.focus({ preventScroll: true });
+      });
+    });
+    // 눈들이 모두 정면을 본 다음, 내 눈꺼풀과 함께 감긴다
+    const shutEyes = h('button', { class: 'btn', type: 'button', disabled: true }, ui.shutEyes);
+    shutEyes.addEventListener('click', () => {
+      shutEyes.disabled = true;
       mirrorMenu.remove();
-      bathroom!.look(() => throughDark(sinkIntoDream, backToDream));
+      bathroom!.face(() => {
+        throughDark(fallAsleep, backToDream);
+        bathroom?.shut();
+      });
     });
     toBed.addEventListener('click', () => {
       look.disabled = toBed.disabled = true;

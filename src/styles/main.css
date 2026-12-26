@@ -850,10 +850,6 @@ body:has(.wake) {
 }
 .room-photo, .mirror-eyes { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
 .bathroom { position: absolute; inset: 0; }
-/* 욕실이 먼저 어두워지고 거울 속 눈만 남는다 */
-.bathroom .room-photo { transition: opacity 1.2s; }
-.bathroom.fading .room-photo { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .bathroom .room-photo { transition: none; } }
 .wake-choices { display: flex; gap: 16px; }
 .wake-menu {
   position: absolute; left: 0; right: 0; top: 72%; transform: translateY(-50%);

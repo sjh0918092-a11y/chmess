@@ -121,6 +121,7 @@ export const ui = {
   goToBathroom: "욕실로 간다",
   lookInMirror: "거울을 본다",
   backToBed: "침대로 돌아간다",
+  shutEyes: "눈을 감는다",
   backToResearch: "연구로 돌아가기",
   successTitle: "승리",
   nextLevel: "다음 레벨",

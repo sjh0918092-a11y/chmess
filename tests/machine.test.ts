@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
 import { CONTACT, MIDDLE, RING } from '../src/ui/machine/layout';
 import { FRAME, M, PITCH, TAB_MS, TICK_MS, TRAVEL, crank, rackOutline, ringAngle, tabEase, tickEase } from '../src/ui/machine/shapes';
+import { ring, shadeAt } from '../src/ui/machine/shade';
 
 const turn = 2 * Math.PI, wrap = (a: number) => Math.abs(a - turn * Math.round(a / turn));
 
@@ -42,4 +43,11 @@ test('기계 — 탭과 시계의 움직임은 제자리에서 끝난다', () =>
   equal(tickEase(0), 0); equal(tickEase(TICK_MS), 1);
   const a = crank(0), b = crank(turn);
   ok(Math.abs(a.piston - b.piston) < 1e-9);
+});
+
+test('어둠 — 가운데 판은 밝고 화면 끝은 검으며, 도전에서는 화면 밖으로 물러난다', () => {
+  equal(shadeAt(ring(0, 0), 1), 1);
+  ok(shadeAt(ring(3.6, 0), 1) === 1 && shadeAt(ring(3.6, 3.6), 1) > .5, '판의 구석도 절반 넘게 밝다');
+  ok(shadeAt(ring(9.6, 0), 1) < .01 && shadeAt(ring(9.6, 5.4), 1) === 0);
+  equal(shadeAt(ring(8.6, 5.4), 3), 1);
 });

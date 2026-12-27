@@ -234,7 +234,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   // ---------- 배경의 기계 ----------
   const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
-  if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); }
+  if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);

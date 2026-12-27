@@ -1,6 +1,6 @@
 /* 넓은 화면의 레벨: 톱니 기계(ui/machine) 위에 판과 글이 떠 있다.
    치수는 1920×1080 시안에서 100픽셀을 1로 본 --u로 적는다. 기계도 같은 단위로 그려지므로 탭과 틀, 판과 고리가 늘 맞는다. */
-.machine { display: none; }
+.machine, .shade { display: none; }
 .pause-menu, .level-title { display: none; }
 
 @media (min-width: 1000px) {
@@ -17,6 +17,11 @@
     color: var(--ink);
   }
   .machine { display: block; position: fixed; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+  /* 판 위에 얹는 어둠. 판보다 위, 탭·진리·차례 안내보다 아래다 */
+  .shade { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
+  .level-screen .board-fig { z-index: auto; }
+  .level-screen .board-wrap { z-index: 0; }
+  .level-screen :is(.tabs, .soul-line, .board-fig > .status) { z-index: 2; }
   .level-screen .layout, .level-screen .stage { display: contents; }
 
   /* ---------- 양옆 ---------- */

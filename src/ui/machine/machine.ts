@@ -5,6 +5,7 @@
 //   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
 import { h } from '../dom';
 import { BACK, MIDDLE, RING } from './layout';
+import { createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, anchorTilt, crank, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
@@ -22,6 +23,8 @@ const WAKE_MS = 560, WAKE_REST = 400;
 /** 빛이 닿는 거리. 연구 화면은 양옆 글이 읽히게 좁고, 메뉴에서는 기계가 다 보인다 */
 const REACH = { study: .45, challenge: .66, menu: 1.1 } as const;
 export type Reach = keyof typeof REACH;
+/** 도전과 메뉴에서는 판 위의 어둠이 이만큼 넓어져 화면 밖으로 물러난다 */
+const SHADE_OPEN = 3;
 /** 부품 그림의 정밀도: 1단위에 몇 점인지 */
 const RESOLUTION = 100;
 
@@ -36,6 +39,8 @@ export interface Lighting {
 }
 export interface Machine {
   el: HTMLElement;
+  /** 판 위, 글 아래에 얹을 어둠 */
+  shade: HTMLElement;
   light(next: Lighting): void;
   /** 탭 틀을 왼쪽(0)이나 오른쪽(1)으로 옮긴다 */
   setTab(side: 0 | 1, animate: boolean): void;
@@ -175,6 +180,7 @@ export function createMachine(): Machine | null {
   const canvas = h('canvas', { class: 'machine', 'aria-hidden': 'true' });
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: false });
   if (!gl) return null; // 그림이 없으면 검은 바탕으로 둔다
+  const shade = createShade();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---------- 준비 ----------
@@ -242,6 +248,7 @@ export function createMachine(): Machine | null {
     canvas.style.width = `${width * dot / dpr}px`; canvas.style.height = `${height * dot / dpr}px`;
     // 그림의 가운데를 화면 가운데에 맞춘다. 넘치는 한 점은 바깥으로 나간다
     canvas.style.left = `${Math.round((window.innerWidth * dpr - width * dot) / 2) / dpr}px`; canvas.style.top = `${Math.round((window.innerHeight * dpr - height * dot) / 2) / dpr}px`;
+    shade.resize(width, height, unit * dpr / dot, canvas.style);
     for (const t of [made.covered, made.toned, made.slider, made.gapped]) {
       gl!.bindTexture(gl!.TEXTURE_2D, t.texture);
       gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
@@ -326,6 +333,7 @@ export function createMachine(): Machine | null {
   }
 
   function drawDots() {
+    shade.draw(1 + (SHADE_OPEN - 1) * Math.min(1, (spread - REACH.study) / (REACH.challenge - REACH.study)));
     into(null);
     const p = made.dots, theme = getComputedStyle(document.documentElement);
     p.use();
@@ -392,7 +400,7 @@ export function createMachine(): Machine | null {
   resize();
 
   return {
-    el: canvas,
+    el: canvas, shade: shade.el,
     light(next) { light = next; lightDirty = true; schedule(); },
     setTab(side, animate) {
       if ((sliding ? sliding.to : tab) === side) return;
@@ -424,7 +432,7 @@ export function createMachine(): Machine | null {
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', restored);
       gl!.getExtension('WEBGL_lose_context')?.loseContext();
-      canvas.remove();
+      canvas.remove(); shade.el.remove();
     },
   };
 }

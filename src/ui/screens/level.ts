@@ -197,8 +197,6 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
   const levelTitle = h('header', { class: 'level-title' },
-    h('div', { class: 'level-chapter' },
-      h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.menuButton)),
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
   // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다
@@ -210,6 +208,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('aside', { class: 'col-left' },
         levelTitle,
         rulesPanel,
+        h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton),
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },

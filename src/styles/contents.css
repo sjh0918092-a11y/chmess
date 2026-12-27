@@ -12,16 +12,17 @@
   padding: 0; border: 0; background: none; outline: none; cursor: var(--cursor-pointer);
 }
 .toc-row:disabled { cursor: var(--cursor-default); }
-.toc-hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(round(down, 4.2vh, 2px), 24px) max(round(down, 2.5vw, 2px), 24px); pointer-events: none; }
-.toc-hud > * { pointer-events: auto; }
-.toc-hud .link { min-height: 0; padding: 0; text-decoration: none; }
-.toc-badges { display: flex; gap: 1.2em; }
+/* Menu는 왼쪽 아래, 진리와 영혼은 오른쪽 위 귀퉁이. 레벨 화면의 Menu와 같은 자리다 */
+.toc-hud { --u: min(100vh / 10.8, 100vw / 17.2); position: absolute; inset: 0; pointer-events: none; }
+.toc-hud > * { position: absolute; pointer-events: auto; }
+.toc-hud .menu-button { left: max(round(down, .48 * var(--u), 2px), 12px); bottom: max(round(down, .46 * var(--u), 2px), 14px); margin: 0; color: inherit; }
+.toc-badges { right: max(round(down, .48 * var(--u), 2px), 12px); top: max(round(down, .42 * var(--u), 2px), 14px); display: flex; gap: 1.2em; }
 /* 배경의 점이 글자를 갉아먹지 않게 둘레를 비운다 */
 .toc-hud .link:not(:hover), .toc-badges { text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg), 0 4px var(--bg), 0 -4px var(--bg); }
 .contents-screen .pause-menu { --bg: var(--dots-paper); --ink: var(--dots-ink); color: var(--ink); }
 .contents-screen.paused :is(.toc-rows, .toc-hud) { visibility: hidden; }
 @media (max-width: 1500px) {
   /* 판 옆이 좁으면 진리와 영혼을 위아래로 놓아 막대를 가리지 않는다 */
-  .toc-hud { padding: 16px 14px; align-items: flex-start; }
-  .toc-badges { flex-direction: column; gap: 8px; }
+  .toc-hud .menu-button { left: 20px; }
+  .toc-badges { right: 14px; flex-direction: column; gap: 8px; }
 }

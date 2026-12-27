@@ -74,7 +74,7 @@ function machineScreen(): Screen {
       h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
   const hud = h('div', { class: 'toc-hud' },
-    h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.menuButton),
+    h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton),
     h('div', { class: 'toc-badges' }, truthBadge(t, { label: ui.truth(t) }), soulBadge(soul, { label: ui.soul(soulNumber(soul)) })));
   const el = h('div', { class: 'screen contents-screen' }, machine.el, rows, hud, menu);
 

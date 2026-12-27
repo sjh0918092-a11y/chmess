@@ -1,7 +1,7 @@
 /* 넓은 화면의 레벨: 톱니 기계(ui/machine) 위에 판과 글이 떠 있다.
    치수는 1920×1080 시안에서 100픽셀을 1로 본 --u로 적는다. 기계도 같은 단위로 그려지므로 탭과 틀, 판과 고리가 늘 맞는다. */
 .machine, .shade { display: none; }
-.pause-menu, .level-title { display: none; }
+.pause-menu, .level-title, .menu-button { display: none; }
 
 @media (min-width: 1000px) {
   .level-screen {
@@ -28,7 +28,10 @@
   .level-screen :is(.col-left, .col-right) {
     position: fixed; z-index: 2; top: 0; bottom: 0; width: calc(var(--side) + 2 * var(--gap)); padding: max(round(down, .46 * var(--u), 2px), 14px) var(--gap);
   }
-  .level-screen .col-left { left: 0; gap: 18px; }
+  .level-screen .col-left { left: 0; gap: 18px; overflow: hidden; }
+  /* 규칙이 길면 규칙만 굴러가고, Menu는 왼쪽 아래 귀퉁이에 늘 남는다 */
+  .level-screen .rules-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .menu-button { display: block; flex: none; align-self: flex-start; margin-top: auto; min-height: 0; padding: 0; color: var(--faint); text-decoration: none; }
   .level-screen .col-right { right: 0; gap: 16px; }
   /* 톱니의 점이 글자를 갉아먹지 않게 글자 둘레를 먹색으로 비운다 */
   .level-screen :is(.col-left, .col-right, .status, .tabs, .soul-line, .actions) {
@@ -43,8 +46,6 @@
   .level-title h1, .level-screen .rules { word-break: keep-all; overflow-wrap: anywhere; }
   .level-title h1 { font-size: 36px; line-height: 1.3; }
   .level-title .name { font-weight: 400; }
-  .level-chapter { display: flex; align-items: baseline; gap: 12px; color: var(--faint); white-space: nowrap; }
-  .level-chapter .link { min-height: 0; padding: 0; text-decoration: none; color: inherit; }
   .level-screen .moves-head .controls { gap: 8px; }
   .level-screen .move-nav { justify-content: space-between; gap: 0; }
   .level-screen .arrow-btn { min-width: 0; }

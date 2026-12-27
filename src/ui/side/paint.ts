@@ -1,11 +1,11 @@
 // 레벨 화면 양옆의 물건을 점으로 그린다: 체크 철판, 녹슨 쇠판, 볼트, 도전 단추, 종이. 재료는 사진이고 테두리의 빛과 그림자만 셈한다.
 import { random } from '../contents/drawing';
 import type { Gray } from '../grayImage';
-import { ring, shadeAt } from '../machine/shade';
+import { CALM, ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 도전 단추에만 쓴다 */
-export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5;
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 도전 단추에만 쓴다 */
+export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
@@ -38,7 +38,8 @@ function blotches(x: number, y: number): number {
  * screen은 화면의 크기(점)와 1단위가 몇 점인지다
  */
 export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
-  const dots = new Uint8Array(width * height), light = new Float32Array(width * height);
+  // tones는 쇠와 그림자의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다
+  const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
   const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
   const limit = (x: number, y: number) => COARSE[(y & 3) << 2 | x & 3];
@@ -56,17 +57,17 @@ export function createPainter(width: number, height: number, left: number, top: 
     for (let v = 0; v < h + pad * 2; v++) for (let u = 0; u < W; u++) {
       const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
       if (x < left || y < top || x >= left + width || y >= top + height) continue;
-      if (on[v * W + u]) { dots[i] = tone(x, y, lit(x, y, i)) >= limit(x, y) ? face : INK; continue; }
+      if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = t >= limit(x, y) ? face : INK; tones[i] = face === STEEL ? clamp(t) * 255 : 0; continue; }
       let dark = false;
       for (let k = 1; k <= depth && !dark; k++) dark = has(u + k, v - k);
       for (let q = -1; q <= 1 && !dark; q++) for (let p = -1; p <= 1; p++) if (has(u + p, v + q)) { dark = true; break; }
-      if (dark || (has(u + depth + 1, v - depth - 1) && limit(x, y) > .5)) dots[i] = INK;
+      if (dark || (has(u + depth + 1, v - depth - 1) && limit(x, y) > .5)) { dots[i] = INK; tones[i] = 0; }
     }
   }
   const within = (b: Box) => (x: number, y: number) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
 
   return {
-    dots, width, height,
+    dots, tones, width, height,
     /** 판 전체가 뒤의 기계에 드리우는 그림자. 왼쪽 아래로 길고, 판에 붙은 틈은 어느 쪽이나 어둡다 */
     drop({ x0, y0, x1, y1 }: Box) {
       const soft = (d: number, size: number) => { const t = clamp(d / (size * 4) + .5); return t * t * (3 - 2 * t); };
@@ -74,7 +75,8 @@ export function createPainter(width: number, height: number, left: number, top: 
       for (let y = 0; y < height; y++) for (let x = Math.max(0, Math.floor(x0) - 64 - left); x < Math.min(width, x1 + 44 - left); x++) {
         const px = x + left, py = y + top, v0 = clamp(Math.max(cover(px + 14, py - 10, 0, 13) * 1.1, cover(px, py, 4, 11) * 1.3 - .05)), v = v0 * v0 * (3 - 2 * v0);
         // 뒤의 톱니도 같은 점무늬라, 밝기를 낮춘 만큼 점이 차례로 빠진다
-        if (v > .04 && (1 - v) * (1 - .45 * Math.min(1, v * 4)) < limit(px, py)) dots[y * width + x] = INK;
+        const rest = (1 - v) * (1 - .45 * Math.min(1, v * 4)), i = y * width + x;
+        if (v > .04) { dots[i] = SHADE; tones[i] = 255 * (CALM * (1 - rest) + (rest < limit(px, py) ? 1 - CALM : 0)); }
       }
     },
     /** 체크 철판. inner면 상자 안쪽 벽이라 오른쪽 위 모서리의 그늘에 든다 */
@@ -143,7 +145,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       };
       const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
       piece(b, 6, inside, (x, y) => tone(x, y) * .95);
-      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === STEEL) this.set(x, y, hot ? LIGHT : LIT);
+      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y)) this.set(x, y, this.get(x, y) === STEEL ? (hot ? LIGHT : LIT) : INK);
     },
     /** 쇠판에 박힌 작은 단추. 도전 단추와 같은 원판이다. off면 못 누르는 단추라 불이 꺼져 있다 */
     knob(cx: number, cy: number, radius: number, look: 'on' | 'hot' | 'press' | 'off') {
@@ -159,7 +161,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         } else if (r < radius + 3.2) v = .06 + .3 * Math.max(0, -e);
         else if (r < radius + 4.4 && e < -.2) v = -.62 * e + .12;
         else continue;
-        this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK);
+        this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK, body && kind !== STEEL ? 0 : clamp(v));
       }
     },
     /** 수를 보여 주는 창. 안에서 숫자 바퀴가 돈다. 위와 아래로 갈수록 어둡다 */
@@ -190,7 +192,8 @@ export function createPainter(width: number, height: number, left: number, top: 
         return inside(x - 1, y) ? (1 + d * (d < 0 ? 4.8 : 1.2)) * Math.min(1, a + .3) : 0;
       }, PAPER);
     },
-    set(x: number, y: number, kind: number) { if (x >= left && y >= top && x < left + width && y < top + height) dots[(y - top) * width + x - left] = kind; },
+    /** 점 하나. tone은 쇠의 원래 톤(0~1)이고, 비우면 가라앉히지 않는다 */
+    set(x: number, y: number, kind: number, tone = 0) { if (x >= left && y >= top && x < left + width && y < top + height) { const i = (y - top) * width + x - left; dots[i] = kind; tones[i] = tone * 255; } },
     get: (x: number, y: number) => (x >= left && y >= top && x < left + width && y < top + height ? dots[(y - top) * width + x - left] : CLEAR),
   };
 }

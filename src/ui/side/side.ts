@@ -11,7 +11,8 @@ import treadUrl from '../../assets/side/tread.webp';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
-import { createPainter, type Box, type Materials, type Painter } from './paint';
+import { CALM } from '../machine/shade';
+import { INK, SHADE, STEEL, createPainter, type Box, type Materials, type Painter } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
@@ -27,13 +28,22 @@ let stock: Promise<Materials> | null = null;
 export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
   .then(([tread, rust, button, beam, hex, nut, rules, tape]) => ({ tread, rust, button, beam, hex, nut, rules, tape })));
 
+/** 쇠의 톤마다의 색. [바탕 점, 밝은 점] */
+const steels = new Map<string, Uint32Array[]>();
 /** 찍은 점을 캔버스에 옮긴다. part를 주면 그 네모만 */
-export function show(target: HTMLCanvasElement, { dots, width, height }: { dots: Uint8Array; width: number; height: number }, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
+export function show(target: HTMLCanvasElement, { dots, tones, width, height }: { dots: Uint8Array; tones?: Uint8Array; width: number; height: number }, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
   const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
-  const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
+  const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light'), 0], context = target.getContext('2d')!;
   if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
   const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
-  for (let i = 0; i < out.length; i++) out[i] = colors[dots[(part.y0 + Math.floor(i / w)) * width + part.x0 + i % w]];
+  // 쇠는 점과 바탕 사이를 원래 톤으로 메우고, 그림자는 그만큼 비치게 한다
+  const mixed = (share: number) => [0, 8, 16].reduce((c, bit) => c | Math.round((colors[INK] >> bit & 255) * (1 - share) + (colors[STEEL] >> bit & 255) * share) << bit, 255 << 24) >>> 0;
+  const key = `${colors[INK]} ${colors[STEEL]}`, steel = steels.get(key) ?? [0, 1 - CALM].map((dot) => Uint32Array.from({ length: 256 }, (_, t) => mixed(dot + CALM * t / 255)));
+  steels.set(key, steel);
+  for (let i = 0; i < out.length; i++) {
+    const at = (part.y0 + Math.floor(i / w)) * width + part.x0 + i % w, kind = dots[at], tone = tones?.[at] ?? 0;
+    out[i] = kind === SHADE ? (tone << 24 | colors[INK] & 0xffffff) >>> 0 : tone && (kind === INK || kind === STEEL) ? steel[kind === STEEL ? 1 : 0][tone] : colors[kind];
+  }
   context.putImageData(image, part.x0, part.y0);
 }
 

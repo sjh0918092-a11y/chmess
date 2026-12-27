@@ -5,7 +5,7 @@
 //   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
 import { h } from '../dom';
 import { BACK, MIDDLE, RING } from './layout';
-import { createShade } from './shade';
+import { CALM, createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, anchorTilt, crank, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
@@ -139,10 +139,12 @@ void main() {
   float dark = max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.));
   float d = far(board, q), light = glow(board, q, 60., 14.) * .95 * (1. - device * glow(vec4(row.x + 20., row.y - 18., row.z + 64., row.w - 16.), q, 26., 2.));
   if (sheet < .5) { dark = max(dark, glow(board, q, 70., 14.)); light = 0.; } // 사진 판은 빛나지 않고 둘레에 그늘을 드리운다
-  v *= 1. - .97 * dark; v += (1.02 - v) * light;
-  if (d <= 0.) v = sheet > .5 ? 2. : 0.;
+  v *= 1. - .97 * dark; float iron = v * (1. - light); v += (1.02 - v) * light;
+  if (d <= 0.) { v = sheet > .5 ? 2. : 0.; iron = 0.; }
   bool shine = d <= 0. || sheet > .5 && light > bayer(dot, 3); // 판과 거기서 새는 빛만 밝은 색이다
-  color = vec4(v > bayer(dot, 3) + 1. / 128. && close < .5 ? (shine ? paper : gear) : ink, 1.);
+  bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
+  if (on && shine) { color = vec4(paper, 1.); return; }
+  color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., iron, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
 }`;
 
 interface Part { texture: WebGLTexture; box: [number, number, number, number]; texel: [number, number] }

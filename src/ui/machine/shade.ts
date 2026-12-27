@@ -2,6 +2,11 @@
 import { h } from '../dom';
 import { threshold } from '../photoBoard';
 
+/**
+ * 배경의 점을 가라앉히는 정도. 점과 바탕 사이를 원래 톤으로 이만큼 메운다(0이면 두 색의 점, 1이면 매끈한 명암).
+ * 큰 화면에서는 점이 하나씩 보여, 어두운 배경도 자글거리며 눈을 끈다. 판과 글자, 버튼의 점은 그대로 둔다
+ */
+export const CALM = .65;
 /** 밝은 타원의 가로·세로 반지름(시안의 100픽셀이 1)과, 거기서 완전히 검어지기까지의 거리(반지름에 대한 비율) */
 const RADIUS = [4, 2.84] as const, FADE = 1.2;
 /** 8×8 점무늬의 문턱값 */
@@ -31,8 +36,11 @@ export function createShade() {
       if (open === drawn) return;
       drawn = open;
       const { width, height } = canvas, ink = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--machine-dark').trim().slice(1), 16);
-      const image = context.createImageData(width, height), pixels = new Uint32Array(image.data.buffer), color = (255 << 24 | (ink & 255) << 16 | (ink & 0xff00) | ink >> 16) >>> 0;
-      for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) if (far[i] > open && shadeAt(far[i], open) < FINE[(y & 7) << 3 | x & 7]) pixels[i] = color;
+      const image = context.createImageData(width, height), pixels = new Uint32Array(image.data.buffer), color = ((ink & 255) << 16 | (ink & 0xff00) | ink >> 16) >>> 0;
+      for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) if (far[i] > open) {
+        const light = shadeAt(far[i], open), dark = CALM * (1 - light) + (light < FINE[(y & 7) << 3 | x & 7] ? 1 - CALM : 0);
+        pixels[i] = (Math.round(dark * 255) << 24 | color) >>> 0;
+      }
       context.putImageData(image, 0, 0);
     },
   };

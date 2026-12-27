@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { layPaper, tremble, visible } from '../src/ui/pencilPaper';
+import { layPaper, numberSpots, tremble, visible } from '../src/ui/pencilPaper';
 
 test('연필 — 선이 떨려도 가까운 두 자리는 함께 밀려 닿아 보이지 않는다', () => {
   for (let i = 0; i < 2000; i++) {
@@ -26,4 +26,8 @@ test('종이 — 살짝 기울어 밝은 자리 안에 놓이고, 크게 확대�
   ok(paper.reduce((a, b) => a + b, 0) > n, '모서리와 그림자가 보인다');
   const close = layPaper(100, { left: 239, top: 239, unit: .02 }, 480, crease);
   equal(close.reduce((a, b) => a + b, 0), 0);
+});
+
+test('번호 — 아직 선이 없는 십자의 번호는 팔이 뻗은 쪽 바로 너머에 있어 상하좌우 대칭이다', () => {
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const [x, y] = numberSpots(dx, dy)[0]; ok(x === dx && y === dy); }
 });

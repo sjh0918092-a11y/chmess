@@ -49,6 +49,13 @@ export function layPaper(n: number, look: Look, side: number, crease: Gray): Uin
   return out;
 }
 
+/**
+ * (dx, dy)로 뻗은 팔 끝의 번호를 놓을 방향들. 앞에 있는 것부터 쓴다. 팔이 뻗은 쪽 바로 너머가 먼저고, 선에 막히면 옆으로 비킨다.
+ * 처음부터 옆에 두면 번호가 네 팔 끝에 같은 방향으로 돌아 붙어, 아직 선이 없는 십자가 멀리서 하켄크로이츠처럼 보인다
+ */
+export const numberSpots = (dx: number, dy: number): [number, number][] =>
+  [[1, 0], [0, 1], [0, -1], [.6, 1], [.6, -1], [-.6, 1], [-.6, -1]].map(([out, side]) => [dx * out - dy * side, dy * out + dx * side]);
+
 export interface Stroke { points: ArrayLike<number>; width: number; faint?: boolean }
 
 /** 선분에서 화면에 걸리는 부분만 [시작, 끝](0~1)으로 돌려준다. 크게 확대하면 선이 화면보다 훨씬 길다 */
@@ -65,17 +72,15 @@ export function visible(x0: number, y0: number, x1: number, y1: number, low: num
 /** 이 네모 안에 선이 지나는 점이 몇 개인지 */
 export type Busy = (left: number, top: number, width: number, height: number) => number;
 
-/** 연필 선을 종이 위에 긋는다. 선 둘레 한 점은 비워 주름과 섞이지 않게 한다 */
-export function pencil(context: CanvasRenderingContext2D, n: number, look: Look, strokes: Stroke[], text: (context: CanvasRenderingContext2D, busy: Busy) => void, onto: Uint8Array) {
+/** 연필 선과 글을 종이 위에 쓴다. over는 지금 긋고 있는 선으로, 글이 비켜 가지 않는다. 획 둘레 한 점은 비워 주름과 섞이지 않게 한다 */
+export function pencil(context: CanvasRenderingContext2D, n: number, look: Look, strokes: Stroke[], text: (context: CanvasRenderingContext2D, busy: Busy) => void, over: Stroke | null, onto: Uint8Array) {
   const mark = new Uint8Array(n * n), read = (keep: (alpha: number, x: number, y: number) => boolean) => {
     const { data } = context.getImageData(0, 0, n, n);
     for (let i = 0; i < mark.length; i++) if (data[i * 4 + 3] && keep(data[i * 4 + 3] / 255, i % n, Math.floor(i / n))) mark[i] = 1;
     context.clearRect(0, 0, n, n);
   };
   context.clearRect(0, 0, n, n); context.lineCap = context.lineJoin = 'round'; context.strokeStyle = context.fillStyle = '#000';
-  for (const faint of [false, true]) {
-    const group = strokes.filter((s) => !!s.faint === faint);
-    if (!group.length) continue;
+  const draw = (group: Stroke[], faint = false) => {
     for (const { points, width } of group) {
       context.lineWidth = width; context.beginPath();
       for (let i = 0; i + 3 < points.length; i += 2) {
@@ -93,7 +98,8 @@ export function pencil(context: CanvasRenderingContext2D, n: number, look: Look,
     }
     // 종이 결에 걸려 진하기가 고르지 않다
     read((alpha, x, y) => alpha * (.62 + .75 * noise(x / 3, y / 3)) > .44 && (!faint || (x + y) % 2 === 0));
-  }
+  };
+  draw(strokes);
   const lines = mark.slice();
   text(context, (left, top, width, height) => {
     let count = 0;
@@ -101,6 +107,7 @@ export function pencil(context: CanvasRenderingContext2D, n: number, look: Look,
     return count;
   });
   read((alpha) => alpha > .5);
+  if (over) draw([over], over.faint);
   for (let i = 0; i < mark.length; i++) if (mark[i]) {
     const x = i % n, y = (i - x) / n;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && x + a < n && y + b >= 0 && y + b < n) onto[i + b * n + a] = 0;

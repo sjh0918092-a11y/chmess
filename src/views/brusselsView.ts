@@ -2,7 +2,7 @@ import { armName, armTip, brussels, SIZE, type BrusselsMove, type BrusselsState 
 import paperUrl from '../assets/contents/paper-2.webp';
 import { h } from '../ui/dom';
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
-import { layPaper, pencil, tremble, type Look, type Stroke } from '../ui/pencilPaper';
+import { layPaper, numberSpots, pencil, tremble, type Look, type Stroke } from '../ui/pencilPaper';
 import type { BoardView, ViewOptions } from './types';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -215,7 +215,6 @@ export function createBrusselsView(): BoardView {
       ...s.curves.map((points, i) => ({ points, width: i === s.curves.length - 1 ? THICK : THIN })),
       ...s.arms.map((a) => ({ points: [a.x, a.y, ...armTip(a)], width: THIN })),
     ];
-    if (draft) strokes.push({ points: draft.points, width: THIN, faint: draft.rejected });
     const place = (x: number, y: number): [number, number] => { const [dx, dy] = tremble(x, y); return [(x - look.left) / scale + dx, (y - look.top) / scale + dy]; };
     pencil(pen, n, look, strokes, (c, busy) => {
       c.font = '12px Galmuri11'; c.textBaseline = 'alphabetic';
@@ -231,18 +230,18 @@ export function createBrusselsView(): BoardView {
           const size = i === target ? 6 : 4;
           c.fillRect(Math.round(x) - size / 2, Math.round(y) - size / 2, size, size);
         }
-        // 팔 끝의 옆에 적어 연결할 자리와 겹치지 않게 한다. 확대해도 글자 크기는 그대로다
+        // 확대해도 글자 크기는 그대로다
         const name = armName(i), w = Math.ceil(c.measureText(name).width);
         let spot: [number, number, number, number] | null = null, least = Infinity;
-        for (const back of [0, 5, -6]) for (const side of [1, -1]) {
-          const at: typeof taken[number] = [Math.round(x - a.dx * back - side * a.dy * (5 + w / 2) - w / 2), Math.round(y - a.dy * back + side * a.dx * 9 - 5), w, 10], worse = clash(at);
+        for (const [ox, oy] of numberSpots(a.dx, a.dy)) {
+          const at: typeof taken[number] = [Math.round(x + ox * (5 + w / 2) - w / 2), Math.round(y + oy * (oy > 0 ? 11 : 9) - 5), w, 10], worse = clash(at);
           if (worse < least) { least = worse; spot = at; }
         }
         if (!spot || (used && least > 2)) return;
         taken.push(spot);
         c.fillText(name, spot[0], spot[1] + 9);
       });
-    }, dots);
+    }, draft && { points: draft.points, width: THIN, faint: draft.rejected }, dots);
     const theme = getComputedStyle(el), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
     const colors = [rgb('--bg'), rgb('--ink')], pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
     for (let i = 0; i < out.length; i++) out[i] = colors[dots[i]];

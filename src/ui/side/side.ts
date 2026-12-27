@@ -4,15 +4,18 @@ import beamUrl from '../../assets/side/beam.webp';
 import buttonUrl from '../../assets/side/button.webp';
 import hexUrl from '../../assets/side/bolt-hex.webp';
 import nutUrl from '../../assets/side/bolt-nut.webp';
+import screwsUrl from '../../assets/side/screws.webp';
 import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
+import challengeUrl from '../../assets/side/word-challenge.webp';
+import { ui } from '../../content/ko/ui';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Materials, type Painter } from './paint';
+import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
@@ -27,8 +30,24 @@ export interface Sides { el: HTMLElement; dispose(): void }
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료 */
-export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
-  .then(([tread, rust, button, beam, hex, nut, rules, tape]) => ({ tread, rust, button, beam, hex, nut, rules, tape })));
+export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, screwsUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
+  .then(([tread, rust, button, beam, hex, nut, screws, rules, tape]) => ({ tread, rust, button, beam, hex, nut, screws, rules, tape })));
+
+/** 직접 써서 찍은 글씨(art-source/side/words.py). 없는 말은 갈무리로 적는다 */
+const WORDS: Record<string, string> = { [ui.submit]: challengeUrl };
+const written = new Map<string, HTMLImageElement>();
+const loadWords = () => Promise.all(Object.entries(WORDS).map(async ([word, url]) => { written.set(word, await loadImage(url)); }));
+/** 이름표에 얹을 글씨. 높이가 size점이다 */
+function mark(word: string, size: number): Mark {
+  const image = written.get(word), canvas = h('canvas', {}), context = canvas.getContext('2d', { willReadFrequently: true })!, font = '700 24px Galmuri11';
+  context.font = font;
+  const width = image ? Math.round(image.naturalWidth / image.naturalHeight * size) : Math.ceil(context.measureText(word).width);
+  canvas.width = width; canvas.height = size;
+  if (image) { context.imageSmoothingQuality = 'high'; context.drawImage(image, 0, 0, width, size); }
+  else { context.font = font; context.textBaseline = 'middle'; context.fillText(word, 0, size / 2); }
+  const { data } = context.getImageData(0, 0, width, size);
+  return { width, height: size, ink: Float32Array.from({ length: width * size }, (_, i) => data[i * 4 + 3] / 255) };
+}
 
 /** 쇠와 종이의 톤마다의 색. [쇠의 바탕 점, 쇠의 밝은 점, 종이] */
 const steels = new Map<string, Uint32Array[]>();
@@ -57,7 +76,7 @@ export function createSides(parts: SideParts): Sides {
   let m: Materials | null = null, request = 0, disposed = false, drawn = '', drawnTape = '';
   let pressed = false, hot = false, rows = 0;
   /** 다 그려 둔 그림과 도전 단추의 자리. 누르거나 가리킬 때는 단추만 다시 그린다 */
-  let panel: Painter | null = null, plateBox: Box | null = null, buttonState = '';
+  let panel: Painter | null = null, plateBox: Box | null = null, words: Mark | undefined, buttonState = '';
   /** 쇠 단추(Menu, 수순 위의 버튼, 화살표)와, 단추를 놓기 전의 그림. 눌리면 단추만 다시 그린다 */
   let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', held = '', heldUntil = 0, letGo = 0;
   const keyNodes = () => [parts.menu, ...parts.head.querySelectorAll('button'), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
@@ -86,7 +105,7 @@ export function createSides(parts: SideParts): Sides {
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
     const headEnd = Math.max(0, ...[...parts.head.querySelectorAll('button, .lead')].map((node) => (node.getBoundingClientRect().right - left) / dot));
-    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, keys, titleEnd, headEnd]);
+    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, keys, titleEnd, headEnd]);
     if (key !== drawn) {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
@@ -95,6 +114,7 @@ export function createSides(parts: SideParts): Sides {
       p.drop(plate); p.tread(plate, 1);
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
+      p.screw(name.x0 + 16, name.y1 + 12, 1); p.screw(name.x1 - 16, name.y1 + 12, 0);
       if (titleEnd < name.x1 - 35) p.bolt('nut', name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
@@ -106,7 +126,9 @@ export function createSides(parts: SideParts): Sides {
       p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
       plateBox = footer.y1 > footer.y0 ? { x0: inner.x0 + 2, y0: footer.y0, x1: inner.x1 - 2, y1: footer.y1 } : null;
-      if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot);
+      const saying = parts.footer.textContent?.trim();
+      words = plateBox && saying ? mark(saying, labelSize(plateBox.y1 - plateBox.y0)) : undefined;
+      if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot, words);
       bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = '';
       paintKeys(p, nodes, keys);
       panel = p; buttonState = `${pressed} ${hot}`;
@@ -117,7 +139,7 @@ export function createSides(parts: SideParts): Sides {
     if (panel) for (const area of paintKeys(panel, nodes, keys)) show(canvas, panel, area);
     if (panel && plateBox && buttonState !== `${pressed} ${hot}`) {
       buttonState = `${pressed} ${hot}`;
-      panel.button(plateBox, pressed ? 1 : 0, hot); show(canvas, panel, plateBox);
+      panel.button(plateBox, pressed ? 1 : 0, hot, words); show(canvas, panel, plateBox);
     }
 
     // ---------- 테이프 ----------
@@ -174,7 +196,7 @@ export function createSides(parts: SideParts): Sides {
     others.observe(node, { subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['disabled', 'class'] });
   }
   window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release); window.addEventListener('resize', repaint);
-  void Promise.all([materials(), document.fonts.ready]).then(([ready]) => { m = ready; repaint(); });
+  void Promise.all([materials(), document.fonts.ready, loadWords()]).then(([ready]) => { m = ready; repaint(); });
 
   return {
     el: canvas,

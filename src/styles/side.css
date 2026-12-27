@@ -14,7 +14,8 @@
     color: var(--ink);
     text-shadow: none;
   }
-  .on-machine .rules-panel { margin-bottom: 20px; padding-top: 8px; }
+  /* 위쪽 여백은 종이를 박은 볼트의 자리다. 규칙이 굴러가도 볼트 밑으로는 들어가지 않는다 */
+  .on-machine .rules-panel { margin: calc(20 * var(--dot, 2px) - 18px) 0 20px; padding-top: 6px; }
 
   /* 가장 밝은 글은 판 둘레의 차례 안내와 고른 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
   .on-machine :is(.level-title, .moves-head) { --ink: #a9b292; color: var(--ink); }
@@ -54,16 +55,11 @@
   @media (max-width: 1599px) { .on-machine .controls .link { width: 38px; } .on-machine .controls .key-name { margin-left: 0; } }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 
-  /* 도전: 볼트로 박은 쇠판의 가운데 원판. 자리는 paint.ts의 DISC와 같다 */
+  /* 도전: 쇠판에 솟은 민짜 원판과, 그 밑에 볼트로 박은 이름표. 버튼은 원판에서 이름표까지를 덮고, 글은 side.ts가 이름표에 찍는다. 자리는 paint.ts의 DISC와 LABEL을 따른다 */
   .on-machine .footer:not(:empty) { position: relative; display: block; width: 100%; height: round(2.56 * var(--u), 2px); }
-  .on-machine .footer > .btn {
-    position: absolute; left: 50%; top: 53.9%; height: 58.1%; aspect-ratio: 1; width: auto; min-width: 0; min-height: 0; padding: 0; transform: translate(-50%, -50%);
-    border: 0; border-radius: 50%; background: none; box-shadow: none; outline: none; color: #10150f; font-size: 48px;
-    --halo: #7d8a68; text-shadow: 2px 0 var(--halo), -2px 0 var(--halo), 0 2px var(--halo), 0 -2px var(--halo), 2px 2px var(--halo), -2px 2px var(--halo), 2px -2px var(--halo), -2px -2px var(--halo);
+  .on-machine .footer > .btn, .on-machine .footer > .btn:hover:not(:disabled) {
+    position: absolute; left: 50%; top: 12%; height: 80%; width: 56%; min-width: 0; min-height: 0; padding: 0; transform: translateX(-50%);
+    border: 0; background: none; box-shadow: none; outline: none; color: transparent; font-size: 16px; text-shadow: none; overflow: hidden;
   }
-  .on-machine .footer > .btn:hover:not(:disabled) { background: none; color: #10150f; }
-  .on-machine .footer > .btn:is(:hover, :focus-visible) { --halo: #d2d8bd; }
-  .on-machine .footer > .btn:active:not(:disabled) { transform: translate(calc(-50% - 2px), calc(-50% + 2px)); box-shadow: none; }
   .on-machine .footer > .btn.talk-target { outline: 3px dashed var(--ink); outline-offset: 4px; }
-  @media (max-height: 950px) { .on-machine .footer > .btn { font-size: 36px; } }
 }

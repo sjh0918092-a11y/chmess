@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLEAR, DISC, LIGHT, LIT, PAPER, SINK, createPainter, type Materials } from '../src/ui/side/paint';
+import { CLEAR, DISC, LABEL, LIGHT, LIT, PAPER, SINK, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
-const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), hex: flat(30, 30, .6), nut: flat(33, 33, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
+const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), hex: flat(30, 30, .6), nut: flat(33, 33, .6), screws: flat(60, 15, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
 const paint = () => createPainter(960, 540, 0, 0, { width: 960, height: 540, unit: 50 }, materials);
 const count = (dots: Uint8Array, kind: number) => dots.reduce((n, d) => n + (d === kind ? 1 : 0), 0);
 
-test('양옆 — 도전 버튼은 쇠판에 그린 원판과 같은 자리, 같은 크기다', () => {
-  const css = readFileSync('src/styles/side.css', 'utf8'), rule = /\.footer > \.btn \{([^}]*)\}/.exec(css)![1];
+test('양옆 — 도전 버튼은 원판과 그 밑의 이름표를 덮는다', () => {
+  const css = readFileSync('src/styles/side.css', 'utf8'), rule = /\.footer > \.btn, [^{]*\{([^}]*)\}/.exec(css)![1];
   const percent = (name: string) => Number(new RegExp(`${name}: ([\\d.]+)%`).exec(rule)![1]) / 100;
-  ok(Math.abs(percent('left') - DISC.x) < .002 && Math.abs(percent('top') - DISC.y) < .002 && Math.abs(percent('height') - DISC.radius * 2) < .002);
+  equal(percent('left'), DISC.x);
+  ok(percent('top') <= DISC.y - DISC.radius + .001 && percent('top') + percent('height') >= LABEL.y + LABEL.size / 2);
 });
 
 test('양옆 — 단추는 가리키면 원판만 밝아지고, 떼면 처음 그림으로 돌아온다', () => {
@@ -63,4 +64,14 @@ test('양옆 — 쇠 단추는 누르면 왼쪽 아래로 들어가고, 못 누�
   const [on, hot, press, off] = (['on', 'hot', 'press', 'off'] as const).map(draw);
   ok(hot.tone > on.tone * 1.15 && off.tone < on.tone * .6);
   for (const down of [press, off]) deepEqual([down.x, down.y], [on.x - SINK, on.y + SINK]);
+});
+
+test('양옆 — 도전 이름표는 원판과 겹치지 않고, 눌러도 그대로다', () => {
+  for (const [w, h] of [[173, 130], [168, 92], [220, 124]]) {
+    const b = { x0: 400, y0: 200, x1: 400 + w, y1: 200 + h }, size = labelSize(h), words = { width: size * 2 + 4, height: size, ink: new Float32Array((size * 2 + 4) * size).fill(1) };
+    const paper = (press: number) => { const p = paint(); p.button(b, press, false, words); return [...p.dots].flatMap((d, i) => (d === PAPER ? [i] : [])); };
+    const rest = paper(0), rows = rest.map((i) => Math.floor(i / 960));
+    ok(rest.length > 400 && Math.min(...rows) > b.y0 + (DISC.y + DISC.radius) * h && Math.max(...rows) < b.y1);
+    deepEqual(paper(1), rest);
+  }
 });

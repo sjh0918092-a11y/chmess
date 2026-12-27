@@ -10,13 +10,20 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; hex: Gray; nut: Gray; rules: Gray; tape: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; hex: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray }
+/** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
+export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py) */
 const RANGE = { tread: [-1, 1.2], rust: [-.5, .5], button: [-.6, .8], beam: [-.4, .5] } as const;
 type Relief = keyof typeof RANGE;
 
-/** 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름. 도전 버튼(level.css)도 이 자리에 놓인다 */
-export const DISC = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
+/** 사진 속 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름 */
+const HOLE = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
+/** 게임의 원판. 밑에 이름표가 들어가도록 사진보다 조금 작고 위에 있다. 도전 버튼(side.css)은 원판의 위 끝에서 이름표의 아래 끝까지를 덮는다 */
+export const DISC = { x: .5, y: .386, radius: .266 } as const;
+/** 이름표의 세로 가운데와, 글자 크기(쇠판의 높이에 대한 비율) */
+export const LABEL = { y: .802, size: .205 } as const;
+export const labelSize = (h: number) => Math.max(15, Math.round(h * LABEL.size));
 
 /** 단추의 모습: 그대로, 가리킴, 눌림, 못 누름 */
 export type Look = 'on' | 'hot' | 'press' | 'off';
@@ -139,7 +146,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) this.set(x, y, (b.y1 - 1 - y < 2 || x - b.x0 < 2) && .6 > limit(x, y) ? STEEL : INK);
     },
     /** 볼트로 박은 쇠판과 가운데의 도전 단추. press는 눌린 정도(0~1), hot이면 단추가 밝아진다 */
-    button(b: Box, press: number, hot: boolean) {
+    button(b: Box, press: number, hot: boolean, words?: Mark) {
       const w = b.x1 - b.x0, h = b.y1 - b.y0, { width: sw, height: sh } = m.button, cx = b.x0 + DISC.x * w, cy = b.y0 + DISC.y * h, R = DISC.radius * h;
       const l = rough(h, 5, .5, 71), t = rough(w, 5, .5, 72), sink = press * 1.5, groove = h / 24;
       // 사진은 높이에 맞춰 줄인다. 칸이 더 넓으면 원판은 가운데, 볼트는 양 끝에 그대로 두고 사이를 평평한 녹으로 메운다
@@ -148,8 +155,8 @@ export function createPainter(width: number, height: number, left: number, top: 
       const tone = (x: number, y: number) => {
         const i = x - b.x0, j = y - b.y0, across = (i + .5 - w / 2) / k, far = Math.abs(across);
         const u0 = sw / 2 + Math.sign(across) * (far > reach ? far - spare : far), gap = far > reach && far < reach + spare;
-        const around = Math.hypot(x + .5 - cx, y + .5 - cy) / R; // 사진 속 원판 둘레의 검은 홈은 녹으로 메운다
-        const q = gap ? relief('rust', x, y) : around > .97 && around < 1.45 ? .8 * relief('rust', x, y) : relief('button', clamp(Math.floor(u0), 0, sw - 1), Math.floor((j + .5) / k));
+        const hole = Math.hypot(x + .5 - b.x0 - HOLE.x * w, y + .5 - b.y0 - HOLE.y * h) / HOLE.radius / h; // 사진 속 원판과 그 둘레의 검은 홈은 녹으로 메운다
+        const q = gap ? relief('rust', x, y) : hole < 1.45 ? .8 * relief('rust', x, y) : relief('button', clamp(Math.floor(u0), 0, sw - 1), Math.floor((j + .5) / k));
         const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.hypot(dx, dy), e = clamp((dx - dy) / Math.max(1, r) / Math.SQRT2, -1, 1);
         if (disc(x, y)) {
           const u = dx + sink, v = dy - sink, d = Math.hypot(u, v), side = clamp((u - v) / Math.max(1, d) / Math.SQRT2, -1, 1);
@@ -164,6 +171,25 @@ export function createPainter(width: number, height: number, left: number, top: 
       const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
       piece(b, 6, inside, (x, y) => tone(x, y) * .95);
       for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y)) this.set(x, y, this.get(x, y) === STEEL ? (hot ? LIGHT : LIT) : INK);
+      if (words) this.label(Math.round(cx), Math.round(b.y0 + LABEL.y * h), words);
+    },
+    /** 볼트 두 개로 박은 이름표. 글씨는 물감이 묻은 만큼 종이를 가린다 */
+    label(cx: number, cy: number, { width: w, height: h, ink }: Mark) {
+      // 볼트의 그림자가 왼쪽 아래로 지므로 글의 오른쪽을 조금 더 비운다
+      const half = Math.ceil(w / 2), b = { x0: cx - half - 23, y0: cy - Math.ceil(h / 2) - 4, x1: cx + half + 23, y1: cy + Math.ceil(h / 2) + 6 }, x0 = cx - Math.floor(w / 2) - 2, y0 = cy - Math.floor(h / 2);
+      this.paper(b, { x0: x0 - 4, y0: b.y0 + 3, x1: x0 + w + 4, y1: b.y1 - 5 });
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.shade(x0 + x, y0 + y, 1 - .97 * ink[y * w + x]);
+      this.screw(b.x0 + 10, cy, 2); this.screw(b.x1 - 9, cy, 3);
+    },
+    /** 종이를 박은 볼트. 0과 1은 큰 것, 2와 3은 작은 것이고 사진이 서로 다르다 */
+    screw(cx: number, cy: number, which: number) {
+      const { width: sw, height: n, value, alpha } = m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
+      for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
+        const i = (y + half) * sw + which * n + x + half;
+        if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, Math.max(.06, .1 + .9 * value[i])); continue; }
+        const d = Math.hypot(x + 2, y - 2) - r;
+        if (d < 1.6) this.shade(cx + x, cy + y, clamp(.34 + .24 * d, .22, 1));
+      }
     },
     /** 쇠판에 박힌 작은 단추. 도전 단추와 같은 원판이다. off면 못 누르는 단추라 불이 꺼져 있다 */
     knob(cx: number, cy: number, radius: number, look: 'on' | 'hot' | 'press' | 'off') {

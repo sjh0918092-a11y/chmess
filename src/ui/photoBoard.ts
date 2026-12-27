@@ -2,7 +2,7 @@
 import type { Gray } from './grayImage';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const threshold = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+export const threshold = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
 
 export const EMPTY = 0, INK = 1, LIGHT = 2;
 export interface Dots { width: number; height: number; dots: Uint8Array }

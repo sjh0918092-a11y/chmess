@@ -1,138 +1,173 @@
-// 개안(따로따로) 화면: 빈칸을 누르면 그 자리에서 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
+// 개안(따로따로) 화면: 타일 바닥의 빈칸을 누르면 그 자리가 갈라지며 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
 // 두 사람이 뜨게 하는 눈은 같다. 누가 떴는지는 수순에서만 알 수 있다.
-import eyeUrl from '../assets/winged-heart/eye.png';
+import floorUrl from '../assets/eye/floor.webp';
+import mapUrl from '../assets/eye/eye-map.webp';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { EYE_FRONT, EYE_SIZE, gazeFrame, openingFrame, EYES_SETTLED, turningFrame } from '../ui/eyeFrames';
-import { recolorSheet } from '../ui/recolorSheet';
+import { FRONT, between, gazeAt, inSlit, paintEye, type Gaze } from '../ui/eyeball';
+import { loadImage, readGray, type Gray } from '../ui/grayImage';
+import { threshold } from '../ui/photoBoard';
 import type { BoardView, ViewOptions } from './types';
 
-/** 칸 하나의 그림 픽셀. 32픽셀 눈 둘레에 2픽셀씩 비운다. */
-const CELL = 36, INSET = (CELL - EYE_SIZE) / 2;
-/** × 한 변의 그림 픽셀 */
-const CROSS = 10;
-/** 두 레벨의 눈 크기가 같도록 판이 좁아도 여섯 칸 너비로 배율을 정한다. */
-const FIT_COLS = 6;
-/** 왼쪽·아래 좌표 글자 자리(CSS 픽셀) */
-const PAD = 26;
+/** 칸과 바닥 그림의 크기. 판 한 변을 736으로 본다(1920×1080에서의 픽셀) */
+const SIDE = 736, CELL = 108;
+/** 바닥 그림은 한 줄에 여섯 칸짜리 판의 왼쪽 끝에서 시작하고, 다섯 칸짜리 판도 줄눈이 맞게 반 칸 더 넓다 */
+const FLOOR_WIDTH = SIDE + CELL / 2, FLOOR_LEFT = (SIDE - 6 * CELL) / 2;
+/** 판 한 변의 점 수. 화면 배율이 높으면 점 하나가 물리 픽셀 여러 개가 된다(가장 작아도 2) */
+const DOTS = 360;
+/** 눈알 지름(칸에 대한 비율) */
+const EYE = .89;
+/** 눈을 뜨는 시간, 돌아보는 시간, 방금 뜬 눈을 알아채기까지와 한 칸 멀 때마다 더 늦는 시간(ms) */
+const OPEN_MS = 300, TURN_MS = 260, NOTICE_MS = 70, NOTICE_PER_CELL = 24;
+const PAPER = 0, INK = 1, LIGHT = 2, CROSS = 3;
+
+interface Eye { from: Gaze; to: Gaze; at: number; openedAt: number }
 
 export function createEyeView({ rows, cols }: SpacingParams): BoardView {
-  const W = cols * CELL, H = rows * CELL;
-  const canvas = h('canvas', { class: 'eye-canvas', 'aria-hidden': 'true' });
+  const left = (SIDE - cols * CELL) / 2 / SIDE, top = (SIDE - rows * CELL) / 2 / SIDE, step = CELL / SIDE;
+  const canvas = h('canvas', { class: 'photo-board', width: 1, height: 1, 'aria-hidden': 'true' });
   const cells = Array.from({ length: rows * cols }, (_, i) => h('button', {
     class: 'cell', type: 'button', role: 'gridcell',
     onclick: () => { if (!cells[i].disabled) options.onMove?.(i); },
   }) as HTMLButtonElement);
-  const board = h('div', { class: 'eye-board', role: 'grid', 'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 판`, style: `--rows:${rows};--cols:${cols}` },
-    canvas, ...cells);
-  const letters = h('div', { class: 'eye-cols', 'aria-hidden': 'true', style: `--cols:${cols}` },
-    ...Array.from({ length: cols }, (_, c) => h('span', {}, String.fromCharCode(97 + c))));
-  const numbers = h('div', { class: 'eye-rows', 'aria-hidden': 'true', style: `--rows:${rows}` },
-    ...Array.from({ length: rows }, (_, r) => h('span', {}, String(rows - r))));
-  const sizer = h('div', { class: 'eye-sizer', 'aria-hidden': 'true' });
-  const el = h('div', { class: 'eye-view', style: `--eye-pad:${PAD}px` }, sizer,
-    h('div', { class: 'eye-frame' }, numbers, board, letters));
-  const context = canvas.getContext('2d')!;
-  const theme = getComputedStyle(document.documentElement);
-  const rule = theme.getPropertyValue('--rule').trim(), faint = theme.getPropertyValue('--faint').trim();
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const board = h('div', {
+    class: 'photo-cells', role: 'grid', 'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 판`,
+    style: `inset:${top * 100}% ${left * 100}%;grid-template:repeat(${rows}, 1fr) / repeat(${cols}, 1fr)`,
+  }, ...cells);
+  const label = (text: string, x: number, y: number) =>
+    h('span', { class: 'photo-coord', 'aria-hidden': 'true', style: `left:${x * 100}%;top:${y * 100}%` }, text);
+  const el = h('div', { class: 'eye-view' }, canvas, board,
+    ...Array.from({ length: cols }, (_, c) => label(String.fromCharCode(97 + c), left + (c + .5) * step, top + (rows + .2) * step)),
+    ...Array.from({ length: rows }, (_, r) => label(String(rows - r), left - .2 * step, top + (r + .5) * step)));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let sheet: HTMLCanvasElement | null = null;
+  let images: { floor: HTMLImageElement; map: Gray } | null = null;
+  /** 눈과 ×를 올리기 전의 바닥 */
+  let floor: { n: number; dots: Uint8Array } | null = null;
   let state: SpacingState | null = null;
   let options: ViewOptions = { interactive: false };
   let legal = new Set<number>();
-  /** 마지막에 뜬 눈과 그 직전에 뜬 눈. 다른 눈은 마지막 눈을 본다. */
-  let last = -1, previous = -1;
-  let opening = -1;
-  let frame = 0, scale = 1, disposed = false;
+  /** 마지막에 뜬 눈. 다른 눈은 이 눈을 본다 */
+  let last = -1;
+  const eyes = new Map<number, Eye>();
+  let frame = 0, disposed = false;
 
-  const look = (i: number, target: number) => target < 0 ? EYE_FRONT
-    : gazeFrame(target % cols - i % cols, Math.floor(target / cols) - Math.floor(i / cols));
+  const at = (i: number) => ({ c: i % cols, r: Math.floor(i / cols) });
+  const gazeOf = (i: number): Gaze => last < 0 || i === last ? FRONT : gazeAt(at(last).c - at(i).c, at(last).r - at(i).r);
+  const ease = (t: number) => 1 - (1 - t) ** 3;
+  const turned = (e: Eye, now: number) => Math.min(1, Math.max(0, now - e.at) / TURN_MS);
+  const gazeNow = (e: Eye, now: number) => between(e.from, e.to, ease(turned(e, now)));
 
-  function eyeAt(i: number, elapsed: number): number {
-    if (i === last) return openingFrame(elapsed);
-    return turningFrame(look(i, previous), look(i, last), elapsed);
-  }
-
-  function drawCross(i: number) {
-    const x = (i % cols) * CELL + (CELL - CROSS) / 2, y = Math.floor(i / cols) * CELL + (CELL - CROSS) / 2;
-    context.fillStyle = faint;
-    for (let k = 0; k < CROSS; k++) {
-      context.fillRect(x + k, y + k, 1, 1);
-      context.fillRect(x + CROSS - 1 - k, y + k, 1, 1);
+  /** 바닥을 점으로 찍는다. 둘 수 없는 바깥 타일은 어둡게 누르고, 줄눈은 한 점 굵기로 긋는다 */
+  function layFloor(n: number) {
+    const unit = n / SIDE, wide = Math.round(FLOOR_WIDTH * unit), shift = Math.round((FLOOR_LEFT - left * SIDE + (left * SIDE > FLOOR_LEFT ? CELL : 0)) * unit);
+    const photo = readGray(images!.floor, wide, n).value, dots = new Uint8Array(n * n), size = step * n;
+    const x0 = left * n, y0 = top * n, right = x0 + cols * size, bottom = y0 + rows * size;
+    const joint = (v: number, start: number) => Math.abs(v - Math.round(start + Math.round((v - start) / size) * size)) < .5;
+    for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
+      let v = photo[y * wide + Math.min(wide - 1, x + shift)] + .07 * (x - y) / n;
+      if (x < Math.round(x0) || x >= Math.round(right) || y < Math.round(y0) || y >= Math.round(bottom)) v = .46 + (v - .9) * .75;
+      if (v < threshold(x, y) || joint(x, x0) || joint(y, y0)) dots[i] = INK;
     }
+    floor = { n, dots };
   }
 
-  function render() {
+  function draw() {
     cancelAnimationFrame(frame); frame = 0;
-    if (disposed || !sheet || !state) return;
-    const elapsed = opening < 0 ? Infinity : performance.now() - opening;
-    context.imageSmoothingEnabled = false;
-    context.setTransform(scale, 0, 0, scale, 0, 0);
-    context.clearRect(0, 0, W, H);
-    context.fillStyle = rule;
-    for (let c = 1; c < cols; c++) context.fillRect(c * CELL, 0, 1, H);
-    for (let r = 1; r < rows; r++) context.fillRect(0, r * CELL, W, 1);
+    if (disposed || !floor || !images || !state) return;
+    const now = performance.now(), { n } = floor, dots = floor.dots.slice(), size = step * n;
+    const put = (x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < n && y < n) dots[y * n + x] = kind; };
+    const middle = (i: number) => ({ x: (left + (at(i).c + .5) * step) * n, y: (top + (at(i).r + .5) * step) * n });
+    let moving = false;
+
+    const arm = Math.round(size * .14);
     for (let i = 0; i < cells.length; i++) {
-      if (state.cells[i] === -1) {
-        if (!legal.has(i)) drawCross(i);
-        continue;
-      }
-      context.drawImage(sheet, eyeAt(i, elapsed) * EYE_SIZE, 0, EYE_SIZE, EYE_SIZE,
-        (i % cols) * CELL + INSET, Math.floor(i / cols) * CELL + INSET, EYE_SIZE, EYE_SIZE);
+      if (state.cells[i] !== -1 || legal.has(i)) continue;
+      const { x, y } = middle(i), cx = Math.round(x), cy = Math.round(y);
+      for (const [r, kind] of [[1, INK], [0, CROSS]] as const) for (let k = -arm - r; k <= arm + r; k++) for (const s of [1, -1])
+        for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) put(cx + s * k + ox, cy + k + oy, kind);
     }
-    if (elapsed < EYES_SETTLED) frame = requestAnimationFrame(render);
-    else opening = -1;
+
+    const d = 2 * Math.round(size * EYE / 2), rim = Math.max(1, Math.round(size / 27)), pad = rim + 1, w = d + 2 * pad;
+    const value = new Float32Array(d * d), solid = new Uint8Array(w * w);
+    for (const [i, eye] of eyes) {
+      const open = Math.min(1, (now - eye.openedAt) / OPEN_MS);
+      if (open < 1 || turned(eye, now) < 1) moving = true;
+      const { x, y } = middle(i), x0 = Math.round(x) - d / 2, y0 = Math.round(y) - d / 2;
+      paintEye(value, d, images.map, gazeNow(eye, now), i * 2.4);
+      solid.fill(0);
+      const slit = open * open * (3 - 2 * open);
+      for (let r = 0; r < d; r++) for (let c = 0; c < d; c++)
+        if (value[r * d + c] >= 0 && inSlit((c + .5) / d * 2 - 1, (r + .5) / d * 2 - 1, Math.max(.03, slit))) solid[(r + pad) * w + c + pad] = 1;
+      for (let r = 0; r < w; r++) for (let c = 0; c < w; c++) {
+        if (solid[r * w + c]) {
+          // 뜨는 동안에는 위 눈꺼풀이 그늘을 드리운다
+          const shade = open < 1 && !(solid[(r - 2) * w + c]);
+          put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .10) / .58 > threshold(c, r) ? LIGHT : INK);
+          continue;
+        }
+        let near = false;
+        for (let oy = -rim; oy <= rim && !near; oy++) for (let ox = -rim; ox <= rim && !near; ox++)
+          near = ox * ox + oy * oy <= rim * rim + 1 && r + oy >= 0 && r + oy < w && c + ox >= 0 && c + ox < w && !!solid[(r + oy) * w + c + ox];
+        if (near) put(x0 + c - pad, y0 + r - pad, INK);
+      }
+    }
+
+    const theme = getComputedStyle(document.documentElement);
+    const rgb = (hex: string) => { const v = parseInt(hex.trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
+    const colors = [...['--bg', '--ink', '--light'].map((name) => rgb(theme.getPropertyValue(name))), rgb('#a9b292')];
+    const context = canvas.getContext('2d')!, pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
+    for (let i = 0; i < dots.length; i++) out[i] = colors[dots[i]];
+    context.putImageData(pixels, 0, 0);
+    if (moving) frame = requestAnimationFrame(draw);
   }
 
-  /** 그림 한 픽셀이 물리 픽셀에 정확히 놓이게 한다. 1배도 넘치는 좁은 창에서만 줄인다. */
-  function resize() {
-    if (disposed) return;
-    const dpr = window.devicePixelRatio || 1;
-    // 눈이 가운데에 오도록 좌표 글자 자리를 양옆에 똑같이 비운다.
-    const fit = Math.min((sizer.clientWidth - 2 * PAD) / (Math.max(cols, FIT_COLS) * CELL), (sizer.clientHeight - PAD) / H) * dpr;
-    if (!(fit > 0)) return;
-    const shown = fit < 1 ? fit : Math.floor(fit);
-    scale = Math.max(1, shown);
-    canvas.width = W * scale; canvas.height = H * scale;
-    board.style.width = `${W * shown / dpr}px`; board.style.height = `${H * shown / dpr}px`;
+  /** 점이 물리 픽셀에 딱 맞게 캔버스 크기와 자리를 정한다 */
+  function layout() {
+    const width = el.getBoundingClientRect().width;
+    if (!images || !width || disposed) return;
+    const dpr = window.devicePixelRatio || 1, dot = Math.max(2, Math.round(width * dpr / DOTS)) / dpr, n = Math.floor(width / dot);
+    canvas.style.width = canvas.style.height = `${n * dot}px`;
+    if (floor?.n !== n) { canvas.width = canvas.height = n; layFloor(n); }
     align();
-    render();
+    draw();
   }
   function align() {
-    if (disposed) return;
-    board.style.left = board.style.top = '0px';
-    const dpr = window.devicePixelRatio || 1, rect = board.getBoundingClientRect();
-    const x = rect.left + window.scrollX, y = rect.top + window.scrollY;
-    board.style.left = `${Math.round(x * dpr) / dpr - x}px`;
-    board.style.top = `${Math.round(y * dpr) / dpr - y}px`;
+    const dpr = window.devicePixelRatio || 1, box = el.getBoundingClientRect();
+    canvas.style.left = `${Math.round(box.left * dpr) / dpr - box.left}px`;
+    canvas.style.top = `${Math.round(box.top * dpr) / dpr - box.top}px`;
   }
-  const observer = new ResizeObserver(resize);
-  observer.observe(sizer);
-  window.addEventListener('resize', resize);
+  const observer = new ResizeObserver(layout);
+  observer.observe(el);
+  window.addEventListener('resize', layout);
   window.addEventListener('scroll', align, true);
-  void recolorSheet(eyeUrl, '--light').then(loaded => {
+  void Promise.all([loadImage(floorUrl), loadImage(mapUrl)]).then(([photo, map]) => {
     if (disposed) return;
-    sheet = loaded; el.dataset.loaded = 'true'; resize();
+    images = { floor: photo, map: readGray(map) };
+    layout();
+    el.dataset.loaded = 'true';
   }).catch(() => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '눈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
   });
 
   return {
     el,
+    photo: true,
     update(raw, opts) {
-      const next = raw as SpacingState;
-      const placed = opts.effect?.placed?.[0] ?? -1;
-      // 봇이 생각 중으로 바뀌는 같은 국면 갱신은 진행 중인 연출을 끊지 않는다.
-      if (!state || next.occupied !== state.occupied || placed !== last) {
-        previous = last;
-        last = placed;
-        opening = opts.animate && placed >= 0 && !reducedMotion.matches ? performance.now() : -1;
-      }
+      const next = raw as SpacingState, now = performance.now(), still = reduce.matches || !state;
+      last = opts.effect?.placed?.[0] ?? -1;
       state = next;
       options = opts;
       legal = new Set(spacing.moves(next));
-      board.classList.toggle('interactive', opts.interactive);
+      for (let i = 0; i < cells.length; i++) {
+        if (next.cells[i] === -1) { eyes.delete(i); continue; }
+        const to = gazeOf(i), eye = eyes.get(i);
+        if (!eye) { eyes.set(i, { from: to, to, at: -Infinity, openedAt: opts.animate && i === last && !still ? now : -Infinity }); continue; }
+        // 같은 국면을 다시 그리면(봇이 생각 중으로 바뀔 때) 하던 움직임을 그대로 잇는다
+        if (eye.to.x === to.x && eye.to.y === to.y) continue;
+        const far = last < 0 ? 0 : Math.hypot(at(last).c - at(i).c, at(last).r - at(i).r);
+        eye.from = gazeNow(eye, now); eye.to = to; eye.at = still ? -Infinity : now + NOTICE_MS + NOTICE_PER_CELL * far;
+      }
       const key = new Set((opts.highlight ?? []) as number[]);
       cells.forEach((cell, i) => {
         const open = next.cells[i] !== -1;
@@ -140,11 +175,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
         cell.classList.toggle('key', key.has(i));
         cell.setAttribute('aria-label', `${spacing.label(next, i)} ${open ? '뜬 눈' : legal.has(i) ? '빈칸' : '눈을 뜨게 할 수 없음'}`);
       });
-      render();
+      draw();
     },
     dispose() {
       disposed = true; cancelAnimationFrame(frame); observer.disconnect();
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', layout);
       window.removeEventListener('scroll', align, true);
     },
   };

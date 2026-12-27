@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal } from 'node:assert/strict';
-import { EYE_FRONT, gazeFrame, EYES_SETTLED, openingFrame, turningFrame } from '../src/ui/eyeFrames';
+import { EYE_FRONT, gazeFrame, EYES_SETTLED, turningFrame } from '../src/ui/eyeFrames';
 
 test('눈은 여덟 방향 가운데 가장 가까운 쪽을 본다', () => {
   // 시트 순서: 아래, 왼쪽 아래, 왼쪽, 왼쪽 위, 위, 오른쪽 위, 오른쪽, 오른쪽 아래
@@ -9,10 +9,6 @@ test('눈은 여덟 방향 가운데 가장 가까운 쪽을 본다', () => {
   equal(gazeFrame(5, 1), 11);
   equal(gazeFrame(-5, -1), 7);
   equal(gazeFrame(0, 0), EYE_FRONT);
-});
-
-test('눈은 감은 장면에서 정면까지 차례로 뜬다', () => {
-  deepEqual([0, 50, 100, 150, 200, Infinity].map(openingFrame), [0, 1, 2, 3, 4, 4]);
 });
 
 test('다른 눈은 보던 방향에서 가까운 쪽으로 한 방향씩 돌고 정면을 거치지 않는다', () => {

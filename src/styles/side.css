@@ -33,12 +33,15 @@
   .on-machine .moves-head .link { display: grid; place-items: center; min-height: 40px; padding: 0 12px; }
 
   /* ---------- 차례 표시판 ----------
-     판 밑에 볼트로 박은 쇠판의 창 안에서 글이 적힌 바퀴가 돈다(ui/side/sign.ts). 쇠판의 폭은 글이 바뀌어도 그대로다 */
+     판 밑에 볼트로 박은 쇠판의 창 안에서 글이 적힌 바퀴가 돈다(ui/side/sign.ts). 쇠판의 폭은 글이 바뀌어도 그대로다.
+     큰 화면에서는 창이 커지는 만큼 글자도 12의 배수로 키운다 */
   .on-machine .status .keys { display: block; }
-  .sign { position: relative; top: round(.26 * var(--u), 2px); flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) 52px; }
-  .sign-window { position: relative; display: grid; place-items: center; min-width: 176px; height: max(round(down, .44 * var(--u), 2px), 36px); padding: 5px 12px 0; overflow: hidden; color: #10150f; font-size: 24px; line-height: 1; text-shadow: 2px 0 #7d8a68, -2px 0 #7d8a68, 0 2px #7d8a68, 0 -2px #7d8a68; }
+  .sign { position: relative; top: round(.26 * var(--u), 2px); flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) calc(26 * var(--dot, 2px)); }
+  .sign-window { position: relative; display: grid; place-items: center; min-width: 7.4em; height: max(round(down, .44 * var(--u), 2px), 36px); padding: .2em .5em 0; overflow: hidden; color: #10150f; font-size: 24px; line-height: 1; text-shadow: 2px 0 #7d8a68, -2px 0 #7d8a68, 0 2px #7d8a68, 0 -2px #7d8a68; }
   .sign-window .result { padding: 0; background: none; color: inherit; font-size: inherit; }
   .sign-window .gone { position: absolute; }
+  @media (min-width: 2100px) and (min-height: 1300px) { .sign-window { font-size: 36px; } }
+  @media (min-width: 3000px) and (min-height: 1900px) { .sign-window { font-size: 48px; } }
 
   /* ---------- 기록기 ---------- */
   .on-machine .col-right { gap: max(round(down, .14 * var(--u), 2px), 10px); padding-bottom: max(round(down, .30 * var(--u), 2px), 14px); }

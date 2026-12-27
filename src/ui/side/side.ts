@@ -104,6 +104,12 @@ export function createSides(parts: SideParts): Sides {
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
     const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer);
+    // 양쪽 위의 쇠판. 낮은 화면에서는 위가 판 끝에 걸려 짧아지므로, 안에 든 글과 단추를 실제 쇠판의 가운데로 옮긴다
+    const EDGE_TOP = 13, plateOf = (b: Box) => ({ y0: Math.max(EDGE_TOP, b.y0 - 10), y1: b.y1 + 2 }), titlePlate = plateOf(title), headPlate = plateOf(head);
+    for (const [node, { y0, y1 }] of [[parts.title, titlePlate], [parts.head, headPlate]] as const) {
+      const r = node.getBoundingClientRect(), middle = top + (y0 + y1) / 2 * dot;
+      node.style.setProperty('--shift', `${Math.round((middle - (r.top + r.bottom) / 2) * device / dot) / (device / dot)}px`);
+    }
     const nodes = keyNodes(), keys = nodes.map(box), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
@@ -113,7 +119,7 @@ export function createSides(parts: SideParts): Sides {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
       // ---------- 왼쪽 ----------
-      const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: Math.max(plate.y0 + 4, title.y0 - 10), x1: plate.x1 - 4, y1: title.y1 + 2 };
+      const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: titlePlate.y0, x1: plate.x1 - 4, y1: titlePlate.y1 };
       p.drop(plate); p.tread(plate, 1);
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
@@ -122,7 +128,7 @@ export function createSides(parts: SideParts): Sides {
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
       p.drop(housing); p.tread(housing, 4);
-      const top_ = Math.max(housing.y0 + 4, head.y0 - 10), bottom = head.y1 + 2;
+      const { y0: top_, y1: bottom } = headPlate;
       p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
       if (headEnd < inner.x1 - 32) p.bolt('hex', inner.x1 - 17, Math.min((top_ + bottom) / 2, top_ + 18));
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };

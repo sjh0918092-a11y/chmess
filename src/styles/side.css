@@ -20,6 +20,10 @@
   /* 가장 밝은 글은 고른 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
   .on-machine :is(.level-title, .moves-head) { --ink: #a9b292; color: var(--ink); }
 
+  /* 위쪽 쇠판의 세로 가운데로 옮긴다. --shift는 side.ts가 쇠판의 자리를 보고 정한다. 갈무리의 획은 줄 칸의 가운데보다 1.5px 위에 있어 그만큼 더 내린다 */
+  .on-machine .level-title h1 { position: relative; top: calc(var(--shift, 0px) + 2px); }
+  .on-machine .moves-head > * { position: relative; top: var(--shift, 0px); }
+
   /* ---------- 쇠 단추: Menu, 수순 위의 버튼, 화살표 ----------
      도전 단추처럼 밝은 쇠에 어두운 글과 그림을 새긴다(그림이 쇠보다 밝으면 쇠가 아니라 그림을 누르는 것 같다). 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 새긴 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: #0b0f0a; text-decoration: none; text-shadow: none; opacity: 1; outline: none; }

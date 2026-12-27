@@ -4,7 +4,7 @@ import floorUrl from '../assets/eye/floor.webp';
 import mapUrl from '../assets/eye/eye-map.webp';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
 import { h } from '../ui/dom';
-import { FRONT, between, gazeAt, inSlit, paintEye, type Gaze } from '../ui/eyeball';
+import { FRONT, OPEN_MS, TICK, TURN_MS, between, gazeAt, inSlit, lidsAt, paintEye, turnAt, type Gaze } from '../ui/eyeball';
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
 import type { BoardView, ViewOptions } from './types';
@@ -17,8 +17,8 @@ const FLOOR_WIDTH = SIDE + CELL / 2, FLOOR_LEFT = (SIDE - 6 * CELL) / 2;
 const DOTS = 360;
 /** 눈알 지름(칸에 대한 비율) */
 const EYE = .89;
-/** 눈을 뜨는 시간, 돌아보는 시간, 방금 뜬 눈을 알아채기까지와 한 칸 멀 때마다 더 늦는 시간(ms) */
-const OPEN_MS = 300, TURN_MS = 260, NOTICE_MS = 70, NOTICE_PER_CELL = 24;
+/** 방금 뜬 눈을 알아채기까지의 장면 수와, 한 장면씩 더 늦어지는 거리(칸) */
+const NOTICE = 2, NOTICE_CELLS = 2.5;
 const PAPER = 0, INK = 1, LIGHT = 2, CROSS = 3;
 
 interface Eye { from: Gaze; to: Gaze; at: number; openedAt: number }
@@ -51,12 +51,13 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   let last = -1;
   const eyes = new Map<number, Eye>();
   let frame = 0, disposed = false;
+  /** 모든 눈이 함께 장면을 넘기는 기준 시각과, 마지막으로 그린 장면 */
+  let start = 0, shown = -1;
+  const clock = () => start + Math.floor((performance.now() - start) / TICK + 1e-6) * TICK;
 
   const at = (i: number) => ({ c: i % cols, r: Math.floor(i / cols) });
   const gazeOf = (i: number): Gaze => last < 0 || i === last ? FRONT : gazeAt(at(last).c - at(i).c, at(last).r - at(i).r);
-  const ease = (t: number) => 1 - (1 - t) ** 3;
-  const turned = (e: Eye, now: number) => Math.min(1, Math.max(0, now - e.at) / TURN_MS);
-  const gazeNow = (e: Eye, now: number) => between(e.from, e.to, ease(turned(e, now)));
+  const gazeNow = (e: Eye, now: number) => between(e.from, e.to, turnAt(now - e.at));
 
   /** 바닥을 점으로 찍는다. 둘 수 없는 바깥 타일은 어둡게 누르고, 줄눈은 한 점 굵기로 긋는다 */
   function layFloor(n: number) {
@@ -75,7 +76,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   function draw() {
     cancelAnimationFrame(frame); frame = 0;
     if (disposed || !floor || !images || !state) return;
-    const now = performance.now(), { n } = floor, dots = floor.dots.slice(), size = step * n;
+    const now = clock(), { n } = floor, dots = floor.dots.slice(), size = step * n;
     const put = (x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < n && y < n) dots[y * n + x] = kind; };
     const middle = (i: number) => ({ x: (left + (at(i).c + .5) * step) * n, y: (top + (at(i).r + .5) * step) * n });
     let moving = false;
@@ -91,18 +92,17 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     const d = 2 * Math.round(size * EYE / 2), rim = Math.max(1, Math.round(size / 27)), pad = rim + 1, w = d + 2 * pad;
     const value = new Float32Array(d * d), solid = new Uint8Array(w * w);
     for (const [i, eye] of eyes) {
-      const open = Math.min(1, (now - eye.openedAt) / OPEN_MS);
-      if (open < 1 || turned(eye, now) < 1) moving = true;
+      const open = lidsAt(now - eye.openedAt);
+      if (now - eye.openedAt < OPEN_MS || now - eye.at < TURN_MS) moving = true;
       const { x, y } = middle(i), x0 = Math.round(x) - d / 2, y0 = Math.round(y) - d / 2;
       paintEye(value, d, images.map, gazeNow(eye, now), i * 2.4);
       solid.fill(0);
-      const slit = open * open * (3 - 2 * open);
       for (let r = 0; r < d; r++) for (let c = 0; c < d; c++)
-        if (value[r * d + c] >= 0 && inSlit((c + .5) / d * 2 - 1, (r + .5) / d * 2 - 1, Math.max(.03, slit))) solid[(r + pad) * w + c + pad] = 1;
+        if (value[r * d + c] >= 0 && inSlit((c + .5) / d * 2 - 1, (r + .5) / d * 2 - 1, open)) solid[(r + pad) * w + c + pad] = 1;
       for (let r = 0; r < w; r++) for (let c = 0; c < w; c++) {
         if (solid[r * w + c]) {
-          // 뜨는 동안에는 위 눈꺼풀이 그늘을 드리운다
-          const shade = open < 1 && !(solid[(r - 2) * w + c]);
+          // 뜨는 동안에는 위 눈꺼풀이 그늘을 드리운다. 실금일 때는 흰자와 동공이 그대로 비친다
+          const shade = open > .1 && open < 1 && !(solid[(r - 2) * w + c]);
           put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .06) / .79 > threshold(c, r) ? LIGHT : INK);
           continue;
         }
@@ -119,8 +119,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     const context = canvas.getContext('2d')!, pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
     for (let i = 0; i < dots.length; i++) out[i] = colors[dots[i]];
     context.putImageData(pixels, 0, 0);
-    if (moving) frame = requestAnimationFrame(draw);
+    shown = now;
+    if (moving) frame = requestAnimationFrame(next);
   }
+  /** 다음 장면이 될 때까지는 다시 그리지 않는다 */
+  function next() { if (clock() === shown) frame = requestAnimationFrame(next); else draw(); }
 
   /** 점이 물리 픽셀에 딱 맞게 캔버스 크기와 자리를 정한다 */
   function layout() {
@@ -154,8 +157,10 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     el,
     photo: true,
     update(raw, opts) {
-      const next = raw as SpacingState, now = performance.now(), still = reduce.matches || !state;
-      last = opts.effect?.placed?.[0] ?? -1;
+      const next = raw as SpacingState, before = clock(), placed = opts.effect?.placed?.[0] ?? -1, still = reduce.matches || !state;
+      if (placed !== last || next.occupied !== state?.occupied) start = performance.now();
+      const now = clock();
+      last = placed;
       state = next;
       options = opts;
       legal = new Set(spacing.moves(next));
@@ -166,7 +171,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
         // 같은 국면을 다시 그리면(봇이 생각 중으로 바뀔 때) 하던 움직임을 그대로 잇는다
         if (eye.to.x === to.x && eye.to.y === to.y) continue;
         const far = last < 0 ? 0 : Math.hypot(at(last).c - at(i).c, at(last).r - at(i).r);
-        eye.from = gazeNow(eye, now); eye.to = to; eye.at = still ? -Infinity : now + NOTICE_MS + NOTICE_PER_CELL * far;
+        eye.from = gazeNow(eye, before); eye.to = to; eye.at = still ? -Infinity : now + (NOTICE + Math.floor(far / NOTICE_CELLS)) * TICK;
       }
       const key = new Set((opts.highlight ?? []) as number[]);
       cells.forEach((cell, i) => {

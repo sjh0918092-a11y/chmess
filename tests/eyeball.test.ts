@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
-import { FRONT, between, gazeAt, inSlit, paintEye } from '../src/ui/eyeball';
+import { FRONT, OPEN_MS, TICK, TURN_MS, between, gazeAt, inSlit, lidsAt, paintEye, turnAt } from '../src/ui/eyeball';
 
 /** 동공(15도)은 검고, 흰자는 희고, 85도 뒤는 어두운 눈알 표면 */
 const SIZE = 256, EDGE = 140;
@@ -36,4 +36,15 @@ test('눈알 — 시선과 눈꺼풀', () => {
   ok(Math.hypot(gazeAt(5, 0).x, 0) > Math.hypot(gazeAt(1, 0).x, 0));
   const half = between(gazeAt(1, 0), gazeAt(-1, 0), .5); ok(Math.abs(half.x) < 1e-9);
   ok(inSlit(0, 0, 0) && !inSlit(0, .1, 0) && inSlit(0, .4, .5) && !inSlit(.9, .4, .5) && inSlit(.9, .9, 1));
+});
+
+test('눈알 — 끊어지는 장면으로 뜨고 돌아본다', () => {
+  const run = (f: (ms: number) => number, end: number) => Array.from({ length: end + 1 }, (_, ms) => f(ms));
+  for (const [f, end] of [[lidsAt, OPEN_MS], [turnAt, TURN_MS]] as const) {
+    const values = run(f, end);
+    ok(values.every((v, ms) => !ms || v >= values[ms - 1]) && values[end] === 1 && values[end - 1] < 1);
+    equal(new Set(values.slice(0, TICK)).size, 1); // 한 장면 동안은 멈춰 있다
+    ok(new Set(values).size <= 6);
+  }
+  equal(turnAt(-1000), 0); equal(lidsAt(Infinity), 1); equal(turnAt(Infinity), 1);
 });

@@ -58,5 +58,16 @@ export function paintEye(out: Float32Array, size: number, map: Gray, gaze: Gaze,
   }
 }
 
-/** 뜨는 중인 눈꺼풀 틈. open은 0(감김)~1(다 뜸), x·y는 눈알 한가운데에서 잰 거리(반지름 = 1) */
-export const inSlit = (x: number, y: number, open: number) => open >= 1 || Math.abs(y) <= open * (1 - x * x);
+/** 장면 하나의 길이(ms). 화면 주사율로 매끄럽게 움직이면 입체 모형 티가 나서, 도트로 그린 눈처럼 몇 장으로 끊는다 */
+export const TICK = 80;
+/** 장면마다 뜬 정도. 실금이 한 박자 머물다가 스윽 벌어진다 */
+const LIDS = [.06, .06, .2, .42, .68, .9, 1];
+export const lidsAt = (ms: number) => LIDS[Math.min(LIDS.length - 1, Math.max(0, Math.floor(ms / TICK)))];
+export const OPEN_MS = TICK * (LIDS.length - 1);
+/** 다른 눈이 돌아보는 데 걸리는 장면 수와, 돌기 시작한 지 ms 뒤에 돌아간 정도(0~1) */
+const TURN = 4;
+export const TURN_MS = TICK * TURN;
+export const turnAt = (ms: number) => { const t = Math.min(TURN, Math.max(0, Math.floor(ms / TICK))) / TURN; return t * t * (3 - 2 * t); };
+
+/** 뜨는 중인 눈꺼풀 틈. open은 0(감김)~1(다 뜸), x·y는 눈알 한가운데에서 잰 거리(반지름 = 1). 양 끝이 뾰족하다가 다 뜨면 눈알과 똑같이 둥글다 */
+export const inSlit = (x: number, y: number, open: number) => open >= 1 || Math.abs(y) <= open * Math.max(0, 1 - x * x) ** (1 - open / 2);

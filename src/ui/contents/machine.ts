@@ -151,7 +151,9 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
       const written = letters![i] === 1;
       if (y >= bar0 && y < bar1 && x >= MARGIN && x < PANEL - MARGIN) { screen[o] = written ? LIGHT : INK; continue; }
       const v = tone[i];
-      screen[o] = written || (v * light < COARSE[(y & 3) << 2 | x & 3] && !(clear![i] && light > .82)) ? INK : PAPER;
+      // 밝은 가운데에서는 종이의 점이 종이를 따라가고, 어두워지는 곳에서는 화면에 붙어 있다. 어둠은 화면에 고정이라 점까지 움직이면 출렁인다
+      const limit = light < 1 ? COARSE[(y + at & 3) << 2 | sx & 3] : COARSE[(y & 3) << 2 | x & 3];
+      screen[o] = written || (v * light < limit && !(clear![i] && light > .82)) ? INK : PAPER;
     }
     page.wheels.forEach((y, i) => {
       if (i) for (const x of [s.left, s.left + PANEL]) { const bar = links[i - 1]; put(bar, x - 11, Math.round(at + (y + page.wheels[i - 1]) / 2 - bar.height / 2) + PAD, s); }

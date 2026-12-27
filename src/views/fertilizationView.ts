@@ -14,6 +14,7 @@ import egg7 from '../assets/fertilization/egg-7.webp';
 import egg8 from '../assets/fertilization/egg-8.webp';
 import { h } from '../ui/dom';
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
+import { CALM } from '../ui/machine/shade';
 import { EMPTY, INK, LIGHT, ditherBoard, edge, stampCross, stampDot, stampPiece, type Dots } from '../ui/photoBoard';
 import type { BoardView, ViewOptions } from './types';
 
@@ -60,7 +61,7 @@ export function createFertilizationView(size: number): BoardView {
 
   function draw() {
     if (!drawn || !state || disposed) return;
-    const { cell } = drawn, frame: Dots = { ...drawn.board, dots: drawn.board.dots.slice() };
+    const { cell } = drawn, frame: Dots = { ...drawn.board, dots: drawn.board.dots.slice(), share: drawn.board.share.slice() };
     const x = (i: number, at = .5) => edge(i % size + at, size) * frame.width;
     const y = (i: number, at = .5) => edge(Math.floor(i / size) + at, size) * frame.height;
     const finished = state.at === goal;
@@ -75,7 +76,8 @@ export function createFertilizationView(size: number): BoardView {
     const rgb = (name: string) => { const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
     const bg = rgb('--bg'), ink = rgb('--ink'), light = rgb('--light');
     const context = canvas.getContext('2d')!, pixels = context.createImageData(frame.width, frame.height);
-    frame.dots.forEach((kind, i) => pixels.data.set([...(kind === EMPTY ? bg : kind === INK ? ink : light), 255], i * 4));
+    const mixed = Array.from({ length: 256 }, (_, s) => ink.map((v, k) => Math.round(v + (bg[k] - v) * Math.max(0, s - 1) / 254)));
+    frame.dots.forEach((kind, i) => pixels.data.set([...(frame.share[i] ? mixed[frame.share[i]] : kind === EMPTY ? bg : kind === INK ? ink : light), 255], i * 4));
     context.putImageData(pixels, 0, 0);
   }
 
@@ -86,10 +88,10 @@ export function createFertilizationView(size: number): BoardView {
     const dpr = window.devicePixelRatio || 1, dot = Math.max(2, Math.round(width * dpr / DOTS)) / dpr;
     const n = Math.floor(width / dot), cell = n * (edge(1, size) - edge(0, size));
     canvas.style.width = canvas.style.height = `${n * dot}px`;
-    if (canvas.width !== n || !drawn) {
+    if (canvas.width !== n || !drawn) { // 판 사진의 점만 배경처럼 가라앉히고, 정자와 난자와 표시는 또렷하게 둔다
       canvas.width = canvas.height = n;
       const read = (image: HTMLImageElement, ratio: number) => { const s = Math.round(cell * ratio); return readGray(image, s, s); };
-      drawn = { board: ditherBoard(readGray(images.board, n, n)), sperm: read(images.sperm, SPERM_SIZE), eggs: images.eggs.map((e) => read(e, EGG_SIZE)), cell };
+      drawn = { board: ditherBoard(readGray(images.board, n, n), CALM), sperm: read(images.sperm, SPERM_SIZE), eggs: images.eggs.map((e) => read(e, EGG_SIZE)), cell };
     }
     align();
     draw();

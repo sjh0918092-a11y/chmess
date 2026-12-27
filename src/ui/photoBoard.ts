@@ -5,21 +5,27 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const threshold = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
 
 export const EMPTY = 0, INK = 1, LIGHT = 2;
-export interface Dots { width: number; height: number; dots: Uint8Array }
+/** share는 판 사진의 점을 칠할 때 바탕색을 섞는 양(1~255가 0~1). 물체와 표시를 얹은 자리는 0이고, 점의 종류대로 또렷하게 칠한다 */
+export interface Dots { width: number; height: number; dots: Uint8Array; share: Uint8Array }
 
 /** 테두리 한쪽의 폭(칸 단위). board-4·board-5.webp를 만들 때 정한 값 */
 export const RIM = .65;
 /** 칸 (col, row)의 왼쪽 위 모서리가 판 그림에서 놓이는 비율(0~1) */
 export const edge = (n: number, cells: number) => (RIM + n) / (cells + 2 * RIM);
 
-/** 판 사진. 어두운 점만 찍고 밝은 곳은 바탕을 비운다. 대비를 낮게 잡아 빛을 받은 나무도 하얗게 날아가지 않는다. */
-export function ditherBoard(photo: Gray): Dots {
-  const { width, height, value } = photo, dots = new Uint8Array(width * height);
-  for (let i = 0; i < dots.length; i++) if ((value[i] - .06) / .72 < threshold(i % width, Math.floor(i / width))) dots[i] = INK;
-  return { width, height, dots };
+/** 판 사진. 어두운 점만 찍고 밝은 곳은 바탕을 비운다. 대비를 낮게 잡아 빛을 받은 나무도 하얗게 날아가지 않는다.
+ * 점과 바탕 사이는 사진의 원래 밝기로 calm만큼 메운다. 어두운 칸과 테두리는 중간 밝기라 점이 가장 빽빽해서, 그대로 두면 물체보다 눈에 띈다 */
+export function ditherBoard(photo: Gray, calm: number): Dots {
+  const { width, height, value } = photo, dots = new Uint8Array(width * height), share = new Uint8Array(width * height);
+  for (let i = 0; i < dots.length; i++) {
+    const tone = Math.min(1, Math.max(0, (value[i] - .06) / .72)), dark = tone < threshold(i % width, Math.floor(i / width));
+    if (dark) dots[i] = INK;
+    share[i] = 1 + 254 * ((dark ? 0 : 1 - calm) + calm * tone);
+  }
+  return { width, height, dots, share };
 }
 
-const put = (to: Dots, x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < to.width && y < to.height) to.dots[y * to.width + x] = kind; };
+const put = (to: Dots, x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < to.width && y < to.height) { to.dots[y * to.width + x] = kind; to.share[y * to.width + x] = 0; } };
 
 /** 물체를 (cx, cy)가 한가운데에 오게 올린다. 밝은색과 먹색으로 찍고, 밝은 칸에서도 보이게 먹색 테두리를 한 점 두른다. */
 export function stampPiece(to: Dots, piece: Gray, cx: number, cy: number) {

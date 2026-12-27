@@ -14,11 +14,14 @@ test('사진 판 — 테두리 폭을 빼면 칸이 고르게 나뉜다', () => 
 });
 
 test('사진 판 — 어두운 나무는 점으로 차고 밝은 나무는 비며, 밝은색은 물체에만 쓴다', () => {
-  const photo = ditherBoard(gray(40, 40, (x) => x < 20 ? .08 : .9));
+  const photo = ditherBoard(gray(40, 40, (x) => x < 20 ? .08 : .9), .65);
   const count = (kind: number, from: number, to: number) => photo.dots.filter((d, i) => d === kind && i % 40 >= from && i % 40 < to).length;
   ok(count(INK, 0, 20) > 700); equal(count(EMPTY, 20, 40), 800); equal(count(LIGHT, 0, 40), 0);
   stampPiece(photo, gray(8, 8, () => 1), 30, 20);
   equal(count(LIGHT, 0, 40), 64); equal(count(INK, 20, 40), 36); // 한 점 두께의 먹색 테두리
   stampDot(photo, 0, 0, LIGHT); // 판 밖으로 나가는 점은 버린다
   equal(photo.dots.length, 1600);
+  // 물체와 그 테두리는 점의 종류대로 칠하고, 사진은 점 사이를 메운다
+  ok([...photo.dots].every((d, i) => d !== LIGHT || photo.share[i] === 0));
+  equal([...photo.share].filter((s) => s === 0).length, 100 + 4);
 });

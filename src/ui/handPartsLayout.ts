@@ -10,8 +10,10 @@ const HAND_LEFT = 31, HAND_TOP = 10, HAND_WIDTH = 192, HAND_HEIGHT = 243;
 const GAP = 30;
 /** 손가락을 빼는 방향으로 움직일 자리(원본 픽셀). 손끝 쪽 자리가 잘리지 않게 위와 양옆에 둔다. */
 export const PULL = 14;
+/** 손 아래 도판 글(Fig. 1.)이 놓이는 높이 */
+const CAPTION = 20;
 export const HANDS_WIDTH = HAND_WIDTH * 2 + GAP + PULL * 2;
-export const HANDS_HEIGHT = HAND_HEIGHT + PULL;
+export const HANDS_HEIGHT = HAND_HEIGHT + PULL + CAPTION;
 
 /** 손가락마다 손목에서 손끝을 향하는 방향. 왼쪽 손 기준이다. */
 const DIRECTIONS = [[-.79, -.61], [-.65, -.76], [-.19, -.98], [.12, -.99], [.52, -.85], [.92, -.4]];

@@ -1,5 +1,6 @@
 import type { TwoPilesMove, TwoPilesParams, TwoPilesState } from '../families/twopiles';
 import { h } from '../ui/dom';
+import { createKeys } from '../ui/side/keys';
 import { loadSkull } from '../ui/skullParts';
 import { SKULL_PARTS } from '../ui/skullPartsLayout';
 import { remainingTeeth } from '../ui/skullTeeth';
@@ -20,9 +21,10 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   const sizer = h('div', { class: 'skull-sizer', 'aria-hidden': 'true' });
   const counts = NAMES.map(() => h('span', { class: 'pile-count' }));
   const groups = NAMES.map(name => h('div', { class: 'heap-buttons skull-buttons', role: 'group', 'aria-label': `${name}에서 뽑을 개수` }));
-  const el = h('div', { class: 'skull-view' },
-    h('div', { class: 'skull-counts' }, ...NAMES.map((name, i) =>
-      h('p', { class: i ? 'skull-lower' : 'skull-upper', 'aria-label': `${name}에 남은 이빨` }, counts[i]))),
+  const drums = NAMES.map((name, i) => h('p', { class: i ? 'skull-lower' : 'skull-upper', 'aria-label': `${name}에 남은 이빨` }, counts[i], h('span', { class: 'unit' }, '개')));
+  const keys = createKeys(groups, drums);
+  const el = h('div', { class: 'skull-view' }, keys.el,
+    h('div', { class: 'skull-counts' }, ...drums),
     stage, sizer,
     h('div', { class: 'skull-controls' }, ...groups.map((group, i) =>
       h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))));
@@ -98,6 +100,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     });
   }
 
+  groups.forEach((group, pile) => group.style.setProperty('--n', String(p.piles[pile])));
   groups.forEach((group, pile) => group.append(...Array.from({ length: p.piles[pile] }, (_, j) => {
     const take = j + 1, move = { pile, take };
     return h('button', {
@@ -141,7 +144,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     el.style.setProperty('--skull-height', `${canvas.height / dpr}px`);
     el.style.setProperty('--skull-jaw-half', `${JAW_HALF * scale / dpr}px`);
     el.style.paddingBottom = `${bottomRoom(scale / dpr)}px`;
-    align();
+    align(); keys.repaint();
     // 연출 중에는 기존 rAF가 다음 프레임에 다시 그린다.
     if (!extraction) render();
   }
@@ -157,7 +160,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   });
 
   return {
-    el,
+    el, photo: true,
     update(raw, opts) {
       const next = raw as TwoPilesState;
       const changed = !state || next.piles.some((n, i) => n !== state!.piles[i]);
@@ -175,14 +178,14 @@ export function createSkullView(p: TwoPilesParams): BoardView {
       state = next;
       Object.assign(el.dataset, { piles: next.piles.join(','), turn: String(next.turn) });
       canvas.setAttribute('aria-label', `해골: 윗니 ${next.piles[0]}개, 아랫니 ${next.piles[1]}개`);
-      counts.forEach((count, i) => { count.textContent = `${next.piles[i]}개`; });
+      counts.forEach((count, i) => { count.textContent = String(next.piles[i]); });
       el.classList.toggle('extracting', !!extraction);
       refreshButtons();
       // AI가 생각 중으로 바뀌는 같은 국면 갱신은 진행 중인 연출을 끊지 않는다.
       if (changed || !extraction) render();
     },
     dispose() {
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect();
+      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); keys.dispose();
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', align, true);
     },

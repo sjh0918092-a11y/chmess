@@ -145,6 +145,31 @@ export function createPainter(width: number, height: number, left: number, top: 
       piece(b, 6, inside, (x, y) => tone(x, y) * .95);
       for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === STEEL) this.set(x, y, hot ? LIGHT : LIT);
     },
+    /** 쇠판에 박힌 작은 단추. 도전 단추와 같은 원판이다. off면 못 누르는 단추라 불이 꺼져 있다 */
+    knob(cx: number, cy: number, radius: number, look: 'on' | 'hot' | 'press' | 'off') {
+      const out = Math.ceil(radius + 5), kind = look === 'off' ? STEEL : look === 'on' ? LIT : LIGHT, sink = look === 'press' ? 1 : 0;
+      for (let y = Math.floor(cy) - out; y <= cy + out; y++) for (let x = Math.floor(cx) - out; x <= cx + out; x++) {
+        const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.hypot(dx, dy), e = (dx - dy) / Math.max(1, r) / Math.SQRT2;
+        const u = dx + sink, w = dy - sink, d = Math.hypot(u, w), side = (u - w) / Math.max(1, d) / Math.SQRT2;
+        let v: number, body = false;
+        if (d < radius) {
+          body = true;
+          v = (look === 'off' ? .34 : 1) + .55 * relief('rust', x, y) + .12 * clamp((u - w) / radius, -1, 1) - sink * .25;
+          if (d > radius - 1.7) v = side > 0 ? (look === 'off' ? .7 : 1.05) : look === 'off' ? .15 : .35;
+        } else if (r < radius + 3.2) v = .06 + .3 * Math.max(0, -e);
+        else if (r < radius + 4.4 && e < -.2) v = -.62 * e + .12;
+        else continue;
+        this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK);
+      }
+    },
+    /** 수를 보여 주는 창. 안에서 숫자 바퀴가 돈다. 위와 아래로 갈수록 어둡다 */
+    drum(b: Box) {
+      for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (let x = b.x0 - 2; x < b.x1 + 2; x++) {
+        const inside = x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1, t = (y + .5 - b.y0) / (b.y1 - b.y0) * 2 - 1;
+        const v = inside ? (x >= b.x1 - 2 ? .05 : 1.12 - 1.05 * Math.abs(t) ** 2.6 - (t < -.2 ? .1 : 0)) : x >= b.x1 || y < b.y0 ? .05 : .75;
+        this.set(x, y, v >= limit(x, y) ? (inside ? LIT : STEEL) : INK);
+      }
+    },
     /** 쇠판 밑에 물려 늘어진 종이. 글이 놓이는 words 안에서는 주름을 옅게 누른다 */
     paper(b: Box, words: Box) {
       const w = b.x1 - b.x0, h = b.y1 - b.y0, l = rough(h, 40, 1.3, 8), r = rough(h, 40, 1.3, 9), { width: sw, height: sh, value } = m.rules;

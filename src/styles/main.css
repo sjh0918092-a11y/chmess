@@ -249,6 +249,7 @@ p { margin: 0; }
 
 /* ---------- 절단 ---------- */
 .board-wrap:has(.finger-view), .board-fig:has(.finger-view) { width: 100%; }
+.plate-holder, .keys { display: none; position: absolute; pointer-events: none; image-rendering: pixelated; }
 .finger-view { position: relative; width: 100%; display: grid; justify-items: center; gap: 12px; }
 .finger-sizer { position: absolute; top: 0; width: 100%; height: clamp(257px, 45svh, 771px); visibility: hidden; pointer-events: none; }
 .finger-canvas { position: relative; display: block; image-rendering: pixelated; }

@@ -38,3 +38,10 @@ test('양옆 — 가운데 판 쪽은 비워 두고, 테이프는 찢긴 끝 위
   for (let x = 773; x < 942; x++) ok(t.get(x, 190) === CLEAR && t.get(x, 330) !== CLEAR);
   ok(t.get(850, 300) === PAPER);
 });
+
+test('쇠붙이 단추 — 꺼진 단추에는 밝은 점이 없고, 가리키면 더 밝아진다', () => {
+  const look = (kind: 'on' | 'hot' | 'press' | 'off') => { const p = paint(); p.rust({ x0: 560, y0: 300, x1: 670, y1: 346 }, 1); p.knob(590, 323, 14, kind); return p.dots; };
+  equal(count(look('off'), LIT) + count(look('off'), LIGHT), 0);
+  ok(count(look('on'), LIT) > 300 && count(look('on'), LIGHT) === 0);
+  ok(count(look('hot'), LIGHT) > 300 && count(look('press'), LIGHT) > 200);
+});

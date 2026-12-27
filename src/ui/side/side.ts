@@ -10,7 +10,7 @@ import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
-import { unitSize } from '../machine/machine';
+import { dotGrid } from './grid';
 import { createPainter, type Box, type Materials, type Painter } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
@@ -23,8 +23,19 @@ export interface SideParts {
 export interface Sides { el: HTMLElement; dispose(): void }
 
 let stock: Promise<Materials> | null = null;
-const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
+/** 양옆과 같은 쇠와 종이의 재료 */
+export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
   .then(([tread, rust, button, beam, hex, nut, rules, tape]) => ({ tread, rust, button, beam, hex, nut, rules, tape })));
+
+/** 찍은 점을 캔버스에 옮긴다. part를 주면 그 네모만 */
+export function show(target: HTMLCanvasElement, { dots, width, height }: Painter, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
+  const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
+  const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
+  if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
+  const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
+  for (let i = 0; i < out.length; i++) out[i] = colors[dots[(part.y0 + Math.floor(i / w)) * width + part.x0 + i % w]];
+  context.putImageData(image, part.x0, part.y0);
+}
 
 export function createSides(parts: SideParts): Sides {
   const canvas = h('canvas', { class: 'sides', 'aria-hidden': 'true' }), strip = h('canvas', { class: 'tape-paper', 'aria-hidden': 'true' });
@@ -35,24 +46,10 @@ export function createSides(parts: SideParts): Sides {
   /** 다 그려 둔 그림과 도전 단추의 자리. 누르거나 가리킬 때는 단추만 다시 그린다 */
   let panel: Painter | null = null, plateBox: Box | null = null, buttonState = '';
 
-  function show(target: HTMLCanvasElement, { dots, width, height }: Painter, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
-    const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
-    const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
-    if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
-    const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
-    for (let i = 0; i < out.length; i++) out[i] = colors[dots[(part.y0 + Math.floor(i / w)) * width + part.x0 + i % w]];
-    context.putImageData(image, part.x0, part.y0);
-  }
-
   function paint() {
     request = 0;
     if (disposed || !m || !parts.title.getClientRects().length) return;
-    // 기계(machine.ts)와 같은 점 크기, 같은 자리
-    const dpr = window.devicePixelRatio || 1, unit = unitSize(window.innerWidth, window.innerHeight), device = Math.max(2, Math.round(unit * dpr / 50)), dot = device / dpr;
-    const width = Math.ceil(window.innerWidth * dpr / device), height = Math.ceil(window.innerHeight * dpr / device);
-    const left = Math.round((window.innerWidth * dpr - width * device) / 2) / dpr, top = Math.round((window.innerHeight * dpr - height * device) / 2) / dpr;
-    const screen = { width, height, unit: unit * dpr / device };
-    const box = (node: Element): Box => { const r = node.getBoundingClientRect(); return { x0: Math.round((r.left - left) / dot), y0: Math.round((r.top - top) / dot), x1: Math.round((r.right - left) / dot), y1: Math.round((r.bottom - top) / dot) }; };
+    const { device, dot, width, height, left, top, screen, box } = dotGrid();
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
     const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer);

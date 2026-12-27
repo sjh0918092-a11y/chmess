@@ -1,12 +1,11 @@
-// 절단 화면: 육손 두 개에서 무작위 순서로 손가락을 자른다. 규칙은 돌 가져가기와 같다.
+// 절단 화면: 해부도에 그려진 육손 두 개에서 무작위 순서로 손가락을 자른다. 규칙은 돌 가져가기와 같다.
 import type { TakeawayState } from '../families/takeaway';
-import handUrl from '../assets/hand-parts/hand.png';
+import plateUrl from '../assets/hand-parts/plate.png';
 import { h } from '../ui/dom';
-import {
-  HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, fingerPiece, handsLayout, nextFingers, shuffledFingers,
-  type HandPiece,
-} from '../ui/handPartsLayout';
-import { recolorSheet } from '../ui/recolorSheet';
+import { loadImage } from '../ui/grayImage';
+import { HANDS_HEIGHT, HANDS_WIDTH, PULL, fingerDirection, nextFingers, shuffledFingers } from '../ui/handPartsLayout';
+import { composeHands, pieceOfHand, readHandPlate, type HandPlate } from '../ui/handPlate';
+import { createPlatePage } from '../ui/platePage';
 import type { BoardView, ViewOptions } from './types';
 
 const DURATION = 420, STAGGER = 60, BLINK = 350;
@@ -16,38 +15,48 @@ export function createFingerView(): BoardView {
   const sizer = h('div', { class: 'finger-sizer', 'aria-hidden': 'true' });
   const count = h('p', { class: 'pile-count' });
   const buttons = h('div', { class: 'take-buttons', role: 'group', 'aria-label': '자를 손가락 개수' });
-  const el = h('div', { class: 'finger-view' }, sizer, canvas, count, buttons);
+  const page = createPlatePage();
+  const el = h('div', { class: 'finger-view' }, page.el, sizer, canvas, count, buttons);
   // 순서는 화면에 들어올 때 한 번만 섞는다. 국면과 기보에는 개수만 있으면 된다.
   const order = shuffledFingers();
   const context = canvas.getContext('2d')!;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let sheet: HTMLCanvasElement | null = null;
+  let plate: HandPlate | null = null;
+  /** 이미 합쳐 둔 그림들. 남은 손가락이나 떨어져 나가는 손가락마다 한 장 */
+  const pictures = new Map<string, HTMLCanvasElement>();
   let state: TakeawayState | null = null;
   let options: ViewOptions = { interactive: false };
   let hover = 0, hoverStart = 0;
   let cutting: { fingers: number[]; start: number } | null = null;
   let frame = 0, scale = 1, disposed = false;
 
-  function drawPiece(p: HandPiece, dx = 0, dy = 0) {
-    const x = (p.x + dx) * scale, y = (p.y + dy) * scale, w = p.w * scale;
-    context.save();
-    context.translate(p.flip ? x + w : x, y);
-    if (p.flip) context.scale(-1, 1);
-    context.drawImage(sheet!, p.sx, p.sy, p.w, p.h, 0, 0, w, p.h * scale);
-    context.restore();
+  function picture(key: string, make: () => Uint8Array): HTMLCanvasElement {
+    const ready = pictures.get(key);
+    if (ready) return ready;
+    const target = document.createElement('canvas'), dots = make(), theme = getComputedStyle(el);
+    target.width = HANDS_WIDTH; target.height = HANDS_HEIGHT;
+    const rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
+    const colors = [0, rgb('--bg'), rgb('--ink')], to = target.getContext('2d')!, image = to.createImageData(HANDS_WIDTH, HANDS_HEIGHT), out = new Uint32Array(image.data.buffer);
+    for (let i = 0; i < out.length; i++) out[i] = colors[dots[i]];
+    to.putImageData(image, 0, 0);
+    if (pictures.size > 24) pictures.clear();
+    pictures.set(key, target);
+    return target;
   }
+  const draw = (from: HTMLCanvasElement, dx = 0, dy = 0) => context.drawImage(from, dx * scale, dy * scale, HANDS_WIDTH * scale, HANDS_HEIGHT * scale);
 
   function render(now = performance.now()) {
     cancelAnimationFrame(frame); frame = 0;
-    if (disposed || !sheet || !state) return;
+    if (disposed || !plate || !state) return;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
     const present = nextFingers(order, state.left);
-    // 고른 손가락은 단면과 번갈아 깜빡여 어디가 잘리는지 보여 준다.
+    // 고른 손가락은 잘린 모습과 번갈아 깜빡여 어디가 잘리는지 보여 준다.
     const preview = hover && options.interactive && !cutting ? nextFingers(order, state.left, hover) : [];
     const blinking = preview.length > 0 && !reducedMotion.matches;
     const off = blinking && Math.floor((now - hoverStart) / BLINK) % 2 === 1;
-    for (const piece of handsLayout(i => present.includes(i) && !(off && preview.includes(i)))) drawPiece(piece);
+    const shown = present.filter(i => !(off && preview.includes(i))).sort((a, b) => a - b);
+    draw(picture(shown.join(' '), () => composeHands(plate!, i => shown.includes(i))));
     if (!cutting) {
       if (blinking) frame = requestAnimationFrame(render);
       return;
@@ -59,7 +68,7 @@ export function createFingerView(): BoardView {
       const [dx, dy] = fingerDirection(finger);
       const move = Math.min(1, t / .5) * PULL;
       context.globalAlpha = 1 - Math.max(0, (t - .5) / .5);
-      drawPiece(fingerPiece(finger), Math.round(dx * move), Math.round(dy * move));
+      draw(picture(`piece ${finger}`, () => pieceOfHand(plate!, finger)), Math.round(dx * move), Math.round(dy * move));
     });
     context.globalAlpha = 1;
     if (elapsed >= DURATION + (cutting.fingers.length - 1) * STAGGER) {
@@ -127,15 +136,18 @@ export function createFingerView(): BoardView {
   observer.observe(sizer);
   window.addEventListener('resize', resize);
   window.addEventListener('scroll', align, true);
-  void recolorSheet(handUrl, '--light').then(loaded => {
+  void loadImage(plateUrl).then(image => {
     if (disposed) return;
-    sheet = loaded; el.dataset.loaded = 'true'; resize();
+    const reader = document.createElement('canvas'), from = reader.getContext('2d', { willReadFrequently: true })!;
+    reader.width = image.naturalWidth; reader.height = image.naturalHeight;
+    from.drawImage(image, 0, 0);
+    plate = readHandPlate(from.getImageData(0, 0, reader.width, reader.height)); el.dataset.loaded = 'true'; resize();
   }).catch(() => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '손을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
   });
 
   return {
-    el,
+    el, photo: true, page: page.el,
     update(raw, opts) {
       const next = raw as TakeawayState;
       const old = state;
@@ -143,7 +155,7 @@ export function createFingerView(): BoardView {
       options = opts;
       if (changed) {
         cutting = null; hover = 0;
-        if (old && next.left < old.left && opts.animate && !reducedMotion.matches && sheet)
+        if (old && next.left < old.left && opts.animate && !reducedMotion.matches && plate)
           cutting = { fingers: nextFingers(order, old.left, old.left - next.left), start: performance.now() };
       }
       state = next;
@@ -154,7 +166,7 @@ export function createFingerView(): BoardView {
       render();
     },
     dispose() {
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect();
+      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); page.dispose();
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', align, true);
     },

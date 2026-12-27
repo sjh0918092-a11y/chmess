@@ -257,7 +257,7 @@ export function levelScreen(lv: LevelDef): Screen {
       relightRequest = 0;
       if (disposed) return;
       const open = !menu.hidden;
-      const board = around([open ? menu.firstElementChild! : view.photo ? view.el : sheet], open ? 24 : 0);
+      const board = around([open ? menu.firstElementChild! : view.page ?? sheet], open ? 24 : 0);
       if (!board) return;
       const talking = !open && getComputedStyle(status).visibility !== 'hidden';
       machine.light({ board, sheet: open || !view.photo, words: talking ? around(status.children, 8) : null });
@@ -266,7 +266,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const sizes = new ResizeObserver(relight);
   const words = new MutationObserver(relight);
   if (machine) {
-    sizes.observe(sheet); sizes.observe(view.el); sizes.observe(status); sizes.observe(menu);
+    sizes.observe(sheet); sizes.observe(view.page ?? view.el); sizes.observe(status); sizes.observe(menu);
     words.observe(status, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', relight);
   }

@@ -90,11 +90,35 @@
   /* 좌표나 번호까지 판 그림 안에 있는 게임은 바깥 자리를 따로 비우지 않는다 */
   .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .bone-canvas) { --board: var(--inner); }
   .level-screen .skull-sizer { height: var(--inner); }
+  /* 발치: 어둠 속에 뜬 해골. 남은 수와 버튼은 도전 버튼과 같은 쇠붙이다(ui/side/keys.ts) */
+  .level-screen .skull-view { --skull-gap: 20px; --skull-controls-width: 60px; --halo: #7d8a68; left: round(-.3 * var(--u), 2px); } /* 버튼 쇠판이 더 길어서 왼쪽으로 조금 당긴다 */
+  @media (max-width: 1500px) { .level-screen .skull-view { --skull-gap: 12px; left: round(-.62 * var(--u), 2px); } }
+  .level-screen .keys { display: block; }
+  .level-screen .skull-controls { width: 0; }
+  .level-screen .skull-counts { width: 0; left: calc(50% - var(--skull-jaw-half) - var(--skull-gap)); }
+  .level-screen .skull-view :is(.skull-upper, .skull-lower) { right: auto; width: max-content; }
+  .level-screen .skull-view .skull-counts > p { left: auto; right: 0; margin: 0; display: grid; place-items: center; padding: round(.12 * var(--u), 2px) round(.16 * var(--u), 2px) round(.12 * var(--u), 2px) round(.38 * var(--u), 2px); }
+  .level-screen .skull-counts .unit { display: none; }
+  .level-screen .skull-counts .pile-count { width: round(.54 * var(--u), 2px); height: round(.62 * var(--u), 2px); line-height: round(.64 * var(--u), 2px); font-size: 48px; text-align: center; }
+  .level-screen .skull-buttons { --key: min(round(down, .56 * var(--u), 4px), round(down, 2.35 * var(--u) / var(--n), 4px)); display: flex; width: max-content; gap: round(.12 * var(--u), 2px); padding: round(.15 * var(--u), 2px) round(.17 * var(--u), 2px); }
+  .level-screen .skull-buttons .btn { flex: none; width: var(--key); height: var(--key); min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; outline: none; background: none; color: #10150f; font-size: 36px; line-height: 1; opacity: 1; }
+  .level-screen .skull-buttons .btn:is(:hover, :focus-visible, .key):not(:disabled) { --halo: #d2d8bd; background: none; color: #10150f; }
+  .level-screen .skull-buttons .btn:disabled { --halo: #10150f; color: #606a50; }
+  .level-screen .skull-buttons .btn:active:not(:disabled) { transform: translate(-2px, 2px); }
+  .level-screen :is(.skull-buttons .btn, .skull-counts .pile-count) { text-shadow: 2px 0 var(--halo), -2px 0 var(--halo), 0 2px var(--halo), 0 -2px var(--halo), 2px 2px var(--halo), -2px 2px var(--halo), 2px -2px var(--halo), -2px -2px var(--halo); }
+  @media (max-height: 950px) { .level-screen .skull-buttons .btn { font-size: 24px; } .level-screen .skull-counts .pile-count { font-size: 36px; } }
   .level-screen :is(.skull-view, .finger-view, .take-view, .two-pile-view, .two-pile-view.three, .toads-view, .throw-view) { width: 100%; }
   .level-screen .two-pile-view.three { gap: 24px; }
   .level-screen .three .pixel-frame { margin-inline: 0; }
   /* 두 손은 두 배로 키우면 이 자리보다 넓어서, 손끝이 기계 위로 나온다 */
-  .level-screen .finger-view { grid-template-columns: 100%; }
+  .level-screen .finger-view { grid-template-columns: 100%; height: var(--sheet); align-content: center; row-gap: 6px; }
+  /* 절단: 해부도 한 장(ui/platePage.ts). 버튼은 도판에 적힌 글이다 */
+  .level-screen .plate-holder { display: block; position: absolute; top: 0; height: 100%; width: calc(var(--sheet) + 1.76 * var(--u)); left: calc(50% - (var(--sheet) + 1.76 * var(--u)) / 2); }
+  .plate-page { position: absolute; image-rendering: pixelated; }
+  .level-screen .finger-view > :is(.pile-count, .take-buttons) { position: relative; text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg); }
+  .level-screen .finger-view .take-buttons { justify-content: space-around; }
+  .level-screen .finger-view .btn.take { flex: none; padding: 0 14px; min-height: 42px; border: 0; box-shadow: none; background: none; text-shadow: inherit; text-decoration: underline dotted 2px; text-underline-offset: 7px; }
+  .level-screen .finger-view .btn.take:is(:hover, :focus-visible, .key):not(:disabled) { background: var(--ink); color: var(--bg); text-shadow: none; text-decoration: none; }
   .level-screen .finger-sizer { width: calc(var(--sheet) + 1.6 * var(--u)); left: calc(50% - (var(--sheet) + 1.6 * var(--u)) / 2); height: calc(var(--inner) - 112px); }
   /* 계산기가 있는 판 */
   .level-screen .board-fig.with-calculator {

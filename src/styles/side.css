@@ -8,7 +8,7 @@
 
   /* 종이 위의 글: 먹색 글자, 둘레의 주름은 종이색으로 비운다 */
   .on-machine :is(.rules-panel, .mlist) {
-    --bg: #606a50; --ink: #0b0f0a; --soft: #1c2118; --muted: #1c2118; --faint: #20271a; --rule: #5a674a; --edge: #5a674a; --accent: #10150f;
+    --bg: #768262; --ink: #0b0f0a; --soft: #1c2118; --muted: #1c2118; --faint: #20271a; --rule: #5a674a; --edge: #5a674a; --accent: #10150f;
     color: var(--ink);
     text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 2px 2px var(--bg), -2px 2px var(--bg), 2px -2px var(--bg), -2px -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg), 0 4px var(--bg), 0 -4px var(--bg);
   }

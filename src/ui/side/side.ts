@@ -37,7 +37,7 @@ export function createSides(parts: SideParts): Sides {
 
   function show(target: HTMLCanvasElement, { dots, width, height }: Painter, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
     const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
-    const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
+    const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
     if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
     const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
     for (let i = 0; i < out.length; i++) out[i] = colors[dots[(part.y0 + Math.floor(i / w)) * width + part.x0 + i % w]];

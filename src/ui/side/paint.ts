@@ -4,8 +4,8 @@ import type { Gray } from '../grayImage';
 import { ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다. PAPER는 판보다 한 단 어둡고, 판만큼 밝은 LIT은 도전 단추에만 쓴다 */
-export const CLEAR = 0, INK = 1, PAPER = 2, LIT = 3, LIGHT = 4;
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 도전 단추에만 쓴다 */
+export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
@@ -48,7 +48,7 @@ export function createPainter(width: number, height: number, left: number, top: 
   };
 
   /** 물건 하나: inside인 자리에 tone을 찍고, 둘레에 검은 선을 두르고, 왼쪽 아래로 depth만큼 그림자를 드리운다 */
-  function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number) {
+  function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number, face = STEEL) {
     const bx0 = Math.floor(b.x0), by0 = Math.floor(b.y0), w = Math.ceil(b.x1) - bx0, h = Math.ceil(b.y1) - by0, pad = depth + 2, W = w + pad * 2;
     const on = new Uint8Array(W * (h + pad * 2));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(bx0 + x, by0 + y)) on[(y + pad) * W + x + pad] = 1;
@@ -56,7 +56,7 @@ export function createPainter(width: number, height: number, left: number, top: 
     for (let v = 0; v < h + pad * 2; v++) for (let u = 0; u < W; u++) {
       const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
       if (x < left || y < top || x >= left + width || y >= top + height) continue;
-      if (on[v * W + u]) { dots[i] = tone(x, y, lit(x, y, i)) >= limit(x, y) ? PAPER : INK; continue; }
+      if (on[v * W + u]) { dots[i] = tone(x, y, lit(x, y, i)) >= limit(x, y) ? face : INK; continue; }
       let dark = false;
       for (let k = 1; k <= depth && !dark; k++) dark = has(u + k, v - k);
       for (let q = -1; q <= 1 && !dark; q++) for (let p = -1; p <= 1; p++) if (has(u + p, v + q)) { dark = true; break; }
@@ -116,7 +116,7 @@ export function createPainter(width: number, height: number, left: number, top: 
     },
     /** 뚫린 자리: 오른쪽 위는 그늘, 왼쪽 아래 모서리에 빛이 걸린다 */
     hole(b: Box) {
-      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) this.set(x, y, (b.y1 - 1 - y < 2 || x - b.x0 < 2) && .6 > limit(x, y) ? PAPER : INK);
+      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) this.set(x, y, (b.y1 - 1 - y < 2 || x - b.x0 < 2) && .6 > limit(x, y) ? STEEL : INK);
     },
     /** 볼트로 박은 쇠판과 가운데의 도전 단추. press는 눌린 정도(0~1), hot이면 단추가 밝아진다 */
     button(b: Box, press: number, hot: boolean) {
@@ -143,7 +143,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       };
       const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
       piece(b, 6, inside, (x, y) => tone(x, y) * .95);
-      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === PAPER) this.set(x, y, hot ? LIGHT : LIT);
+      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === STEEL) this.set(x, y, hot ? LIGHT : LIT);
     },
     /** 쇠판 밑에 물려 늘어진 종이. 글이 놓이는 words 안에서는 주름을 옅게 누른다 */
     paper(b: Box, words: Box) {
@@ -153,7 +153,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         const d = value[Math.floor(30 + (y - b.y0) / h * (sh - 58)) * sw + Math.min(sw - 1, Math.floor((x - b.x0 + .5) / w * sw))] * .26 - .2;
         const near = clamp(1 + Math.min(x - words.x0, words.x1 - x, y - words.y0, words.y1 - y) / 8), fold = 1 - .65 * near;
         return inside(x - 1, y) && inside(x, y + 1) ? (.99 + d * (d < 0 ? 6.5 : 1.5) * fold) * Math.min(1, a + .3) : 0;
-      });
+      }, PAPER);
     },
     /** 틈에서 올라온 종이테이프. head는 찢긴 위 끝의 자리로, 구김은 위 끝에 붙어 함께 오르내린다 */
     tape(b: Box, head: number) {
@@ -163,7 +163,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         const along = Math.abs(Math.floor((y - head) * sw / w)), v = along % (span * 2), row = 150 + (v < span ? v : span * 2 - 1 - v);
         const d = value[Math.min(sh - 1, row) * sw + Math.min(sw - 1, Math.floor((x - b.x0 + .5) / w * sw))] * .26 - .2;
         return inside(x - 1, y) ? (1 + d * (d < 0 ? 4.8 : 1.2)) * Math.min(1, a + .3) : 0;
-      });
+      }, PAPER);
     },
     set(x: number, y: number, kind: number) { if (x >= left && y >= top && x < left + width && y < top + height) dots[(y - top) * width + x - left] = kind; },
     get: (x: number, y: number) => (x >= left && y >= top && x < left + width && y < top + height ? dots[(y - top) * width + x - left] : CLEAR),

@@ -35,7 +35,7 @@
   /* ---------- 차례 표시판 ----------
      판 밑에 볼트로 박은 쇠판의 창 안에서 글이 적힌 바퀴가 돈다(ui/side/sign.ts). 쇠판의 폭은 글이 바뀌어도 그대로다 */
   .on-machine .status .keys { display: block; }
-  .sign { position: relative; flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) 52px; }
+  .sign { position: relative; top: round(.26 * var(--u), 2px); flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) 52px; }
   .sign-window { position: relative; display: grid; place-items: center; min-width: 176px; height: max(round(down, .44 * var(--u), 2px), 36px); padding: 5px 12px 0; overflow: hidden; color: #10150f; font-size: 24px; line-height: 1; text-shadow: 2px 0 #7d8a68, -2px 0 #7d8a68, 0 2px #7d8a68, 0 -2px #7d8a68; }
   .sign-window .result { padding: 0; background: none; color: inherit; font-size: inherit; }
   .sign-window .gone { position: absolute; }

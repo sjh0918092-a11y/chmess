@@ -103,7 +103,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
         if (solid[r * w + c]) {
           // 뜨는 동안에는 위 눈꺼풀이 그늘을 드리운다
           const shade = open < 1 && !(solid[(r - 2) * w + c]);
-          put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .10) / .58 > threshold(c, r) ? LIGHT : INK);
+          put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .06) / .79 > threshold(c, r) ? LIGHT : INK);
           continue;
         }
         let near = false;

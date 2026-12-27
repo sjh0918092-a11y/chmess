@@ -6,6 +6,7 @@ import { spacing, type SpacingParams, type SpacingState } from '../families/spac
 import { h } from '../ui/dom';
 import { FRONT, OPEN_MS, TICK, TURN_MS, between, gazeAt, inSlit, lidsAt, paintEye, turnAt, type Gaze } from '../ui/eyeball';
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
+import { CALM } from '../ui/machine/shade';
 import { threshold } from '../ui/photoBoard';
 import type { BoardView, ViewOptions } from './types';
 
@@ -19,7 +20,9 @@ const DOTS = 360;
 const EYE = .89;
 /** 방금 뜬 눈을 알아채기까지의 장면 수와, 한 장면씩 더 늦어지는 거리(칸) */
 const NOTICE = 2, NOTICE_CELLS = 2.5;
-const PAPER = 0, INK = 1, LIGHT = 2;
+const INK = 1, LIGHT = 2;
+/** 줄눈의 밝기(바닥에 대한 비율) */
+const JOINT = .3;
 
 interface Eye { from: Gaze; to: Gaze; at: number; openedAt: number }
 
@@ -42,8 +45,8 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let images: { floor: HTMLImageElement; map: Gray } | null = null;
-  /** 눈과 ×를 올리기 전의 바닥 */
-  let floor: { n: number; dots: Uint8Array } | null = null;
+  /** 눈과 ×를 올리기 전의 바닥. share는 먹색에 바탕색을 섞는 양(1~255가 0~1)이고, 물체를 얹은 자리는 0이다(photoBoard.ts와 같다) */
+  let floor: { n: number; share: Uint8Array } | null = null;
   let state: SpacingState | null = null;
   let options: ViewOptions = { interactive: false };
   let legal = new Set<number>();
@@ -62,22 +65,24 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   /** 바닥을 점으로 찍는다. 둘 수 없는 바깥 타일은 어둡게 누르고, 줄눈은 한 점 굵기로 긋는다 */
   function layFloor(n: number) {
     const unit = n / SIDE, wide = Math.round(FLOOR_WIDTH * unit), shift = Math.round((FLOOR_LEFT - left * SIDE + (left * SIDE > FLOOR_LEFT ? CELL : 0)) * unit);
-    const photo = readGray(images!.floor, wide, n).value, dots = new Uint8Array(n * n), size = step * n;
+    const photo = readGray(images!.floor, wide, n).value, share = new Uint8Array(n * n), size = step * n;
     const x0 = left * n, y0 = top * n, right = x0 + cols * size, bottom = y0 + rows * size;
     const joint = (v: number, start: number) => Math.abs(v - Math.round(start + Math.round((v - start) / size) * size)) < .5;
     for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
       let v = photo[y * wide + Math.min(wide - 1, x + shift)] + .07 * (x - y) / n;
       if (x < Math.round(x0) || x >= Math.round(right) || y < Math.round(y0) || y >= Math.round(bottom)) v = .46 + (v - .9) * .75;
-      if (v < threshold(x, y) || joint(x, x0) || joint(y, y0)) dots[i] = INK;
+      // 줄눈은 새까만 선이 아니라 바닥보다 어두운 골이다
+      const seam = joint(x, x0) || joint(y, y0), tone = Math.min(1, Math.max(0, seam ? v * JOINT : v));
+      share[i] = 1 + 254 * ((!seam && v < threshold(x, y) ? 0 : 1 - CALM) * (seam ? tone : 1) + CALM * tone);
     }
-    floor = { n, dots };
+    floor = { n, share };
   }
 
   function draw() {
     cancelAnimationFrame(frame); frame = 0;
     if (disposed || !floor || !images || !state) return;
-    const now = clock(), { n } = floor, dots = floor.dots.slice(), size = step * n;
-    const put = (x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < n && y < n) dots[y * n + x] = kind; };
+    const now = clock(), { n } = floor, dots = new Uint8Array(n * n), share = floor.share.slice(), glow = new Uint8Array(n * n), size = step * n;
+    const put = (x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < n && y < n) { dots[y * n + x] = kind; share[y * n + x] = 0; } };
     const middle = (i: number) => ({ x: (left + (at(i).c + .5) * step) * n, y: (top + (at(i).r + .5) * step) * n });
     let moving = false;
 
@@ -85,10 +90,10 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     for (let i = 0; i < cells.length; i++) {
       if (state.cells[i] !== -1 || legal.has(i)) continue;
       const { x, y } = middle(i), cx = Math.round(x), cy = Math.round(y);
-      for (let k = -arm; k <= arm; k++) for (const s of [1, -1]) for (let ox = 0; ox < 2; ox++) put(cx + s * k + ox, cy + k, INK);
+      for (let k = -arm; k <= arm; k++) for (const s of [1, -1]) for (let ox = 0; ox < 2; ox++) put(cx + s * k + ox, cy + k, LIGHT);
     }
 
-    const d = 2 * Math.round(size * EYE / 2), fall = Math.max(2, Math.round(size / 13)), pad = fall * 2 + 2, w = d + 2 * pad;
+    const d = 2 * Math.round(size * EYE / 2), fall = Math.max(2, Math.round(size / 20)), pad = fall + 2, w = d + 2 * pad;
     const value = new Float32Array(d * d), solid = new Uint8Array(w * w);
     for (const [i, eye] of eyes) {
       const open = lidsAt(now - eye.openedAt);
@@ -100,15 +105,18 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
         if (value[r * d + c] >= 0 && inSlit((c + .5) / d * 2 - 1, (r + .5) / d * 2 - 1, open)) solid[(r + pad) * w + c + pad] = 1;
       for (let r = 0; r < w; r++) for (let c = 0; c < w; c++) {
         if (solid[r * w + c]) {
-          // 뜨는 동안에는 위 눈꺼풀이 그늘을 드리운다. 실금일 때는 흰자와 동공이 그대로 비친다
-          const shade = open > .1 && open < 1 && !(solid[(r - 2) * w + c]);
-          put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .06) / .79 > threshold(c, r) ? LIGHT : INK);
+          // 눈은 타일에 박혀 있다. 구멍의 턱이 빛이 오는 오른쪽 위에서 눈알에 얇은 그늘을 드리운다(길면 깊이 빠진 것처럼 보인다). 실금일 때는 흰자와 동공이 그대로 비친다
+          let k = 1;
+          while (k <= fall && solid[(r - k) * w + c + k]) k++;
+          const lip = open <= .1 || k > fall ? 1 : .6 + .4 * (k - 1) / fall;
+          const tone = Math.min(1, Math.max(0, (value[(r - pad) * d + c - pad] - .06) / .79)) * lip, on = tone > threshold(c, r), px = x0 + c - pad, py = y0 + r - pad;
+          put(px, py, on ? LIGHT : INK);
+          if (px >= 0 && py >= 0 && px < n && py < n) glow[py * n + px] = 1 + 254 * ((on ? 1 - CALM : 0) + CALM * tone);
           continue;
         }
-        // 둘레에 선을 두르지 않는다. 빛을 등진 왼쪽 아래로만 그림자가 번진다
-        const u = (c + .5 - pad) / d * 2 - 1 + fall * 1.5 / d, v = (r + .5 - pad) / d * 2 - 1 - fall * 1.7 / d, far = Math.hypot(u, v / Math.max(.12, open)) - 1;
-        const dark = .92 - Math.max(0, far * open * d / 2 + fall) / (fall * 2.1);
-        if (dark > threshold(x0 + c - pad, y0 + r - pad)) put(x0 + c - pad, y0 + r - pad, INK);
+        // 바닥에는 그림자가 없다. 왼쪽 아래의 턱만 빛을 받는다
+        const px = x0 + c - pad, py = y0 + r - pad;
+        if (solid[(r - 1) * w + c + 1] && px >= 0 && py >= 0 && px < n && py < n) glow[py * n + px] = 1 + 254 * .63;
       }
     }
 
@@ -116,7 +124,13 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     const rgb = (hex: string) => { const v = parseInt(hex.trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
     const colors = ['--bg', '--ink', '--light'].map((name) => rgb(theme.getPropertyValue(name)));
     const context = canvas.getContext('2d')!, pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
-    for (let i = 0; i < dots.length; i++) out[i] = colors[dots[i]];
+    /** 먹색에서 to색까지를 255단계로 */
+    const ramp = (to: number) => Uint32Array.from({ length: 256 }, (_, s) => [0, 8, 16].reduce((c, bit) => {
+      const ink = colors[INK] >> bit & 255;
+      return c | Math.round(ink + ((to >> bit & 255) - ink) * Math.max(0, s - 1) / 254) << bit;
+    }, 0xff000000));
+    const stone = ramp(colors[0]), wet = ramp(colors[LIGHT]);
+    for (let i = 0; i < dots.length; i++) out[i] = glow[i] ? wet[glow[i]] : share[i] ? stone[share[i]] : colors[dots[i]];
     context.putImageData(pixels, 0, 0);
     shown = now;
     if (moving) frame = requestAnimationFrame(next);

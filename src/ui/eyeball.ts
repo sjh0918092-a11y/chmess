@@ -4,6 +4,8 @@ import type { Gray } from './grayImage';
 
 /** 그림의 가장자리가 나타내는 각도. 흰자는 90도 언저리에서 끝나고 그 뒤는 붉은 살이라 눈이 돌면 반대쪽에 드러난다 */
 const EDGE = 140 * Math.PI / 180;
+/** 뒤쪽의 붉은 살은 흑백으로 옮기면 새까매서 눈에 검은 테를 두른 것처럼 보인다. 이 각도부터 이만큼 밝힌다 */
+const REAR = 84 * Math.PI / 180, FLESH = 2.1;
 /** 젖은 막이 볼록한 범위와 높이(홍채보다 조금 넓다) */
 const CORNEA = 37 * Math.PI / 180, BULGE = .085;
 /** 빛이 오는 쪽(오른쪽 위)과 세기 */
@@ -42,7 +44,7 @@ export function paintEye(out: Float32Array, size: number, map: Gray, gaze: Gaze,
     const ex = along * ux - side * uy, ey = along * uy + side * ux;
     const mx = Math.min(map.width - 1, Math.max(0, Math.floor(map.width / 2 + (ex * cr - ey * sr) * spread * reach)));
     const my = Math.min(map.height - 1, Math.max(0, Math.floor(map.height / 2 - (ex * sr + ey * cr) * spread * reach)));
-    const paint = map.value[my * map.width + mx];
+    const paint = map.value[my * map.width + mx] * (1 + (FLESH - 1) * Math.min(1, Math.max(0, (angle - REAR) / .14)));
     const lit = Math.max(0, x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2]);
     let value = Math.pow(paint * paint * (KEY * lit + AMBIENT), 1 / 2.2);
     // 젖은 막에 비친 빛

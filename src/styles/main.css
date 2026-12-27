@@ -509,10 +509,10 @@ p { margin: 0; }
   font-family: 'Galmuri11'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('../assets/fonts/Galmuri11-Bold.woff2') format('woff2');
 }
-/* 수순 위의 초기화·저장·불러오기. 자주 쓰는 한글 2,350자만 담았다 */
+/* 작은 화면의 초기화·저장·불러오기. 자주 쓰는 한글 2,350자만 담았다 */
 @font-face {
-  font-family: 'Galmuri11 Condensed'; font-style: normal; font-weight: 400; font-display: swap;
-  src: url('../assets/fonts/Galmuri11-Condensed.woff2') format('woff2');
+  font-family: 'Galmuri9'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/Galmuri9.woff2') format('woff2');
 }
 /* 목차의 레벨 이름. 레벨이 늘어도 손댈 일이 없게 글꼴을 통째로 넣는다 */
 @font-face {

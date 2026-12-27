@@ -66,12 +66,12 @@
   .on-machine .moves-head { display: flex; justify-content: start; align-content: center; gap: 8px 14px; min-height: 47px; }
   .on-machine .moves-head .actions:not(:empty) { display: flex; flex-wrap: wrap; gap: 10px; }
   .on-machine .moves-head .actions:empty { display: none; }
-  .on-machine .moves-head .controls { justify-content: start; align-items: center; gap: 10px; }
-  /* 셋은 같은 크기로 쇠판의 폭을 나눠 갖는다. 24px 글이 한 줄에 놓이도록 좁은 갈무리를 쓰고, 칸이 넉넉하면 본문과 같은 글꼴로 적는다 */
+  .on-machine .moves-head .controls { justify-content: start; align-items: center; }
+  /* 셋은 같은 크기로 쇠판의 폭을 나눠 갖는다. 좌우 여백이 같도록 오른쪽으로 3점 더 나간다. 본문 글꼴(24px)의 네 글자가 들어가지 않는 좁은 칸에서는 한 단계 작은 갈무리9로 적는다 */
   .on-machine .moves-head { container-type: inline-size; }
-  .on-machine .controls:not(:empty) { flex: 1; }
-  .on-machine .controls .link { flex: 1 1 0; padding: 0; font-family: 'Galmuri11 Condensed', 'Galmuri11', monospace; }
-  @container (min-width: 350px) { .on-machine .controls .link { font-family: inherit; } }
+  .on-machine .moves-head .controls:not(:empty) { flex: 1; gap: 6px; margin-right: calc(-3 * var(--dot, 2px)); }
+  .on-machine .controls .link { flex: 1 1 0; padding: 0; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; }
+  @container (min-width: 315px) { .on-machine .controls .link { font-family: inherit; font-size: 24px; } }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 
   /* 도전: 쇠판에 솟은 민짜 원판과, 그 밑에 볼트로 박은 이름표. 버튼은 원판에서 이름표까지를 덮고, 글은 side.ts가 이름표에 찍는다. 자리는 paint.ts의 DISC와 LABEL을 따른다 */

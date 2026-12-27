@@ -6,7 +6,7 @@ import { threshold } from './photoBoard';
 export interface Look { left: number; top: number; unit: number }
 
 /** 종이가 놓인 각도와, 판 한 변에 대한 종이의 크기 */
-const TILT = 1.3 * Math.PI / 180, SIZE = 1;
+const TILT = 1.3 * Math.PI / 180, SIZE = 1.04;
 /** 주름 그림(목차의 둘째 장)에서 정사각형으로 잘라 쓰는 자리 */
 const CROP = { top: 125, height: 430 };
 /** 손이 떨려 선이 휘는 폭(점) */
@@ -24,7 +24,9 @@ function noise(x: number, y: number): number {
  */
 export const tremble = (x: number, y: number): [number, number] => [(noise(x / 26, y / 26) - .5) * 2 * TREMBLE, (noise(x / 26 + 71, y / 26 + 13) - .5) * 2 * TREMBLE];
 
-/** 종이를 n×n 점으로 찍는다(1이 먹). crease는 주름 그림, side는 판 한 변의 길이 */
+/** 종이 밖. 아무것도 그리지 않아 뒤가 비친다 */
+export const OUTSIDE = 2;
+/** 종이를 n×n 점으로 찍는다(0이 종이, 1이 먹). crease는 주름 그림, side는 판 한 변의 길이 */
 export function layPaper(n: number, look: Look, side: number, crease: Gray): Uint8Array {
   const out = new Uint8Array(n * n), cos = Math.cos(TILT), sin = Math.sin(TILT), dots = side * SIZE / look.unit; // 종이 한 변이 몇 점인지
   const soft = (d: number) => { const t = Math.min(1, Math.max(0, d / 7 + .5)); return t * t * (3 - 2 * t); };
@@ -43,7 +45,7 @@ export function layPaper(n: number, look: Look, side: number, crease: Gray): Uin
       // 종이 밖: 왼쪽 아래로 진 그림자
       const p = u * dots + 3, q = v * dots - 4;
       const shadow = soft(p) * soft(dots - p) * soft(q) * soft(dots - q);
-      if (1.05 - .75 * shadow < threshold(x, y)) out[i] = 1;
+      out[i] = 1.05 - .75 * shadow < threshold(x, y) ? 1 : OUTSIDE;
     }
   }
   return out;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
-import { layPaper, numberSpots, tremble, visible } from '../src/ui/pencilPaper';
+import { OUTSIDE, layPaper, numberSpots, tremble, visible } from '../src/ui/pencilPaper';
 
 test('연필 — 선이 떨려도 가까운 두 자리는 함께 밀려 닿아 보이지 않는다', () => {
   for (let i = 0; i < 2000; i++) {
@@ -23,6 +23,9 @@ test('종이 — 살짝 기울어 밝은 자리 안에 놓이고, 크게 확대�
   const n = 368, unit = 480 / (n * 688 / 736), paper = layPaper(n, { left: -24 * 480 / 688, top: -24 * 480 / 688, unit }, 480, crease);
   const at = (x: number, y: number) => paper[y * n + x];
   equal(at(184, 184), 0);
+  // 놓을 수 있는 자리는 모두 종이 위고, 종이는 그림 밖으로 잘리지 않는다
+  for (let i = 12; i < 356; i++) for (const d of [at(i, 12), at(i, 355), at(12, i), at(355, i)]) ok(d !== OUTSIDE);
+  for (let i = 0; i < n; i++) for (const d of [at(i, 0), at(n - 1, i)]) equal(d, OUTSIDE);
   ok(paper.reduce((a, b) => a + b, 0) > n, '모서리와 그림자가 보인다');
   const close = layPaper(100, { left: 239, top: 239, unit: .02 }, 480, crease);
   equal(close.reduce((a, b) => a + b, 0), 0);

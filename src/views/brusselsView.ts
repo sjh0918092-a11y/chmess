@@ -243,7 +243,7 @@ export function createBrusselsView(): BoardView {
       });
     }, draft && { points: draft.points, width: THIN, faint: draft.rejected }, dots);
     const theme = getComputedStyle(el), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
-    const colors = [rgb('--bg'), rgb('--ink')], pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
+    const colors = [rgb('--bg'), rgb('--ink'), 0], pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
     for (let i = 0; i < out.length; i++) out[i] = colors[dots[i]];
     context.putImageData(pixels, 0, 0);
   }
@@ -269,7 +269,7 @@ export function createBrusselsView(): BoardView {
   applyBox();
 
   return {
-    el,
+    el, photo: true,
     dispose() {
       disposed = true; window.clearTimeout(fadeTimer); cancelAnimationFrame(frame); observer.disconnect();
       window.removeEventListener('resize', layout); window.removeEventListener('scroll', align, true);

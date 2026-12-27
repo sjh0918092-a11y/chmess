@@ -30,9 +30,9 @@ const RESOLUTION = 100;
 
 export interface Box { left: number; top: number; right: number; bottom: number }
 export interface Lighting {
-  /** 불빛이 새어 나오는 판의 자리(CSS 픽셀) */
+  /** 판의 자리(CSS 픽셀) */
   board: Box;
-  /** 판 자리를 바탕색으로 채운다. 판 그림이 따로 없는 게임은 이 위에 그려진다 */
+  /** 판 자리를 바탕색으로 채우고 둘레로 빛이 새어 나오게 한다. 판 그림이 따로 없는 게임은 이 위에 그려진다. 끄면 둘레가 그늘진다 */
   sheet: boolean;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
@@ -139,6 +139,7 @@ void main() {
   v *= lit;
   float dark = max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.));
   float d = far(board, q), light = glow(board, q, 60., 14.) * .95 * (1. - device * glow(vec4(row.x + 20., row.y - 18., row.z + 64., row.w - 16.), q, 26., 2.));
+  if (sheet < .5) { dark = max(dark, glow(board, q, 70., 14.)); light = 0.; } // 사진 판은 빛나지 않고 둘레에 그늘을 드리운다
   v *= 1. - .97 * dark; v += (1.02 - v) * light;
   if (d <= 0.) v = sheet > .5 ? 2. : 0.;
   color = vec4(v > bayer(dot, 3) + 1. / 128. && close < .5 ? paper : ink, 1.);

@@ -126,7 +126,8 @@ export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel
       if (reduce.matches || (t > RAIL_TIME + .13 && Math.abs(slide) < .4 && Math.abs(speed) < 8)) { rail = slide = speed = 0; state = 'open'; }
       dirty = true;
     } else if (state === 'leaving') {
-      const k = reduce.matches ? 1 : Math.min(1, (now - began) / 1000 / LEAVE);
+      // 닫기를 누른 때(began)가 이 장면의 시작(now)보다 조금 늦을 수 있다. 음수가 되면 거듭제곱이 NaN이라 콘솔이 한 장면 사라진다
+      const k = reduce.matches ? 1 : Math.min(1, Math.max(0, (now - began) / 1000 / LEAVE));
       slide = start.slide + (s.far - start.slide) * k ** 1.7;
       rail = start.rail + (s.railFar - start.rail) * Math.max(0, (k - .45) / .55) ** 1.7;
       dirty = true;

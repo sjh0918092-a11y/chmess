@@ -64,7 +64,7 @@ export function createSides(parts: SideParts): Sides {
   /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
   const nameOf = (n: Element) => (n === parts.menu ? 'menu' : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
   function paintKeys(p: Painter, nodes: HTMLButtonElement[], boxes: Box[]): Box[] {
-    const looks = nodes.map((n): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible, .armed') ? 'hot' : 'on');
+    const looks = nodes.map((n): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on');
     const now = looks.join();
     if (now === keyState) return [];
     keyState = now;

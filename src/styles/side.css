@@ -22,7 +22,7 @@
   /* ---------- 쇠 단추: Menu, 수순 위의 버튼, 화살표 ----------
      도전 단추처럼 밝은 쇠에 어두운 글과 그림을 새긴다(그림이 쇠보다 밝으면 쇠가 아니라 그림을 누르는 것 같다). 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 새긴 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: #0b0f0a; text-decoration: none; text-shadow: none; opacity: 1; outline: none; }
-  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible, .armed):not(:disabled) { background: none; color: #0b0f0a; }
+  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible):not(:disabled) { background: none; color: #0b0f0a; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):disabled { color: #0b0f0a; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) > * { translate: 0 0; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(.sunk, :disabled) > * { translate: calc(-2 * var(--dot, 2px)) calc(2 * var(--dot, 2px)); }

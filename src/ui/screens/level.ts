@@ -13,6 +13,7 @@ import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
+import { createSides } from '../side/side';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
@@ -145,7 +146,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
     h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls, actions, lead),
-    movesList, moveNav);
+    h('div', { class: 'tape' }, movesList), moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
 
@@ -196,6 +197,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link', type: 'button', onclick: () => go('contents') }, ui.contents),
       h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
+  const menuButton = h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton);
   const levelTitle = h('header', { class: 'level-title' },
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
@@ -208,7 +210,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('aside', { class: 'col-left' },
         levelTitle,
         rulesPanel,
-        h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton),
+        menuButton,
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
@@ -234,6 +236,12 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 배경의 기계 ----------
   const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
+  // 양옆의 종이와 쇠. 판보다 위, 글보다 아래에 놓인다
+  const sides = machine ? createSides({
+    title: levelTitle, rules: rulesPanel, menu: menuButton,
+    head: movesEl.querySelector<HTMLElement>('.moves-head')!, tape: movesEl.querySelector<HTMLElement>('.tape')!, list: movesList, nav: moveNav, footer,
+  }) : null;
+  if (sides) el.querySelector('.layout')!.after(sides.el);
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -1165,6 +1173,7 @@ export function levelScreen(lv: LevelDef): Screen {
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
+      sides?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

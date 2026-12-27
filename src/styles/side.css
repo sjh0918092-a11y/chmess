@@ -1,0 +1,43 @@
+/* 넓은 화면의 레벨 양옆: 종이와 쇠는 캔버스에 그리고(ui/side) 글과 버튼은 그 위에 놓인다. 기계가 없으면(좁은 화면, WebGL 없음) 쓰지 않는다. */
+.sides, .tape-paper { display: none; }
+.tape { display: contents; }
+
+@media (min-width: 1000px) {
+  .sides { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
+  :is(.proving, .paused) .sides { visibility: hidden; }
+
+  /* 종이 위의 글: 먹색 글자, 둘레의 주름은 종이색으로 비운다 */
+  .on-machine :is(.rules-panel, .mlist) {
+    --bg: #7d8a68; --ink: #10150f; --soft: #1c2118; --muted: #1c2118; --faint: #2b3323; --rule: #5a674a; --edge: #5a674a; --accent: #10150f;
+    color: var(--ink);
+    text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 2px 2px var(--bg), -2px 2px var(--bg), 2px -2px var(--bg), -2px -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg), 0 4px var(--bg), 0 -4px var(--bg);
+  }
+  .on-machine .rules-panel { margin-bottom: 20px; }
+
+  /* ---------- 기록기 ---------- */
+  .on-machine .col-right { gap: max(round(down, .14 * var(--u), 2px), 10px); padding-bottom: max(round(down, .30 * var(--u), 2px), 14px); }
+  .on-machine .moves { gap: 0; overflow: visible; }
+  .on-machine .tape { display: block; position: relative; flex: 1; min-height: 0; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; overflow: hidden; }
+  .tape-paper { display: block; position: absolute; image-rendering: pixelated; pointer-events: none; }
+  /* 새 수는 늘 맨 아래, 틈 바로 위에 찍힌다 */
+  .on-machine .mlist { position: relative; height: 100%; align-content: safe end; padding: 24px 0 12px; scrollbar-width: none; }
+  .on-machine .mlist::-webkit-scrollbar { display: none; }
+  .on-machine .mpair { border-bottom: 0; }
+  .on-machine .chip { text-shadow: inherit; }
+  .on-machine .chip:hover { text-shadow: none; }
+  .on-machine .moves-head .actions:not(:empty) { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .on-machine .move-nav { margin-top: 36px; padding: 0; }
+
+  /* 도전: 볼트로 박은 쇠판의 가운데 원판. 자리는 paint.ts의 DISC와 같다 */
+  .on-machine .footer:not(:empty) { position: relative; display: block; width: 100%; height: round(2.56 * var(--u), 2px); }
+  .on-machine .footer > .btn {
+    position: absolute; left: 50%; top: 53.9%; height: 58.1%; aspect-ratio: 1; width: auto; min-width: 0; min-height: 0; padding: 0; transform: translate(-50%, -50%);
+    border: 0; border-radius: 50%; background: none; box-shadow: none; outline: none; color: #10150f; font-size: 48px;
+    --halo: #7d8a68; text-shadow: 2px 0 var(--halo), -2px 0 var(--halo), 0 2px var(--halo), 0 -2px var(--halo), 2px 2px var(--halo), -2px 2px var(--halo), 2px -2px var(--halo), -2px -2px var(--halo);
+  }
+  .on-machine .footer > .btn:hover:not(:disabled) { background: none; color: #10150f; }
+  .on-machine .footer > .btn:is(:hover, :focus-visible) { --halo: #d2d8bd; }
+  .on-machine .footer > .btn:active:not(:disabled) { transform: translate(calc(-50% - 2px), calc(-50% + 2px)); box-shadow: none; }
+  .on-machine .footer > .btn.talk-target { outline: 3px dashed var(--ink); outline-offset: 4px; }
+  @media (max-height: 950px) { .on-machine .footer > .btn { font-size: 36px; } }
+}

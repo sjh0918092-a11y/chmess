@@ -1,0 +1,148 @@
+// 레벨 화면의 양옆: 왼쪽은 체크 철판에 물린 규칙 종이, 오른쪽은 수순이 종이테이프로 찍혀 나오는 기록기와 도전 단추.
+// 글과 버튼은 보통의 요소 그대로 두고, 그 자리를 재서 뒤에 물건을 그린다. 글이 길어지거나 화면이 달라지면 물건이 따라 맞춰진다.
+import beamUrl from '../../assets/side/beam.webp';
+import buttonUrl from '../../assets/side/button.webp';
+import hexUrl from '../../assets/side/bolt-hex.webp';
+import nutUrl from '../../assets/side/bolt-nut.webp';
+import rulesUrl from '../../assets/contents/paper-1.webp';
+import rustUrl from '../../assets/side/rust.webp';
+import tapeUrl from '../../assets/contents/paper-2.webp';
+import treadUrl from '../../assets/side/tread.webp';
+import { h } from '../dom';
+import { loadImage, readGray } from '../grayImage';
+import { unitSize } from '../machine/machine';
+import { createPainter, type Box, type Materials, type Painter } from './paint';
+
+/** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
+const FEED_MS = 170, FEED_ROWS = 3;
+
+export interface SideParts {
+  title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
+  head: HTMLElement; tape: HTMLElement; list: HTMLElement; nav: HTMLElement; footer: HTMLElement;
+}
+export interface Sides { el: HTMLElement; dispose(): void }
+
+let stock: Promise<Materials> | null = null;
+const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
+  .then(([tread, rust, button, beam, hex, nut, rules, tape]) => ({ tread, rust, button, beam, hex, nut, rules, tape })));
+
+export function createSides(parts: SideParts): Sides {
+  const canvas = h('canvas', { class: 'sides', 'aria-hidden': 'true' }), strip = h('canvas', { class: 'tape-paper', 'aria-hidden': 'true' });
+  parts.tape.prepend(strip);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let m: Materials | null = null, request = 0, disposed = false, drawn = '', drawnTape = '';
+  let pressed = false, hot = false, rows = 0;
+  /** 다 그려 둔 그림과 도전 단추의 자리. 누르거나 가리킬 때는 단추만 다시 그린다 */
+  let panel: Painter | null = null, plateBox: Box | null = null, buttonState = '';
+
+  function show(target: HTMLCanvasElement, { dots, width, height }: Painter, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
+    const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
+    const colors = [0, rgb('--machine-dark'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
+    if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
+    const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
+    for (let i = 0; i < out.length; i++) out[i] = colors[dots[(part.y0 + Math.floor(i / w)) * width + part.x0 + i % w]];
+    context.putImageData(image, part.x0, part.y0);
+  }
+
+  function paint() {
+    request = 0;
+    if (disposed || !m || !parts.title.getClientRects().length) return;
+    // 기계(machine.ts)와 같은 점 크기, 같은 자리
+    const dpr = window.devicePixelRatio || 1, unit = unitSize(window.innerWidth, window.innerHeight), device = Math.max(2, Math.round(unit * dpr / 50)), dot = device / dpr;
+    const width = Math.ceil(window.innerWidth * dpr / device), height = Math.ceil(window.innerHeight * dpr / device);
+    const left = Math.round((window.innerWidth * dpr - width * device) / 2) / dpr, top = Math.round((window.innerHeight * dpr - height * device) / 2) / dpr;
+    const screen = { width, height, unit: unit * dpr / device };
+    const box = (node: Element): Box => { const r = node.getBoundingClientRect(); return { x0: Math.round((r.left - left) / dot), y0: Math.round((r.top - top) / dot), x1: Math.round((r.right - left) / dot), y1: Math.round((r.bottom - top) / dot) }; };
+    const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
+
+    const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer);
+    const keys = [...parts.nav.children].map(box), text = document.createRange();
+    text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
+    const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
+    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, keys, titleEnd]);
+    if (key !== drawn) {
+      drawn = key;
+      const p = createPainter(width, height, 0, 0, screen, m);
+      // ---------- 왼쪽 ----------
+      const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: Math.max(plate.y0 + 4, title.y0 - 10), x1: plate.x1 - 4, y1: title.y1 + 2 };
+      p.drop(plate); p.tread(plate, 1);
+      p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 11)) }, rules);
+      p.rust(name, 1, { face: .28 });
+      if (titleEnd < name.x1 - 35) p.bolt('nut', name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
+      p.rust(grow(menu, 9, 8, 13, 7), 5, { face: .28, gain: 1.7 });
+      // ---------- 오른쪽 ----------
+      const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
+      p.drop(housing); p.tread(housing, 4);
+      p.rust({ ...inner, y0: Math.max(housing.y0 + 4, head.y0 - 9), y1: head.y1 + 3 }, 9, { face: .26 });
+      p.bolt('hex', inner.x1 - 15, head.y0 + 7);
+      const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
+      p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
+      p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
+      keys.forEach((k, i) => p.rust(grow(k, 0, 0, 0, 0), 20 + i * 4, { face: .27, gain: 1.4, depth: 4 }));
+      plateBox = footer.y1 > footer.y0 ? { x0: inner.x0 + 2, y0: footer.y0, x1: inner.x1 - 2, y1: footer.y1 } : null;
+      if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot);
+      panel = p; buttonState = `${pressed} ${hot}`;
+      show(canvas, p);
+      Object.assign(canvas.style, { width: `${width * dot}px`, height: `${height * dot}px`, left: `${left}px`, top: `${top}px` });
+    }
+
+    if (panel && plateBox && buttonState !== `${pressed} ${hot}`) {
+      buttonState = `${pressed} ${hot}`;
+      panel.button(plateBox, pressed ? 1 : 0, hot); show(canvas, panel, plateBox);
+    }
+
+    // ---------- 테이프 ----------
+    const inner = { x0: head.x0 - 3, x1: Math.min(width - 6, head.x1 + 6) };
+    const { size, start } = lineBox();
+    const from = size ? (parts.tape.getBoundingClientRect().top + start - top) / dot - 11 : tape.y1 - 7;
+    const tapeKey = JSON.stringify([key.length, width, height, device, tape, Math.round(from)]);
+    if (tapeKey !== drawnTape) {
+      drawnTape = tapeKey;
+      // 아래로 넉넉히 길게 그려, 밀려 올라오거나 말려 들어가는 동안에도 틈까지 이어진다
+      const p = createPainter(inner.x1 - inner.x0 + 12, tape.y1 - tape.y0 + 80, inner.x0 - 6, tape.y0, screen, m);
+      p.tape({ ...inner, y0: tape.y0 - 8, y1: tape.y1 + 80 }, Math.round(from));
+      show(strip, p);
+      const r = parts.tape.getBoundingClientRect();
+      Object.assign(strip.style, { width: `${p.width * dot}px`, height: `${p.height * dot}px`, left: `${left + (inner.x0 - 6) * dot - r.left}px`, top: `${top + tape.y0 * dot - r.top}px` });
+    }
+  }
+  /** 적힌 줄 전체의 높이와, 테이프 칸의 위 끝에서 첫 줄까지(CSS 픽셀). 밀려 나오는 움직임은 빼고 잰다 */
+  function lineBox() {
+    const first = parts.list.firstElementChild as HTMLElement | null, last = parts.list.lastElementChild as HTMLElement | null;
+    return first && last ? { size: last.offsetTop + last.offsetHeight - first.offsetTop, start: parts.list.offsetTop + first.offsetTop - parts.list.scrollTop } : { size: 0, start: 0 };
+  }
+  const repaint = () => { if (!request && !disposed) request = requestAnimationFrame(paint); };
+
+  /** 줄이 늘거나 줄면 테이프가 그만큼 밀려 나오거나 말려 들어간다 */
+  function feed() {
+    const list = parts.list, { size } = lineBox(), moved = size - rows, row = 38;
+    rows = size;
+    repaint();
+    if (!moved || Math.abs(moved) > row * FEED_ROWS || reduce.matches) return;
+    for (const node of [strip, list]) node.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: FEED_MS, easing: 'steps(6, end)' });
+  }
+
+  const sizes = new ResizeObserver(repaint), lines = new MutationObserver(feed), others = new MutationObserver(repaint);
+  const button = (e: Event) => (e.target instanceof Element ? e.target.closest('button') : null);
+  const press = (e: Event) => { if (button(e)) { pressed = true; repaint(); } };
+  const release = () => { if (pressed) { pressed = false; repaint(); } };
+  const over = () => { const now = !!parts.footer.querySelector('button:is(:hover, :focus-visible)'); if (now !== hot) { hot = now; repaint(); } };
+  for (const node of Object.values(parts)) sizes.observe(node);
+  lines.observe(parts.list, { childList: true, subtree: true, characterData: true });
+  for (const node of [parts.head, parts.nav, parts.footer]) others.observe(node, { childList: true, subtree: true, characterData: true });
+  parts.list.addEventListener('scroll', repaint, { passive: true });
+  parts.list.addEventListener('input', feed); // 메모를 쓰는 동안 칸이 늘어난다
+  parts.footer.addEventListener('pointerdown', press);
+  for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) parts.footer.addEventListener(type, over);
+  parts.footer.addEventListener('pointermove', over);
+  window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release); window.addEventListener('resize', repaint);
+  void Promise.all([materials(), document.fonts.ready]).then(([ready]) => { m = ready; repaint(); });
+
+  return {
+    el: canvas,
+    dispose() {
+      disposed = true; cancelAnimationFrame(request); sizes.disconnect(); lines.disconnect(); others.disconnect();
+      window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); window.removeEventListener('resize', repaint);
+    },
+  };
+}

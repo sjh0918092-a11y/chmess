@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import { deepEqual, equal, ok } from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CLEAR, DISC, LIGHT, PAPER, createPainter, type Materials } from '../src/ui/side/paint';
+
+const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
+const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), hex: flat(30, 30, .6), nut: flat(33, 33, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
+const paint = () => createPainter(960, 540, 0, 0, { width: 960, height: 540, unit: 50 }, materials);
+const count = (dots: Uint8Array, kind: number) => dots.reduce((n, d) => n + (d === kind ? 1 : 0), 0);
+
+test('양옆 — 도전 버튼은 쇠판에 그린 원판과 같은 자리, 같은 크기다', () => {
+  const css = readFileSync('src/styles/side.css', 'utf8'), rule = /\.footer > \.btn \{([^}]*)\}/.exec(css)![1];
+  const percent = (name: string) => Number(new RegExp(`${name}: ([\\d.]+)%`).exec(rule)![1]) / 100;
+  ok(Math.abs(percent('left') - DISC.x) < .002 && Math.abs(percent('top') - DISC.y) < .002 && Math.abs(percent('height') - DISC.radius * 2) < .002);
+});
+
+test('양옆 — 단추는 가리키면 원판만 밝아지고, 떼면 처음 그림으로 돌아온다', () => {
+  for (const [w, h] of [[173, 130], [168, 92]]) {
+    const p = paint(), box = { x0: 760, y0: 390, x1: 760 + w, y1: 390 + h };
+    p.button(box, 0, false);
+    const rest = p.dots.slice();
+    equal(count(rest, LIGHT), 0);
+    p.button(box, 0, true);
+    const lit = count(p.dots, LIGHT), area = Math.PI * (DISC.radius * h) ** 2;
+    ok(lit > area * .6 && lit < area * 1.05);
+    p.button(box, 1, false); p.button(box, 0, false);
+    deepEqual(p.dots, rest);
+  }
+});
+
+test('양옆 — 가운데 판 쪽은 비워 두고, 테이프는 찢긴 끝 위로는 나오지 않는다', () => {
+  const p = paint(), panel = { x0: 9, y0: 9, x1: 200, y1: 531 };
+  p.drop(panel); p.tread(panel, 1); p.rust({ x0: 13, y0: 13, x1: 196, y1: 48 }, 1);
+  for (let y = 0; y < 540; y++) equal(p.get(300, y), CLEAR);
+  const t = createPainter(190, 300, 760, 70, { width: 960, height: 540, unit: 50 }, materials);
+  t.tape({ x0: 773, y0: 62, x1: 942, y1: 370 }, 200);
+  for (let x = 773; x < 942; x++) ok(t.get(x, 190) === CLEAR && t.get(x, 330) !== CLEAR);
+  ok(t.get(850, 300) === PAPER);
+});

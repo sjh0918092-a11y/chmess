@@ -1,0 +1,172 @@
+// 레벨 화면 양옆의 물건을 점으로 그린다: 체크 철판, 녹슨 쇠판, 볼트, 도전 단추, 종이. 재료는 사진이고 테두리의 빛과 그림자만 셈한다.
+import { random } from '../contents/drawing';
+import type { Gray } from '../grayImage';
+import { ring, shadeAt } from '../machine/shade';
+import { threshold } from '../photoBoard';
+
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다 */
+export const CLEAR = 0, INK = 1, PAPER = 2, LIGHT = 3;
+const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
+
+/** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
+export interface Box { x0: number; y0: number; x1: number; y1: number }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; hex: Gray; nut: Gray; rules: Gray; tape: Gray }
+/** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py) */
+const RANGE = { tread: [-1, 1.2], rust: [-.5, .5], button: [-.6, .8], beam: [-.4, .5] } as const;
+type Relief = keyof typeof RANGE;
+
+/** 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름. 도전 버튼(level.css)도 이 자리에 놓인다 */
+export const DISC = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
+
+const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+
+/** 가장자리가 자잘하게 들쭉날쭉한 줄. 같은 씨앗이면 늘 같은 모양이라 다시 그려도 떨리지 않는다 */
+function rough(length: number, step: number, amount: number, seed: number): Float32Array {
+  const next = random(seed), knots = Array.from({ length: Math.ceil(length / step) + 2 }, () => (next() + next() + next() - 1.5) * 1.6 * amount);
+  return Float32Array.from({ length }, (_, i) => { const t = i / step, k = Math.floor(t); return knots[k] * (1 - t + k) + knots[k + 1] * (t - k); });
+}
+/** 넓게 번진 얼룩(0~1) */
+function blotches(x: number, y: number): number {
+  const u = x / 23, v = y / 23, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j;
+  const at = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g);
+  return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t;
+}
+
+/**
+ * width×height 점짜리 그림판. (left, top)은 그 왼쪽 위 점이 화면의 몇 번째 점인지로, 점무늬와 빛은 늘 화면을 따른다.
+ * screen은 화면의 크기(점)와 1단위가 몇 점인지다
+ */
+export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
+  const dots = new Uint8Array(width * height), light = new Float32Array(width * height);
+  /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
+  const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
+  const limit = (x: number, y: number) => COARSE[(y & 3) << 2 | x & 3];
+  const relief = (name: Relief, x: number, y: number) => {
+    const { width: w, height: h, value } = m[name], [low, high] = RANGE[name], u = ((x % w) + w) % w, v = ((y % h) + h) % h;
+    return low + value[v * w + u] * (high - low);
+  };
+
+  /** 물건 하나: inside인 자리에 tone을 찍고, 둘레에 검은 선을 두르고, 왼쪽 아래로 depth만큼 그림자를 드리운다 */
+  function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number) {
+    const bx0 = Math.floor(b.x0), by0 = Math.floor(b.y0), w = Math.ceil(b.x1) - bx0, h = Math.ceil(b.y1) - by0, pad = depth + 2, W = w + pad * 2;
+    const on = new Uint8Array(W * (h + pad * 2));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(bx0 + x, by0 + y)) on[(y + pad) * W + x + pad] = 1;
+    const has = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < h + pad * 2 && on[y * W + x] === 1;
+    for (let v = 0; v < h + pad * 2; v++) for (let u = 0; u < W; u++) {
+      const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
+      if (x < left || y < top || x >= left + width || y >= top + height) continue;
+      if (on[v * W + u]) { dots[i] = tone(x, y, lit(x, y, i)) >= limit(x, y) ? PAPER : INK; continue; }
+      let dark = false;
+      for (let k = 1; k <= depth && !dark; k++) dark = has(u + k, v - k);
+      for (let q = -1; q <= 1 && !dark; q++) for (let p = -1; p <= 1; p++) if (has(u + p, v + q)) { dark = true; break; }
+      if (dark || (has(u + depth + 1, v - depth - 1) && limit(x, y) > .5)) dots[i] = INK;
+    }
+  }
+  const within = (b: Box) => (x: number, y: number) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
+
+  return {
+    dots, width, height,
+    /** 판 전체가 뒤의 기계에 드리우는 그림자. 왼쪽 아래로 길고, 판에 붙은 틈은 어느 쪽이나 어둡다 */
+    drop({ x0, y0, x1, y1 }: Box) {
+      const soft = (d: number, size: number) => { const t = clamp(d / (size * 4) + .5); return t * t * (3 - 2 * t); };
+      const cover = (x: number, y: number, grow: number, size: number) => soft(Math.min(x - x0 + grow, x1 + grow - x), size) * soft(Math.min(y - y0 + grow, y1 + grow - y), size);
+      for (let y = 0; y < height; y++) for (let x = Math.max(0, Math.floor(x0) - 64 - left); x < Math.min(width, x1 + 44 - left); x++) {
+        const px = x + left, py = y + top, v0 = clamp(Math.max(cover(px + 14, py - 10, 0, 13) * 1.1, cover(px, py, 4, 11) * 1.3 - .05)), v = v0 * v0 * (3 - 2 * v0);
+        // 뒤의 톱니도 같은 점무늬라, 밝기를 낮춘 만큼 점이 차례로 빠진다
+        if (v > .04 && (1 - v) * (1 - .45 * Math.min(1, v * 4)) < limit(px, py)) dots[y * width + x] = INK;
+      }
+    },
+    /** 체크 철판. inner면 상자 안쪽 벽이라 오른쪽 위 모서리의 그늘에 든다 */
+    tread(b: Box, seed: number, inner = false) {
+      const h = b.y1 - b.y0, shift = seed * 37;
+      piece(b, inner ? 0 : 6, within(b), (x, y, a) => {
+        const right = b.x1 - 1 - x, below = b.y1 - 1 - y;
+        let v = (inner ? .10 : .15) + (inner ? .95 : 1.45) * relief('tread', x - b.x0 + 8, y - b.y0 + shift) + .10 * (blotches(x, y) - .5);
+        if (inner) v = y - b.y0 < 9 || right < 7 ? 0 : v * clamp(.45 + (y - b.y0) / h * .75);
+        else if (y - b.y0 < 2 || right < 2) v = .62 + .3 * relief('rust', x, y);
+        else if (x - b.x0 < 2 || below < 2) v = .03;
+        return v * a;
+      });
+    },
+    /** 녹슨 쇠판. 오른쪽과 위 모서리가 빛나고 왼쪽과 아래는 그늘진다 */
+    rust(b: Box, seed: number, { face = .24, gain = 2.2, depth = 5 } = {}) {
+      const w = b.x1 - b.x0, h = b.y1 - b.y0, l = rough(h, 4, .55, seed), r = rough(h, 4, .55, seed + 1), t = rough(w, 4, .55, seed + 2), u = rough(w, 4, .55, seed + 3);
+      const edges = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return [i - l[j] - .5, w - 1.5 - i - r[j], j - t[i] - .5, h - 1.5 - j - u[i]]; };
+      piece(b, depth, (x, y) => { const [a, c, d, e] = edges(x, y); return Math.min(a, c, d, e) >= 0 && Math.min(a, c) + Math.min(d, e) >= 2; }, (x, y, a) => {
+        const [dl, dr, dt, db] = edges(x, y), q = relief('rust', x - b.x0 + seed * 31, y - b.y0 + seed * 17);
+        let v = face + gain * q;
+        if (dt < 1.7 || dr < 1.7) v = Math.max(v, .75 + 1.3 * q); else if (db < 1.6 || dl < 1.6) v *= .25;
+        return v * a;
+      });
+    },
+    /** 볼트. (cx, cy)가 가운데다 */
+    bolt(kind: 'hex' | 'nut', cx: number, cy: number) {
+      const { width: w, height: h, value, alpha } = m[kind], x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2), at = (x: number, y: number) => (y - y0) * w + x - x0;
+      piece({ x0, y0, x1: x0 + w, y1: y0 + h }, 3, (x, y) => alpha[at(x, y)] > .5, (x, y, a) => value[at(x, y)] * a);
+    },
+    /** 종이가 나오는 틈의 막대 */
+    beam(b: Box) {
+      const h = b.y1 - b.y0;
+      piece(b, 4, within(b), (x, y, a) => {
+        const j = y - b.y0, q = relief('beam', x - b.x0, Math.round(j / Math.max(1, h - 1) * (m.beam.height - 1)));
+        return (h - 1 - j < 2 ? .08 : j < 2 ? Math.max(.36 + 1.5 * q, .8 + q) : .36 + 1.5 * q) * a;
+      });
+      for (let x = b.x0 + 6; x < b.x1 - 6; x++) this.set(x, b.y0 + 1, INK);
+    },
+    /** 뚫린 자리: 오른쪽 위는 그늘, 왼쪽 아래 모서리에 빛이 걸린다 */
+    hole(b: Box) {
+      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) this.set(x, y, (b.y1 - 1 - y < 2 || x - b.x0 < 2) && .6 > limit(x, y) ? PAPER : INK);
+    },
+    /** 볼트로 박은 쇠판과 가운데의 도전 단추. press는 눌린 정도(0~1), hot이면 단추가 밝아진다 */
+    button(b: Box, press: number, hot: boolean) {
+      const w = b.x1 - b.x0, h = b.y1 - b.y0, { width: sw, height: sh } = m.button, cx = b.x0 + DISC.x * w, cy = b.y0 + DISC.y * h, R = DISC.radius * h;
+      const l = rough(h, 5, .5, 71), t = rough(w, 5, .5, 72), sink = press * 1.5, groove = h / 24;
+      // 사진은 높이에 맞춰 줄인다. 칸이 더 넓으면 원판은 가운데, 볼트는 양 끝에 그대로 두고 사이를 평평한 녹으로 메운다
+      const k = h / sh, reach = 47, spare = Math.max(0, (w / k - sw) / 2);
+      const disc = (x: number, y: number) => Math.hypot(x + .5 - cx + sink, y + .5 - cy - sink) < R;
+      const tone = (x: number, y: number) => {
+        const i = x - b.x0, j = y - b.y0, across = (i + .5 - w / 2) / k, far = Math.abs(across);
+        const u0 = sw / 2 + Math.sign(across) * (far > reach ? far - spare : far), gap = far > reach && far < reach + spare;
+        const q = gap ? relief('rust', x, y) : relief('button', clamp(Math.floor(u0), 0, sw - 1), Math.floor((j + .5) / k));
+        const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.hypot(dx, dy), e = clamp((dx - dy) / Math.max(1, r) / Math.SQRT2, -1, 1);
+        if (disc(x, y)) {
+          const u = dx + sink, v = dy - sink, d = Math.hypot(u, v), side = clamp((u - v) / Math.max(1, d) / Math.SQRT2, -1, 1);
+          if (d > R - 2.2) return side > 0 ? 1.05 - press * .5 : .35;
+          return .86 + 1.1 * q + .10 * clamp((u - v) / R, -1, 1) - press * (.12 + .5 * clamp((u - v) / R - .35));
+        }
+        let v = .40 + 2 * q;
+        if (w - 1 - i < 2.6 || j < 1.6) v = Math.max(v, .75 + 1.2 * q); else if (i < 1.4 || h - 1 - j < 2.4) v *= .3;
+        if (r < R + groove) v = Math.min(v, .06 + .30 * Math.max(0, -e));
+        else if (r < R + groove * 1.32) v = Math.max(v, .62 * Math.max(0, -e) + .15);
+        return v;
+      };
+      const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
+      piece(b, 6, inside, (x, y) => tone(x, y) * .95);
+      if (hot) for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === PAPER) this.set(x, y, LIGHT);
+    },
+    /** 쇠판 밑에 물려 늘어진 종이. 글이 놓이는 words 안에서는 주름을 옅게 누른다 */
+    paper(b: Box, words: Box) {
+      const w = b.x1 - b.x0, h = b.y1 - b.y0, l = rough(h, 40, 1.3, 8), r = rough(h, 40, 1.3, 9), { width: sw, height: sh, value } = m.rules;
+      const inside = (x: number, y: number) => { const j = y - b.y0; return x >= b.x0 + 2 + l[j] && x < b.x1 - 2 + r[j] && j < h - 3 + .012 * (x - b.x0); };
+      piece(b, 4, inside, (x, y, a) => {
+        const d = value[Math.floor(30 + (y - b.y0) / h * (sh - 58)) * sw + Math.min(sw - 1, Math.floor((x - b.x0 + .5) / w * sw))] * .26 - .2;
+        const near = clamp(1 + Math.min(x - words.x0, words.x1 - x, y - words.y0, words.y1 - y) / 8), fold = 1 - .65 * near;
+        return inside(x - 1, y) && inside(x, y + 1) ? (.99 + d * (d < 0 ? 6.5 : 1.5) * fold) * Math.min(1, a + .3) : 0;
+      });
+    },
+    /** 틈에서 올라온 종이테이프. head는 찢긴 위 끝의 자리로, 구김은 위 끝에 붙어 함께 오르내린다 */
+    tape(b: Box, head: number) {
+      const w = b.x1 - b.x0, jag = rough(w, 3, 1.6, 3), { width: sw, height: sh, value } = m.tape, span = sh - 160;
+      const inside = (x: number, y: number) => x >= b.x0 && x < b.x1 && y < b.y1 && y >= head + jag[x - b.x0];
+      piece({ ...b, y0: Math.max(b.y0, Math.floor(head) - 4) }, 4, inside, (x, y, a) => {
+        const along = Math.abs(Math.floor((y - head) * sw / w)), v = along % (span * 2), row = 150 + (v < span ? v : span * 2 - 1 - v);
+        const d = value[Math.min(sh - 1, row) * sw + Math.min(sw - 1, Math.floor((x - b.x0 + .5) / w * sw))] * .26 - .2;
+        return inside(x - 1, y) ? (1 + d * (d < 0 ? 4.8 : 1.2)) * Math.min(1, a + .3) : 0;
+      });
+    },
+    set(x: number, y: number, kind: number) { if (x >= left && y >= top && x < left + width && y < top + height) dots[(y - top) * width + x - left] = kind; },
+    get: (x: number, y: number) => (x >= left && y >= top && x < left + width && y < top + height ? dots[(y - top) * width + x - left] : CLEAR),
+  };
+}
+export type Painter = ReturnType<typeof createPainter>;

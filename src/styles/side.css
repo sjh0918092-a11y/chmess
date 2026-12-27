@@ -52,6 +52,8 @@
   .on-machine .moves { gap: 0; overflow: visible; }
   .on-machine .tape { display: block; position: relative; flex: 1; min-height: 0; margin: 16px -12px 0 -6px; padding: 0 12px 0 6px; overflow: hidden; }
   .tape-paper { display: block; position: absolute; image-rendering: pixelated; pointer-events: none; }
+  /* 수순을 통째로 갈 때 말려 들어가는 앞 테이프 */
+  .tape-gone { position: absolute; inset: 0; padding: inherit; pointer-events: none; }
   /* 새 수는 늘 맨 아래, 틈 바로 위에 찍힌다 */
   .on-machine .mlist { position: relative; height: 100%; align-content: safe end; padding: 24px 0 12px; scrollbar-width: none; }
   .on-machine .mlist::-webkit-scrollbar { display: none; }

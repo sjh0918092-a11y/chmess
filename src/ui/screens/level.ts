@@ -253,6 +253,8 @@ export function levelScreen(lv: LevelDef): Screen {
   const sign = machine ? createSign() : null;
   if (sign) status.append(...sign.nodes);
   function setStatus(node: HTMLElement | null) { if (sign) sign.show(node); else fill(status, node); }
+  /** 수순이 통째로 바뀌는 일은 이 안에서 한다. 앞 테이프가 말려 들어가고 새 테이프가 나온다 */
+  const swapTape = (change: () => void) => { if (sides) sides.swap(change); else change(); };
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -339,7 +341,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderTabs() {
     const tab = (m: Mode, label: string) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
-      onclick: () => { mode = m; machine?.setTab(m === 'solo' ? 0 : 1, true); enterStudy(); },
+      onclick: () => { const same = mode === m; mode = m; machine?.setTab(m === 'solo' ? 0 : 1, true); if (same) enterStudy(); else swapTape(enterStudy); },
     }, label);
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
   }
@@ -487,8 +489,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function loadRecord(r: SavedRecord) {
     const loaded = HistoryTree.fromRecord(fam, start, r.record);
     if (!loaded) { notice(ui.loadFailed); return; }
-    tree = loaded.tree;
-    renderSolo();
+    swapTape(() => { tree = loaded.tree; renderSolo(); });
     notice(loaded.dropped ? ui.droppedMoves(loaded.dropped) : ui.loaded(r.name));
   }
 
@@ -630,7 +631,7 @@ export function levelScreen(lv: LevelDef): Screen {
       return button;
     };
     const keys = [
-      key(recordClearSprite, ui.resetMoves, empty, () => { tree.reset(); renderSolo(); }),
+      key(recordClearSprite, ui.resetMoves, empty, () => swapTape(() => { tree.reset(); renderSolo(); })),
       key(recordSaveSprite, ui.saveRecord, empty, showSave),
       key(recordLoadSprite, ui.loadRecord, false, showLoad),
     ];
@@ -813,7 +814,7 @@ export function levelScreen(lv: LevelDef): Screen {
     actions.replaceChildren();
     renderMoves([]);
     // 고르지 않고 닫으면 연구로 돌아간다
-    if (asks) askSparSide(() => { mode = 'solo'; machine?.setTab(0, true); enterStudy(); });
+    if (asks) askSparSide(() => { mode = 'solo'; machine?.setTab(0, true); swapTape(enterStudy); });
   }
 
   /** 새 게임: 두던 판은 고르는 순간에야 지운다 */
@@ -822,7 +823,7 @@ export function levelScreen(lv: LevelDef): Screen {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
       cost: { value: 1, label: ui.sparCost, short: progress.canSpar() ? null : ui.noSoulToSpar },
-      pick: (side, leave) => { startSpar(side); leave(); },
+      pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
     });
   }
 
@@ -843,7 +844,7 @@ export function levelScreen(lv: LevelDef): Screen {
       tree.importLine(g.moves);
       mode = 'solo';
       machine?.setTab(0, true);
-      enterStudy();
+      swapTape(enterStudy);
     };
     if (!tree.size()) { go(); return; }
     let close = () => {};

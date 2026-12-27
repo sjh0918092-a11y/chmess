@@ -21,6 +21,10 @@ import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, type Box, typ
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
+/** 테이프를 통째로 갈 때 한 장면의 길이(ms)와, 거리(px)에 따른 시간. 긴 테이프도 너무 오래 걸리지 않게 막는다 */
+const REEL_TICK = 33, reelTime = (distance: number) => Math.min(430, 170 + distance * .55);
+/** 틈에 늘 걸려 있는 종이 끝(점)과, 첫 줄 위로 남기는 종이(점) */
+const LIP = 7, HEAD = 11;
 /** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
 const PRESS_MS = 90;
 
@@ -28,7 +32,12 @@ export interface SideParts {
   title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
   head: HTMLElement; tape: HTMLElement; list: HTMLElement; nav: HTMLElement; footer: HTMLElement;
 }
-export interface Sides { el: HTMLElement; dispose(): void }
+export interface Sides {
+  el: HTMLElement;
+  /** 수순을 통째로 바꾼다. 지금 테이프가 틈으로 말려 들어간 다음, change가 적은 새 테이프가 밀려 나온다 */
+  swap(change: () => void): void;
+  dispose(): void;
+}
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료 */
@@ -154,7 +163,7 @@ export function createSides(parts: SideParts): Sides {
     // ---------- 테이프 ----------
     const inner = { x0: head.x0 - 3, x1: Math.min(width - 6, head.x1 + 6) };
     const { size, start } = lineBox();
-    const from = size ? (parts.tape.getBoundingClientRect().top + start - top) / dot - 11 : tape.y1 - 7;
+    const from = size ? (parts.tape.getBoundingClientRect().top + start - top) / dot - HEAD : tape.y1 - LIP;
     const tapeKey = JSON.stringify([key.length, width, height, device, tape, Math.round(from)]);
     if (tapeKey !== drawnTape) {
       drawnTape = tapeKey;
@@ -162,6 +171,7 @@ export function createSides(parts: SideParts): Sides {
       const p = createPainter(inner.x1 - inner.x0 + 12, tape.y1 - tape.y0 + 80, inner.x0 - 6, tape.y0, screen, m);
       p.tape({ ...inner, y0: tape.y0 - 8, y1: tape.y1 + 80 }, Math.round(from));
       show(strip, p);
+      if (performance.now() < busy && from < tape.y0) tear(strip);
       const r = parts.tape.getBoundingClientRect();
       Object.assign(strip.style, { width: `${p.width * dot}px`, height: `${p.height * dot}px`, left: `${left + (inner.x0 - 6) * dot - r.left}px`, top: `${top + tape.y0 * dot - r.top}px` });
     }
@@ -178,8 +188,64 @@ export function createSides(parts: SideParts): Sides {
     const list = parts.list, { size } = lineBox(), moved = size - rows, row = 38;
     rows = size;
     repaint();
+    if (performance.now() < busy) return; // 테이프를 가는 중에는 그 움직임이 끝난 자리에 새 줄이 있다
     if (!moved || Math.abs(moved) > row * FEED_ROWS || reduce.matches) return;
     for (const node of [strip, list]) node.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: FEED_MS, easing: 'steps(6, end)' });
+  }
+
+  // ---------- 테이프 갈기 ----------
+  /** 테이프를 가는 움직임이 모두 끝나는 때와, 앞 테이프가 다 말려 들어가는 때 */
+  let busy = 0, clearAt = 0;
+  /** 위 끝이 보이지 않을 만큼 긴 테이프는 자른 자리가 반듯하지 않게 뜯는다 */
+  function tear(paper: HTMLCanvasElement) {
+    const context = paper.getContext('2d')!;
+    for (let x = 0; x < paper.width; x += 2) context.clearRect(x, 0, 2, 1 + (x * 7919 >> 3) % 4);
+  }
+  /** 테이프가 틈까지 말려 들어가려면 내려가야 하는 거리(CSS 픽셀)와, 위 끝이 칸 밖에 있는지 */
+  function reach(dot: number) {
+    const { size, start } = lineBox(), high = parts.tape.clientHeight, head = size ? start - HEAD * dot : high - LIP * dot;
+    return head < 0 ? { distance: high + 10 * dot, over: true } : { distance: Math.max(0, high - LIP * dot - head), over: false };
+  }
+  /** 천천히 움직이기 시작해 천천히 멎는 장면들. 점 단위로 끊어 종이의 점이 어긋나지 않는다 */
+  function reel(nodes: Element[], from: number, to: number, dot: number, options: KeyframeAnimationOptions & { duration: number }) {
+    const n = Math.max(2, Math.round(options.duration / REEL_TICK));
+    const frames = Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, e = t * t * (3 - 2 * t);
+      return { transform: `translateY(${Math.round((from + (to - from) * e) / dot) * dot}px)`, easing: 'steps(1, end)' };
+    });
+    return nodes.map((node) => node.animate(frames, options))[0];
+  }
+  function swap(change: () => void) {
+    if (!m || reduce.matches || !parts.tape.getClientRects().length || getComputedStyle(parts.tape).visibility === 'hidden') { change(); return; }
+    if (request) { cancelAnimationFrame(request); paint(); }
+    const { dot } = dotGrid(), now = performance.now(), old = reach(dot), { list } = parts;
+    // 새 테이프가 나오던 중에 또 바꾸면 나온 만큼만 도로 들어간다
+    const out = Math.max(0, new DOMMatrix(getComputedStyle(strip).transform).m42);
+    let gone = Math.max(0, clearAt - now);
+    if (old.distance - out > dot) {
+      const paper = h('canvas', { class: 'tape-paper', width: strip.width, height: strip.height }), text = list.cloneNode(true) as HTMLElement;
+      paper.getContext('2d')!.drawImage(strip, 0, 0);
+      paper.style.cssText = strip.style.cssText;
+      if (old.over) tear(paper);
+      const ghost = h('div', { class: 'tape-gone', 'aria-hidden': 'true', inert: true }, paper, text);
+      parts.tape.append(ghost);
+      text.scrollTop = list.scrollTop;
+      const duration = reelTime(old.distance - out);
+      reel([paper, text], out, old.distance, dot, { duration, fill: 'forwards' }).onfinish = () => ghost.remove();
+      gone = Math.max(gone, duration);
+    }
+    for (const node of [strip, list]) for (const a of node.getAnimations()) a.cancel();
+    change();
+    lines.takeRecords();
+    rows = lineBox().size;
+    const next = reach(dot), duration = next.distance > dot ? reelTime(next.distance) : 0;
+    clearAt = now + gone; busy = clearAt + duration;
+    if (duration) {
+      const coming = reel([strip, list], next.distance, 0, dot, { duration, delay: gone, fill: 'backwards' });
+      if (next.over) coming.onfinish = () => { busy = 0; drawnTape = ''; repaint(); };
+    }
+    drawnTape = '';
+    repaint();
   }
 
   const sizes = new ResizeObserver(repaint), lines = new MutationObserver(feed), others = new MutationObserver(repaint);
@@ -208,7 +274,7 @@ export function createSides(parts: SideParts): Sides {
   void Promise.all([materials(), document.fonts.ready, loadWords()]).then(([ready]) => { m = ready; repaint(); });
 
   return {
-    el: canvas,
+    el: canvas, swap,
     dispose() {
       disposed = true; cancelAnimationFrame(request); clearTimeout(letGo); sizes.disconnect(); lines.disconnect(); others.disconnect();
       window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); window.removeEventListener('resize', repaint);

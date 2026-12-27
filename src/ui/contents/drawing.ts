@@ -3,7 +3,7 @@ import type { Gray } from '../grayImage';
 import { MODULE, PANEL, RADIUS, RIM, ROW, TEETH, TURNS, type Page } from './layout';
 
 export interface Field { width: number; height: number; value: Float32Array }
-/** 판 위에 놓는 쇠 부품. 둘레에 PAD만큼 남겨 그림자와 검은 선까지 담는다. kind는 아래의 종류다 */
+/** 판 위에 놓는 쇠 부품. 둘레에 PAD만큼 남겨 그림자까지 담는다. kind는 아래의 종류다 */
 export interface Sprite { width: number; height: number; kind: Uint8Array; tone: Float32Array }
 export const PAD = 4, NONE = 0, STEEL = 1, EDGE = 2, SHADOW = 3;
 type Point = [number, number];
@@ -92,8 +92,9 @@ function cut(width: number, height: number, solid: (i: number) => boolean, tone:
     const from = y * width + x, i = (y + PAD) * w + x + PAD;
     if (!solid(from)) continue;
     kind[i] = STEEL; out[i] = clamp((tone(from) - .31) / .5);
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (kind[i + b * w + a] !== STEEL) kind[i + b * w + a] = EDGE;
-    if (!kind[i + 3 * w - 3]) kind[i + 3 * w - 3] = SHADOW; // 그림자는 왼쪽 아래로 진다
+    // 둘레에 선을 두르지 않고, 왼쪽 아래로만 그림자를 드리운다
+    for (const k of [1, 2, 3]) if (kind[i + k * w - k] !== STEEL) kind[i + k * w - k] = EDGE;
+    if (!kind[i + 4 * w - 4]) kind[i + 4 * w - 4] = SHADOW;
   }
   return { width: w, height: h, kind, tone: out };
 }
@@ -130,7 +131,7 @@ export function link(length: number, seed: number): Sprite {
   return cut(width, height, (i) => mask.value[i] > .45, (i) => lit.value[i]);
 }
 
-/** 판의 바닥: 쇠테를 두른 철판에 종이를 겹쳐 붙인 것. rim이 1이면 쇠테, 2이면 테 안쪽의 검은 선이다 */
+/** 판의 바닥: 쇠테를 두른 철판에 종이를 겹쳐 붙인 것. rim이 1이면 쇠테, 2이면 테가 종이에 드리우는 그늘이다. 빛이 오른쪽 위에서 오므로 위와 오른쪽 테 밑에만 진다 */
 export function face(page: Page, papers: Gray[]): { tone: Float32Array; rim: Uint8Array } {
   const width = PANEL, { height } = page, metal = grain(width, height, 9, 3), tone = metal.value.map((v) => .58 + .25 * (v - .5));
   const x0 = 28, x1 = width - 28, TUCK = 8;
@@ -166,7 +167,7 @@ export function face(page: Page, papers: Gray[]): { tone: Float32Array; rim: Uin
   const steel = iron(band, .8, (x, y) => metal.value[y * width + x], 1.4).value;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x, d = inside(x, y);
-    if (!d || d === RIM) rim[i] = 2;
+    if (d === RIM && (y === RIM || width - 1 - x === RIM)) rim[i] = 2;
     else if (d < RIM) { rim[i] = 1; tone[i] = clamp((steel[i] - .24) / .46); }
     else tone[i] += (Math.max(tone[i], 1) - tone[i]) * calmX[x] * calmY[y] * .85 - .22 * Math.exp(-(d - RIM) / 5);
   }
@@ -174,9 +175,9 @@ export function face(page: Page, papers: Gray[]): { tone: Float32Array; rim: Uin
 }
 
 // ---------- 글자 ----------
-export const FONTS = { title: '36px Galmuri11', numeral: '40px "Kodus Pixel"', number: '20px "Kodus Pixel"', name: '15px Galmuri14' } as const;
+export const FONTS = { numeral: '40px "Kodus Pixel"', number: '20px "Kodus Pixel"', name: '15px Galmuri14' } as const;
 export type Font = keyof typeof FONTS;
-export const loadFonts = () => Promise.all(Object.entries(FONTS).map(([key, font]) => document.fonts.load(font, key === 'title' || key === 'name' ? '가' : 'I')));
+export const loadFonts = () => Promise.all(Object.entries(FONTS).map(([key, font]) => document.fonts.load(font, key === 'name' ? '가' : 'I')));
 
 /** 꿈속의 글자. 진짜 글자의 획을 뒤집어 엉뚱하게 이어 붙인다. 같은 글자는 늘 같은 모양이 된다 */
 const BOX = 15, HALF = 7, WAIST = 8;

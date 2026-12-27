@@ -55,7 +55,14 @@ export function createPainter(width: number, height: number, left: number, top: 
     return low + value[v * w + u] * (high - low);
   };
 
-  /** 물건 하나: inside인 자리에 tone을 찍고, 둘레에 검은 선을 두르고, 왼쪽 아래로 depth만큼 그림자를 드리운다 */
+  /** 밑에 있는 것을 keep(0~1)만큼만 남기고 어둡게 한다. 밑의 결은 비친다 */
+  function shadow(i: number, x: number, y: number, keep: number) {
+    if (dots[i] !== STEEL && dots[i] !== PAPER) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
+    const t = tones[i] / 255 * keep;
+    if (dots[i] === STEEL && t < limit(x, y)) dots[i] = INK;
+    tones[i] = t * 255;
+  }
+  /** 물건 하나: inside인 자리에 tone을 찍고, 빛을 등진 왼쪽 아래로 depth만큼 옅어지는 그림자를 드리운다. 둘레에 선을 두르면 스티커처럼 보인다 */
   function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number, face = STEEL) {
     const bx0 = Math.floor(b.x0), by0 = Math.floor(b.y0), w = Math.ceil(b.x1) - bx0, h = Math.ceil(b.y1) - by0, pad = depth + 2, W = w + pad * 2;
     const on = new Uint8Array(W * (h + pad * 2));
@@ -65,10 +72,9 @@ export function createPainter(width: number, height: number, left: number, top: 
       const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
       if (x < left || y < top || x >= left + width || y >= top + height) continue;
       if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = (face === PAPER ? t > 0 : t >= limit(x, y)) ? face : INK; tones[i] = clamp(t) * 255; continue; }
-      let dark = false;
-      for (let k = 1; k <= depth && !dark; k++) dark = has(u + k, v - k);
-      for (let q = -1; q <= 1 && !dark; q++) for (let p = -1; p <= 1; p++) if (has(u + p, v + q)) { dark = true; break; }
-      if (dark || (has(u + depth + 1, v - depth - 1) && limit(x, y) > .5)) { dots[i] = INK; tones[i] = 0; }
+      let near = 0;
+      for (let k = 1; k <= depth + 1 && !near; k++) if (has(u + k, v - k) || has(u + k - 1, v - k) || has(u + k, v - k + 1)) near = k;
+      if (near) shadow(i, x, y, .12 + .62 * ((near - 1) / (depth + 1)));
     }
   }
   const within = (b: Box) => (x: number, y: number) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
@@ -142,17 +148,17 @@ export function createPainter(width: number, height: number, left: number, top: 
       const tone = (x: number, y: number) => {
         const i = x - b.x0, j = y - b.y0, across = (i + .5 - w / 2) / k, far = Math.abs(across);
         const u0 = sw / 2 + Math.sign(across) * (far > reach ? far - spare : far), gap = far > reach && far < reach + spare;
-        const q = gap ? relief('rust', x, y) : relief('button', clamp(Math.floor(u0), 0, sw - 1), Math.floor((j + .5) / k));
+        const around = Math.hypot(x + .5 - cx, y + .5 - cy) / R; // 사진 속 원판 둘레의 검은 홈은 녹으로 메운다
+        const q = gap ? relief('rust', x, y) : around > .97 && around < 1.45 ? .8 * relief('rust', x, y) : relief('button', clamp(Math.floor(u0), 0, sw - 1), Math.floor((j + .5) / k));
         const dx = x + .5 - cx, dy = y + .5 - cy, r = Math.hypot(dx, dy), e = clamp((dx - dy) / Math.max(1, r) / Math.SQRT2, -1, 1);
         if (disc(x, y)) {
           const u = dx + sink, v = dy - sink, d = Math.hypot(u, v), side = clamp((u - v) / Math.max(1, d) / Math.SQRT2, -1, 1);
           if (d > R - 2.2) return side > 0 ? 1.05 - press * .5 : .35;
-          return .86 + 1.1 * q + .10 * clamp((u - v) / R, -1, 1) - press * (.12 + .5 * clamp((u - v) / R - .35));
+          return .80 + 1.1 * q + .26 * clamp((u - v) / R / 1.2, -1, 1) - press * (.12 + .5 * clamp((u - v) / R - .35));
         }
         let v = .20 + 1.5 * q;
         if (w - 1 - i < 2.6 || j < 1.6) v = Math.max(v, .75 + 1.2 * q); else if (i < 1.4 || h - 1 - j < 2.4) v *= .3;
-        if (r < R + groove) v = Math.min(v, .06 + .30 * Math.max(0, -e));
-        else if (r < R + groove * 1.32) v = Math.max(v, .62 * Math.max(0, -e) + .15);
+        if (r < R + groove * 1.7) v *= 1 - .95 * clamp(.45 - e) * (1 - (r - R) / groove / 1.7);
         return v;
       };
       const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
@@ -168,11 +174,9 @@ export function createPainter(width: number, height: number, left: number, top: 
         let v: number, body = false;
         if (d < radius) {
           body = true;
-          v = (look === 'off' ? .34 : 1) + .55 * relief('rust', x, y) + .12 * clamp((u - w) / radius, -1, 1) - sink * .25;
+          v = (look === 'off' ? .34 : .88) + .55 * relief('rust', x, y) + (look === 'off' ? .12 : .26) * clamp((u - w) / radius / 1.2, -1, 1) - sink * .25;
           if (d > radius - 1.7) v = side > 0 ? (look === 'off' ? .7 : 1.05) : look === 'off' ? .15 : .35;
-        } else if (r < radius + 3.2) v = .06 + .3 * Math.max(0, -e);
-        else if (r < radius + 4.4 && e < -.2) v = -.62 * e + .12;
-        else continue;
+        } else { if (r < radius + 4 && e < .3) this.shade(x, y, 1 - .85 * clamp(.35 - e) * (1 - (r - radius) / 4 * .6)); continue; }
         this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK, body && kind !== STEEL ? 0 : clamp(v));
       }
     },
@@ -204,6 +208,8 @@ export function createPainter(width: number, height: number, left: number, top: 
         return inside(x - 1, y) ? (1 + d * (d < 0 ? 4.8 : 1.2)) * Math.min(1, a + .3) : 0;
       }, PAPER);
     },
+    /** 이 자리를 keep만큼만 남기고 어둡게 한다 */
+    shade(x: number, y: number, keep: number) { if (x >= left && y >= top && x < left + width && y < top + height) shadow((y - top) * width + x - left, x, y, keep); },
     /** 점 하나. tone은 쇠의 원래 톤(0~1)이고, 비우면 가라앉히지 않는다 */
     set(x: number, y: number, kind: number, tone = 0) { if (x >= left && y >= top && x < left + width && y < top + height) { const i = (y - top) * width + x - left; dots[i] = kind; tones[i] = tone * 255; } },
     get: (x: number, y: number) => (x >= left && y >= top && x < left + width && y < top + height ? dots[(y - top) * width + x - left] : CLEAR),

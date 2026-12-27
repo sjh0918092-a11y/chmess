@@ -31,8 +31,7 @@ export function rails(body: Box, from: 'top' | 'bottom', screenHeight: number): 
       const x = ox + u - left;
       if (x < 0 || x >= width) continue;
       if (solid(u, y)) { dots[y * width + x] = Math.min(1, Math.max(0, (lit[y * 80 + u] - .2) / .46)) >= limit(ox + u, y + y0) ? LIT : INK; continue; }
-      let dark = solid(u + 3, y - 3) || solid(u + 5, y - 5); // 그림자는 왼쪽 아래로 진다
-      for (let b = -1; b <= 1 && !dark; b++) for (let a = -1; a <= 1; a++) if (solid(u + a, y + b)) { dark = true; break; }
+      const dark = solid(u + 1, y - 1) || solid(u + 2, y - 2) || solid(u + 3, y - 3) || (solid(u + 5, y - 5) && limit(ox + u, y + y0) > .5); // 그림자는 왼쪽 아래로만 진다
       if (dark) dots[y * width + x] = INK;
     }
   }
@@ -51,7 +50,7 @@ export function paintBody(body: Box, screen: { width: number; height: number; un
 
 const pen = () => (sheet ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!);
 let sheet: CanvasRenderingContext2D | null = null;
-/** 글자를 찍는다. 밝은 글자는 둘레를 먹으로 비우고, 먹 글자는 붙은 먹점을 지운다 */
+/** 글자를 찍는다. 먹 글자는 붙은 먹점을 지운다 */
 function letter(p: Painter, words: string, cx: number, cy: number, font: string, size: number, color: number, face: number) {
   const context = pen();
   context.font = font;
@@ -61,8 +60,8 @@ function letter(p: Painter, words: string, cx: number, cy: number, font: string,
   const x0 = Math.round(cx - w / 2) - 2, y0 = Math.round(cy + size * .37) - size - 2;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (on(x, y)) { p.set(x0 + x, y0 + y, color); continue; }
-    const beside = on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1), corner = on(x - 1, y - 1) || on(x + 1, y - 1) || on(x - 1, y + 1) || on(x + 1, y + 1);
-    if (color === INK ? beside : beside || corner) p.set(x0 + x, y0 + y, color === INK ? face : INK);
+    const beside = on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1);
+    if (color === INK && beside) p.set(x0 + x, y0 + y, face);
   }
 }
 export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11', round: '24px Galmuri11' } as const;
@@ -81,7 +80,6 @@ export function paintKey(p: Painter, { box: b, round, words, look, cost }: Key, 
     letter(p, cost, x0 + icon.width + 7, y0 + icon.height / 2, LETTERS.small, 12, color, face);
     return;
   }
-  for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (let x = b.x0 - 2; x < b.x1 + 2; x++) p.set(x, y, INK);
   const lit = look === 'hot' || look === 'press', small = b.y1 - b.y0 < 26;
   p.rust(b, 11 + seed * 3, lit ? { face: look === 'press' ? .7 : .9, gain: .8, depth: 3 } : { face: .24, gain: 1.5, depth: 3 });
   if (lit) for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (p.get(x, y) === STEEL) p.set(x, y, LIT);

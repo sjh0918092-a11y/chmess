@@ -33,15 +33,6 @@
   .level-screen .rules-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .menu-button { display: block; flex: none; align-self: flex-start; margin-top: auto; min-height: 0; padding: 0; color: var(--faint); text-decoration: none; }
   .level-screen .col-right { right: 0; gap: 16px; }
-  /* 톱니의 점이 글자를 갉아먹지 않게 글자 둘레를 먹색으로 비운다 */
-  .level-screen :is(.col-left, .col-right, .status, .tabs, .soul-line, .actions) {
-    text-shadow: 2px 0 #10150f, -2px 0 #10150f, 0 2px #10150f, 0 -2px #10150f, 4px 0 #10150f, -4px 0 #10150f, 0 4px #10150f, 0 -4px #10150f,
-      2px 2px #10150f, -2px 2px #10150f, 2px -2px #10150f, -2px -2px #10150f, 4px 4px #10150f, -4px 4px #10150f, 4px -4px #10150f, -4px -4px #10150f;
-  }
-  /* 버튼은 브라우저가 그림자를 지우므로 다시 물려받게 한다 */
-  .level-screen :is(.link, .chip, .tabs button) { text-shadow: inherit; }
-  .level-screen .arrow-icon { filter: drop-shadow(3px 0 #10150f) drop-shadow(-3px 0 #10150f) drop-shadow(0 3px #10150f) drop-shadow(0 -3px #10150f); }
-  .level-screen :is(.btn, .link:hover:not(:disabled), .chip:hover, .resign, .result) { text-shadow: none; }
   .level-title { display: block; }
   .level-title h1, .level-screen .rules { word-break: keep-all; overflow-wrap: anywhere; }
   .level-title h1 { font-size: 36px; line-height: 1.3; }

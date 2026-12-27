@@ -158,23 +158,13 @@ export function createBoardScene(base: Float32Array, width: number, height: numb
       }
       return sum / 4;
     };
-    const body = new Uint8Array((w + 2) * (h + 2));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (read(king.alpha, x, y) > .5) body[(y + 1) * (w + 2) + x + 1] = 1;
-    for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
-      const px = x0 + x, py = y0 + y, i = (y + 1) * (w + 2) + x + 1;
-      if (px < 0 || py < 0 || px >= width || py >= height) continue;
-      if (body[i]) {
-        // 점무늬는 킹에 붙어 다닌다. 화면에 붙여 두면 움직일 때 몸이 지글거린다
-        const tone = clamp01((read(king.value, x, y) - .26) / .5) ** 1.15;
-        paint(out, py * width + px, tone > threshold(x, y) ? colors.light : colors.ink);
-        continue;
-      }
-      let rim = false;
-      for (let oy = -1; oy <= 1 && !rim; oy++) for (let ox = -1; ox <= 1; ox++) {
-        const nx = x + 1 + ox, ny = y + 1 + oy;
-        if (nx >= 0 && ny >= 0 && nx < w + 2 && ny < h + 2 && body[ny * (w + 2) + nx]) { rim = true; break; }
-      }
-      if (rim) paint(out, py * width + px, colors.ink);
+    // 둘레에 선을 두르지 않는다. 판 위의 그림자(castShadow)가 킹을 떼어 놓는다
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const px = x0 + x, py = y0 + y;
+      if (px < 0 || py < 0 || px >= width || py >= height || read(king.alpha, x, y) <= .5) continue;
+      // 점무늬는 킹에 붙어 다닌다. 화면에 붙여 두면 움직일 때 몸이 지글거린다
+      const tone = clamp01((read(king.value, x, y) - .26) / .5) ** 1.15;
+      paint(out, py * width + px, tone > threshold(x, y) ? colors.light : colors.ink);
     }
   }
 

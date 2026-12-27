@@ -19,7 +19,7 @@ const DOTS = 360;
 const EYE = .89;
 /** 방금 뜬 눈을 알아채기까지의 장면 수와, 한 장면씩 더 늦어지는 거리(칸) */
 const NOTICE = 2, NOTICE_CELLS = 2.5;
-const PAPER = 0, INK = 1, LIGHT = 2, CROSS = 3;
+const PAPER = 0, INK = 1, LIGHT = 2;
 
 interface Eye { from: Gaze; to: Gaze; at: number; openedAt: number }
 
@@ -85,11 +85,10 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     for (let i = 0; i < cells.length; i++) {
       if (state.cells[i] !== -1 || legal.has(i)) continue;
       const { x, y } = middle(i), cx = Math.round(x), cy = Math.round(y);
-      for (const [r, kind] of [[1, INK], [0, CROSS]] as const) for (let k = -arm - r; k <= arm + r; k++) for (const s of [1, -1])
-        for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) put(cx + s * k + ox, cy + k + oy, kind);
+      for (let k = -arm; k <= arm; k++) for (const s of [1, -1]) for (let ox = 0; ox < 2; ox++) put(cx + s * k + ox, cy + k, INK);
     }
 
-    const d = 2 * Math.round(size * EYE / 2), rim = Math.max(1, Math.round(size / 27)), pad = rim + 1, w = d + 2 * pad;
+    const d = 2 * Math.round(size * EYE / 2), fall = Math.max(2, Math.round(size / 13)), pad = fall * 2 + 2, w = d + 2 * pad;
     const value = new Float32Array(d * d), solid = new Uint8Array(w * w);
     for (const [i, eye] of eyes) {
       const open = lidsAt(now - eye.openedAt);
@@ -106,16 +105,16 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
           put(x0 + c - pad, y0 + r - pad, !shade && (value[(r - pad) * d + c - pad] - .06) / .79 > threshold(c, r) ? LIGHT : INK);
           continue;
         }
-        let near = false;
-        for (let oy = -rim; oy <= rim && !near; oy++) for (let ox = -rim; ox <= rim && !near; ox++)
-          near = ox * ox + oy * oy <= rim * rim + 1 && r + oy >= 0 && r + oy < w && c + ox >= 0 && c + ox < w && !!solid[(r + oy) * w + c + ox];
-        if (near) put(x0 + c - pad, y0 + r - pad, INK);
+        // 둘레에 선을 두르지 않는다. 빛을 등진 왼쪽 아래로만 그림자가 번진다
+        const u = (c + .5 - pad) / d * 2 - 1 + fall * 1.5 / d, v = (r + .5 - pad) / d * 2 - 1 - fall * 1.7 / d, far = Math.hypot(u, v / Math.max(.12, open)) - 1;
+        const dark = .92 - Math.max(0, far * open * d / 2 + fall) / (fall * 2.1);
+        if (dark > threshold(x0 + c - pad, y0 + r - pad)) put(x0 + c - pad, y0 + r - pad, INK);
       }
     }
 
     const theme = getComputedStyle(document.documentElement);
     const rgb = (hex: string) => { const v = parseInt(hex.trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
-    const colors = [...['--bg', '--ink', '--light'].map((name) => rgb(theme.getPropertyValue(name))), rgb('#a9b292')];
+    const colors = ['--bg', '--ink', '--light'].map((name) => rgb(theme.getPropertyValue(name)));
     const context = canvas.getContext('2d')!, pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
     for (let i = 0; i < dots.length; i++) out[i] = colors[dots[i]];
     context.putImageData(pixels, 0, 0);

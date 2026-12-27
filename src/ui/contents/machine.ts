@@ -92,8 +92,8 @@ function buildScene(width: number, height: number, backdrop: Gray): Scene {
       for (let b = -1; b <= 1 && !beside; b++) for (let a = -1; a <= 1; a++) if (solid(u + a, y + b)) { beside = true; break; }
       if (!beside) continue;
       if (Math.abs(x - line) < 6) near[i] = 1;
+      if (!solid(u, y)) { if (solid(u + 1, y - 1) || solid(u + 2, y - 2) || solid(u + 3, y - 3)) base[i] = INK; continue; } // 그림자는 왼쪽 아래로만 진다
       base[i] = INK;
-      if (!solid(u, y)) continue;
       rack[i] = 1;
       if (Math.min(1, Math.max(0, (lit[y * 80 + u] - .2) / .46)) * (.25 + .75 * reach(x)) * dim[i] >= threshold(x, y)) base[i] = PAPER;
     }

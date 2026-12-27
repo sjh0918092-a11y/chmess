@@ -17,7 +17,6 @@ const OVERRUN = 58;
 export interface Row { chapter: number; level: number; y: number }
 export interface Page {
   height: number;
-  title: number;
   /** 장 제목의 자리 */
   heads: number[];
   rows: Row[];
@@ -29,8 +28,8 @@ export interface Page {
 
 /** 장마다 레벨이 몇 개인지로 판을 짠다 */
 export function layoutPage(counts: readonly number[]): Page {
-  const title = 34, heads: number[] = [], rows: Row[] = [], breaks: number[] = [];
-  let y = title + 62;
+  const heads: number[] = [], rows: Row[] = [], breaks: number[] = [];
+  let y = 42;
   counts.forEach((count, chapter) => {
     heads.push(y); y += 40;
     for (let level = 0; level < count; level++) { rows.push({ chapter, level, y }); y += ROW; }
@@ -46,7 +45,7 @@ export function layoutPage(counts: readonly number[]): Page {
   }
   sheets.push([from, bottom]);
   const margin = (height - spans * WHEEL_STEP) / 2;
-  return { height, title, heads, rows, sheets, wheels: Array.from({ length: spans + 1 }, (_, i) => margin + i * WHEEL_STEP) };
+  return { height, heads, rows, sheets, wheels: Array.from({ length: spans + 1 }, (_, i) => margin + i * WHEEL_STEP) };
 }
 
 /** 톱니 한 바퀴를 나눈 칸 수. 판이 한 점 움직일 때 톱니도 거의 딱 한 칸 돈다(둘레가 263.9점) */

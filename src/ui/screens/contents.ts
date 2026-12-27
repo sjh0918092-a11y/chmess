@@ -24,10 +24,9 @@ export const warmContentsScreen = () => { if (matchMedia(WIDE).matches) warmCont
 export const contentsScreen = (): Screen => (matchMedia(WIDE).matches ? machineScreen() : listScreen());
 
 // ---------- 넓은 화면: 톱니로 오르내리는 판 ----------
-/** 판에 적을 글. 아직 열리지 않은 장의 레벨 이름은 꿈속의 글자로 보인다 */
+/** 판에 적을 글. 보면 목차인 줄 알므로 제목은 적지 않는다. 아직 열리지 않은 장의 레벨 이름은 꿈속의 글자로 보인다 */
 function write(page: Page, pen: Writing) {
   const left = MARGIN, right = PANEL - MARGIN, middle = PANEL / 2;
-  pen.text(ui.contents, middle, page.title + 33, 'title', { align: 'center' });
   const eye = (x: number, y: number) => {
     const bytes = atob(truthSprite.bits);
     for (let i = 0; i < truthSprite.width * truthSprite.height; i++) if (bytes.charCodeAt(i >> 3) & (1 << (i & 7))) pen.rect(x + i % truthSprite.width, y + Math.floor(i / truthSprite.width), 1, 1);

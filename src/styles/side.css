@@ -4,7 +4,7 @@
 
 @media (min-width: 1000px) {
   .sides { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
-  :is(.proving, .paused) .sides { visibility: hidden; }
+  .proving .sides { visibility: hidden; }
 
   /* 종이 위의 글: 먹색 글자, 둘레의 주름은 종이색으로 비운다 */
   .on-machine :is(.rules-panel, .mlist) {

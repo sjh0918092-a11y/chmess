@@ -1,0 +1,28 @@
+/* 메뉴와 도전의 쇠 콘솔(ui/console). 길이는 점(--dot)으로 적는다. 버튼은 투명하고 캔버스가 그 자리에 쇠와 글자를 그린다. */
+.console { display: none; }
+@media (min-width: 1000px) {
+  .console:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 8; overflow: hidden; outline: none; }
+  .console-dim { position: absolute; inset: 0; background: #10150f; opacity: 0; }
+  .console-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
+  .console:not(.in) :is(.console-canvas, .console-keys) { opacity: 0; pointer-events: none; }
+  .console .console-keys { position: absolute; display: grid; justify-items: center; align-content: start; box-sizing: border-box; --body: 292; --bar: 172; --disc: 68; width: calc(var(--body) * var(--dot, 2px)); margin: 0; gap: calc(6 * var(--dot, 2px)); }
+  .console-keys button { width: calc(var(--bar) * var(--dot, 2px)); height: calc(30 * var(--dot, 2px)); }
+  .console-keys button, .console-keys button:hover:not(:disabled), .console-keys button:focus-visible {
+    min-width: 0; min-height: 0; padding: 0; border: 0; box-shadow: none; outline: none; background: none; color: transparent; text-shadow: none; text-decoration: none; font-size: 12px; white-space: nowrap; overflow: hidden;
+  }
+  .console-keys button:active:not(:disabled) { transform: none; }
+  .console-keys button:disabled { cursor: var(--cursor-default); }
+
+  .console.from-top .console-keys { padding: calc(24 * var(--dot, 2px)) 0 calc(26 * var(--dot, 2px)); }
+  .console-keys .pause-home { order: 1; }
+  .console-keys .fullscreen-control { display: block; position: static; height: calc(30 * var(--dot, 2px)); }
+  .console-keys .fullscreen-message:not([hidden]) { left: 50%; right: auto; top: 100%; transform: translateX(-50%); width: max-content; max-width: 90vw; border: 0; background: #10150f; color: #d2d8bd; }
+
+  /* 도전: 선공과 후공은 도전 버튼과 같은 원판 */
+  .console.from-bottom .console-keys { grid-template-columns: repeat(2, calc(var(--disc) * var(--dot, 2px))); justify-content: center; gap: calc(10 * var(--dot, 2px)) calc(24 * var(--dot, 2px)); padding: calc(16 * var(--dot, 2px)) 0 calc(14 * var(--dot, 2px)); }
+  .console-keys button.knob { width: calc(var(--disc) * var(--dot, 2px)); height: calc(var(--disc) * var(--dot, 2px)); border-radius: 50%; }
+  /* 점이 굵어 보이는 작은 화면에서는 줄여서 판과 양옆을 덜 가린다 */
+  .console.compact .console-keys { --body: 200; --bar: 100; --disc: 40; }
+  .console.compact.from-bottom .console-keys { column-gap: calc(14 * var(--dot, 2px)); }
+  .console-keys button.cancel { grid-column: 1 / -1; width: calc(68 * var(--dot, 2px)); height: calc(20 * var(--dot, 2px)); }
+}

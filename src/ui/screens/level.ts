@@ -13,6 +13,7 @@ import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
+import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
@@ -190,13 +191,15 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // 메뉴: 넓은 화면에서 Esc를 누르거나 'Menu'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
-  const resumeBtn = h('button', { class: 'link', type: 'button', onclick: () => closeMenu() }, ui.resume);
-  const menu = h('div', { class: 'pause-menu', role: 'dialog', 'aria-label': ui.menu, hidden: true },
-    h('nav', { class: 'topbar-nav' },
+  const resumeBtn = h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume);
+  const menu = createConsole({
+    from: 'top', label: ui.menu, dim: MENU_DIM, main: resumeBtn, onCancel: () => closeMenu(),
+    keys: h('nav', { class: 'topbar-nav' },
       resumeBtn,
-      h('button', { class: 'link', type: 'button', onclick: () => go('contents') }, ui.contents),
-      h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
-      h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
+      h('button', { type: 'button', onclick: () => go('contents') }, ui.contents),
+      h('button', { type: 'button', onclick: () => go('options') }, ui.options),
+      h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
+  });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton);
   const levelTitle = h('header', { class: 'level-title' },
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
@@ -230,7 +233,7 @@ export function levelScreen(lv: LevelDef): Screen {
       ),
     ),
     overlay,
-    menu,
+    menu.el,
   );
 
   // ---------- 배경의 기계 ----------
@@ -256,36 +259,26 @@ export function levelScreen(lv: LevelDef): Screen {
     relightRequest = requestAnimationFrame(() => {
       relightRequest = 0;
       if (disposed) return;
-      const open = !menu.hidden;
-      const board = around([open ? menu.firstElementChild! : view.page ?? sheet], open ? 24 : 0);
+      const board = around([view.page ?? sheet], 0);
       if (!board) return;
-      const talking = !open && getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board, sheet: open || !view.photo, words: talking ? around(status.children, 8) : null });
+      const talking = getComputedStyle(status).visibility !== 'hidden';
+      machine.light({ board, sheet: !view.photo, words: talking ? around(status.children, 8) : null });
     });
   }
   const sizes = new ResizeObserver(relight);
   const words = new MutationObserver(relight);
   if (machine) {
-    sizes.observe(sheet); sizes.observe(view.page ?? view.el); sizes.observe(status); sizes.observe(menu);
+    sizes.observe(sheet); sizes.observe(view.page ?? view.el); sizes.observe(status);
     words.observe(status, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', relight);
   }
 
   function openMenu() {
-    if (proof || !menu.hidden || modalOpen || wakeEl || closingEyes || !matchMedia('(min-width: 1000px)').matches) return;
+    if (proof || menu.isOpen || modalOpen || wakeEl || closingEyes || !matchMedia('(min-width: 1000px)').matches) return;
     closeTreeMenu();
-    menu.hidden = false;
-    el.classList.add('paused');
-    machine?.hideWords(true); machine?.rest('menu'); relight();
-    resumeBtn.focus({ preventScroll: true });
+    menu.open();
   }
-  function closeMenu() {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    el.classList.remove('paused');
-    machine?.hideWords(false); machine?.rest(); relight();
-  }
-
+  function closeMenu() { menu.close(); }
 
   /** 수 번호 칸 폭을 가장 긴 번호(예: "112.")에 맞춘다. 100수가 넘으면 번호가 수와 겹치지 않게 */
   function fitMoveNumbers() {
@@ -947,6 +940,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 답 고르기 ----------
   /** 고르는 즉시 증명이 시작된다. 이 창을 여는 것(정답 선택)이 한 번 더 누르는 확인 역할을 한다. */
   function showAnswerSheet() {
+    if (matchMedia('(min-width: 1000px)').matches) { showAnswerConsole(); return; }
     let close = () => {};
     const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); enterDark(v); } },
       ui.challenge(sideWord(v === 'FIRST' ? 0 : 1)));
@@ -954,6 +948,22 @@ export function levelScreen(lv: LevelDef): Screen {
       h('div', { class: 'row' }, pick('FIRST'), pick('SECOND')),
       h('button', { class: 'btn wide', onclick: () => close() }, ui.cancel),
     ), { sheet: true, dismissible: true });
+  }
+
+  /** 넓은 화면에서는 아래에서 콘솔이 올라온다. 판을 보면서 고를 수 있게 뒤는 그대로 둔다 */
+  let answers: { cancel(): void; dispose(): void } | null = null;
+  function showAnswerConsole() {
+    if (answers || modalOpen) return;
+    modalOpen = true;
+    const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); answers = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
+    const pick = (v: Answer, side: Player) => h('button', { class: 'knob', type: 'button', 'aria-label': ui.challenge(sideWord(side)), onclick: () => leave(() => enterDark(v)) }, sideWord(side));
+    const panel = createConsole({
+      from: 'bottom', label: ui.submit, onCancel: () => leave(),
+      keys: h('div', {}, pick('FIRST', 0), pick('SECOND', 1), h('button', { class: 'cancel', type: 'button', onclick: () => leave() }, ui.cancel)),
+    });
+    answers = { cancel: () => leave(), dispose: panel.dispose };
+    el.append(panel.el);
+    panel.open();
   }
 
   // ---------- 증명 모드 ----------
@@ -1122,7 +1132,8 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 키보드 ----------
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
-    if (!menu.hidden) { if (e.key === 'Escape') closeMenu(); return; }
+    if (menu.isOpen) { if (e.key === 'Escape') closeMenu(); return; }
+    if (answers) { if (e.key === 'Escape') answers.cancel(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === 'Escape') { openMenu(); return; }
@@ -1174,6 +1185,7 @@ export function levelScreen(lv: LevelDef): Screen {
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
       sides?.dispose();
+      menu.dispose(); answers?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

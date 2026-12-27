@@ -30,8 +30,6 @@ export interface ContentsMachine {
   /** 줄이 밝은 자리에 들어오게 굴린다 */
   show(row: number, center?: boolean): void;
   toEnd(end: 'top' | 'bottom'): void;
-  /** 글을 지우고 가운데를 비운다 */
-  blank(on: boolean): void;
   dispose(): void;
 }
 
@@ -111,7 +109,7 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
   let picture = context.createImageData(1, 1), pixels = new Uint32Array(1), screen = new Uint8Array(1), colors = new Uint32Array(3);
   let dot = 1, height = 540, wide = 960, offsetX = 0, offsetY = 0;
   let top = 0, target = 0, wanted = 0, speed = 0, last = 0, drawnTop = NaN;
-  let marked: number | null = null, empty = false, dirty = true, request = 0, disposed = false;
+  let marked: number | null = null, dirty = true, request = 0, disposed = false;
 
   function measure() {
     const dpr = window.devicePixelRatio || 1, unit = unitSize(window.innerWidth, window.innerHeight), device = Math.max(2, Math.round(unit * dpr / 50));
@@ -144,20 +142,16 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
   function draw() {
     const s = scene!, { tone, rim, link: links } = things!, at = Math.round(top);
     screen.set(s.base);
-    const row = marked === null || empty ? null : page.rows[marked], bar0 = row ? row.y + 2 : -1, bar1 = row ? row.y + ROW - 2 : -1;
+    const row = marked === null ? null : page.rows[marked], bar0 = row ? row.y + 2 : -1, bar1 = row ? row.y + ROW - 2 : -1;
     for (let y = Math.max(0, -at), end = Math.min(page.height, height - at); y < end; y++) for (let x = 0; x < PANEL; x++) {
       const sx = s.left + x;
       if (sx < 0 || sx >= wide) continue;
       const i = y * PANEL + x, o = (y + at) * wide + sx, light = s.light[o];
       if (rim[i] === 2) { screen[o] = INK; continue; }
-      const written = !empty && letters![i] === 1;
+      const written = letters![i] === 1;
       if (y >= bar0 && y < bar1 && x >= MARGIN && x < PANEL - MARGIN) { screen[o] = written ? LIGHT : INK; continue; }
-      let v = tone[i];
-      if (empty && !rim[i]) { // 메뉴가 놓일 자리
-        const far = Math.hypot(Math.max(0, Math.abs(sx - wide / 2) - 90), Math.max(0, Math.abs(y + at - height / 2) - 90)) / 50;
-        if (far < 1) v += (1.1 - v) * (1 - far * far * (3 - 2 * far));
-      }
-      screen[o] = written || (v * light < COARSE[(y & 3) << 2 | x & 3] && !(!empty && clear![i] && light > .82)) ? INK : PAPER;
+      const v = tone[i];
+      screen[o] = written || (v * light < COARSE[(y & 3) << 2 | x & 3] && !(clear![i] && light > .82)) ? INK : PAPER;
     }
     page.wheels.forEach((y, i) => {
       if (i) for (const x of [s.left, s.left + PANEL]) { const bar = links[i - 1]; put(bar, x - 11, Math.round(at + (y + page.wheels[i - 1]) / 2 - bar.height / 2) + PAD, s); }
@@ -241,7 +235,6 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
       else if (Math.abs(y) > reach) moveTo(target - y + Math.sign(y) * reach);
     },
     toEnd(end) { moveTo(end === 'top' ? Infinity : -Infinity); },
-    blank(on) { empty = on; redraw(); },
     dispose() { disposed = true; cancelAnimationFrame(request); window.removeEventListener('resize', resize); },
   };
 }

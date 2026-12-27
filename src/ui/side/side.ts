@@ -28,7 +28,7 @@ export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, button
   .then(([tread, rust, button, beam, hex, nut, rules, tape]) => ({ tread, rust, button, beam, hex, nut, rules, tape })));
 
 /** 찍은 점을 캔버스에 옮긴다. part를 주면 그 네모만 */
-export function show(target: HTMLCanvasElement, { dots, width, height }: Painter, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
+export function show(target: HTMLCanvasElement, { dots, width, height }: { dots: Uint8Array; width: number; height: number }, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
   const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
   const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light')], context = target.getContext('2d')!;
   if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }

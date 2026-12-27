@@ -9,6 +9,7 @@ import truthSprite from '../../assets/truth.svg?sprite';
 import { MARGIN, PANEL, ROW, roman, type Page } from '../contents/layout';
 import type { Writing } from '../contents/drawing';
 import { createContentsMachine, warmContents } from '../contents/machine';
+import { MENU_DIM, createConsole } from '../console/console';
 import { h } from '../dom';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 
@@ -68,26 +69,25 @@ function machineScreen(): Screen {
   machine.page.rows.forEach((row, i) => buttons[i].style.setProperty('--y', String(row.y)));
 
   const t = truth(), soul = progress.soul();
-  const resume = h('button', { class: 'link', type: 'button', onclick: () => closeMenu() }, ui.resume);
-  const menu = h('div', { class: 'pause-menu', role: 'dialog', 'aria-label': ui.menu, hidden: true },
-    h('nav', { class: 'topbar-nav' }, resume,
-      h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
-      h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
+  const resume = h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume);
+  const menu = createConsole({
+    from: 'top', label: ui.menu, dim: MENU_DIM, main: resume, onCancel: () => closeMenu(),
+    keys: h('nav', { class: 'topbar-nav' }, resume,
+      h('button', { type: 'button', onclick: () => go('options') }, ui.options),
+      h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
+  });
   const hud = h('div', { class: 'toc-hud' },
     h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton),
     h('div', { class: 'toc-badges' }, truthBadge(t, { label: ui.truth(t) }), soulBadge(soul, { label: ui.soul(soulNumber(soul)) })));
-  const el = h('div', { class: 'screen contents-screen' }, machine.el, rows, hud, menu);
+  const el = h('div', { class: 'screen contents-screen' }, machine.el, rows, hud, menu.el);
 
-  function openMenu() {
-    menu.hidden = false; el.classList.add('paused'); machine.blank(true); machine.mark(null);
-    resume.focus({ preventScroll: true });
-  }
-  function closeMenu() { menu.hidden = true; el.classList.remove('paused'); machine.blank(false); }
+  function openMenu() { machine.mark(null); menu.open(); }
+  function closeMenu() { menu.close(); point(); }
 
   // 가리킨 줄: 판이 움직이면 마우스 밑의 줄도 바뀐다. 키보드로 고른 줄이 있으면 그것을 따른다
   let mouse: { x: number; y: number } | null = null;
   function point() {
-    if (!menu.hidden) return;
+    if (menu.isOpen) return;
     const chosen = buttons.findIndex((b) => b.matches(':focus-visible'));
     const box = rows.getBoundingClientRect(), inside = mouse && mouse.x >= box.left + MARGIN * machine.size().dot && mouse.x < box.left + (PANEL - MARGIN) * machine.size().dot;
     const under = inside ? machine.rowAt(mouse!.y) : null;
@@ -97,13 +97,13 @@ function machineScreen(): Screen {
   const leave = () => { mouse = null; point(); };
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
-    if (menu.hidden && e.deltaY) machine.roll(e.deltaMode === 1 ? e.deltaY * 36 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY);
+    if (!menu.isOpen && e.deltaY) machine.roll(e.deltaMode === 1 ? e.deltaY * 36 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY);
   };
   rows.addEventListener('focusin', (e) => { const i = buttons.indexOf(e.target as HTMLButtonElement); if (i >= 0 && buttons[i].matches(':focus-visible')) { mouse = null; machine.show(i); } point(); });
   rows.addEventListener('focusout', () => point());
   function key(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.preventDefault(); if (menu.hidden) openMenu(); else closeMenu(); return; }
-    if (!menu.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (menu.isOpen) closeMenu(); else openMenu(); return; }
+    if (menu.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
     const page = window.innerHeight * .5;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const step = e.key === 'ArrowDown' ? 1 : -1, at = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -121,7 +121,7 @@ function machineScreen(): Screen {
   window.addEventListener('keydown', key); media.addEventListener('change', swap);
   return {
     el,
-    dispose() { machine.dispose(); window.removeEventListener('keydown', key); media.removeEventListener('change', swap); },
+    dispose() { machine.dispose(); menu.dispose(); window.removeEventListener('keydown', key); media.removeEventListener('change', swap); },
   };
 }
 

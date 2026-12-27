@@ -20,10 +20,9 @@ const ORIGIN = [-5.37, -5.07] as const;
 const TICK_EVERY = 800, RING_PER_TICK = .15;
 /** 도전에서 빛이 넓어지는 데 걸리는 시간, 다 넓어진 뒤 돌기 시작하기까지(ms) */
 const WAKE_MS = 560, WAKE_REST = 400;
-/** 빛이 닿는 거리. 연구 화면은 양옆 글이 읽히게 좁고, 메뉴에서는 기계가 다 보인다 */
-const REACH = { study: .45, challenge: .66, menu: 1.1 } as const;
-export type Reach = keyof typeof REACH;
-/** 도전과 메뉴에서는 판 위의 어둠이 이만큼 넓어져 화면 밖으로 물러난다 */
+/** 빛이 닿는 거리. 연구 화면은 양옆 글이 읽히게 좁다 */
+const REACH = { study: .45, challenge: .66 } as const;
+/** 도전에서는 판 위의 어둠이 이만큼 넓어져 화면 밖으로 물러난다 */
 const SHADE_OPEN = 3;
 /** 부품 그림의 정밀도: 1단위에 몇 점인지 */
 const RESOLUTION = 100;
@@ -50,8 +49,8 @@ export interface Machine {
   wake(): void;
   /** 바로 멈춘다. settle이면 돌던 한 칸을 마저 돌고 걸린다 */
   stop(settle: boolean): void;
-  /** 멈추고 빛이 닿는 거리를 바로 바꾼다 */
-  rest(reach?: Reach): void;
+  /** 멈추고 연구 화면의 빛으로 바로 돌아간다 */
+  rest(): void;
   dispose(): void;
 }
 
@@ -424,8 +423,8 @@ export function createMachine(): Machine | null {
       else if (performance.now() - tickAt >= TICK_MS) { tickFrom = clock; tickAt = performance.now(); }
       schedule();
     },
-    rest(reach = 'study') {
-      running = false; waking = tickAt = 0; tickFrom = clock; spread = REACH[reach];
+    rest() {
+      running = false; waking = tickAt = 0; tickFrom = clock; spread = REACH.study;
       lightDirty = true; schedule();
     },
     dispose() {

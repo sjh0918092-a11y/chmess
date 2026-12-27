@@ -6,8 +6,8 @@ import { h } from '../dom';
 import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
 import type { Box, Painter } from '../side/paint';
-import { materials, show } from '../side/side';
-import { FLANK, LETTERS, castShadow, lay, layPart, paintBody, paintKey, rails, type Key, type Layer, type Look } from './parts';
+import { loadWords, mark, materials, show } from '../side/side';
+import { FLANK, LETTERS, TAG_RISE, castShadow, lay, layPart, paintBody, paintKey, paintTag, rails, type Key, type Layer, type Look } from './parts';
 
 /** 막대가 들어오는 시간, 콘솔이 뒤따라 떠나는 때, 다 나가는 시간(초) */
 const RAIL_TIME = .2, FOLLOW = .13, LEAVE = .3;
@@ -30,17 +30,17 @@ export interface Console {
 }
 export interface ConsoleOptions {
   from: 'top' | 'bottom'; label: string;
-  /** 버튼을 담은 요소. 크기와 버튼 자리는 스타일이 정한다(길이의 단위는 --dot). 둥근 버튼에는 knob을 붙인다 */
+  /** 버튼을 담은 요소. 크기와 버튼 자리는 스타일이 정한다(길이의 단위는 --dot). 둥근 버튼에는 knob을 붙인다. tag가 있으면 콘솔 위로 튀어나온 판에 그 글을 적는다 */
   keys: HTMLElement;
   /** 뒤를 어둡게 한다(0~1) */
   dim?: number;
-  /** 값(data-cost)이 있는 버튼에 함께 찍는 아이콘 */
+  /** tag의 글 앞에 찍는 아이콘 */
   icon?: Icon;
   /** 바깥을 누르거나 Esc를 눌렀을 때 */
   onCancel(): void;
 }
 
-interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Layer; face: Painter & { left: number; top: number }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
+interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Layer; face: Painter & { left: number; top: number }; /** 버튼을 놓기 전의 그림 */ bare: { dots: Uint8Array; tones: Uint8Array }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
 
 export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: ConsoleOptions): Console {
   const canvas = h('canvas', { class: 'console-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
@@ -61,7 +61,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
 
   /** 자리를 재고 부품을 만든다 */
   async function build() {
-    const [m] = await Promise.all([materials(), ...Object.values(LETTERS).map((font) => document.fonts.load(font, '가'))]);
+    const [m] = await Promise.all([materials(), loadWords(), ...Object.values(LETTERS).map((font) => document.fonts.load(font, '가'))]);
     if (disposed || state === 'shut') return;
     const grid = dotGrid(), place = (y: number) => { keys.style.transform = `translateY(${y}px)`; };
     el.style.setProperty('--dot', `${grid.dot}px`); el.classList.toggle('compact', grid.screen.unit < COMPACT);
@@ -71,16 +71,25 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
     keys.style.left = `${grid.left + x0 * grid.dot}px`; keys.style.top = `${grid.top + y0 * grid.dot}px`;
     const pair = tall > 170, wheels = pair ? [Math.round((tall - WHEEL_STEP) / 2), Math.round((tall + WHEEL_STEP) / 2)] : [Math.round(tall / 2)];
     const rack = rails(body, from, grid.height), width = w + FLANK * 2;
+    const face = paintBody(body, grid.screen, m), tag = keys.querySelector<HTMLElement>('.tag'), rise = tag ? TAG_RISE : 0;
+    const plate = tag ? paintTag(face, body, tag.textContent ?? '', icon) : null;
     scene = {
-      grid, body, rail: rack, shadow: castShadow(body), face: paintBody(body, grid.screen, m), wheels, links: pair ? [link(WHEEL_STEP - 2 * RADIUS + 34, 40)] : [], looks: [],
-      out: { width, height: grid.height, left: x0 - FLANK, top: 0, dots: new Uint8Array(width * grid.height) },
-      far: sign * (from === 'top' ? body.y1 + 50 : grid.height - body.y0 + 40), railFar: sign * (from === 'top' ? rack.top + rack.height + 8 : grid.height - rack.top + 8),
+      grid, body, rail: rack, shadow: castShadow(body, plate), face, bare: { dots: face.dots.slice(), tones: face.tones.slice() }, wheels, links: pair ? [link(WHEEL_STEP - 2 * RADIUS + 34, 40)] : [], looks: [],
+      out: { width, height: grid.height, left: x0 - FLANK, top: 0, dots: new Uint8Array(width * grid.height), tones: new Uint8Array(width * grid.height) },
+      far: sign * (from === 'top' ? body.y1 + 50 : grid.height - body.y0 + rise + 40), railFar: sign * (from === 'top' ? rack.top + rack.height + 8 : grid.height - rack.top + 8),
     };
     Object.assign(canvas.style, { width: `${width * grid.dot}px`, height: `${grid.height * grid.dot}px`, left: `${grid.left + (x0 - FLANK) * grid.dot}px`, top: `${grid.top}px` });
     if (state === 'opening' && !began) { rail = scene.railFar; slide = scene.far; start = { rail, slide }; }
     dirty = true; schedule();
   }
 
+  /** 버튼과 그 그림자를 지운다. 그림자는 겹쳐 그리면 자꾸 짙어진다 */
+  function wipe({ face, bare }: Scene, b: Box) {
+    for (let y = Math.max(0, b.y0 - 4 - face.top); y < Math.min(face.height, b.y1 + 6 - face.top); y++) {
+      const from = y * face.width + Math.max(0, b.x0 - 8 - face.left), to = y * face.width + Math.min(face.width, b.x1 + 5 - face.left);
+      face.dots.set(bare.dots.subarray(from, to), from); face.tones.set(bare.tones.subarray(from, to), from);
+    }
+  }
   /** 달라진 버튼만 다시 그린다 */
   function paintKeys(s: Scene): boolean {
     const list = buttons(), chosen = (byKey ? list.find((b) => b === document.activeElement) : list.find((b) => b.matches(':hover'))), at = keys.getBoundingClientRect(), { dot } = s.grid;
@@ -88,17 +97,18 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
     list.forEach((b, i) => {
       const r = b.getBoundingClientRect(), x0 = s.body.x0 + Math.round((r.left - at.left) / dot), y0 = s.body.y0 + Math.round((r.top - at.top) / dot);
       const look: Look = b.disabled ? 'off' : b === pressed ? 'press' : b === chosen ? 'hot' : 'on';
-      const key: Key = { box: { x0, y0, x1: x0 + Math.round(r.width / dot), y1: y0 + Math.round(r.height / dot) }, round: b.classList.contains('knob'), words: b.textContent ?? '', look, cost: b.dataset.cost }, id = JSON.stringify(key);
+      const key: Key = { box: { x0, y0, x1: x0 + Math.round(r.width / dot), y1: y0 + Math.round(r.height / dot) }, round: b.classList.contains('knob'), words: b.textContent ?? '', look }, id = JSON.stringify(key);
       if (s.looks[i] === id) return;
       s.looks[i] = id; changed = true;
-      paintKey(s.face, key, i, icon);
+      wipe(s, key.box);
+      paintKey(s.face, key, i, key.round ? mark(key.words, Math.round((key.box.y1 - key.box.y0) * .59)) : undefined);
     });
     return changed;
   }
 
   function draw(s: Scene) {
     const { out, body, wheels, rail: rack } = s, dy = Math.round(slide), ry = Math.round(rail), center = (w: number) => body.y0 + w + dy;
-    out.dots.fill(0);
+    out.dots.fill(0); out.tones!.fill(0);
     lay(out, s.shadow, dy); lay(out, rack, ry); lay(out, s.face, dy);
     s.links.forEach((bar) => { for (const x of [body.x0, body.x1]) layPart(out, bar, x - 11, Math.round((center(wheels[0]) + center(wheels[1]) - bar.height) / 2) + PAD, rack, ry); });
     // 막대도 움직이므로, 톱니는 막대에 대해 간 만큼 돈다

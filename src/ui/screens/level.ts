@@ -992,7 +992,7 @@ export function levelScreen(lv: LevelDef): Screen {
     label: string;
     /** 읽어 주는 버튼 이름 */
     name(side: string): string;
-    /** 고르면 내는 영혼. 낼 수 없으면 버튼이 꺼지고 이유가 적힌다 */
+    /** 고르면 내는 영혼. 콘솔 위로 튀어나온 판에 한 번만 적는다. 낼 수 없으면 버튼이 꺼진다 */
     cost?: { value: number; label: string; short: string | null };
     pick(side: Player, leave: (next?: () => void) => void): void;
     cancel?(): void;
@@ -1002,13 +1002,13 @@ export function levelScreen(lv: LevelDef): Screen {
     const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); chooser = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
     const back = () => { cancel(); leave(); };
     const button = (side: Player) => h('button', {
-      class: 'knob', type: 'button', disabled: !!cost?.short, 'data-cost': cost ? String(cost.value) : undefined,
-      'aria-label': cost ? `${name(sideWord(side))}, ${cost.label}` : name(sideWord(side)), onclick: () => pick(side, leave),
+      class: 'knob', type: 'button', disabled: !!cost?.short,
+      'aria-label': cost ? `${name(sideWord(side))}, ${cost.short ?? cost.label}` : name(sideWord(side)), onclick: () => pick(side, leave),
     }, sideWord(side));
     const panel = createConsole({
       from: 'bottom', label, icon: soulSprite, onCancel: back,
-      keys: h('div', { class: cost ? 'paid' : '' }, button(0), button(1),
-        cost?.short ? h('p', { class: 'note' }, cost.short) : null,
+      keys: h('div', {}, button(0), button(1),
+        cost ? h('p', { class: 'tag' }, String(cost.value)) : null,
         h('button', { class: 'cancel', type: 'button', onclick: back }, ui.cancel)),
     });
     chooser = { cancel: back, dispose: panel.dispose };

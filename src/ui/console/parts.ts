@@ -3,18 +3,20 @@ import { MODULE, PITCH, RACK_START, RADIUS } from '../contents/layout';
 import { PAD, SHADOW, STEEL as SOLID, TOOTH, blur, fill, grain, iron, type Sprite } from '../contents/drawing';
 import { threshold } from '../photoBoard';
 import type { Sprite as Icon } from '../sprite';
-import { INK, LIGHT, LIT, STEEL, createPainter, type Box, type Materials, type Painter } from '../side/paint';
+import { INK, LIGHT, LIT, PAPER, STEEL, createPainter, type Box, type Mark, type Materials, type Painter } from '../side/paint';
 
 /** 콘솔 옆으로 톱니와 막대가 차지하는 폭(점) */
 export const FLANK = 70;
 /** 막대의 폭과, 막대가 콘솔 끝을 지나 더 뻗은 길이 */
 const RAIL = 22, REST = 34;
+/** 안내판이 콘솔 위로 튀어나온 높이 */
+export const TAG_RISE = 21;
 const limit = (x: number, y: number) => threshold(x, y);
 
 export type Look = 'on' | 'hot' | 'press' | 'off';
-export interface Key { box: Box; round: boolean; words: string; look: Look; /** 이름 밑에 아이콘과 함께 적는 값 */ cost?: string }
+export interface Key { box: Box; round: boolean; words: string; look: Look }
 /** 왼쪽 위가 (left, top)인 점 그림 */
-export interface Layer { width: number; height: number; left: number; top: number; dots: Uint8Array }
+export interface Layer { width: number; height: number; left: number; top: number; dots: Uint8Array; /** 종이의 톤. 콘솔의 쇠는 점 그대로 둔다 */ tones?: Uint8Array }
 
 /** 막대 두 줄. 콘솔이 드나드는 쪽 화면 끝에서 콘솔을 조금 지난 곳까지 뻗는다 */
 export function rails(body: Box, from: 'top' | 'bottom', screenHeight: number): Layer {
@@ -40,7 +42,7 @@ export function rails(body: Box, from: 'top' | 'bottom', screenHeight: number): 
 
 /** 쇠테를 두르고 체크 철판을 댄 몸통. 버튼은 아직 없다 */
 export function paintBody(body: Box, screen: { width: number; height: number; unit: number }, m: Materials): Painter & { left: number; top: number } {
-  const left = body.x0 - 12, top = body.y0 - 4, p = createPainter(body.x1 - body.x0 + 16, body.y1 - body.y0 + 16, left, top, screen, m);
+  const left = body.x0 - 12, top = body.y0 - TAG_RISE - 4, p = createPainter(body.x1 - body.x0 + 16, body.y1 - top + 12, left, top, screen, m);
   p.rust(body, 3, { face: .3, gain: 1.9, depth: 7 });
   const inner: Box = { x0: body.x0 + 13, y0: body.y0 + 13, x1: body.x1 - 13, y1: body.y1 - 13 };
   p.hole(inner); p.tread({ x0: inner.x0 + 2, y0: inner.y0 + 1, x1: inner.x1 - 1, y1: inner.y1 - 2 }, 6, true);
@@ -50,46 +52,56 @@ export function paintBody(body: Box, screen: { width: number; height: number; un
 
 const pen = () => (sheet ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!);
 let sheet: CanvasRenderingContext2D | null = null;
-/** 글자를 찍는다. 먹 글자는 붙은 먹점을 지운다 */
-function letter(p: Painter, words: string, cx: number, cy: number, font: string, size: number, color: number, face: number) {
+/** 글자를 찍는다 */
+function letter(p: Painter, words: string, cx: number, cy: number, font: string, size: number, color: number) {
   const context = pen();
   context.font = font;
   const w = Math.ceil(context.measureText(words).width), width = w + 4, height = size + 10;
   context.canvas.width = width; context.canvas.height = height; context.font = font; context.fillText(words, 2, size + 2);
-  const { data } = context.getImageData(0, 0, width, height), on = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 127;
-  const x0 = Math.round(cx - w / 2) - 2, y0 = Math.round(cy + size * .37) - size - 2;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    if (on(x, y)) { p.set(x0 + x, y0 + y, color); continue; }
-    const beside = on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1);
-    if (color === INK && beside) p.set(x0 + x, y0 + y, face);
-  }
+  const { data } = context.getImageData(0, 0, width, height), x0 = Math.round(cx - w / 2) - 2, y0 = Math.round(cy + size * .37) - size - 2;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] > 127) p.set(x0 + x, y0 + y, color);
 }
-export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11', round: '24px Galmuri11' } as const;
+export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11' } as const;
 
-/** 버튼 하나를 제자리에 다시 그린다 */
-export function paintKey(p: Painter, { box: b, round, words, look, cost }: Key, seed: number, icon?: Icon) {
+/** 콘솔 위 테두리에 덧대어 위로 튀어나온 쇠판과, 거기 볼트로 박은 종이. 아이콘과 글을 한 줄로 적는다. 쇠판의 자리를 돌려준다 */
+export function paintTag(p: Painter, body: Box, words: string, icon?: Icon): Box {
+  const context = pen(), size = Math.max(16, icon?.height ?? 0), x = icon ? icon.width + 6 : 0;
+  context.font = LETTERS.bar;
+  const width = x + Math.ceil(context.measureText(words).width);
+  context.canvas.width = width; context.canvas.height = size; context.font = LETTERS.bar; context.textBaseline = 'middle'; context.fillText(words, x, size / 2 + 1);
+  const { data } = context.getImageData(0, 0, width, size), ink = Float32Array.from({ length: width * size }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0));
+  if (icon) {
+    const bytes = atob(icon.bits), top = (size - icon.height) >> 1;
+    for (let v = 0; v < icon.height; v++) for (let u = 0; u < icon.width; u++) { const n = v * icon.width + u; if (bytes.charCodeAt(n >> 3) & (1 << (n & 7))) ink[(v + top) * width + u] = 1; }
+  }
+  const cx = Math.round((body.x0 + body.x1) / 2), half = Math.ceil(width / 2) + 29, plate: Box = { x0: cx - half, y0: body.y0 - TAG_RISE, x1: cx + half, y1: body.y0 + 13 };
+  p.rust(plate, 41, { face: .3, gain: 1.9, depth: 5 });
+  p.label(cx, body.y0 - 5, { width, height: size, ink });
+  return plate;
+}
+
+/** 버튼 하나를 제자리에 다시 그린다. 둥근 단추에는 붓글씨(mark)를 바로 쓴다 */
+export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: number, mark?: Mark) {
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   if (round) {
     p.knob(cx, cy, (b.x1 - b.x0) / 2, look);
-    const sink = look === 'press' ? 1 : 0;
-    const large = b.x1 - b.x0 > 56, x = cx - sink, y = cy + sink, color = look === 'off' ? STEEL : INK, face = look === 'on' ? LIT : LIGHT;
-    letter(p, words, x, y - (cost && icon ? (large ? 9 : 8) : 0), large ? LETTERS.round : LETTERS.bar, large ? 24 : 15, color, face);
-    if (!cost || !icon) return;
-    const bytes = atob(icon.bits), x0 = Math.round(x - (icon.width + 11) / 2), y0 = Math.round(y + (large ? 5 : 1)), on = (u: number, v: number) => u >= 0 && v >= 0 && u < icon.width && v < icon.height && (bytes.charCodeAt((v * icon.width + u) >> 3) & (1 << ((v * icon.width + u) & 7))) !== 0;
-    for (let v = -1; v <= icon.height; v++) for (let u = -1; u <= icon.width; u++) p.set(x0 + u, y0 + v, on(u, v) ? color : color === INK ? face : INK);
-    letter(p, cost, x0 + icon.width + 7, y0 + icon.height / 2, LETTERS.small, 12, color, face);
+    if (!mark) return;
+    const sink = look === 'press' ? 1 : 0, { width: w, height: h, ink } = mark, x0 = Math.round(cx - w / 2) - sink, y0 = Math.round(cy - h / 2) + sink;
+    // 획만 얹는다. 둘레의 점을 비우면 글자에 외곽선을 두른 것처럼 보인다
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] > .3 + .4 * limit(x0 + x, y0 + y)) p.set(x0 + x, y0 + y, look === 'off' ? STEEL : INK);
     return;
   }
   const lit = look === 'hot' || look === 'press', small = b.y1 - b.y0 < 26;
   p.rust(b, 11 + seed * 3, lit ? { face: look === 'press' ? .7 : .9, gain: .8, depth: 3 } : { face: .24, gain: 1.5, depth: 3 });
   if (lit) for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (p.get(x, y) === STEEL) p.set(x, y, LIT);
-  letter(p, words, cx, cy, small ? LETTERS.small : LETTERS.bar, small ? 12 : 15, lit ? INK : LIGHT, LIT);
+  letter(p, words, cx, cy, small ? LETTERS.small : LETTERS.bar, small ? 12 : 15, lit ? INK : LIGHT);
 }
 
-/** 콘솔이 뒤에 드리우는 부드러운 그림자 */
-export function castShadow(body: Box): Layer {
+/** 콘솔이 뒤에 드리우는 부드러운 그림자. plate는 위로 튀어나온 안내판이다 */
+export function castShadow(body: Box, plate: Box | null = null): Layer {
   const left = body.x0 - FLANK, top = body.y0 - 30, width = body.x1 - body.x0 + FLANK * 2, height = body.y1 - body.y0 + 70, value = new Float32Array(width * height);
   for (let y = body.y0 + 12 - top; y < body.y1 + 12 - top; y++) value.fill(1, y * width + FLANK - 42, y * width + width - FLANK + 18);
+  if (plate) for (let y = plate.y0 + 8 - top; y < body.y0 + 12 - top; y++) value.fill(1, y * width + plate.x0 - left - 10, y * width + plate.x1 - left);
   const soft = blur({ width, height, value }, 9).value;
   return { width, height, left, top, dots: Uint8Array.from(soft, (v, i) => (v * .85 > 1 - limit(left + i % width, top + Math.floor(i / width)) ? INK : 0)) };
 }
@@ -98,7 +110,7 @@ export function castShadow(body: Box): Layer {
 export function lay(to: Layer, from: Layer, dy: number) {
   const across = from.left - to.left, down = from.top + dy - to.top;
   const x0 = Math.max(0, -across), x1 = Math.min(from.width, to.width - across);
-  for (let y = Math.max(0, -down), end = Math.min(from.height, to.height - down); y < end; y++) for (let x = x0, i = y * from.width + x0, o = (y + down) * to.width + x0 + across; x < x1; x++, i++, o++) if (from.dots[i]) to.dots[o] = from.dots[i];
+  for (let y = Math.max(0, -down), end = Math.min(from.height, to.height - down); y < end; y++) for (let x = x0, i = y * from.width + x0, o = (y + down) * to.width + x0 + across; x < x1; x++, i++, o++) if (from.dots[i]) { to.dots[o] = from.dots[i]; if (to.tones) to.tones[o] = from.tones && from.dots[i] === PAPER ? from.tones[i] : 0; }
 }
 /** 톱니나 이음대를 놓는다. 막대의 이와 겹치는 점은 막대에 양보해, 맞물린 틈이 보이게 한다 */
 export function layPart(to: Layer, { width, height, kind, tone }: Sprite, x0: number, y0: number, rack: Layer, slide: number) {

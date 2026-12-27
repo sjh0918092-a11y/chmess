@@ -10,6 +10,8 @@ import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
 import challengeUrl from '../../assets/side/word-challenge.webp';
+import firstUrl from '../../assets/side/word-first.webp';
+import secondUrl from '../../assets/side/word-second.webp';
 import { ui } from '../../content/ko/ui';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
@@ -33,12 +35,13 @@ let stock: Promise<Materials> | null = null;
 export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, screwsUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
   .then(([tread, rust, button, beam, hex, nut, screws, rules, tape]) => ({ tread, rust, button, beam, hex, nut, screws, rules, tape })));
 
-/** 직접 써서 찍은 글씨(art-source/side/words.py). 없는 말은 갈무리로 적는다 */
-const WORDS: Record<string, string> = { [ui.submit]: challengeUrl };
+/** 직접 써서 찍은 글씨(art-source/side/words.py). 선공과 후공은 첫 자만 썼다. 없는 말은 갈무리로 적는다 */
+const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
 const written = new Map<string, HTMLImageElement>();
-const loadWords = () => Promise.all(Object.entries(WORDS).map(async ([word, url]) => { written.set(word, await loadImage(url)); }));
+let writing: Promise<unknown> | null = null;
+export const loadWords = () => (writing ??= Promise.all(Object.entries(WORDS).map(async ([word, url]) => { written.set(word, await loadImage(url)); })));
 /** 이름표에 얹을 글씨. 높이가 size점이다 */
-function mark(word: string, size: number): Mark {
+export function mark(word: string, size: number): Mark {
   const image = written.get(word), canvas = h('canvas', {}), context = canvas.getContext('2d', { willReadFrequently: true })!, font = '700 24px Galmuri11';
   context.font = font;
   const width = image ? Math.round(image.naturalWidth / image.naturalHeight * size) : Math.ceil(context.measureText(word).width);

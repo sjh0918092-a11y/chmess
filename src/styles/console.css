@@ -18,14 +18,14 @@
   .console-keys .fullscreen-control { display: block; position: static; height: calc(30 * var(--dot, 2px)); }
   .console-keys .fullscreen-message:not([hidden]) { left: 50%; right: auto; top: 100%; transform: translateX(-50%); width: max-content; max-width: 90vw; border: 0; background: #10150f; color: #d2d8bd; }
 
-  /* 도전: 선공과 후공은 도전 버튼과 같은 원판 */
-  .console.from-bottom .console-keys { grid-template-columns: repeat(2, calc(var(--disc) * var(--dot, 2px))); justify-content: center; gap: calc(10 * var(--dot, 2px)) calc(24 * var(--dot, 2px)); padding: calc(16 * var(--dot, 2px)) 0 calc(14 * var(--dot, 2px)); }
+  /* 도전: 선공과 후공은 도전 버튼과 같은 원판. 판을 덜 가리게 취소는 아래 테두리에 걸친다 */
+  .console.from-bottom .console-keys { grid-template-columns: repeat(2, calc(var(--disc) * var(--dot, 2px))); justify-content: center; gap: calc(10 * var(--dot, 2px)) calc(24 * var(--dot, 2px)); padding: calc(18 * var(--dot, 2px)) 0 calc(4 * var(--dot, 2px)); }
   .console-keys button.knob { width: calc(var(--disc) * var(--dot, 2px)); height: calc(var(--disc) * var(--dot, 2px)); border-radius: 50%; }
   /* 점이 굵어 보이는 작은 화면에서는 줄여서 판과 양옆을 덜 가린다 */
   .console.compact .console-keys { --body: 200; --bar: 100; --disc: 40; }
   .console.compact.from-bottom .console-keys { column-gap: calc(14 * var(--dot, 2px)); }
-  .console.compact .console-keys.paid { --disc: 52; }
-  .console.compact.from-bottom .console-keys.paid { column-gap: calc(4 * var(--dot, 2px)); }
-  .console-keys .note { grid-column: 1 / -1; width: calc((var(--body) - 98) * var(--dot, 2px)); margin: 0; color: #a9b292; font-size: 24px; line-height: 1.4; text-align: center; word-break: keep-all; }
+  .console.compact.from-bottom .console-keys { padding: calc(17 * var(--dot, 2px)) 0 calc(3 * var(--dot, 2px)); }
+  /* 콘솔 위로 튀어나온 안내판의 글. 캔버스가 그리고, 이것은 읽어 주기용이다 */
+  .console-keys .tag { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; opacity: 0; }
   .console-keys button.cancel { grid-column: 1 / -1; width: calc(68 * var(--dot, 2px)); height: calc(20 * var(--dot, 2px)); }
 }

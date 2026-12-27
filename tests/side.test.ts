@@ -45,3 +45,9 @@ test('쇠붙이 단추 — 꺼진 단추에는 밝은 점이 없고, 가리키�
   ok(count(look('on'), LIT) > 300 && count(look('on'), LIGHT) === 0);
   ok(count(look('hot'), LIGHT) > 300 && count(look('press'), LIGHT) > 200);
 });
+
+test('양옆 — 종이의 안쪽에는 점을 찍지 않는다', () => {
+  const p = paint(), b = { x0: 20, y0: 40, x1: 180, y1: 300 };
+  p.paper(b, { x0: 28, y0: 50, x1: 170, y1: 290 });
+  for (let y = 46; y < 290; y++) for (let x = 28; x < 172; x++) ok(p.get(x, y) === PAPER && p.tones[y * p.width + x] > 128);
+});

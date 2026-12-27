@@ -38,7 +38,8 @@ function blotches(x: number, y: number): number {
  * screen은 화면의 크기(점)와 1단위가 몇 점인지다
  */
 export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
-  // tones는 쇠와 그림자의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다
+  // tones는 쇠와 그림자와 종이의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다.
+  // 종이는 글이 놓이는 자리라 점을 찍지 않고 톤으로만 칠한다
   const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
   const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
@@ -57,7 +58,7 @@ export function createPainter(width: number, height: number, left: number, top: 
     for (let v = 0; v < h + pad * 2; v++) for (let u = 0; u < W; u++) {
       const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
       if (x < left || y < top || x >= left + width || y >= top + height) continue;
-      if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = t >= limit(x, y) ? face : INK; tones[i] = face === STEEL ? clamp(t) * 255 : 0; continue; }
+      if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = (face === PAPER ? t > 0 : t >= limit(x, y)) ? face : INK; tones[i] = clamp(t) * 255; continue; }
       let dark = false;
       for (let k = 1; k <= depth && !dark; k++) dark = has(u + k, v - k);
       for (let q = -1; q <= 1 && !dark; q++) for (let p = -1; p <= 1; p++) if (has(u + p, v + q)) { dark = true; break; }

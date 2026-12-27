@@ -837,6 +837,7 @@ export function levelScreen(lv: LevelDef): Screen {
       tree.reset();
       tree.importLine(g.moves);
       mode = 'solo';
+      machine?.setTab(0, true);
       enterStudy();
     };
     if (!tree.size()) { go(); return; }

@@ -2,6 +2,8 @@
 
 사이트: https://sjh0918092-a11y.github.io/chmess/
 
+**PC 게임입니다. 모바일판은 만들지 않습니다.** 화면은 PC의 가로 화면과 마우스·키보드만 기준으로 만들고 확인합니다.
+
 `main` 브랜치에 푸시하면 GitHub Actions가 빌드해서 GitHub Pages에 자동 배포합니다 (`.github/workflows/deploy.yml`).
 
 - 현재 구현·레벨 구성·주요 결정: [docs/STATUS.md](docs/STATUS.md)

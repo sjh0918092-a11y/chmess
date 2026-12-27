@@ -3,6 +3,7 @@
 import { RADIUS, WHEEL_STEP, wheelTurn } from '../contents/layout';
 import { PAD, link, wheel, type Sprite } from '../contents/drawing';
 import { h } from '../dom';
+import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
 import type { Box, Painter } from '../side/paint';
 import { materials, show } from '../side/side';
@@ -35,13 +36,15 @@ export interface ConsoleOptions {
   dim?: number;
   /** 아무것도 가리키지 않을 때 불이 켜져 있을 버튼 */
   main?: HTMLButtonElement;
+  /** 값(data-cost)이 있는 버튼에 함께 찍는 아이콘 */
+  icon?: Icon;
   /** 바깥을 누르거나 Esc를 눌렀을 때 */
   onCancel(): void;
 }
 
 interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Layer; face: Painter & { left: number; top: number }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
 
-export function createConsole({ from, label, keys, dim = 0, main, onCancel }: ConsoleOptions): Console {
+export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel }: ConsoleOptions): Console {
   const canvas = h('canvas', { class: 'console-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const shade = h('div', { class: 'console-dim' });
   const el = h('div', { class: `console from-${from}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1', hidden: true }, shade, canvas, keys);
@@ -86,11 +89,11 @@ export function createConsole({ from, label, keys, dim = 0, main, onCancel }: Co
     let changed = false;
     list.forEach((b, i) => {
       const r = b.getBoundingClientRect(), x0 = s.body.x0 + Math.round((r.left - at.left) / dot), y0 = s.body.y0 + Math.round((r.top - at.top) / dot);
-      const look: Look = b === pressed ? 'press' : b === chosen ? 'hot' : 'on';
-      const key: Key = { box: { x0, y0, x1: x0 + Math.round(r.width / dot), y1: y0 + Math.round(r.height / dot) }, round: b.classList.contains('knob'), words: b.textContent ?? '', look }, id = JSON.stringify(key);
+      const look: Look = b.disabled ? 'off' : b === pressed ? 'press' : b === chosen ? 'hot' : 'on';
+      const key: Key = { box: { x0, y0, x1: x0 + Math.round(r.width / dot), y1: y0 + Math.round(r.height / dot) }, round: b.classList.contains('knob'), words: b.textContent ?? '', look, cost: b.dataset.cost }, id = JSON.stringify(key);
       if (s.looks[i] === id) return;
       s.looks[i] = id; changed = true;
-      paintKey(s.face, key, i);
+      paintKey(s.face, key, i, icon);
     });
     return changed;
   }
@@ -152,7 +155,7 @@ export function createConsole({ from, label, keys, dim = 0, main, onCancel }: Co
   el.addEventListener('keydown', (e) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Tab: e.shiftKey ? -1 : 1 }[e.key];
     if (!step) return;
-    const list = buttons(), at = list.indexOf(document.activeElement as HTMLButtonElement);
+    const list = buttons().filter((b) => !b.disabled), at = list.indexOf(document.activeElement as HTMLButtonElement);
     e.preventDefault(); byKey = true;
     list[at < 0 ? (step > 0 ? 0 : list.length - 1) : (at + step + list.length) % list.length]?.focus({ preventScroll: true });
   });
@@ -167,7 +170,7 @@ export function createConsole({ from, label, keys, dim = 0, main, onCancel }: Co
       const again = state === 'leaving';
       state = 'opening'; el.hidden = false; el.inert = false; speed = 0; byKey = false; opened = performance.now();
       if (again && scene) { start = { rail, slide }; began = last = performance.now(); schedule(); } else { began = 0; void build(); }
-      (main ?? keys.querySelector('button'))?.focus({ preventScroll: true });
+      (main ?? keys.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
     },
     close(done) {
       if (state === 'shut') { done?.(); return; }

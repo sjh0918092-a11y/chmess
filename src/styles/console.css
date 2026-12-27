@@ -24,5 +24,8 @@
   /* 점이 굵어 보이는 작은 화면에서는 줄여서 판과 양옆을 덜 가린다 */
   .console.compact .console-keys { --body: 200; --bar: 100; --disc: 40; }
   .console.compact.from-bottom .console-keys { column-gap: calc(14 * var(--dot, 2px)); }
+  .console.compact .console-keys.paid { --disc: 52; }
+  .console.compact.from-bottom .console-keys.paid { column-gap: calc(4 * var(--dot, 2px)); }
+  .console-keys .note { grid-column: 1 / -1; width: calc((var(--body) - 98) * var(--dot, 2px)); margin: 0; color: #a9b292; font-size: 24px; line-height: 1.4; text-align: center; word-break: keep-all; text-shadow: 2px 0 #10150f, -2px 0 #10150f, 0 2px #10150f, 0 -2px #10150f, 4px 0 #10150f, -4px 0 #10150f; }
   .console-keys button.cancel { grid-column: 1 / -1; width: calc(68 * var(--dot, 2px)); height: calc(20 * var(--dot, 2px)); }
 }

@@ -2,6 +2,7 @@
 import { MODULE, PITCH, RACK_START, RADIUS } from '../contents/layout';
 import { PAD, SHADOW, STEEL as SOLID, TOOTH, blur, fill, grain, iron, type Sprite } from '../contents/drawing';
 import { threshold } from '../photoBoard';
+import type { Sprite as Icon } from '../sprite';
 import { INK, LIGHT, LIT, STEEL, createPainter, type Box, type Materials, type Painter } from '../side/paint';
 
 /** 콘솔 옆으로 톱니와 막대가 차지하는 폭(점) */
@@ -11,7 +12,7 @@ const RAIL = 22, REST = 34;
 const limit = (x: number, y: number) => threshold(x, y);
 
 export type Look = 'on' | 'hot' | 'press' | 'off';
-export interface Key { box: Box; round: boolean; words: string; look: Look }
+export interface Key { box: Box; round: boolean; words: string; look: Look; /** 이름 밑에 아이콘과 함께 적는 값 */ cost?: string }
 /** 왼쪽 위가 (left, top)인 점 그림 */
 export interface Layer { width: number; height: number; left: number; top: number; dots: Uint8Array }
 
@@ -67,13 +68,17 @@ function letter(p: Painter, words: string, cx: number, cy: number, font: string,
 export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11', round: '24px Galmuri11' } as const;
 
 /** 버튼 하나를 제자리에 다시 그린다 */
-export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: number) {
+export function paintKey(p: Painter, { box: b, round, words, look, cost }: Key, seed: number, icon?: Icon) {
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   if (round) {
     p.knob(cx, cy, (b.x1 - b.x0) / 2, look);
     const sink = look === 'press' ? 1 : 0;
-    const large = b.x1 - b.x0 > 50;
-    letter(p, words, cx - sink, cy + sink, large ? LETTERS.round : LETTERS.bar, large ? 24 : 15, INK, look === 'on' ? LIT : LIGHT);
+    const large = b.x1 - b.x0 > 56, x = cx - sink, y = cy + sink, color = look === 'off' ? STEEL : INK, face = look === 'on' ? LIT : LIGHT;
+    letter(p, words, x, y - (cost && icon ? (large ? 9 : 8) : 0), large ? LETTERS.round : LETTERS.bar, large ? 24 : 15, color, face);
+    if (!cost || !icon) return;
+    const bytes = atob(icon.bits), x0 = Math.round(x - (icon.width + 11) / 2), y0 = Math.round(y + (large ? 5 : 1)), on = (u: number, v: number) => u >= 0 && v >= 0 && u < icon.width && v < icon.height && (bytes.charCodeAt((v * icon.width + u) >> 3) & (1 << ((v * icon.width + u) & 7))) !== 0;
+    for (let v = -1; v <= icon.height; v++) for (let u = -1; u <= icon.width; u++) p.set(x0 + u, y0 + v, on(u, v) ? color : color === INK ? face : INK);
+    letter(p, cost, x0 + icon.width + 7, y0 + icon.height / 2, LETTERS.small, 12, color, face);
     return;
   }
   for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (let x = b.x0 - 2; x < b.x1 + 2; x++) p.set(x, y, INK);

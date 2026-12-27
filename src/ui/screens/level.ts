@@ -37,6 +37,7 @@ import { createMachine, type Box } from '../machine/machine';
 import { createRoomPhoto, type RoomPhoto } from '../roomPhoto';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
+import soulSprite from '../../assets/soul.svg?sprite';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
 import { intro } from '../../content/ko/talks';
@@ -67,6 +68,7 @@ const FIRST_LOOK = 1500;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
 const SOUL_DELTA_HOLD = 700;
 
+const wide = () => matchMedia('(min-width: 1000px)').matches;
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
 const sideFull = (p: Player) => (p === 0 ? ui.blackFull : ui.whiteFull);
 
@@ -785,11 +787,25 @@ export function levelScreen(lv: LevelDef): Screen {
     lead.textContent = can ? '' : ui.noSoulToSpar;
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
-    fill(status, h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
+    const asks = wide();
+    if (asks) lead.textContent = '';
+    fill(status, asks ? null : h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
     renderMoves([]);
+    // 고르지 않고 닫으면 연구로 돌아간다
+    if (asks) askSparSide(() => { mode = 'solo'; machine?.setTab(0, true); enterStudy(); });
+  }
+
+  /** 새 게임: 두던 판은 고르는 순간에야 지운다 */
+  function newSpar() { if (wide()) askSparSide(); else renderSparPicker(); }
+  function askSparSide(cancel?: () => void) {
+    askSide({
+      label: ui.modeSpar, name: ui.sparStart, cancel,
+      cost: { value: 1, label: ui.sparCost, short: progress.canSpar() ? null : ui.noSoulToSpar },
+      pick: (side, leave) => { startSpar(side); leave(); },
+    });
   }
 
   function startSpar(side: Player) {
@@ -884,7 +900,7 @@ export function levelScreen(lv: LevelDef): Screen {
     if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, ui.importToStudy) : null,
-        h('button', { class: 'link', onclick: renderSparPicker }, ui.sparNew));
+        h('button', { class: 'link', onclick: newSpar }, ui.sparNew));
     }
     renderMoves(g.moves.map((m, i) => ({
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
@@ -940,7 +956,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 답 고르기 ----------
   /** 고르는 즉시 증명이 시작된다. 이 창을 여는 것(정답 선택)이 한 번 더 누르는 확인 역할을 한다. */
   function showAnswerSheet() {
-    if (matchMedia('(min-width: 1000px)').matches) { showAnswerConsole(); return; }
+    if (wide()) { showAnswerConsole(); return; }
     let close = () => {};
     const pick = (v: Answer) => h('button', { class: 'btn primary', onclick: () => { close(); enterDark(v); } },
       ui.challenge(sideWord(v === 'FIRST' ? 0 : 1)));
@@ -950,18 +966,38 @@ export function levelScreen(lv: LevelDef): Screen {
     ), { sheet: true, dismissible: true });
   }
 
-  /** 넓은 화면에서는 아래에서 콘솔이 올라온다. 판을 보면서 고를 수 있게 뒤는 그대로 둔다 */
-  let answers: { cancel(): void; dispose(): void } | null = null;
   function showAnswerConsole() {
-    if (answers || modalOpen) return;
+    // 콘솔이 다 내려간 뒤에 눈을 감는다
+    askSide({ label: ui.submit, name: ui.challenge, pick: (side, leave) => leave(() => enterDark(side ? 'SECOND' : 'FIRST')) });
+  }
+
+  // ---------- 선후공 고르기 ----------
+  /** 넓은 화면에서는 아래에서 콘솔이 올라온다. 판을 보면서 고를 수 있게 뒤는 그대로 둔다 */
+  let chooser: { cancel(): void; dispose(): void } | null = null;
+  function askSide({ label, name, cost, pick, cancel = () => {} }: {
+    label: string;
+    /** 읽어 주는 버튼 이름 */
+    name(side: string): string;
+    /** 고르면 내는 영혼. 낼 수 없으면 버튼이 꺼지고 이유가 적힌다 */
+    cost?: { value: number; label: string; short: string | null };
+    pick(side: Player, leave: (next?: () => void) => void): void;
+    cancel?(): void;
+  }) {
+    if (chooser || modalOpen) return;
     modalOpen = true;
-    const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); answers = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
-    const pick = (v: Answer, side: Player) => h('button', { class: 'knob', type: 'button', 'aria-label': ui.challenge(sideWord(side)), onclick: () => leave(() => enterDark(v)) }, sideWord(side));
+    const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); chooser = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
+    const back = () => { cancel(); leave(); };
+    const button = (side: Player) => h('button', {
+      class: 'knob', type: 'button', disabled: !!cost?.short, 'data-cost': cost ? String(cost.value) : undefined,
+      'aria-label': cost ? `${name(sideWord(side))}, ${cost.label}` : name(sideWord(side)), onclick: () => pick(side, leave),
+    }, sideWord(side));
     const panel = createConsole({
-      from: 'bottom', label: ui.submit, onCancel: () => leave(),
-      keys: h('div', {}, pick('FIRST', 0), pick('SECOND', 1), h('button', { class: 'cancel', type: 'button', onclick: () => leave() }, ui.cancel)),
+      from: 'bottom', label, icon: soulSprite, onCancel: back,
+      keys: h('div', { class: cost ? 'paid' : '' }, button(0), button(1),
+        cost?.short ? h('p', { class: 'note' }, cost.short) : null,
+        h('button', { class: 'cancel', type: 'button', onclick: back }, ui.cancel)),
     });
-    answers = { cancel: () => leave(), dispose: panel.dispose };
+    chooser = { cancel: back, dispose: panel.dispose };
     el.append(panel.el);
     panel.open();
   }
@@ -1133,7 +1169,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
     if (menu.isOpen) { if (e.key === 'Escape') closeMenu(); return; }
-    if (answers) { if (e.key === 'Escape') answers.cancel(); return; }
+    if (chooser) { if (e.key === 'Escape') chooser.cancel(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === 'Escape') { openMenu(); return; }
@@ -1185,7 +1221,7 @@ export function levelScreen(lv: LevelDef): Screen {
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
       sides?.dispose();
-      menu.dispose(); answers?.dispose();
+      menu.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

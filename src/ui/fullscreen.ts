@@ -7,7 +7,7 @@ export function createFullscreenControl(): HTMLElement | null {
 
   let pending = false;
   const message = h('span', { class: 'fullscreen-message', role: 'status', hidden: true });
-  const button = h('button', { class: 'link', type: 'button' });
+  const button = h('button', { class: 'link', type: 'button', 'aria-keyshortcuts': 'F' });
   const control = h('div', { class: 'fullscreen-control' }, button, message);
   const render = () => {
     const active = !!document.fullscreenElement;
@@ -20,7 +20,7 @@ export function createFullscreenControl(): HTMLElement | null {
     message.hidden = true;
     render();
   });
-  button.addEventListener('click', async () => {
+  const toggle = async () => {
     if (pending) return;
     pending = true;
     message.hidden = true;
@@ -35,7 +35,15 @@ export function createFullscreenControl(): HTMLElement | null {
       pending = false;
       render();
     }
-  });
+  };
+  button.addEventListener('click', toggle);
+  // F는 어느 화면에서나 전체화면을 켜고 끈다. 한글 입력 상태에서도 먹게 글자가 아니라 키의 자리로 보고, 대화가 키를 막기 전에 받는다.
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyF' || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.target instanceof Element && e.target.closest('textarea, select, [contenteditable="true"], input:not([type="range"], [type="checkbox"], [type="radio"])')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    void toggle();
+  }, true);
   render();
   return control;
 }

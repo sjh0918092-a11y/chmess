@@ -15,6 +15,7 @@ import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
+import { createSign } from '../side/sign';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
@@ -248,6 +249,10 @@ export function levelScreen(lv: LevelDef): Screen {
     head: movesEl.querySelector<HTMLElement>('.moves-head')!, tape: movesEl.querySelector<HTMLElement>('.tape')!, list: movesList, nav: moveNav, footer,
   }) : null;
   if (sides) el.querySelector('.layout')!.after(sides.el);
+  // 차례와 승패는 판 밑에 박은 쇠판의 창에 적는다. 좁은 화면에서는 글만 둔다
+  const sign = machine ? createSign() : null;
+  if (sign) status.append(...sign.nodes);
+  function setStatus(node: HTMLElement | null) { if (sign) sign.show(node); else fill(status, node); }
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -265,7 +270,7 @@ export function levelScreen(lv: LevelDef): Screen {
       const board = around([view.page ?? sheet], 0);
       if (!board) return;
       const talking = getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board, sheet: !view.photo, words: talking ? around(status.children, 8) : null });
+      machine.light({ board, sheet: !view.photo, words: talking && sign ? around([sign.plate], 0) : null });
     });
   }
   const sizes = new ResizeObserver(relight);
@@ -377,7 +382,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const node = tree.cursor;
     const o = tree.outcome();
     const turn = fam.toMove(node.state) as Player;
-    status.replaceChildren(o
+    setStatus(o
       ? h('span', { class: 'result' }, outcomeText(o))
       : h('span', {}, ui.turn(sideWord(turn))));
     view.update(node.state, {
@@ -802,7 +807,7 @@ export function levelScreen(lv: LevelDef): Screen {
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const asks = wide();
     if (asks) lead.textContent = '';
-    fill(status, asks ? null : h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
+    setStatus(asks ? null : h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
@@ -888,7 +893,7 @@ export function levelScreen(lv: LevelDef): Screen {
       lead.textContent = ui.leadSpar(sideWord(g.side));
     }
     renderSoul();
-    status.replaceChildren(!atLatest
+    setStatus(!atLatest
       ? h('span', { class: 'reviewing' }, ui.reviewing(g.view, last))
       : o
         ? h('span', { class: 'result' }, outcomeText(o))
@@ -1234,7 +1239,7 @@ export function levelScreen(lv: LevelDef): Screen {
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
-      sides?.dispose();
+      sides?.dispose(); sign?.dispose();
       menu.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

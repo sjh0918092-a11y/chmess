@@ -6,8 +6,8 @@ import { materials, show } from './side';
 
 export interface Keys { el: HTMLElement; repaint(): void; dispose(): void }
 
-/** pads는 버튼이 든 쇠판들, drums는 숫자 창 하나(첫 자식)가 든 쇠판들. 버튼이 바뀌면 알아서 다시 그린다 */
-export function createKeys(pads: HTMLElement[], drums: HTMLElement[]): Keys {
+/** pads는 버튼이 든 쇠판들, drums는 숫자 창 하나(첫 자식)가 든 쇠판들. bolted면 drums가 양 끝을 볼트로 박은 긴 표시판이다. 버튼이 바뀌면 알아서 다시 그린다 */
+export function createKeys(pads: HTMLElement[], drums: HTMLElement[], bolted = false): Keys {
   const canvas = h('canvas', { class: 'keys', width: 1, height: 1, 'aria-hidden': 'true' }), all = [...pads, ...drums];
   let m: Materials | null = null, frame = 0, drawn = '', pressed: Element | null = null, disposed = false;
 
@@ -25,7 +25,8 @@ export function createKeys(pads: HTMLElement[], drums: HTMLElement[]): Keys {
     const p = createPainter(area.x1 - area.x0, area.y1 - area.y0, area.x0, area.y0, grid.screen, m);
     plates.forEach((b, i) => p.rust(b, 31 + i * 4, { face: .24, gain: 1.7 }));
     for (const { box: b, look } of buttons) p.knob((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.min(b.x1 - b.x0, b.y1 - b.y0) / 2, look);
-    for (const b of windows) p.drum(b);
+    for (const b of windows) p.drum(b, bolted ? 7 : 2.6);
+    if (bolted) for (const b of plates.slice(pads.length)) { const y = Math.round((b.y0 + b.y1) / 2); p.screw(b.x0 + 12, y, 2); p.screw(b.x1 - 12, y, 3); }
     show(canvas, p);
     const at = canvas.offsetParent!.getBoundingClientRect();
     Object.assign(canvas.style, { width: `${p.width * grid.dot}px`, height: `${p.height * grid.dot}px`, left: `${grid.left + area.x0 * grid.dot - at.left}px`, top: `${grid.top + area.y0 * grid.dot - at.top}px` });

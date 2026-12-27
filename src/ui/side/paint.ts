@@ -206,11 +206,11 @@ export function createPainter(width: number, height: number, left: number, top: 
         this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK, body && kind !== STEEL ? 0 : clamp(v));
       }
     },
-    /** 수를 보여 주는 창. 안에서 숫자 바퀴가 돈다. 위와 아래로 갈수록 어둡다 */
-    drum(b: Box) {
+    /** 수를 보여 주는 창. 안에서 숫자 바퀴가 돈다. 위와 아래로 갈수록 어둡다. round가 크면 가장자리만 어두워 글이 차는 창에 쓴다 */
+    drum(b: Box, round = 2.6) {
       for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (let x = b.x0 - 2; x < b.x1 + 2; x++) {
         const inside = x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1, t = (y + .5 - b.y0) / (b.y1 - b.y0) * 2 - 1;
-        const v = inside ? (x >= b.x1 - 2 ? .05 : 1.12 - 1.05 * Math.abs(t) ** 2.6 - (t < -.2 ? .1 : 0)) : x >= b.x1 || y < b.y0 ? .05 : .75;
+        const v = inside ? (x >= b.x1 - 2 ? .05 : 1.12 - 1.05 * Math.abs(t) ** round - (t < -.2 ? .1 : 0)) : x >= b.x1 || y < b.y0 ? .05 : .75;
         this.set(x, y, v >= limit(x, y) ? (inside ? LIT : STEEL) : INK);
       }
     },

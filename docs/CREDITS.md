@@ -26,3 +26,11 @@ Modified: hand, skull, jaw, teeth and hand/foot bones rendered separately and co
 - 라이선스: [Unsplash License](https://unsplash.com/license) (상업적 이용·수정 가능, 출처 표시는 선택)
 - 변경: 일부를 잘라 창틀 안에 합성하고 색과 밝기를 조절해 점무늬로 표시(`src/assets/ending/morning*.webp`)
 - 게임 안 표시: 없음. 필수는 아니며, 엔딩을 켤 때 설정 → 소재 출처에 넣으면 엔딩 내용이 미리 드러나므로 엔딩 크레딧에 넣을 예정([구상안](ENDING.md)).
+
+## Noto Serif KR (선공·후공 원판의 한자)
+
+- 제작자: Google, Adobe
+- 원본: https://fonts.google.com/noto/specimen/Noto+Serif+KR
+- 라이선스: [SIL Open Font License 1.1](https://openfontlicense.org/) (상업적 이용 가능. 글꼴로 만든 그림에는 출처 표시 의무가 없음)
+- 변경: 굵은체(700)의 先, 後 두 글자만 그림으로 떠서 점무늬로 표시(`src/assets/side/word-first.webp`, `word-second.webp`). 글꼴 파일은 게임에 넣지 않음
+- 게임 안 표시: 없음

@@ -101,7 +101,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       if (s.looks[i] === id) return;
       s.looks[i] = id; changed = true;
       wipe(s, key.box);
-      paintKey(s.face, key, i, key.round ? mark(key.words, Math.round((key.box.y1 - key.box.y0) * .59)) : undefined);
+      paintKey(s.face, key, i, key.round ? mark(key.words, Math.round((key.box.y1 - key.box.y0) * .66)) : undefined);
     });
     return changed;
   }

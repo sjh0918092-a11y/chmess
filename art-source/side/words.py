@@ -1,7 +1,6 @@
 """이름표에 붙일 손글씨를 사진에서 딴다. 물감이 묻은 정도를 알파에 담는다.
 
     python3 words.py --dry 도전.jpg ../../src/assets/side/word-challenge.webp
-    python3 words.py 선후.jpg ../../src/assets/side/word-first.webp ../../src/assets/side/word-second.webp
 
 흰 종이에 쓴 글씨 사진을 받는다. --dry는 붓이 마르며 쓸린 자국을 결까지 그대로 남긴다. 받을 파일이 여럿이면 가장 넓게 벌어진 틈에서 왼쪽부터 나눈다. 종이의 밝기는 자리마다 다르므로 둘레의 종이와 견주어 잰다.
 """

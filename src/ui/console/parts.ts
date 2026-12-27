@@ -80,7 +80,7 @@ export function paintTag(p: Painter, body: Box, words: string, icon?: Icon): Box
   return plate;
 }
 
-/** 버튼 하나를 제자리에 다시 그린다. 둥근 단추에는 붓글씨(mark)를 바로 쓴다 */
+/** 버튼 하나를 제자리에 다시 그린다. 둥근 단추에는 글씨(mark)를 바로 얹는다 */
 export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: number, mark?: Mark) {
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   if (round) {

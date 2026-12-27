@@ -44,7 +44,7 @@ let stock: Promise<Materials> | null = null;
 export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, hexUrl, nutUrl, screwsUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
   .then(([tread, rust, button, beam, hex, nut, screws, rules, tape]) => ({ tread, rust, button, beam, hex, nut, screws, rules, tape })));
 
-/** 직접 써서 찍은 글씨(art-source/side/words.py). 선공과 후공은 첫 자만 썼다. 없는 말은 갈무리로 적는다 */
+/** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
 const written = new Map<string, HTMLImageElement>();
 let writing: Promise<unknown> | null = null;

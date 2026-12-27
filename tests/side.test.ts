@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLEAR, DISC, LIGHT, LIT, PAPER, createPainter, type Materials } from '../src/ui/side/paint';
+import { CLEAR, DISC, LIGHT, LIT, PAPER, SINK, createPainter, type Materials } from '../src/ui/side/paint';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
 const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), hex: flat(30, 30, .6), nut: flat(33, 33, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
@@ -50,4 +50,17 @@ test('양옆 — 종이의 안쪽에는 점을 찍지 않는다', () => {
   const p = paint(), b = { x0: 20, y0: 40, x1: 180, y1: 300 };
   p.paper(b, { x0: 28, y0: 50, x1: 170, y1: 290 });
   for (let y = 46; y < 290; y++) for (let x = 28; x < 172; x++) ok(p.get(x, y) === PAPER && p.tones[y * p.width + x] > 128);
+});
+
+test('양옆 — 쇠 단추는 누르면 왼쪽 아래로 들어가고, 못 누르는 단추는 들어간 채 어둡다', () => {
+  const b = { x0: 100, y0: 200, x1: 130, y1: 222 };
+  const draw = (look: 'on' | 'hot' | 'press' | 'off') => {
+    const p = paint(); p.key(b, look, 1);
+    let x = Infinity, y = Infinity, tone = 0, n = 0;
+    for (let i = 0; i < p.dots.length; i++) if (p.tones[i] > 0 && p.dots[i] !== CLEAR) { x = Math.min(x, i % 960); y = Math.min(y, Math.floor(i / 960)); tone += p.tones[i]; n++; }
+    return { x, y, tone: tone / n };
+  };
+  const [on, hot, press, off] = (['on', 'hot', 'press', 'off'] as const).map(draw);
+  ok(hot.tone > on.tone * 1.15 && off.tone < on.tone * .6);
+  for (const down of [press, off]) deepEqual([down.x, down.y], [on.x - SINK, on.y + SINK]);
 });

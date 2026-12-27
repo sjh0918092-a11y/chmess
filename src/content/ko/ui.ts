@@ -41,6 +41,7 @@ export const ui = {
   redo: "다음 수",
   toLast: "맨 끝",
   resetMoves: "초기화",
+  resetMovesAgain: "한 번 더",
   moveNavigation: "수순 이동",
   deleteBranch: "삭제",
   promoteBranch: "위로 올리기",

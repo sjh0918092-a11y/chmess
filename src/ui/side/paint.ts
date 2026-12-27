@@ -18,6 +18,12 @@ type Relief = keyof typeof RANGE;
 /** 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름. 도전 버튼(level.css)도 이 자리에 놓인다 */
 export const DISC = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
 
+/** 단추의 모습: 그대로, 가리킴, 눌림, 못 누름 */
+export type Look = 'on' | 'hot' | 'press' | 'off';
+/** 솟은 쇠 단추의 두께와, 눌렸을 때 들어가는 깊이(점) */
+export const KEY_DEPTH = 4, SINK = 2;
+const KEYS: Record<Look, { face: number; edge: number }> = { on: { face: .72, edge: .95 }, hot: { face: .95, edge: 1.1 }, press: { face: .78, edge: .55 }, off: { face: .30, edge: .42 } };
+
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 
 /** 가장자리가 자잘하게 들쭉날쭉한 줄. 같은 씨앗이면 늘 같은 모양이라 다시 그려도 떨리지 않는다 */
@@ -93,15 +99,20 @@ export function createPainter(width: number, height: number, left: number, top: 
       });
     },
     /** 녹슨 쇠판. 오른쪽과 위 모서리가 빛나고 왼쪽과 아래는 그늘진다 */
-    rust(b: Box, seed: number, { face = .24, gain = 2.2, depth = 5 } = {}) {
+    rust(b: Box, seed: number, { face = .24, gain = 2.2, depth = 5, edge = .75, kind = STEEL } = {}) {
       const w = b.x1 - b.x0, h = b.y1 - b.y0, l = rough(h, 4, .55, seed), r = rough(h, 4, .55, seed + 1), t = rough(w, 4, .55, seed + 2), u = rough(w, 4, .55, seed + 3);
       const edges = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return [i - l[j] - .5, w - 1.5 - i - r[j], j - t[i] - .5, h - 1.5 - j - u[i]]; };
       piece(b, depth, (x, y) => { const [a, c, d, e] = edges(x, y); return Math.min(a, c, d, e) >= 0 && Math.min(a, c) + Math.min(d, e) >= 2; }, (x, y, a) => {
         const [dl, dr, dt, db] = edges(x, y), q = relief('rust', x - b.x0 + seed * 31, y - b.y0 + seed * 17);
         let v = face + gain * q;
-        if (dt < 1.7 || dr < 1.7) v = Math.max(v, .75 + 1.3 * q); else if (db < 1.6 || dl < 1.6) v *= .25;
-        return v * a;
-      });
+        if (dt < 1.7 || dr < 1.7) v = Math.max(v, edge + 1.3 * q); else if (db < 1.6 || dl < 1.6) v *= .25;
+        return kind === PAPER ? Math.max(.05, v * a) : v * a;
+      }, kind);
+    },
+    /** 쇠 단추 하나. b는 누를 수 있는 자리 전체다. 글과 그림을 새기는 면이라 종이처럼 점 없이 칠한다. 솟아 있다가 누르면 SINK점만큼 왼쪽 아래로 들어가고, 못 누르는 단추는 들어간 채 어둡다 */
+    key(b: Box, look: Look, seed: number) {
+      const sink = look === 'press' || look === 'off' ? SINK : 0, { face, edge } = KEYS[look];
+      this.rust({ x0: b.x0 - sink, y0: b.y0 + sink, x1: b.x1 - sink, y1: b.y1 + sink }, seed, { face, edge, gain: 1.1, depth: KEY_DEPTH - sink, kind: look === 'off' ? STEEL : PAPER });
     },
     /** 볼트. (cx, cy)가 가운데다 */
     bolt(kind: 'hex' | 'nut', cx: number, cy: number) {

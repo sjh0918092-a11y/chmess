@@ -12,10 +12,12 @@ import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, PAPER, SHADE, STEEL, createPainter, type Box, type Materials, type Painter } from './paint';
+import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Materials, type Painter } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
+/** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
+const PRESS_MS = 90;
 
 export interface SideParts {
   title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
@@ -56,15 +58,31 @@ export function createSides(parts: SideParts): Sides {
   let pressed = false, hot = false, rows = 0;
   /** 다 그려 둔 그림과 도전 단추의 자리. 누르거나 가리킬 때는 단추만 다시 그린다 */
   let panel: Painter | null = null, plateBox: Box | null = null, buttonState = '';
+  /** 쇠 단추(Menu, 수순 위의 버튼, 화살표)와, 단추를 놓기 전의 그림. 눌리면 단추만 다시 그린다 */
+  let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', held = '', heldUntil = 0, letGo = 0;
+  const keyNodes = () => [parts.menu, ...parts.head.querySelectorAll('button'), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
+  /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
+  const nameOf = (n: Element) => (n === parts.menu ? 'menu' : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
+  function paintKeys(p: Painter, nodes: HTMLButtonElement[], boxes: Box[]): Box[] {
+    const looks = nodes.map((n): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible, .armed') ? 'hot' : 'on');
+    const now = looks.join();
+    if (now === keyState) return [];
+    keyState = now;
+    const areas = boxes.map((b): Box => ({ x0: Math.max(0, b.x0 - KEY_DEPTH - 3), y0: Math.max(0, b.y0 - 2), x1: Math.min(p.width, b.x1 + 2), y1: Math.min(p.height, b.y1 + KEY_DEPTH + 3) }));
+    for (const a of areas) for (let y = a.y0; y < a.y1; y++) { const from = y * p.width + a.x0, to = y * p.width + a.x1; p.dots.set(bare!.dots.subarray(from, to), from); p.tones.set(bare!.tones.subarray(from, to), from); }
+    boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
+    return areas;
+  }
 
   function paint() {
     request = 0;
     if (disposed || !m || !parts.title.getClientRects().length) return;
     const { device, dot, width, height, left, top, screen, box } = dotGrid();
+    canvas.parentElement!.style.setProperty('--dot', `${dot}px`);
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
     const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer);
-    const keys = [...parts.nav.children].map(box), text = document.createRange();
+    const nodes = keyNodes(), keys = nodes.map(box), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
     const headEnd = Math.max(0, ...[...parts.head.querySelectorAll('button, .lead')].map((node) => (node.getBoundingClientRect().right - left) / dot));
@@ -75,10 +93,9 @@ export function createSides(parts: SideParts): Sides {
       // ---------- 왼쪽 ----------
       const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: Math.max(plate.y0 + 4, title.y0 - 10), x1: plate.x1 - 4, y1: title.y1 + 2 };
       p.drop(plate); p.tread(plate, 1);
-      p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 11)) }, rules);
+      p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       if (titleEnd < name.x1 - 35) p.bolt('nut', name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
-      p.rust(grow(menu, 9, 8, 13, 7), 5, { face: .28, gain: 1.7 });
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
       p.drop(housing); p.tread(housing, 4);
@@ -88,14 +105,16 @@ export function createSides(parts: SideParts): Sides {
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
       p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
-      keys.forEach((k, i) => p.rust(grow(k, 0, 0, 0, 0), 20 + i * 4, { face: .27, gain: 1.4, depth: 4 }));
       plateBox = footer.y1 > footer.y0 ? { x0: inner.x0 + 2, y0: footer.y0, x1: inner.x1 - 2, y1: footer.y1 } : null;
       if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot);
+      bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = '';
+      paintKeys(p, nodes, keys);
       panel = p; buttonState = `${pressed} ${hot}`;
       show(canvas, p);
       Object.assign(canvas.style, { width: `${width * dot}px`, height: `${height * dot}px`, left: `${left}px`, top: `${top}px` });
     }
 
+    if (panel) for (const area of paintKeys(panel, nodes, keys)) show(canvas, panel, area);
     if (panel && plateBox && buttonState !== `${pressed} ${hot}`) {
       buttonState = `${pressed} ${hot}`;
       panel.button(plateBox, pressed ? 1 : 0, hot); show(canvas, panel, plateBox);
@@ -135,23 +154,32 @@ export function createSides(parts: SideParts): Sides {
   const sizes = new ResizeObserver(repaint), lines = new MutationObserver(feed), others = new MutationObserver(repaint);
   const button = (e: Event) => (e.target instanceof Element ? e.target.closest('button') : null);
   const press = (e: Event) => { if (button(e)) { pressed = true; repaint(); } };
-  const release = () => { if (pressed) { pressed = false; repaint(); } };
+  const release = () => {
+    if (pressed) { pressed = false; repaint(); }
+    if (held) letGo = window.setTimeout(() => { held = ''; repaint(); }, Math.max(0, heldUntil - performance.now()));
+  };
+  const hold = (e: Event) => { const b = button(e); if (b && !b.disabled) { clearTimeout(letGo); held = nameOf(b); heldUntil = performance.now() + PRESS_MS; repaint(); } };
   const over = () => { const now = !!parts.footer.querySelector('button:is(:hover, :focus-visible)'); if (now !== hot) { hot = now; repaint(); } };
   for (const node of Object.values(parts)) sizes.observe(node);
   lines.observe(parts.list, { childList: true, subtree: true, characterData: true });
-  for (const node of [parts.head, parts.nav, parts.footer]) others.observe(node, { childList: true, subtree: true, characterData: true });
+  others.observe(parts.footer, { childList: true, subtree: true, characterData: true });
   parts.list.addEventListener('scroll', repaint, { passive: true });
   parts.list.addEventListener('input', feed); // 메모를 쓰는 동안 칸이 늘어난다
   parts.footer.addEventListener('pointerdown', press);
   for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) parts.footer.addEventListener(type, over);
   parts.footer.addEventListener('pointermove', over);
+  for (const node of [parts.menu, parts.head, parts.nav]) {
+    node.addEventListener('pointerdown', hold);
+    for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'click']) node.addEventListener(type, repaint);
+    others.observe(node, { subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['disabled', 'class'] });
+  }
   window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release); window.addEventListener('resize', repaint);
   void Promise.all([materials(), document.fonts.ready]).then(([ready]) => { m = ready; repaint(); });
 
   return {
     el: canvas,
     dispose() {
-      disposed = true; cancelAnimationFrame(request); sizes.disconnect(); lines.disconnect(); others.disconnect();
+      disposed = true; cancelAnimationFrame(request); clearTimeout(letGo); sizes.disconnect(); lines.disconnect(); others.disconnect();
       window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); window.removeEventListener('resize', repaint);
     },
   };

@@ -45,6 +45,9 @@ import { showTalk } from '../talk';
 import { flagIcon, maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
 import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
+import recordClearSprite from '../../assets/record-clear.svg?sprite';
+import recordLoadSprite from '../../assets/record-load.svg?sprite';
+import recordSaveSprite from '../../assets/record-save.svg?sprite';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -62,7 +65,9 @@ const FIRST_WAKE = 1000;
 /** 혼잣말을 읽을 시간(ms). 그 뒤에 버튼이 떠오른다 */
 const THOUGHT = 2000;
 /** 수순 화살표 한 칸의 배율. 원본(높이 15)을 정수 배로 키운다 */
-const ARROW_SCALE = 3;
+const ARROW_SCALE = 2;
+/** 초기화를 한 번 누른 뒤, 한 번 더 누르기를 기다리는 시간(ms) */
+const RESET_AGAIN_MS = 2500;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
 const FIRST_LOOK = 1500;
 /** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
@@ -201,7 +206,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
-  const menuButton = h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, ui.menuButton);
+  const menuButton = h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, h('span', {}, ui.menuButton));
   const levelTitle = h('header', { class: 'level-title' },
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
@@ -392,14 +397,7 @@ export function levelScreen(lv: LevelDef): Screen {
       fwd: () => navSolo(() => tree.redo()),
       last: () => navSolo(() => { while (tree.cursor.lastChild) tree.redo(); }),
     });
-    controls.replaceChildren(
-      h('button', {
-        class: 'link', type: 'button', disabled: !tree.root.children.length,
-        onclick: () => { tree.reset(); renderSolo(); },
-      }, ui.resetMoves),
-      h('button', { class: 'link', type: 'button', disabled: !tree.root.children.length, onclick: showSave }, ui.saveRecord),
-      h('button', { class: 'link', type: 'button', onclick: showLoad }, ui.loadRecord),
-    );
+    controls.replaceChildren(...recordKeys(!tree.root.children.length));
     actions.replaceChildren();
     renderTree();
   }
@@ -616,6 +614,33 @@ export function levelScreen(lv: LevelDef): Screen {
       if (!box.contains((e as FocusEvent).relatedTarget as Node | null)) finish(true, false);
     });
     return box;
+  }
+
+  /** 초기화 · 저장 · 불러오기. 넓은 화면에서는 쇠 단추에 그림만 새기고, 가리키거나 초점을 둔 단추의 이름을 옆에 적는다.
+   * 초기화는 되돌릴 수 없으므로 두 번 눌러야 지운다 */
+  function recordKeys(empty: boolean): HTMLElement[] {
+    const name = h('span', { class: 'key-name', 'aria-hidden': 'true' });
+    const key = (sprite: typeof arrowBackSprite, text: string, disabled: boolean, onclick: () => void) => {
+      const button = h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', { class: 'key-word' }, text), maskIcon(sprite, sprite.width * 2, 'key-icon'));
+      const tell = () => { name.textContent = button.querySelector('.key-word')!.textContent; };
+      const hush = () => { name.textContent = keys.find((k) => k.matches('.armed, :focus-visible'))?.querySelector('.key-word')!.textContent ?? ''; };
+      button.addEventListener('pointerenter', tell); button.addEventListener('focus', tell);
+      button.addEventListener('pointerleave', hush); button.addEventListener('blur', hush);
+      return button;
+    };
+    const clear = key(recordClearSprite, ui.resetMoves, empty, () => {
+      if (clear.classList.contains('armed')) { tree.reset(); renderSolo(); return; }
+      const arm = (on: boolean) => {
+        clear.classList.toggle('armed', on);
+        clear.querySelector('.key-word')!.textContent = on ? ui.resetMovesAgain : ui.resetMoves;
+        if (on || clear.matches(':hover, :focus-visible')) name.textContent = on ? ui.resetMovesAgain : ui.resetMoves;
+        else if (name.textContent === ui.resetMovesAgain) name.textContent = '';
+      };
+      arm(true);
+      later(() => arm(false), RESET_AGAIN_MS);
+    });
+    const keys = [clear, key(recordSaveSprite, ui.saveRecord, empty, showSave), key(recordLoadSprite, ui.loadRecord, false, showLoad)];
+    return [...keys, name];
   }
 
   function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {
@@ -898,8 +923,8 @@ export function levelScreen(lv: LevelDef): Screen {
     });
     if (!proof) {
       fill(actions,
-        g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, ui.importToStudy) : null,
-        h('button', { class: 'link', onclick: newSpar }, ui.sparNew));
+        g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, h('span', {}, ui.importToStudy)) : null,
+        h('button', { class: 'link', onclick: newSpar }, h('span', {}, ui.sparNew)));
     }
     renderMoves(g.moves.map((m, i) => ({
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,

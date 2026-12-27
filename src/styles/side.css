@@ -12,7 +12,7 @@
     color: var(--ink);
     text-shadow: none;
   }
-  .on-machine .rules-panel { margin-bottom: 20px; }
+  .on-machine .rules-panel { margin-bottom: 20px; padding-top: 8px; }
 
   /* 가장 밝은 글은 판 둘레의 차례 안내와 고른 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
   .on-machine :is(.level-title, .moves-head) { --ink: #a9b292; color: var(--ink); }
@@ -30,7 +30,11 @@
   .on-machine .mpair { border-bottom: 0; }
   .on-machine .chip { text-shadow: inherit; }
   .on-machine .chip:hover { text-shadow: none; }
+  /* 쇠판은 왼쪽의 레벨 이름과 같은 높이로, 비어 있어도 그대로 둔다 */
+  .on-machine .moves-head { display: flex; justify-content: start; align-content: center; gap: 0 24px; min-height: 47px; }
   .on-machine .moves-head .actions:not(:empty) { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .on-machine .moves-head .actions:empty { display: none; }
+  .on-machine .moves-head .controls { flex: 1; }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 
   /* 도전: 볼트로 박은 쇠판의 가운데 원판. 자리는 paint.ts의 DISC와 같다 */
@@ -46,3 +50,5 @@
   .on-machine .footer > .btn.talk-target { outline: 3px dashed var(--ink); outline-offset: 4px; }
   @media (max-height: 950px) { .on-machine .footer > .btn { font-size: 36px; } }
 }
+/* 오른쪽 끝에 볼트가 들어갈 자리. 좁으면 볼트를 빼고 글자를 넓게 벌린다(side.ts) */
+@media (min-width: 1600px) { .on-machine .moves-head .controls { margin-right: 58px; } }

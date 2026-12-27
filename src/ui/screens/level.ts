@@ -143,12 +143,12 @@ export function levelScreen(lv: LevelDef): Screen {
   const lead = h('p', { class: 'lead' });
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
-  const controls = h('div', { class: 'controls' }); // 혼자 두기: 초기화 · 저장 · 불러오기 (수순 제목 줄)
+  const controls = h('div', { class: 'controls' }); // 혼자 두기: 초기화 · 저장 · 불러오기 (수순 위)
   const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
-    h('div', { class: 'moves-head' }, h('span', { class: 'moves-label' }, ui.moves), controls, actions, lead),
+    h('div', { class: 'moves-head' }, controls, actions, lead),
     h('div', { class: 'tape' }, movesList), moveNav);
   const footer = h('div', { class: 'footer' });
   const overlay = h('div', { class: 'overlay-root' });
@@ -157,7 +157,6 @@ export function levelScreen(lv: LevelDef): Screen {
   // 모바일(좁은 화면): 한 열로 쌓이고, 상단 바·규칙 패널은 숨겨진다.
   // 나중에 분기 트리, 주석, 기보 분석은 오른쪽 패널에 붙인다.
   const rulesPanel = h('section', { class: 'panel rules-panel', 'aria-label': ui.rules },
-    h('h2', { class: 'panel-title' }, ui.rules),
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
   const soulLine = h('div', { class: 'soul-line' });

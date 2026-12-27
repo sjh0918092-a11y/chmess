@@ -67,7 +67,8 @@ export function createSides(parts: SideParts): Sides {
     const keys = [...parts.nav.children].map(box), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
-    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, keys, titleEnd]);
+    const headEnd = Math.max(0, ...[...parts.head.querySelectorAll('button, .lead')].map((node) => (node.getBoundingClientRect().right - left) / dot));
+    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, keys, titleEnd, headEnd]);
     if (key !== drawn) {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
@@ -81,8 +82,9 @@ export function createSides(parts: SideParts): Sides {
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
       p.drop(housing); p.tread(housing, 4);
-      p.rust({ ...inner, y0: Math.max(housing.y0 + 4, head.y0 - 9), y1: head.y1 + 3 }, 9, { face: .26 });
-      p.bolt('hex', inner.x1 - 15, head.y0 + 7);
+      const top_ = Math.max(housing.y0 + 4, head.y0 - 10), bottom = head.y1 + 2;
+      p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
+      if (headEnd < inner.x1 - 32) p.bolt('hex', inner.x1 - 17, Math.min((top_ + bottom) / 2, top_ + 18));
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
       p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });

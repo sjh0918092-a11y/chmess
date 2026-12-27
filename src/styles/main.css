@@ -177,7 +177,6 @@ p { margin: 0; }
 .controls { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
 .moves { width: 100%; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--rule); padding-top: 10px; font-size: 15px; }
 .moves[hidden] { display: none; }
-.moves-label { color: var(--muted); margin-right: 4px; }
 /* 수순 제목 줄: 왼쪽 제목, 오른쪽 초기화 · 저장 · 불러오기 (좁으면 다음 줄로) */
 .moves-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
 .moves-head .controls { gap: 12px; justify-content: flex-end; margin-left: auto; }
@@ -468,9 +467,8 @@ p { margin: 0; }
   .paper .throw-view .take-buttons { grid-area: btn; max-width: 420px; justify-self: center; margin-top: 8px; }
 
   .col-right .moves { flex: 1; min-height: 0; overflow: hidden; border: 0; padding: 0; }
-  /* 오른쪽 칸은 좁아서 초기화 · 저장 · 불러오기를 제목선 아래 한 줄에 칸 폭만큼 고르게 벌려 둔다 */
+  /* 오른쪽 칸은 좁아서 초기화 · 저장 · 불러오기를 한 줄에 칸 폭만큼 고르게 벌려 둔다 */
   .col-right .moves-head { flex: none; display: block; }
-  .col-right .moves-label { display: block; font-size: 15px; font-weight: 700; color: var(--ink); padding-bottom: 6px; margin: 0 0 2px; border-bottom: 1px solid var(--ink); }
   .col-right .moves-head .controls { justify-content: space-between; gap: 0 12px; margin: 0; }
   .col-right .moves-head .link { padding-inline: 0; }
   .mlist { display: grid; gap: 0; align-content: start; flex: 1; min-height: 0; overflow-y: auto; }
@@ -580,7 +578,7 @@ h1, h2, h3 { font-weight: 400; }
   .heap-buttons .btn, .mnum, .link, .btn.small,
   .level-row .name, .status, .moves,
   .pile-count, .heap-name, .panel-title,
-  .col-right .moves-label, .btn, .rcoords, .coords, .card h2,
+  .btn, .rcoords, .coords, .card h2,
   .tabs button, .fullscreen-message, .resign, .tree-menu button { font-size: 24px; }
   .result-card .soul { font-size: 36px; }
   .result-card .result-title { font-size: 48px; }
@@ -594,7 +592,7 @@ h1, h2, h3 { font-weight: 400; }
   .paper { background: var(--bg); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 24px; }
   .col-left, .col-right { padding: 24px 20px; }
   .rules-panel .rules { font-size: 24px; line-height: 1.5; }
-  .panel-title, .col-right .moves-label { border-bottom-width: 2px; }
+  .panel-title { border-bottom-width: 2px; }
   .paper .level-head h1 { font-size: 24px; }
   .tabs button { white-space: nowrap; }
   .moves-head .link { font-size: 24px; }

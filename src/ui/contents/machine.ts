@@ -9,7 +9,8 @@ import { threshold } from '../photoBoard';
 import { MARGIN, MODULE, PANEL, PITCH, RACK_START, RADIUS, ROW, TURNS, WHEEL_STEP, centerOn, layoutPage, lightAt, limits, settle, snap, wheelTurn, type Page } from './layout';
 import { PAD, SHADOW, STEEL, TOOTH, face, fill, grain, iron, link, loadFonts, wheel, writing, type Sprite, type Writing } from './drawing';
 
-const PAPER = 0, INK = 1, LIGHT = 2;
+/** FAR는 뒤에 있는 배경 톱니의 밝은 점이다. 앞의 쇠보다 어두운 색이라 바큇살 사이로 비쳐도 앞 톱니와 섞이지 않는다 */
+const PAPER = 0, INK = 1, LIGHT = 2, FAR = 3;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 /** 판이 새 자리로 가서 멎는 용수철. 조금 지나쳤다가 이에 걸리듯 돌아온다 */
 const PULL = 22, DAMP = .7;
@@ -69,11 +70,13 @@ function buildScene(width: number, height: number, backdrop: Gray): Scene {
   const base = new Uint8Array(size).fill(INK), light = new Float32Array(size), dim = new Float32Array(size), near = new Uint8Array(size), rack = new Uint8Array(size), night = new Uint8Array(size);
   const scale = Math.max(width / backdrop.width, height / backdrop.height);
   const reach = (x: number) => Math.exp(-((Math.max(0, Math.abs(x + .5 - width / 2) - 250) / 150) ** 2.2));
+  /** 판과 톱니 막대 사이는 앞 톱니가 드리운 그늘이라 뒤가 더 어둡다 */
+  const behind = (x: number) => { const d = Math.abs(x + .5 - width / 2) - PANEL / 2; return d > 0 && d < RADIUS ? .5 : 1; };
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x, u = Math.floor((x + .5 - width / 2) / scale + backdrop.width / 2), v = Math.floor((y + .5 - height / 2) / scale + backdrop.height / 2);
     light[i] = lightAt(x, y, width, height); dim[i] = .2 + .8 * light[i]; // 쇠는 어둠 속에서도 조금은 보인다
     const seen = backdrop.value[Math.min(backdrop.height - 1, Math.max(0, v)) * backdrop.width + Math.min(backdrop.width - 1, Math.max(0, u))];
-    if (Math.min(1, Math.max(0, (seen - .11) / .52)) ** .8 * reach(x) * .9 * dim[i] > fine(x, y)) base[i] = PAPER;
+    if (Math.min(1, Math.max(0, (seen - .11) / .52)) ** .8 * reach(x) * .9 * dim[i] * behind(x) > fine(x, y)) base[i] = FAR;
     const e = Math.min(1, Math.min(y, height - 1 - y) / 40);
     if (e * e * (3 - 2 * e) * 1.02 < fine(x, y) * .98) night[i] = 1;
   }
@@ -106,7 +109,7 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
   const canvas = h('canvas', { class: 'contents-canvas', 'aria-hidden': 'true' }), context = canvas.getContext('2d')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let things: Stock | null = null, scene: Scene | null = null, letters: Uint8Array | null = null, clear: Uint8Array | null = null;
-  let picture = context.createImageData(1, 1), pixels = new Uint32Array(1), screen = new Uint8Array(1), colors = new Uint32Array(3);
+  let picture = context.createImageData(1, 1), pixels = new Uint32Array(1), screen = new Uint8Array(1), colors = new Uint32Array(4);
   let dot = 1, height = 540, wide = 960, offsetX = 0, offsetY = 0;
   let top = 0, target = 0, wanted = 0, speed = 0, last = 0, drawnTop = NaN;
   let marked: number | null = null, dirty = true, request = 0, disposed = false;
@@ -119,8 +122,8 @@ export function createContentsMachine(counts: readonly number[], write: (page: P
     Object.assign(canvas.style, { width: `${wide * dot}px`, height: `${height * dot}px`, left: `${offsetX}px`, top: `${offsetY}px` });
     picture = context.createImageData(wide, height); pixels = new Uint32Array(picture.data.buffer); screen = new Uint8Array(wide * height);
     const theme = getComputedStyle(canvas.parentElement ?? document.documentElement);
-    colors = Uint32Array.from(['--dots-paper', '--dots-ink', '--dots-light'].map((name, i) => {
-      const n = parseInt((theme.getPropertyValue(name).trim() || ['#7d8a68', '#10150f', '#d2d8bd'][i]).slice(1), 16);
+    colors = Uint32Array.from(['--dots-paper', '--dots-ink', '--dots-light', '--machine-far'].map((name, i) => {
+      const n = parseInt((theme.getPropertyValue(name).trim() || ['#7d8a68', '#10150f', '#d2d8bd', '#4d5540'][i]).slice(1), 16);
       return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0;
     }));
     scene = things ? buildScene(wide, height, things.backdrop) : null;

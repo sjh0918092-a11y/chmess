@@ -80,9 +80,9 @@
     position: relative; flex: none; width: var(--inner); height: var(--sheet); display: grid; place-items: center; align-content: center;
   }
   .level-screen .board-fig > .status { flex: none; height: round(.64 * var(--u), 2px); padding: 0; }
-  .level-screen .board-fig:has(.fertilization-view, .eye-view) { --board: var(--sheet); --inner: var(--sheet); }
+  .level-screen .board-fig:has(.fertilization-view, .eye-view, .brussels-view) { --board: var(--sheet); --inner: var(--sheet); }
   /* 좌표나 번호까지 판 그림 안에 있는 게임은 바깥 자리를 따로 비우지 않는다 */
-  .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .brussels-view, .bone-canvas) { --board: var(--inner); }
+  .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .bone-canvas) { --board: var(--inner); }
   .level-screen .skull-sizer { height: var(--inner); }
   .level-screen :is(.skull-view, .finger-view, .take-view, .two-pile-view, .two-pile-view.three, .toads-view, .throw-view) { width: 100%; }
   .level-screen .two-pile-view.three { gap: 24px; }

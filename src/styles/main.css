@@ -440,9 +440,9 @@ p { margin: 0; }
   .paper:has(.grave-view) .lead:empty { display: none; }
   .paper .board-fig:has(.grave-view) { padding-top: 4px; }
   /* 나무 테두리가 판에 들어가므로 바깥 좌표 자리 대신 판을 키운다 */
-  .paper .board-fig:has(.fertilization-view, .eye-view) { --board: min(100cqw, calc(100cqh - 52px), 720px); padding-top: 4px; }
-  .paper:has(.fertilization-view, .eye-view) { row-gap: 8px; }
-  .paper:has(.fertilization-view, .eye-view) .lead:empty { display: none; }
+  .paper .board-fig:has(.fertilization-view, .eye-view, .brussels-view) { --board: min(100cqw, calc(100cqh - 52px), 720px); padding-top: 4px; }
+  .paper:has(.fertilization-view, .eye-view, .brussels-view) { row-gap: 8px; }
+  .paper:has(.fertilization-view, .eye-view, .brussels-view) .lead:empty { display: none; }
   .paper:has(.skull-view, .finger-view) { row-gap: 8px; }
   .paper:has(.skull-view, .finger-view) .lead:empty { display: none; }
   .paper .board-fig:has(.skull-view, .finger-view) { padding-top: 4px; }
@@ -889,18 +889,11 @@ body:has(.wake) {
 .tabs .talk-target { outline-offset: 1px; }
 .rules-panel.talk-target { outline-offset: 10px; }
 
-/* 브뤼셀 새싹: 십자와 선은 글자색, 빈 팔 끝은 작은 네모. 끄는 동안 그리는 선은 점선, 그을 수 없는 선은 흐리게 */
-.brussels-view { width: var(--board); touch-action: none; user-select: none; }
-.brussels-board { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
-.brussels-frame { fill: none; stroke: var(--rule); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.brussels-curves polyline, .brussels-arms line { fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.brussels-curves polyline.last { stroke-width: 3.5px; }
-.brussels-labels text { fill: var(--muted); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.brussels-tips rect { fill: var(--ink); }
+/* 브뤼셀 새싹: 구겨진 종이와 연필 선은 캔버스에 그리고, 그 위의 투명한 SVG가 손을 받는다(brusselsView.ts) */
+.brussels-view { position: relative; width: var(--board); aspect-ratio: 1; touch-action: none; user-select: none; }
+.brussels-board { position: absolute; left: 3.26%; top: 3.26%; display: block; width: 93.48%; height: 93.48%; overflow: hidden; }
+.brussels-tips rect { fill: transparent; }
 .brussels-view.interactive .brussels-tips rect { cursor: var(--cursor-pointer); }
-.brussels-tips rect.target { fill: var(--bg); stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.brussels-draft { fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 6 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.brussels-draft.rejected { stroke: var(--faint); stroke-dasharray: none; }
 .polygon-view { width: var(--board); touch-action: none; user-select: none; }
 .polygon-board { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
 .polygon-outline { fill: none; stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

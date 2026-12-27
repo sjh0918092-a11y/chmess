@@ -1,5 +1,8 @@
 import { armName, armTip, brussels, SIZE, type BrusselsMove, type BrusselsState } from '../families/brussels';
+import paperUrl from '../assets/contents/paper-2.webp';
 import { h } from '../ui/dom';
+import { loadImage, readGray, type Gray } from '../ui/grayImage';
+import { layPaper, pencil, tremble, type Look, type Stroke } from '../ui/pencilPaper';
 import type { BoardView, ViewOptions } from './types';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,6 +14,11 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   return el;
 }
+
+/** 판 한 변의 점 수(가장 작아도 점 하나가 물리 픽셀 2개)와, 그림 한 변에서 판이 차지하는 비율. 나머지는 종이 둘레의 여백이다 */
+const DOTS = 360, FIELD = 688 / 736;
+/** 연필 굵기(점): 팔과 선, 마지막에 그은 선 */
+const THIN = 1.25, THICK = 1.8;
 
 /** 손으로 그린 점들을 덜어 낸다(더글러스-포이커) */
 function simplify(pts: [number, number][], tol: number): [number, number][] {
@@ -27,24 +35,26 @@ function simplify(pts: [number, number][], tol: number): [number, number][] {
 }
 
 /**
- * 브뤼셀 새싹 판: 십자와 그은 선을 SVG로 그린다.
+ * 브뤼셀 새싹 판: 구겨진 종이에 연필로 십자와 선을 그린다. 그림은 캔버스 한 장이고, 그 위의 투명한 SVG가 손을 받는다.
  * 빈 팔 끝을 눌러 끌고 다른 빈 팔 끝에서 놓으면 선이 그어진다. 규칙에 맞지 않으면 그린 선이 잠깐 흐려졌다 사라진다.
  */
 export function createBrusselsView(): BoardView {
   const root = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'brussels-board', role: 'img', 'aria-label': '브뤼셀 새싹 판' });
-  const frame = svg('rect', { x: 0, y: 0, width: SIZE, height: SIZE, class: 'brussels-frame' });
-  const curves = svg('g', { class: 'brussels-curves' });
-  const arms = svg('g', { class: 'brussels-arms' });
-  const labels = svg('g', { class: 'brussels-labels' });
   const tips = svg('g', { class: 'brussels-tips' });
-  const draft = svg('polyline', { class: 'brussels-draft' });
-  root.append(frame, curves, arms, labels, tips, draft);
-  const el = h('div', { class: 'brussels-view' });
+  root.append(tips);
+  const canvas = h('canvas', { class: 'photo-board', width: 1, height: 1, 'aria-hidden': 'true' });
+  const context = canvas.getContext('2d')!;
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const el = h('div', { class: 'brussels-view' }, canvas);
 
   let state: BrusselsState | null = null;
   let options: ViewOptions = { interactive: false };
   let drawing: { from: number; pts: [number, number][] } | null = null;
   let fadeTimer = 0;
+  /** 끄는 동안 그리는 선. 그을 수 없는 선은 흐리게 보였다 사라진다 */
+  let draft: { points: number[]; rejected: boolean } | null = null, target = -1;
+  let crease: Gray | null = null, sheet: { key: string; dots: Uint8Array } | null = null;
+  let n = 0, frame = 0, disposed = false;
   let box = { x: 0, y: 0, size: SIZE };
   let pan: { x: number; y: number; left: number; top: number; button: number } | null = null;
   let pointer: number | null = null;
@@ -83,15 +93,9 @@ export function createBrusselsView(): BoardView {
     });
     return best;
   };
-  const showDraft = (pts: [number, number][], cls = '') => {
-    draft.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
-    draft.setAttribute('class', `brussels-draft${cls ? ` ${cls}` : ''}`);
-  };
-  const clearDraft = () => { draft.setAttribute('points', ''); draft.setAttribute('class', 'brussels-draft'); };
-  const markTarget = (i: number) => {
-    tips.querySelectorAll('.target').forEach((t) => t.classList.remove('target'));
-    if (i >= 0) tips.querySelector(`[data-arm="${i}"]`)?.classList.add('target');
-  };
+  const showDraft = (pts: [number, number][], rejected = false) => { draft = { points: pts.flat(), rejected }; repaint(); };
+  const clearDraft = () => { draft = null; repaint(); };
+  const markTarget = (i: number) => { target = i; repaint(); };
   function refreshDraft() {
     if (!drawing || !cursor) return;
     const p = toBoard(cursor);
@@ -166,7 +170,7 @@ export function createBrusselsView(): BoardView {
       if (brussels.isLegal(state, m)) { clearDraft(); options.onMove?.(m); return; }
     }
     // 그을 수 없는 선: 잠깐 흐리게 보여 주고 지운다
-    showDraft([A, ...mid, B], 'rejected');
+    showDraft([A, ...mid, B], true);
     fadeTimer = window.setTimeout(clearDraft, 600);
   };
   root.addEventListener('pointerup', (e) => {
@@ -186,29 +190,91 @@ export function createBrusselsView(): BoardView {
     zoom(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * 0.005), toBoard(e));
   }, { passive: false });
 
+  /** 손을 받는 자리: 빈 팔 끝 */
   function paintDetails() {
     if (!state) return;
-    const s = state;
-    labels.replaceChildren(...s.arms.map((a, i) => {
-      const [x, y] = armTip(a);
-      // 팔 끝의 옆에 적어 연결할 자리와 겹치지 않게 한다. 확대해도 글자 크기는 유지한다.
-      const t = svg('text', { x: x - a.dy * 10 * unit(), y: y + a.dx * 10 * unit(),
-        'font-size': 13 * unit(), 'data-arm': i });
-      t.textContent = armName(i);
-      return t;
-    }));
-    const live = options.interactive && !brussels.outcome(s);
-    tips.replaceChildren(...(live ? s.arms.flatMap((a, i) => {
+    const live = options.interactive && !brussels.outcome(state);
+    tips.replaceChildren(...(live ? state.arms.flatMap((a, i) => {
       if (a.used) return [];
-      const [tx, ty] = armTip(a), r = 3 * unit();
+      const [tx, ty] = armTip(a), r = 5 * unit();
       return [svg('rect', { x: tx - r, y: ty - r, width: r * 2, height: r * 2, 'data-arm': i, 'aria-label': `팔 ${armName(i)}` })];
     }) : []));
+    repaint();
   }
+
+  // ---------- 그림 ----------
+  function repaint() { if (!frame && !disposed) frame = requestAnimationFrame(paint); }
+  function paint() {
+    frame = 0;
+    if (disposed || !crease || !state || !n) return;
+    const s = state, scale = box.size / (n * FIELD), look: Look = { left: box.x - (1 - FIELD) / 2 * n * scale, top: box.y - (1 - FIELD) / 2 * n * scale, unit: scale };
+    const key = `${n} ${look.left} ${look.top} ${scale}`;
+    if (sheet?.key !== key) sheet = { key, dots: layPaper(n, look, SIZE, crease) };
+    const dots = sheet.dots.slice(), live = options.interactive && !brussels.outcome(s);
+    const strokes: Stroke[] = [
+      ...s.curves.map((points, i) => ({ points, width: i === s.curves.length - 1 ? THICK : THIN })),
+      ...s.arms.map((a) => ({ points: [a.x, a.y, ...armTip(a)], width: THIN })),
+    ];
+    if (draft) strokes.push({ points: draft.points, width: THIN, faint: draft.rejected });
+    const place = (x: number, y: number): [number, number] => { const [dx, dy] = tremble(x, y); return [(x - look.left) / scale + dx, (y - look.top) / scale + dy]; };
+    pencil(pen, n, look, strokes, (c, busy) => {
+      c.font = '12px Galmuri11'; c.textBaseline = 'alphabetic';
+      const taken: [number, number, number, number][] = [];
+      // 이 자리에 적으면 다른 번호나 선과 얼마나 겹치는지
+      const clash = ([l, t, w, u]: [number, number, number, number]) => busy(l, t, w, u) + taken.reduce((sum, [x, y, v, h]) => sum + Math.max(0, Math.min(l + w, x + v) - Math.max(l, x)) * Math.max(0, Math.min(t + u, y + h) - Math.max(t, y)), 0);
+      // 빈 팔의 번호부터 적는다. 다 쓴 팔의 번호는 자리가 있을 때만 적고, 없으면 확대했을 때 나온다
+      for (const used of [false, true]) s.arms.forEach((a, i) => {
+        if (a.used !== used) return;
+        const [x, y] = place(...armTip(a));
+        if (x < -12 || y < -12 || x > n + 12 || y > n + 12) return;
+        if (live && !used) {
+          const size = i === target ? 6 : 4;
+          c.fillRect(Math.round(x) - size / 2, Math.round(y) - size / 2, size, size);
+        }
+        // 팔 끝의 옆에 적어 연결할 자리와 겹치지 않게 한다. 확대해도 글자 크기는 그대로다
+        const name = armName(i), w = Math.ceil(c.measureText(name).width);
+        let spot: [number, number, number, number] | null = null, least = Infinity;
+        for (const back of [0, 5, -6]) for (const side of [1, -1]) {
+          const at: typeof taken[number] = [Math.round(x - a.dx * back - side * a.dy * (5 + w / 2) - w / 2), Math.round(y - a.dy * back + side * a.dx * 9 - 5), w, 10], worse = clash(at);
+          if (worse < least) { least = worse; spot = at; }
+        }
+        if (!spot || (used && least > 2)) return;
+        taken.push(spot);
+        c.fillText(name, spot[0], spot[1] + 9);
+      });
+    }, dots);
+    const theme = getComputedStyle(el), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
+    const colors = [rgb('--bg'), rgb('--ink')], pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
+    for (let i = 0; i < out.length; i++) out[i] = colors[dots[i]];
+    context.putImageData(pixels, 0, 0);
+  }
+  /** 점이 물리 픽셀에 딱 맞게 캔버스 크기와 자리를 정한다 */
+  function layout() {
+    const rect = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!rect.width || disposed) return;
+    const dot = Math.max(2, Math.round(rect.width * dpr / DOTS)) / dpr, count = Math.floor(rect.width / dot);
+    if (count !== n) { n = count; canvas.width = canvas.height = pen.canvas.width = pen.canvas.height = n; }
+    canvas.style.width = canvas.style.height = `${n * dot}px`;
+    align(); repaint();
+  }
+  function align() {
+    const dpr = window.devicePixelRatio || 1, rect = el.getBoundingClientRect();
+    canvas.style.left = `${Math.round(rect.left * dpr) / dpr - rect.left}px`;
+    canvas.style.top = `${Math.round(rect.top * dpr) / dpr - rect.top}px`;
+  }
+  const observer = new ResizeObserver(layout);
+  observer.observe(el);
+  window.addEventListener('resize', layout);
+  window.addEventListener('scroll', align, true);
+  void Promise.all([loadImage(paperUrl), document.fonts.load('12px Galmuri11', '1')]).then(([image]) => { crease = readGray(image); layout(); });
   applyBox();
 
   return {
     el,
-    dispose: () => window.clearTimeout(fadeTimer),
+    dispose() {
+      disposed = true; window.clearTimeout(fadeTimer); cancelAnimationFrame(frame); observer.disconnect();
+      window.removeEventListener('resize', layout); window.removeEventListener('scroll', align, true);
+    },
     update(raw, opts) {
       const s = raw as BrusselsState;
       state = s;
@@ -219,14 +285,6 @@ export function createBrusselsView(): BoardView {
       pointer = null;
       const live = opts.interactive && !brussels.outcome(s);
       el.classList.toggle('interactive', live);
-      curves.replaceChildren(...s.curves.map((c, i) => svg('polyline', {
-        points: c.join(' '),
-        class: i === s.curves.length - 1 ? 'last' : '',
-      })));
-      arms.replaceChildren(...s.arms.map((a) => {
-        const [tx, ty] = armTip(a);
-        return svg('line', { x1: a.x, y1: a.y, x2: tx, y2: ty });
-      }));
       paintDetails();
       clearDraft();
     },

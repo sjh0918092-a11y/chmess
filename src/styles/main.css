@@ -8,8 +8,10 @@
   --rule: #5a674a;
   --light: #d2d8bd; /* 흰 기물의 속. 메인의 킹·커서와 같은 색 */
   --accent: #10150f;
-  /* 레벨 화면 배경의 기계: 점의 두 색 */
+  /* 레벨 화면의 밝기 순서: 판과 도전 단추 > 양옆의 종이와 쇠 > 뒤의 톱니(도전에서는 판만큼 밝아진다) */
   --machine-light: #7d8a68;
+  --machine-near: #606a50;
+  --machine-far: #4d5540;
   --machine-dark: #10150f;
   --cursor-default: url('../assets/cursors/arrow.svg') 0 0, default;
   --cursor-pointer: url('../assets/cursors/hand.svg') 12 0, pointer;

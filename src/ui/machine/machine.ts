@@ -115,7 +115,7 @@ void main() {
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
 precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, sheet, device, hasWords;
-uniform vec4 board, words, row; uniform vec3 paper, ink; out vec4 color;
+uniform vec4 board, words, row; uniform vec3 paper, gear, ink; out vec4 color;
 ${NOISE}
 float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
@@ -142,7 +142,8 @@ void main() {
   if (sheet < .5) { dark = max(dark, glow(board, q, 70., 14.)); light = 0.; } // 사진 판은 빛나지 않고 둘레에 그늘을 드리운다
   v *= 1. - .97 * dark; v += (1.02 - v) * light;
   if (d <= 0.) v = sheet > .5 ? 2. : 0.;
-  color = vec4(v > bayer(dot, 3) + 1. / 128. && close < .5 ? paper : ink, 1.);
+  bool shine = d <= 0. || sheet > .5 && light > bayer(dot, 3); // 판과 거기서 새는 빛만 밝은 색이다
+  color = vec4(v > bayer(dot, 3) + 1. / 128. && close < .5 ? (shine ? paper : gear) : ink, 1.);
 }`;
 
 interface Part { texture: WebGLTexture; box: [number, number, number, number]; texel: [number, number] }
@@ -334,7 +335,8 @@ export function createMachine(): Machine | null {
   }
 
   function drawDots() {
-    shade.draw(1 + (SHADE_OPEN - 1) * Math.min(1, (spread - REACH.study) / (REACH.challenge - REACH.study)));
+    const open = Math.min(1, (spread - REACH.study) / (REACH.challenge - REACH.study));
+    shade.draw(1 + (SHADE_OPEN - 1) * open);
     into(null);
     const p = made.dots, theme = getComputedStyle(document.documentElement);
     p.use();
@@ -351,10 +353,10 @@ export function createMachine(): Machine | null {
     // 탭 줄: 틀이 오가는 자리와 그 오른쪽
     const x = (v: number) => (v + ORIGIN[0]) * 100 + 960, y = (v: number) => (ORIGIN[1] - v) * 100 + 540;
     gl!.uniform4f(p.at('row'), x(FRAME[0]) - 95, y(FRAME[3]) + 9, 1336, y(FRAME[1]) + 1);
-    for (const [name, key] of [['paper', '--machine-light'], ['ink', '--machine-dark']] as const) {
-      const n = parseInt(theme.getPropertyValue(key).trim().slice(1), 16);
-      gl!.uniform3f(p.at(name), (n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255);
-    }
+    const color = (key: string) => { const n = parseInt(theme.getPropertyValue(key).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map((v) => v / 255); };
+    const paper = color('--machine-light'), far = color('--machine-far');
+    gl!.uniform3fv(p.at('paper'), paper); gl!.uniform3fv(p.at('ink'), color('--machine-dark'));
+    gl!.uniform3fv(p.at('gear'), far.map((v, i) => v + (paper[i] - v) * open)); // 연구에서는 물러나 있다가 도전에서 함께 밝아진다
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
 

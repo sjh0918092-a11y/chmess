@@ -4,8 +4,8 @@ import type { Gray } from '../grayImage';
 import { ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다 */
-export const CLEAR = 0, INK = 1, PAPER = 2, LIGHT = 3;
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. PAPER는 판보다 한 단 어둡고, 판만큼 밝은 LIT은 도전 단추에만 쓴다 */
+export const CLEAR = 0, INK = 1, PAPER = 2, LIT = 3, LIGHT = 4;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
@@ -82,7 +82,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       const h = b.y1 - b.y0, shift = seed * 37;
       piece(b, inner ? 0 : 6, within(b), (x, y, a) => {
         const right = b.x1 - 1 - x, below = b.y1 - 1 - y;
-        let v = (inner ? .10 : .15) + (inner ? .95 : 1.45) * relief('tread', x - b.x0 + 8, y - b.y0 + shift) + .10 * (blotches(x, y) - .5);
+        let v = (inner ? .04 : .06) + (inner ? .7 : 1.05) * relief('tread', x - b.x0 + 8, y - b.y0 + shift) + .10 * (blotches(x, y) - .5);
         if (inner) v = y - b.y0 < 9 || right < 7 ? 0 : v * clamp(.45 + (y - b.y0) / h * .75);
         else if (y - b.y0 < 2 || right < 2) v = .62 + .3 * relief('rust', x, y);
         else if (x - b.x0 < 2 || below < 2) v = .03;
@@ -135,7 +135,7 @@ export function createPainter(width: number, height: number, left: number, top: 
           if (d > R - 2.2) return side > 0 ? 1.05 - press * .5 : .35;
           return .86 + 1.1 * q + .10 * clamp((u - v) / R, -1, 1) - press * (.12 + .5 * clamp((u - v) / R - .35));
         }
-        let v = .40 + 2 * q;
+        let v = .20 + 1.5 * q;
         if (w - 1 - i < 2.6 || j < 1.6) v = Math.max(v, .75 + 1.2 * q); else if (i < 1.4 || h - 1 - j < 2.4) v *= .3;
         if (r < R + groove) v = Math.min(v, .06 + .30 * Math.max(0, -e));
         else if (r < R + groove * 1.32) v = Math.max(v, .62 * Math.max(0, -e) + .15);
@@ -143,7 +143,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       };
       const inside = (x: number, y: number) => { const i = x - b.x0, j = y - b.y0; return i >= l[j] && i <= w - 1 + l[j] && j >= t[i] && j <= h - 1 + t[i]; };
       piece(b, 6, inside, (x, y) => tone(x, y) * .95);
-      if (hot) for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === PAPER) this.set(x, y, LIGHT);
+      for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y) && this.get(x, y) === PAPER) this.set(x, y, hot ? LIGHT : LIT);
     },
     /** 쇠판 밑에 물려 늘어진 종이. 글이 놓이는 words 안에서는 주름을 옅게 누른다 */
     paper(b: Box, words: Box) {

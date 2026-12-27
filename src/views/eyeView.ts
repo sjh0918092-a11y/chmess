@@ -1,5 +1,6 @@
 // 개안(따로따로) 화면: 타일 바닥의 빈칸을 누르면 그 자리가 갈라지며 눈을 뜬다. ×는 뜬 눈과 맞닿아 눈을 뜨게 할 수 없는 칸이다.
 // 두 사람이 뜨게 하는 눈은 같다. 누가 떴는지는 수순에서만 알 수 있다.
+import crossUrl from '../assets/eye/cross.webp';
 import floorUrl from '../assets/eye/floor.webp';
 import mapUrl from '../assets/eye/eye-map.webp';
 import { spacing, type SpacingParams, type SpacingState } from '../families/spacing';
@@ -18,6 +19,8 @@ const FLOOR_WIDTH = SIDE + CELL / 2, FLOOR_LEFT = (SIDE - 6 * CELL) / 2;
 const DOTS = 360;
 /** 눈알 지름(칸에 대한 비율) */
 const EYE = .89;
+/** ×의 높이(칸에 대한 비율). 직접 붓으로 써서 찍은 것(art-source/side/words.py --dry)이고, 도장처럼 보이지 않게 칸마다 뒤집는다 */
+const CROSS = .6;
 /** 방금 뜬 눈을 알아채기까지의 장면 수와, 한 장면씩 더 늦어지는 거리(칸) */
 const NOTICE = 2, NOTICE_CELLS = 2.5;
 const INK = 1, LIGHT = 2;
@@ -44,9 +47,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     ...Array.from({ length: rows }, (_, r) => label(String(rows - r), left - .2 * step, top + (r + .5) * step)));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let images: { floor: HTMLImageElement; map: Gray } | null = null;
+  let images: { floor: HTMLImageElement; map: Gray; cross: HTMLImageElement } | null = null;
   /** 눈과 ×를 올리기 전의 바닥. share는 먹색에 바탕색을 섞는 양(1~255가 0~1)이고, 물체를 얹은 자리는 0이다(photoBoard.ts와 같다) */
   let floor: { n: number; share: Uint8Array } | null = null;
+  /** 칸의 크기에 맞춘 ×. ink는 점마다 물감이 묻은 정도(0~255)다 */
+  let cross: { width: number; height: number; ink: Uint8Array } | null = null;
   let state: SpacingState | null = null;
   let options: ViewOptions = { interactive: false };
   let legal = new Set<number>();
@@ -78,19 +83,28 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     floor = { n, share };
   }
 
+  function layCross(n: number) {
+    const image = images!.cross, height = Math.round(step * n * CROSS), width = Math.round(height * image.naturalWidth / image.naturalHeight);
+    const context = h('canvas', { width, height }).getContext('2d', { willReadFrequently: true })!;
+    context.imageSmoothingQuality = 'high'; context.drawImage(image, 0, 0, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    cross = { width, height, ink: Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]) };
+  }
+
   function draw() {
     cancelAnimationFrame(frame); frame = 0;
-    if (disposed || !floor || !images || !state) return;
+    if (disposed || !floor || !cross || !images || !state) return;
     const now = clock(), { n } = floor, dots = new Uint8Array(n * n), share = floor.share.slice(), glow = new Uint8Array(n * n), size = step * n;
     const put = (x: number, y: number, kind: number) => { if (x >= 0 && y >= 0 && x < n && y < n) { dots[y * n + x] = kind; share[y * n + x] = 0; } };
     const middle = (i: number) => ({ x: (left + (at(i).c + .5) * step) * n, y: (top + (at(i).r + .5) * step) * n });
     let moving = false;
 
-    const arm = Math.round(size * .14);
+    const { width: cw, height: ch, ink } = cross, smear = new Uint8Array(n * n);
     for (let i = 0; i < cells.length; i++) {
       if (state.cells[i] !== -1 || legal.has(i)) continue;
       const { x, y } = middle(i), cx = Math.round(x), cy = Math.round(y);
-      for (let k = -arm; k <= arm; k++) for (const s of [1, -1]) for (let ox = 0; ox < 2; ox++) put(cx + s * k + ox, cy + k, LIGHT);
+      const { c, r } = at(i), turn = (c * 3 + r * 5 + (c * r >> 1)) & 3, x0 = cx - (cw >> 1), y0 = cy - (ch >> 1);
+      for (let v = 0; v < ch; v++) for (let u = 0; u < cw; u++) smear[(y0 + v) * n + x0 + u] = ink[(turn & 2 ? ch - 1 - v : v) * cw + (turn & 1 ? cw - 1 - u : u)];
     }
 
     const d = 2 * Math.round(size * EYE / 2), fall = Math.max(2, Math.round(size / 20)), pad = fall + 2, w = d + 2 * pad;
@@ -131,6 +145,8 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     }, 0xff000000));
     const stone = ramp(colors[0]), wet = ramp(colors[LIGHT]);
     for (let i = 0; i < dots.length; i++) out[i] = glow[i] ? wet[glow[i]] : share[i] ? stone[share[i]] : colors[dots[i]];
+    // 물감이 묻은 만큼만 바닥을 가린다
+    for (let i = 0; i < out.length; i++) if (smear[i]) out[i] = [0, 8, 16].reduce((c, bit) => { const under = out[i] >> bit & 255; return c | Math.round(under + ((colors[INK] >> bit & 255) - under) * smear[i] / 255) << bit; }, 0xff000000);
     context.putImageData(pixels, 0, 0);
     shown = now;
     if (moving) frame = requestAnimationFrame(next);
@@ -144,7 +160,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     if (!images || !width || disposed) return;
     const dpr = window.devicePixelRatio || 1, dot = Math.max(2, Math.round(width * dpr / DOTS)) / dpr, n = Math.floor(width / dot);
     canvas.style.width = canvas.style.height = `${n * dot}px`;
-    if (floor?.n !== n) { canvas.width = canvas.height = n; layFloor(n); }
+    if (floor?.n !== n) { canvas.width = canvas.height = n; layFloor(n); layCross(n); }
     align();
     draw();
   }
@@ -157,9 +173,9 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   observer.observe(el);
   window.addEventListener('resize', layout);
   window.addEventListener('scroll', align, true);
-  void Promise.all([loadImage(floorUrl), loadImage(mapUrl)]).then(([photo, map]) => {
+  void Promise.all([loadImage(floorUrl), loadImage(mapUrl), loadImage(crossUrl)]).then(([photo, map, cross]) => {
     if (disposed) return;
-    images = { floor: photo, map: readGray(map) };
+    images = { floor: photo, map: readGray(map), cross };
     layout();
     el.dataset.loaded = 'true';
   }).catch(() => {

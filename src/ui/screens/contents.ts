@@ -69,10 +69,10 @@ function machineScreen(): Screen {
   machine.page.rows.forEach((row, i) => buttons[i].style.setProperty('--y', String(row.y)));
 
   const t = truth(), soul = progress.soul();
-  const resume = h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume);
   const menu = createConsole({
-    from: 'top', label: ui.menu, dim: MENU_DIM, main: resume, onCancel: () => closeMenu(),
-    keys: h('nav', { class: 'topbar-nav' }, resume,
+    from: 'top', label: ui.menu, dim: MENU_DIM, onCancel: () => closeMenu(),
+    keys: h('nav', { class: 'topbar-nav' },
+      h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume),
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });

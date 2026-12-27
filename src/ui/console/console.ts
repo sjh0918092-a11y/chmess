@@ -34,8 +34,6 @@ export interface ConsoleOptions {
   keys: HTMLElement;
   /** 뒤를 어둡게 한다(0~1) */
   dim?: number;
-  /** 아무것도 가리키지 않을 때 불이 켜져 있을 버튼 */
-  main?: HTMLButtonElement;
   /** 값(data-cost)이 있는 버튼에 함께 찍는 아이콘 */
   icon?: Icon;
   /** 바깥을 누르거나 Esc를 눌렀을 때 */
@@ -44,7 +42,7 @@ export interface ConsoleOptions {
 
 interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Layer; face: Painter & { left: number; top: number }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
 
-export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel }: ConsoleOptions): Console {
+export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: ConsoleOptions): Console {
   const canvas = h('canvas', { class: 'console-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const shade = h('div', { class: 'console-dim' });
   const el = h('div', { class: `console from-${from}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1', hidden: true }, shade, canvas, keys);
@@ -53,7 +51,7 @@ export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel
   let scene: Scene | null = null, state: 'shut' | 'opening' | 'open' | 'leaving' = 'shut', disposed = false, request = 0, dirty = false;
   /** 막대와 콘솔이 제자리에서 밀려 있는 거리(점) */
   let rail = 0, slide = 0, speed = 0, began = 0, last = 0, start = { rail: 0, slide: 0 };
-  /** 방금 키보드로 골랐으면 초점이 있는 버튼에, 아니면 마우스 밑의 버튼에 불이 켜진다 */
+  /** 방금 키보드로 골랐으면 초점이 있는 버튼에, 아니면 마우스 밑의 버튼에 불이 켜진다. 둘 다 아니면 모두 꺼져 있다 */
   let byKey = false;
   /** 연 때. 두 번 누른 것이 바깥을 누른 것으로 세어져 바로 닫히지 않게 한다 */
   let opened = 0;
@@ -85,7 +83,7 @@ export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel
 
   /** 달라진 버튼만 다시 그린다 */
   function paintKeys(s: Scene): boolean {
-    const list = buttons(), chosen = (byKey ? list.find((b) => b === document.activeElement) : list.find((b) => b.matches(':hover'))) ?? main, at = keys.getBoundingClientRect(), { dot } = s.grid;
+    const list = buttons(), chosen = (byKey ? list.find((b) => b === document.activeElement) : list.find((b) => b.matches(':hover'))), at = keys.getBoundingClientRect(), { dot } = s.grid;
     let changed = false;
     list.forEach((b, i) => {
       const r = b.getBoundingClientRect(), x0 = s.body.x0 + Math.round((r.left - at.left) / dot), y0 = s.body.y0 + Math.round((r.top - at.top) / dot);
@@ -151,7 +149,7 @@ export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel
   words.observe(keys, { subtree: true, childList: true, characterData: true });
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) keys.addEventListener(type, schedule);
   keys.addEventListener('pointerdown', press);
-  el.addEventListener('pointermove', () => { if (byKey) { byKey = false; schedule(); } });
+  el.addEventListener('pointermove', () => { if (byKey) { byKey = false; el.focus({ preventScroll: true }); schedule(); } });
   el.addEventListener('click', (e) => { if ((e.target === el || e.target === shade) && performance.now() - opened > 400) onCancel(); });
   el.addEventListener('keydown', (e) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Tab: e.shiftKey ? -1 : 1 }[e.key];
@@ -171,7 +169,7 @@ export function createConsole({ from, label, keys, dim = 0, main, icon, onCancel
       const again = state === 'leaving';
       state = 'opening'; el.hidden = false; el.inert = false; speed = 0; byKey = false; opened = performance.now();
       if (again && scene) { start = { rail, slide }; began = last = performance.now(); schedule(); } else { began = 0; void build(); }
-      (main ?? keys.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
+      el.focus({ preventScroll: true }); // 불이 꺼진 버튼이 Enter에 눌리지 않게, 방향키로 고르기 전에는 버튼에 초점을 두지 않는다
     },
     close(done) {
       if (state === 'shut') { done?.(); return; }

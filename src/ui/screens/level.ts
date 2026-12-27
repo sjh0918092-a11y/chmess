@@ -195,11 +195,10 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   // 메뉴: 넓은 화면에서 Esc를 누르거나 'Menu'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
-  const resumeBtn = h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume);
   const menu = createConsole({
-    from: 'top', label: ui.menu, dim: MENU_DIM, main: resumeBtn, onCancel: () => closeMenu(),
+    from: 'top', label: ui.menu, dim: MENU_DIM, onCancel: () => closeMenu(),
     keys: h('nav', { class: 'topbar-nav' },
-      resumeBtn,
+      h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume),
       h('button', { type: 'button', onclick: () => go('contents') }, ui.contents),
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),

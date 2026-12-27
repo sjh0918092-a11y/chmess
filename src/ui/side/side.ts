@@ -101,7 +101,7 @@ export function createSides(parts: SideParts): Sides {
     keyState = now;
     const areas = boxes.map((b): Box => ({ x0: Math.max(0, b.x0 - KEY_DEPTH - 3), y0: Math.max(0, b.y0 - 2), x1: Math.min(p.width, b.x1 + 2), y1: Math.min(p.height, b.y1 + KEY_DEPTH + 3) }));
     for (const a of areas) for (let y = a.y0; y < a.y1; y++) { const from = y * p.width + a.x0, to = y * p.width + a.x1; p.dots.set(bare!.dots.subarray(from, to), from); p.tones.set(bare!.tones.subarray(from, to), from); }
-    boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
+    boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4, parts.head.contains(nodes[i])); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
     return areas;
   }
 
@@ -139,7 +139,8 @@ export function createSides(parts: SideParts): Sides {
       p.drop(housing); p.tread(housing, 4);
       const { y0: top_, y1: bottom } = headPlate;
       p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
-      if (headEnd < inner.x1 - 32) p.bolt('hex', inner.x1 - 17, Math.min((top_ + bottom) / 2, top_ + 18));
+      // 초기화·저장·불러오기가 볼트 자리까지 차는 좁은 칸에는, 탭을 바꿀 때 생겼다 없어지지 않게 늘 두지 않는다
+      if (headEnd < inner.x1 - 32 && (head.x1 - head.x0) * dot > 300) p.bolt('hex', inner.x1 - 17, Math.min((top_ + bottom) / 2, top_ + 18));
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
       p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });

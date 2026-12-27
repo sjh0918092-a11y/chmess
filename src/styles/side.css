@@ -1,8 +1,6 @@
 /* 넓은 화면의 레벨 양옆: 종이와 쇠는 캔버스에 그리고(ui/side) 글과 버튼은 그 위에 놓인다. 기계가 없으면(좁은 화면, WebGL 없음) 쓰지 않는다. */
 .sides, .tape-paper { display: none; }
 .tape { display: contents; }
-/* 그림과 옆에 뜨는 이름은 쇠 단추에만 쓴다 */
-.mask-icon.key-icon, .key-name { display: none; }
 
 @media (min-width: 1000px) {
   .sides { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
@@ -25,7 +23,7 @@
   .on-machine .moves-head > * { position: relative; top: var(--shift, 0px); }
 
   /* ---------- 쇠 단추: Menu, 수순 위의 버튼, 화살표 ----------
-     도전 단추처럼 밝은 쇠에 어두운 글과 그림을 새긴다(그림이 쇠보다 밝으면 쇠가 아니라 그림을 누르는 것 같다). 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 새긴 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
+     Menu와 화살표는 도전 단추처럼 밝은 쇠에 어두운 글과 그림을 새긴다(그림이 쇠보다 밝으면 쇠가 아니라 그림을 누르는 것 같다). 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 새긴 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: #0b0f0a; text-decoration: none; text-shadow: none; opacity: 1; outline: none; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible):not(:disabled) { background: none; color: #0b0f0a; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):disabled { color: #0b0f0a; }
@@ -35,6 +33,10 @@
   .on-machine .arrow-btn .arrow-icon { filter: none; }
   .on-machine .menu-button { padding: 10px 20px; margin: auto 0 -10px -16px; }
   .on-machine .moves-head .link { display: grid; place-items: center; min-height: 40px; padding: 0 12px; }
+
+  /* 수순 위의 단추는 어두운 쇠에 밝은 글을 적는다(paint.ts의 DARK_KEYS) */
+  .on-machine .moves-head .link, .on-machine .moves-head .link:is(:hover, :focus-visible):not(:disabled) { color: #d2d8bd; }
+  .on-machine .moves-head .link:disabled { color: #7a8566; }
 
   /* ---------- 차례 표시판 ----------
      판 밑에 볼트로 박은 쇠판의 창 안에서 글이 적힌 바퀴가 돈다(ui/side/sign.ts). 쇠판의 폭은 글이 바뀌어도 그대로다.
@@ -65,11 +67,9 @@
   .on-machine .moves-head .actions:not(:empty) { display: flex; flex-wrap: wrap; gap: 10px; }
   .on-machine .moves-head .actions:empty { display: none; }
   .on-machine .moves-head .controls { justify-content: start; align-items: center; gap: 10px; }
-  .on-machine .controls .link { width: 44px; padding: 0; }
-  .on-machine .controls .key-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .on-machine .controls .key-icon { display: block; }
-  .on-machine .controls .key-name { display: block; margin-left: 6px; color: #d2d8bd; font-size: 24px; white-space: nowrap; pointer-events: none; }
-  @media (max-width: 1599px) { .on-machine .controls .link { width: 38px; } .on-machine .controls .key-name { margin-left: 0; } }
+  /* 셋의 크기는 같다. 24px 글로 한 줄에 놓이도록 좁은 갈무리를 쓰고, 칸이 넉넉한 큰 화면에서는 본문과 같은 글꼴로 넓힌다 */
+  .on-machine .controls .link { flex: none; width: 80px; padding: 0; font-family: 'Galmuri11 Condensed', 'Galmuri11', monospace; }
+  @media (min-width: 2100px) and (min-height: 1300px) { .on-machine .controls .link { width: 108px; font-family: inherit; } }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 
   /* 도전: 쇠판에 솟은 민짜 원판과, 그 밑에 볼트로 박은 이름표. 버튼은 원판에서 이름표까지를 덮고, 글은 side.ts가 이름표에 찍는다. 자리는 paint.ts의 DISC와 LABEL을 따른다 */

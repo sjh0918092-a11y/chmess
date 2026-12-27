@@ -30,6 +30,8 @@ export type Look = 'on' | 'hot' | 'press' | 'off';
 /** 솟은 쇠 단추의 두께와, 눌렸을 때 들어가는 깊이(점) */
 export const KEY_DEPTH = 4, SINK = 2;
 const KEYS: Record<Look, { face: number; edge: number }> = { on: { face: .72, edge: .95 }, hot: { face: .95, edge: 1.1 }, press: { face: .78, edge: .55 }, off: { face: .30, edge: .42 } };
+/** 밝은 글을 적는 어두운 쇠 단추. 바탕의 쇠판보다 매끈하고 위 모서리에만 빛이 걸린다 */
+const DARK_KEYS: typeof KEYS = { on: { face: .36, edge: .98 }, hot: { face: .54, edge: 1.15 }, press: { face: .30, edge: .4 }, off: { face: .16, edge: .28 } };
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 
@@ -123,9 +125,9 @@ export function createPainter(width: number, height: number, left: number, top: 
       }, kind);
     },
     /** 쇠 단추 하나. b는 누를 수 있는 자리 전체다. 글과 그림을 새기는 면이라 종이처럼 점 없이 칠한다. 솟아 있다가 누르면 SINK점만큼 왼쪽 아래로 들어가고, 못 누르는 단추는 들어간 채 어둡다 */
-    key(b: Box, look: Look, seed: number) {
-      const sink = look === 'press' || look === 'off' ? SINK : 0, { face, edge } = KEYS[look];
-      this.rust({ x0: b.x0 - sink, y0: b.y0 + sink, x1: b.x1 - sink, y1: b.y1 + sink }, seed, { face, edge, gain: 1.1, depth: KEY_DEPTH - sink, kind: look === 'off' ? STEEL : PAPER });
+    key(b: Box, look: Look, seed: number, dark = false) {
+      const sink = look === 'press' || look === 'off' ? SINK : 0, { face, edge } = (dark ? DARK_KEYS : KEYS)[look];
+      this.rust({ x0: b.x0 - sink, y0: b.y0 + sink, x1: b.x1 - sink, y1: b.y1 + sink }, seed, { face, edge, gain: dark ? .5 : 1.1, depth: KEY_DEPTH - sink, kind: look === 'off' && !dark ? STEEL : PAPER });
     },
     /** 볼트. (cx, cy)가 가운데다 */
     bolt(kind: 'hex' | 'nut', cx: number, cy: number) {

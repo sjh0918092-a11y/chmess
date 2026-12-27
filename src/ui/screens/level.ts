@@ -46,9 +46,6 @@ import { showTalk } from '../talk';
 import { flagIcon, maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
 import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
-import recordClearSprite from '../../assets/record-clear.svg?sprite';
-import recordLoadSprite from '../../assets/record-load.svg?sprite';
-import recordSaveSprite from '../../assets/record-save.svg?sprite';
 
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
@@ -619,23 +616,14 @@ export function levelScreen(lv: LevelDef): Screen {
     return box;
   }
 
-  /** 초기화 · 저장 · 불러오기. 넓은 화면에서는 쇠 단추에 그림만 새기고, 가리키거나 초점을 둔 단추의 이름을 옆에 적는다 */
+  /** 초기화 · 저장 · 불러오기 */
   function recordKeys(empty: boolean): HTMLElement[] {
-    const name = h('span', { class: 'key-name', 'aria-hidden': 'true' });
-    const key = (sprite: typeof arrowBackSprite, text: string, disabled: boolean, onclick: () => void) => {
-      const button = h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', { class: 'key-word' }, text), maskIcon(sprite, sprite.width * 2, 'key-icon'));
-      const tell = () => { name.textContent = button.querySelector('.key-word')!.textContent; };
-      const hush = () => { name.textContent = keys.find((k) => k.matches(':focus-visible'))?.querySelector('.key-word')!.textContent ?? ''; };
-      button.addEventListener('pointerenter', tell); button.addEventListener('focus', tell);
-      button.addEventListener('pointerleave', hush); button.addEventListener('blur', hush);
-      return button;
-    };
-    const keys = [
-      key(recordClearSprite, ui.resetMoves, empty, () => swapTape(() => { tree.reset(); renderSolo(); })),
-      key(recordSaveSprite, ui.saveRecord, empty, showSave),
-      key(recordLoadSprite, ui.loadRecord, false, showLoad),
+    const key = (text: string, disabled: boolean, onclick: () => void) => h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', {}, text));
+    return [
+      key(ui.resetMoves, empty, () => swapTape(() => { tree.reset(); renderSolo(); })),
+      key(ui.saveRecord, empty, showSave),
+      key(ui.loadRecord, false, showLoad),
     ];
-    return [...keys, name];
   }
 
   function arrowButton(sprite: typeof arrowBackSprite, flip: boolean, disabled: boolean, label: string, onclick: () => void) {

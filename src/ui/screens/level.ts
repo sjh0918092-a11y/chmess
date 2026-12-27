@@ -188,7 +188,7 @@ export function levelScreen(lv: LevelDef): Screen {
     soulTimer = window.setTimeout(() => { soulTimer = 0; paintSoul(shownSoul); }, SOUL_DELTA_HOLD);
   }
 
-  // 메뉴: 넓은 화면에서 Esc를 누르거나 'Esc 메뉴'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
+  // 메뉴: 넓은 화면에서 Esc를 누르거나 'Menu'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
   const resumeBtn = h('button', { class: 'link', type: 'button', onclick: () => closeMenu() }, ui.resume);
   const menu = h('div', { class: 'pause-menu', role: 'dialog', 'aria-label': ui.menu, hidden: true },
     h('nav', { class: 'topbar-nav' },
@@ -198,7 +198,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
   const levelTitle = h('header', { class: 'level-title' },
     h('div', { class: 'level-chapter' },
-      h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.escMenu)),
+      h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.menuButton)),
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
   // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다

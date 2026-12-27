@@ -1,6 +1,6 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
-import { contentsEnd, levelTexts } from '../../content/ko/levels';
+import { levelTexts } from '../../content/ko/levels';
 import { ui } from '../../content/ko/ui';
 import { chapters, chapterLevels, levelCode } from '../../levels/levels';
 import { isUnlocked, isChapterUnlocked, truth } from '../../levels/progression';
@@ -47,7 +47,6 @@ function write(page: Page, pen: Writing) {
     if (tag) pen.text(tag, right - 4, base, 'name', { align: 'right' });
     for (let dot = x + 8; dot < right - 42; dot += 4) pen.rect(dot, base - 3, 1, 1);
   });
-  pen.text(contentsEnd, middle, page.end + 13, 'name', { align: 'center', strange: true });
 }
 
 function machineScreen(): Screen {
@@ -75,7 +74,7 @@ function machineScreen(): Screen {
       h('button', { class: 'link', type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
   const hud = h('div', { class: 'toc-hud' },
-    h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.escMenu),
+    h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.menuButton),
     h('div', { class: 'toc-badges' }, truthBadge(t, { label: ui.truth(t) }), soulBadge(soul, { label: ui.soul(soulNumber(soul)) })));
   const el = h('div', { class: 'screen contents-screen' }, machine.el, rows, hud, menu);
 

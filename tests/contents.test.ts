@@ -12,7 +12,8 @@ test('목차 — 모든 레벨이 한 줄씩, 겹치지 않고 종이 위에 놓
     if (i) ok(r.y >= page.rows[i - 1].y + ROW);
     equal(page.sheets.filter(([a, b]) => r.y >= a && r.y + ROW <= b).length, 1, '종이 이음매가 줄을 가르지 않는다');
   });
-  ok(page.end > page.rows[page.rows.length - 1].y + ROW && page.end + 20 < page.height);
+  ok(page.rows[page.rows.length - 1].y + ROW + 20 < page.height);
+  ok(page.wheels[0] > 30 && page.wheels[page.wheels.length - 1] < page.height - 30, '톱니가 판 모서리에 달려 있다');
 });
 
 test('목차 — 장이 늘면 종이도 장 사이에서 늘어난다', () => {

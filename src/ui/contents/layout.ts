@@ -23,8 +23,6 @@ export interface Page {
   rows: Row[];
   /** 종이 한 장씩의 [위, 아래] */
   sheets: [number, number][];
-  /** 마지막 줄의 자리 */
-  end: number;
   /** 판 위 끝에서 잰 톱니의 가운데 */
   wheels: number[];
 }
@@ -38,9 +36,7 @@ export function layoutPage(counts: readonly number[]): Page {
     for (let level = 0; level < count; level++) { rows.push({ chapter, level, y }); y += ROW; }
     breaks.push(y + 7); y += 22;
   });
-  const wanted = y + 74;
-  const spans = Math.ceil((wanted - 70) / WHEEL_STEP), height = Math.ceil(spans * WHEEL_STEP + 70);
-  const end = y + 14 + Math.floor((height - wanted) / 2), bottom = height - RIM - 1;
+  const height = y + 18, spans = Math.floor((height - 60) / WHEEL_STEP), bottom = height - RIM - 1;
   // 종이는 장과 장 사이에서만 끊는다
   const sheets: [number, number][] = [];
   let from = RIM + 1;
@@ -50,7 +46,7 @@ export function layoutPage(counts: readonly number[]): Page {
   }
   sheets.push([from, bottom]);
   const margin = (height - spans * WHEEL_STEP) / 2;
-  return { height, title, heads, rows, sheets, end, wheels: Array.from({ length: spans + 1 }, (_, i) => margin + i * WHEEL_STEP) };
+  return { height, title, heads, rows, sheets, wheels: Array.from({ length: spans + 1 }, (_, i) => margin + i * WHEEL_STEP) };
 }
 
 /** 톱니 한 바퀴를 나눈 칸 수. 판이 한 점 움직일 때 톱니도 거의 딱 한 칸 돈다(둘레가 263.9점) */

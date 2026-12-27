@@ -12,7 +12,7 @@ export const ui = {
   newGame: "새 게임",
   home: "메인으로",
   menu: "메뉴",
-  escMenu: "Esc 메뉴",
+  menuButton: "Menu",
   resume: "계속하기",
   contents: "목차",
   options: "설정",

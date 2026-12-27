@@ -5,8 +5,6 @@ export interface LevelText {
   rules: string[];
 }
 
-/** 목차 맨 끝의 한 줄. 지금은 끝까지 꿈속의 글자로만 보인다 (임시 문장) */
-export const contentsEnd = '꿈에서 깨어나는 방법은 없다';
 
 export const levelTexts: Record<string, LevelText> = {
   'tic-tactic-toe': {

@@ -12,7 +12,7 @@ type Sound = keyof typeof SOUNDS;
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
  *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
  *  수순 우클릭 메뉴, 주석 입력칸의 저장·취소 */
-const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination, .chip, .level-row, .tree-menu button, .mnote-edit button';
+const NO_CLICK = '.cell, .take, .arrow-btn, [role="tab"], .king-destination, .chip, .level-row, .toc-row, .tree-menu button, .mnote-edit button';
 
 export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */

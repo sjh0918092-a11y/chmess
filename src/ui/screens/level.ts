@@ -11,7 +11,8 @@ import { music } from '../music';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
-import { chapterTitles, levelTexts } from '../../content/ko/levels';
+import { levelTexts } from '../../content/ko/levels';
+import { roman } from '../contents/layout';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
@@ -131,7 +132,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const chapterLevels = levels.filter((l) => l.chapter === lv.chapter);
   const levelNumber = ui.levelLabel(chIndex + 1, chapterLevels.indexOf(lv) + 1);
   const runhead = h('div', { class: 'runhead' },
-    h('span', { class: 'it' }, ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? '')),
+    h('span', { class: 'it' }, ui.title),
     h('span', {}, `${levelNumber} / ${chapterLevels.length}`));
   const backBtn = h('button', { class: 'link', onclick: () => go('contents') }, '← ' + ui.contents);
   const rulesBtn = h('button', { class: 'link', onclick: () => showRules(false) }, ui.rules);
@@ -197,7 +198,6 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'link pause-home', type: 'button', onclick: () => go('') }, ui.home)));
   const levelTitle = h('header', { class: 'level-title' },
     h('div', { class: 'level-chapter' },
-      h('span', {}, ui.chapterLabel(chIndex + 1, chapterTitles[lv.chapter] ?? '')),
       h('button', { class: 'link', type: 'button', onclick: () => openMenu() }, ui.escMenu)),
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
@@ -1097,7 +1097,7 @@ export function levelScreen(lv: LevelDef): Screen {
       soulResult(gained),
       truthResult(truthBefore),
       h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
-      opened.length ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(opened.map((ch) => chapterTitles[ch.id]))) : null,
+      opened.length ? h('p', { class: 'chapter-unlocked' }, ui.chapterUnlocked(opened.map((ch) => roman(chapters.indexOf(ch) + 1)))) : null,
       !nl && !toEnding ? h('p', { class: 'fine' }, ui.chapterEnd) : null,
       toEnding ? h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { close(); wakeForGood(); } }, ui.ok)) : h('div', { class: 'row' },
         target ? h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(() => go('level-' + target.id)); } },

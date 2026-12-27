@@ -133,7 +133,6 @@ p { margin: 0; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
 /* 목차의 진리: 제목 줄 오른쪽 끝. 아이콘이 커도 줄 높이가 달라지지 않게 위아래로 넘치게 둔다 */
 .chapter h2 .truth, .page-title .truth { float: right; font-weight: 400; height: 1lh; }
-.ch-num { color: var(--muted); font-weight: 400; }
 .level-row {
   display: grid; grid-template-columns: 44px auto 1fr auto; align-items: baseline; gap: 8px;
   min-height: 52px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; cursor: var(--cursor-pointer);
@@ -507,6 +506,11 @@ p { margin: 0; }
 @font-face {
   font-family: 'Galmuri11'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('../assets/fonts/Galmuri11-Bold.woff2') format('woff2');
+}
+/* 목차의 레벨 이름. 레벨이 늘어도 손댈 일이 없게 글꼴을 통째로 넣는다 */
+@font-face {
+  font-family: 'Galmuri14'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/Galmuri14.woff2') format('woff2');
 }
 :root {
   --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%);

@@ -1,5 +1,6 @@
 import './styles/main.css';
 import './styles/level.css';
+import './styles/contents.css';
 import { startApp } from './app';
 import fontLicense from './assets/fonts/OFL.txt?raw';
 import titleFontLicense from './assets/fonts/KodusPixel-OFL.txt?raw';

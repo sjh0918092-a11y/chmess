@@ -1,0 +1,27 @@
+/* 넓은 화면의 목차: 톱니로 오르내리는 판(ui/contents). 글자까지 캔버스에 그리고, 그 위에 투명한 버튼을 겹친다. */
+.contents-screen {
+  /* 어둠 위의 글자색. 판과 메뉴는 --dots-*를 쓴다 */
+  --dots-paper: #7d8a68; --dots-ink: #10150f; --dots-light: #d2d8bd;
+  --bg: var(--dots-ink); --ink: #8b9671;
+  position: fixed; inset: 0; display: block; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--ink);
+}
+.contents-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.toc-rows { position: absolute; left: 0; top: 0; width: calc(430 * var(--dot, 2px)); height: 0; }
+.toc-row {
+  position: absolute; left: calc(62 * var(--dot, 2px)); right: calc(62 * var(--dot, 2px)); top: calc(var(--y) * var(--dot, 2px)); height: calc(30 * var(--dot, 2px));
+  padding: 0; border: 0; background: none; outline: none; cursor: var(--cursor-pointer);
+}
+.toc-row:disabled { cursor: var(--cursor-default); }
+.toc-hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(round(down, 4.2vh, 2px), 24px) max(round(down, 2.5vw, 2px), 24px); pointer-events: none; }
+.toc-hud > * { pointer-events: auto; }
+.toc-hud .link { min-height: 0; padding: 0; text-decoration: none; }
+.toc-badges { display: flex; gap: 1.2em; }
+/* 배경의 점이 글자를 갉아먹지 않게 둘레를 비운다 */
+.toc-hud .link:not(:hover), .toc-badges { text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg), 0 4px var(--bg), 0 -4px var(--bg); }
+.contents-screen .pause-menu { --bg: var(--dots-paper); --ink: var(--dots-ink); color: var(--ink); }
+.contents-screen.paused :is(.toc-rows, .toc-hud) { visibility: hidden; }
+@media (max-width: 1500px) {
+  /* 판 옆이 좁으면 진리와 영혼을 위아래로 놓아 막대를 가리지 않는다 */
+  .toc-hud { padding: 16px 14px; align-items: flex-start; }
+  .toc-badges { flex-direction: column; gap: 8px; }
+}

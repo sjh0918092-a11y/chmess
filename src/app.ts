@@ -1,7 +1,7 @@
 // 화면 전환. 주소의 #이름으로 화면을 고른다: (없음)=메인, #prologue=프롤로그, #contents=목차, #options=설정, #ending=엔딩, #level-<id>=레벨.
 import { levelById } from './levels/levels';
 import { titleScreen } from './ui/screens/title';
-import { contentsScreen } from './ui/screens/contents';
+import { contentsScreen, warmContentsScreen } from './ui/screens/contents';
 import { optionsScreen } from './ui/screens/options';
 import { levelScreen } from './ui/screens/level';
 import { prologueScreen } from './ui/screens/prologue';
@@ -58,4 +58,5 @@ export function startApp() {
   sfx.installButtonClicks();
   window.addEventListener('hashchange', route);
   route();
+  window.setTimeout(warmContentsScreen, 1500);
 }

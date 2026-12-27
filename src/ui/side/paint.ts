@@ -10,7 +10,7 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; hex: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py) */
@@ -130,8 +130,8 @@ export function createPainter(width: number, height: number, left: number, top: 
       this.rust({ x0: b.x0 - sink, y0: b.y0 + sink, x1: b.x1 - sink, y1: b.y1 + sink }, seed, { face, edge, gain: dark ? .5 : 1.1, depth: KEY_DEPTH - sink, kind: look === 'off' && !dark ? STEEL : PAPER });
     },
     /** 볼트. (cx, cy)가 가운데다 */
-    bolt(kind: 'hex' | 'nut', cx: number, cy: number) {
-      const { width: w, height: h, value, alpha } = m[kind], x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2), at = (x: number, y: number) => (y - y0) * w + x - x0;
+    bolt(cx: number, cy: number) {
+      const { width: w, height: h, value, alpha } = m.nut, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2), at = (x: number, y: number) => (y - y0) * w + x - x0;
       piece({ x0, y0, x1: x0 + w, y1: y0 + h }, 3, (x, y) => alpha[at(x, y)] > .5, (x, y, a) => value[at(x, y)] * a);
     },
     /** 종이가 나오는 틈의 막대 */

@@ -117,5 +117,5 @@ if __name__ == "__main__":
     for name, v in maps.items():
         low, high = RANGE[name]
         Image.fromarray(np.uint8(np.clip((v - low) / (high - low), 0, 1) * 255 + .5)).save(f"{out}/{name}.webp", lossless=name != "tread", quality=90, method=6)
-    for name, spot in {"bolt-hex": (1083, 181, 176, 27), "bolt-nut": (178, 236, 172, 30)}.items():
+    for name, spot in {"bolt-nut": (178, 236, 172, 30)}.items():
         Image.fromarray(bolt(d, *spot)).save(f"{out}/{name}.webp", lossless=True, method=6)

@@ -14,7 +14,6 @@ import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
-import { createBoardReel } from '../boardReel';
 import { createSides } from '../side/side';
 import { createSign } from '../side/sign';
 import { ui } from '../../content/ko/ui';
@@ -251,27 +250,8 @@ export function levelScreen(lv: LevelDef): Screen {
   const sign = machine ? createSign() : null;
   if (sign) status.append(...sign.nodes);
   function setStatus(node: HTMLElement | null) { if (sign) sign.show(node); else fill(status, node); }
-  interface Placed { state: unknown; move: unknown }
-  const boardReel = createBoardReel<Placed>(({ state }) => view.update(state, { interactive: false, onMove: () => {}, effect: null, animate: false }));
-  /** 판을 그리는 일은 모두 여기를 거친다 */
-  const updateBoard: typeof view.update = (state, options) => boardReel.show(() => view.update(state, options));
-  /** 판이 마지막으로 그려진 탭. 탭을 누르면 mode가 먼저 바뀌므로 따로 둔다 */
-  let boardMode: Mode = 'solo';
-  /** 판에 놓여 있는 수순. 시작 국면부터 */
-  function placedLine(): Placed[] {
-    const g = match;
-    if (g) return g.line.slice(0, g.view + 1).map((state, i) => ({ state, move: i ? g.moves[i - 1] : null }));
-    if (boardMode === 'spar') return [{ state: start, move: null }];
-    const line: Placed[] = [];
-    for (let n: HistoryNode | null = tree.cursor; n; n = n.parent) line.unshift({ state: n.state, move: n.move });
-    return line;
-  }
-  /** 수순이 통째로 바뀌는 일은 이 안에서 한다. 앞 테이프가 말려 들어가고 새 테이프가 나오는 동안 판의 수도 걷혔다가 다시 놓인다 */
-  const swapTape = (change: () => void) => boardReel.swap(placedLine, () => {
-    const times = sides ? sides.swap(change) : (change(), null);
-    boardMode = mode;
-    return times;
-  }, (a, b) => JSON.stringify(a.move) === JSON.stringify(b.move));
+  /** 수순이 통째로 바뀌는 일은 이 안에서 한다. 앞 테이프가 말려 들어가고 새 테이프가 나온다 */
+  const swapTape = (change: () => void) => { if (sides) sides.swap(change); else change(); };
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -404,7 +384,7 @@ export function levelScreen(lv: LevelDef): Screen {
     setStatus(o
       ? h('span', { class: 'result' }, outcomeText(o))
       : h('span', {}, ui.turn(sideWord(turn))));
-    updateBoard(node.state, {
+    view.update(node.state, {
       interactive: !o,
       onMove: (m) => { tree.play(m); placeSound(); renderSolo(true); },
       effect: node.effect,
@@ -813,7 +793,7 @@ export function levelScreen(lv: LevelDef): Screen {
     // 영혼이 없으면 시작 버튼을 비활성화하고 이유를 적는다.
     lead.textContent = can ? '' : ui.noSoulToSpar;
     renderSoul();
-    updateBoard(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
+    view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const asks = wide();
     if (asks) lead.textContent = '';
     setStatus(asks ? null : h('span', { class: 'spar-pick' }, startButton(0, can), startButton(1, can)));
@@ -912,7 +892,7 @@ export function levelScreen(lv: LevelDef): Screen {
     // 지난 국면을 보는 중에는 둘 수 없다
     const effect = atLatest ? g.effect
       : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;
-    updateBoard(shown, {
+    view.update(shown, {
       interactive: atLatest && !o && !g.over && !g.busy && turn === g.side,
       onMove: playerMove,
       effect,
@@ -1248,7 +1228,7 @@ export function levelScreen(lv: LevelDef): Screen {
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
-      boardReel.dispose(); sides?.dispose(); sign?.dispose();
+      sides?.dispose(); sign?.dispose();
       menu.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

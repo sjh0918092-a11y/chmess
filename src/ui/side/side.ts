@@ -12,7 +12,6 @@ import challengeUrl from '../../assets/side/word-challenge.webp';
 import firstUrl from '../../assets/side/word-first.webp';
 import secondUrl from '../../assets/side/word-second.webp';
 import { ui } from '../../content/ko/ui';
-import type { ReelTimes } from '../boardReel';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
@@ -34,8 +33,8 @@ export interface SideParts {
 }
 export interface Sides {
   el: HTMLElement;
-  /** 수순을 통째로 바꾼다. 지금 테이프가 틈으로 말려 들어간 다음, change가 적은 새 테이프가 밀려 나온다. 두 움직임의 시간을 돌려주고, 움직이지 않으면 null */
-  swap(change: () => void): ReelTimes | null;
+  /** 수순을 통째로 바꾼다. 지금 테이프가 틈으로 말려 들어간 다음, change가 적은 새 테이프가 밀려 나온다 */
+  swap(change: () => void): void;
   dispose(): void;
 }
 
@@ -213,8 +212,8 @@ export function createSides(parts: SideParts): Sides {
     });
     return nodes.map((node) => node.animate(frames, options))[0];
   }
-  function swap(change: () => void): ReelTimes | null {
-    if (!m || reduce.matches || !parts.tape.getClientRects().length || getComputedStyle(parts.tape).visibility === 'hidden') { change(); return null; }
+  function swap(change: () => void) {
+    if (!m || reduce.matches || !parts.tape.getClientRects().length || getComputedStyle(parts.tape).visibility === 'hidden') { change(); return; }
     if (request) { cancelAnimationFrame(request); paint(); }
     const { dot } = dotGrid(), now = performance.now(), old = reach(dot), { list } = parts;
     // 새 테이프가 나오던 중에 또 바꾸면 나온 만큼만 도로 들어간다
@@ -244,7 +243,6 @@ export function createSides(parts: SideParts): Sides {
     }
     drawnTape = '';
     repaint();
-    return { gone, coming: duration };
   }
 
   const sizes = new ResizeObserver(repaint), lines = new MutationObserver(feed), others = new MutationObserver(repaint);

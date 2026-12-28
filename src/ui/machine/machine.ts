@@ -96,8 +96,11 @@ void main() {
     shadow = max(shadow, max(up.r, up.g));
     if (above.y > 0.) shadow = max(shadow, texture(cover, here + d * above.y * k).b);
     if (above.z > 0.) shadow = max(shadow, texture(cover, here + d * above.z * k).a);
-    if (over.x > 0.) shadow = max(shadow, texture(front, here + d * over.x * k).g);
-    if (over.y > 0.) shadow = max(shadow, texture(front, here + d * over.y * k).b);
+  }
+  // 철판 장치의 그림자는 물건에 닿은 곳에서 시작해 멀어질수록 옅어진다. 뒤와는 이것으로만 떨어져 보인다
+  for (float k = .06; k < 1.; k += .06) {
+    if (over.x > 0.) shadow = max(shadow, texture(front, here + d * over.x * k).g * (1. - k * k));
+    if (over.y > 0.) shadow = max(shadow, texture(front, here + d * over.y * k).b * (1. - k));
   }
   float grain = clamp((fbm(local * place.w * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
   float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - shadow));
@@ -144,9 +147,9 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0), d = texelFetch(slider, p, 0);
   float bar = step(.45, d.a) * device, beside = step(.45, near(slider, p, vec4(0, 0, 0, 1))) * device;
   float even = step(.45, c.r) * (1. - step(.45, near(cover, p, vec4(0, 1, 0, 0)))) * (1. - beside), odd = step(.45, c.g) * (1. - beside);
-  // 장치는 고리 앞에 있다. 장치끼리는 굴대와 피니언이 크라운 톱니 앞이다
-  vec4 f = step(.45, texelFetch(front, p, 0)); float free = 1. - step(.45, near(front, p, vec4(1, 1, 1, 0))), behind = 1. - step(.45, near(front, p, vec4(0, 0, 1, 0)));
-  color = vec4(max(even, odd) * free, bar, d.r, max(f.b, f.g * behind) * (1. - beside));
+  // 장치는 고리 앞에 있다. 둘레에 선을 두르지 않고, 드리운 그림자로만 뒤와 떨어져 보인다
+  vec4 f = texelFetch(front, p, 0); float own = step(.45, max(f.g, f.b));
+  color = vec4(max(even, odd) * (1. - own), bar, d.r, own * (1. - beside));
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
@@ -157,7 +160,7 @@ float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
 float glow(vec4 b, vec2 q, float width, float r) { float d = far(b, q), e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
 float bayer(ivec2 p, int n) { float r = 0., k = .25; for (int i = 0; i < n; i++) { int x = p.x & 1, y = p.y & 1; r += k * float((x ^ y) * 2 + y); k *= .25; p >>= 1; } return r; }
-float ring(ivec2 p) { vec4 g = texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0); return max(g.r, g.a); }
+float ring(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).r; }
 float bar(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).g; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), dot = ivec2(p.x, int(size.y) - 1 - p.y);

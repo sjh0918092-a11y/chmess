@@ -80,6 +80,19 @@ export function paintTag(p: Painter, body: Box, words: string, icon?: Icon): Box
   return plate;
 }
 
+const measure = (words: string, font: string) => { pen().font = font; return pen().measureText(words).width; };
+/** 밝아진 단추에서 검은 글자가 놓일 자리의 검은 점을 걷는다. 획과 점이 같은 색이라 남기면 글자가 묻힌다.
+ *  글자 둘레만 비우면 외곽선처럼 보이므로 단추의 높이를 다 비우고, 양 끝으로 가며 점이 천천히 돌아오게 한다. 닳은 가장자리는 둔다 */
+export function clearFace(p: Pick<Painter, 'get' | 'set'>, b: Box, cx: number, half: number) {
+  const reach = Math.max(1, (b.x1 - b.x0) / 2 - half - CLEAR_PAD);
+  for (let y = b.y0 + 3; y < b.y1 - 3; y++) for (let x = b.x0 + 3; x < b.x1 - 3; x++) {
+    const far = (Math.abs(x + .5 - cx) - half - CLEAR_PAD) / reach;
+    if (p.get(x, y) === INK && far < limit(x, y)) p.set(x, y, LIT);
+  }
+}
+/** 글자의 양옆으로 점을 다 비우는 너비(점) */
+const CLEAR_PAD = 6;
+
 /** 버튼 하나를 제자리에 다시 그린다. 둥근 단추에는 글씨(mark)를 바로 얹는다 */
 export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: number, mark?: Mark) {
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
@@ -94,7 +107,9 @@ export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: 
   const lit = look === 'hot' || look === 'press', small = b.y1 - b.y0 < 26;
   p.rust(b, 11 + seed * 3, lit ? { face: look === 'press' ? .7 : .9, gain: .8, depth: 3 } : { face: .24, gain: 1.5, depth: 3 });
   if (lit) for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (p.get(x, y) === STEEL) p.set(x, y, LIT);
-  letter(p, words, cx, cy, small ? LETTERS.small : LETTERS.bar, small ? 12 : 15, lit ? INK : LIGHT);
+  const font = small ? LETTERS.small : LETTERS.bar;
+  if (lit) clearFace(p, b, cx, measure(words, font) / 2);
+  letter(p, words, cx, cy, font, small ? 12 : 15, lit ? INK : LIGHT);
 }
 
 /** 콘솔이 뒤에 드리우는 부드러운 그림자. plate는 위로 튀어나온 안내판이다 */

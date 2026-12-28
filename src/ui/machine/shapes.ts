@@ -61,8 +61,10 @@ export function rackOutline(): Outline {
 }
 export const frameOutline = (): Outline => [rect(...FRAME), rect(FRAME[0] + BAR, FRAME[1] + BAR, FRAME[2] - BAR, FRAME[3] - BAR)];
 
+/** 받침 폭의 반 */
+export const BEARING = .06;
 /** 굴대를 붙드는 받침. 위아래를 볼트로 박는다 */
-export const bearingOutline = (): Outline => [rect(-.06, -.24, .06, .24), circle(.026, 16, [0, .17]), circle(.026, 16, [0, -.17])];
+export const bearingOutline = (): Outline => [rect(-BEARING, -.24, BEARING, .24), circle(.026, 16, [0, .17]), circle(.026, 16, [0, -.17])];
 
 /** 앞 고리의 톱니 i가 탭 값 tab(0=왼쪽, 1=오른쪽)에서 돌아가 있는 각도 */
 export function ringAngle(i: number, tab: number): number {

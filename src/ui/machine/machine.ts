@@ -2,11 +2,11 @@
 // 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 막대를 민다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
-// 가운데의 철판을 뒤집는 장치(drive.ts)도 이 톱니에 물려 함께 돈다.
+// 가운데의 철판을 뒤집는 장치(drive.ts)는 철판 양옆에 붙어 따로 돈다.
 //
 //   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
 import { h } from '../dom';
-import { DRIVE, PINION, PINION_TEETH, SHAFT, SHAFT_Y, mounts, pinionAngle, wheelAngle } from './drive';
+import { PINION, PINION_TEETH, SHAFT, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle } from './drive';
 import { BACK, MIDDLE, RING } from './layout';
 import { CALM, createShade } from './shade';
 import {
@@ -95,7 +95,7 @@ void main() {
     shadow = max(shadow, max(up.r, up.g));
     if (above.y > 0.) shadow = max(shadow, texture(cover, here + d * above.y * k).b);
     if (above.z > 0.) shadow = max(shadow, texture(cover, here + d * above.z * k).a);
-    if (over > 0.) { vec4 f = texture(front, here + d * over * k); shadow = max(shadow, max(f.r, max(f.g, f.b))); }
+    if (over > 0.) { vec4 f = texture(front, here + d * over * k); shadow = max(shadow, max(f.g, f.b)); }
   }
   float grain = clamp((fbm(local * place.w * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
   float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - shadow));
@@ -144,7 +144,7 @@ void main() {
   float even = step(.45, c.r) * (1. - step(.45, near(cover, p, vec4(0, 1, 0, 0)))) * (1. - beside), odd = step(.45, c.g) * (1. - beside);
   // 장치는 고리 앞에 있다. 장치끼리는 큰 톱니가 맨 앞이다
   vec4 f = step(.45, texelFetch(front, p, 0)); float free = 1. - step(.45, near(front, p, vec4(1, 1, 1, 0))), wheel = 1. - step(.45, near(front, p, vec4(0, 1, 0, 0)));
-  color = vec4(max(even, odd) * free, bar, d.r, max(f.g, max(f.r, f.b) * wheel) * (1. - beside));
+  color = vec4(max(even, odd) * free, bar, d.r, max(f.g, f.b * wheel) * (1. - beside));
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
@@ -258,7 +258,7 @@ export function createMachine(): Machine | null {
     };
     return {
       cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), axle: program(VERTEX, ROD), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
-      ring: kinds([...RING, ...DRIVE.map((w) => [w.teeth])], true), bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
+      ring: kinds([...RING, ...Object.values(WHEEL_TEETH).map((z) => [z])], true), bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
       rack: part(rackOutline()), frame: part(frameOutline()), rod: part(rodOutline()), piston: part(pistonOutline()),
       guides: [part(guideOutline(1)), part(guideOutline(-1))], escape: part(escapeOutline()), anchor: part(anchorOutline()),
       covered: target(), front: target(), toned: target(), slider: target(), gapped: target(),
@@ -324,25 +324,26 @@ export function createMachine(): Machine | null {
     }));
   }
 
-  /** 철판을 뒤집는 장치. 도전에서는 고리가 돌아도 철판은 멈춰 있으므로, 피니언이 굴대에서 풀려 헛돈다 */
-  function drive(plate: Program, rod: Program, layer: (name: 'rod' | 'lifted' | 'wheel', draw: () => void) => void, grain: (p: Program, i: number, size: number) => void) {
-    const turn = tab + clock * RING_PER_TICK;
-    const bar = (x0: number, x1: number, radius: number, teeth: number, angle: number) => {
+  /** 철판을 뒤집는 장치. 철판이 뒤집힐 때만 돈다 */
+  function drive(plate: Program, rod: Program, layer: (name: 'rod' | 'wheel', draw: () => void) => void, grain: (p: Program, i: number, size: number) => void) {
+    const { left, right, top, bottom } = light!.board, y = ORIGIN[1] - ((top + bottom) / 2 - window.innerHeight / 2) / unit;
+    const edge = (v: number) => (v - window.innerWidth / 2) / unit - ORIGIN[0];
+    const sides = [placeDrive(-1, edge(left)), placeDrive(1, edge(right))];
+    const bar = (x0: number, x1: number, radius: number, teeth: number) => {
       const reach = radius + M;
-      gl!.uniform4f(rod.at('box'), x0, -reach, x1, reach); gl!.uniform4f(rod.at('place'), ORIGIN[0], SHAFT_Y - ORIGIN[1], 0, 1);
-      gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), angle);
+      gl!.uniform4f(rod.at('box'), x0, -reach, x1, reach); gl!.uniform4f(rod.at('place'), ORIGIN[0], y - ORIGIN[1], 0, 1);
+      gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), shaftAngle(tab));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     };
     layer('rod', () => {
       rod.use();
-      grain(rod, 400, 1.2); bar(DRIVE[0].x, DRIVE[1].x, SHAFT, 0, Math.PI * tab);
-      DRIVE.forEach((w, i) => { grain(rod, 401 + i, 1); bar(...mounts(w).pinion, PINION, PINION_TEETH, pinionAngle(w, turn)); });
+      grain(rod, 400, 1.2); bar(sides[0].wheel, sides[1].wheel, SHAFT, 0);
+      sides.forEach((d, i) => { grain(rod, 401 + i, 1); bar(...d.pinion, PINION, PINION_TEETH); });
       plate.use();
-      DRIVE.forEach((w, i) => { grain(plate, 404 + i, .8); put(plate, made.bearing, mounts(w).bearing, SHAFT_Y, 0); });
+      sides.forEach((d, i) => { grain(plate, 404 + i, .8); put(plate, made.bearing, d.bearing, y, 0); });
     });
     plate.use();
-    layer('lifted', () => DRIVE.forEach((w) => { const [z, x, y] = RING[w.ring]; grain(plate, w.ring, z * .06); put(plate, made.ring.get(z)!, x, y, ringAngle(w.ring, turn)); }));
-    layer('wheel', () => DRIVE.forEach((w, i) => { grain(plate, 410 + i, w.teeth * .06); put(plate, made.ring.get(w.teeth)!, w.x, SHAFT_Y, wheelAngle(w, turn)); }));
+    layer('wheel', () => sides.forEach((d, i) => { grain(plate, 410 + i, d.teeth * .06); put(plate, made.ring.get(d.teeth)!, d.wheel, y, wheelAngle(d, tab)); }));
   }
 
   function drawShapes() {
@@ -355,11 +356,11 @@ export function createMachine(): Machine | null {
     p.use(); gl!.uniform1i(p.at('part'), 0); gl!.uniform2f(p.at('screen'), ...screen);
     layers(p, (name, draw) => { gl!.colorMask(name === 'even', name === 'odd', name === 'middle' || name === 'steel' || name === 'bright', name === 'back'); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
-    // 장치가 덮는 자리: r=고리에 겹쳐 붙은 톱니, g=큰 톱니, b=굴대와 피니언과 받침
+    // 장치가 덮는 자리: g=큰 톱니, b=굴대와 피니언과 받침
     into(made.front); gl!.clear(gl!.COLOR_BUFFER_BIT);
     bind(2, made.covered.texture); // 지난 장면에 물려 둔 front를 뗀다. 쓰는 그림을 물린 채로는 WebGL이 그리지 않는다
     made.axle.use(); gl!.uniform2f(made.axle.at('screen'), ...screen); gl!.uniform1f(made.axle.at('flat_'), 1);
-    drive(made.cover, made.axle, (name, draw) => { gl!.colorMask(name === 'lifted', name === 'wheel', name === 'rod', false); draw(); }, () => {});
+    drive(made.cover, made.axle, (name, draw) => { gl!.colorMask(false, name === 'wheel', name === 'rod', false); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
 
     const shade = (t: Target) => {
@@ -468,7 +469,11 @@ export function createMachine(): Machine | null {
 
   return {
     el: canvas, shade: shade.el,
-    light(next) { light = next; lightDirty = true; schedule(); },
+    light(next) {
+      const a = light?.board, b = next.board;
+      if (!a || a.left !== b.left || a.right !== b.right || a.top !== b.top || a.bottom !== b.bottom) shapesDirty = true; // 장치가 철판을 따라간다
+      light = next; lightDirty = true; schedule();
+    },
     setTab(side, animate) {
       if ((sliding ? sliding.to : tab) === side) return;
       if (animate && !reduce.matches) sliding = { from: tab, to: side, at: performance.now() };

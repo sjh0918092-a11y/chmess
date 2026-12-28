@@ -1,30 +1,23 @@
 import { test } from 'node:test';
-import { ok } from 'node:assert/strict';
-import { DRIVE, PINION, SHAFT_Y, mounts, pinionAngle, wheelAngle } from '../src/ui/machine/drive';
-import { RING } from '../src/ui/machine/layout';
-import { M, PITCH, ringAngle } from '../src/ui/machine/shapes';
+import { equal, ok } from 'node:assert/strict';
+import { PINION, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle, type Side } from '../src/ui/machine/drive';
+import { BEARING, M, PITCH } from '../src/ui/machine/shapes';
 
-const full = 2 * Math.PI, wrap = (a: number, n = full) => Math.abs(a - n * Math.round(a / n));
+const wrap = (a: number, n: number) => Math.abs(a - n * Math.round(a / n));
 
-test('철판 장치 — 큰 톱니는 어느 탭 값에서든 고리의 톱니와 이와 골이 맞는다', () => {
-  for (const w of DRIVE) {
-    const [z, x, y] = RING[w.ring], dir = Math.atan2(SHAFT_Y - y, w.x - x);
-    ok(Math.abs(Math.hypot(w.x - x, SHAFT_Y - y) - M * (z + w.teeth) / 2) < .002, `${w.ring} 거리`);
-    for (const turn of [-.03, 0, .4, 1, 1.02, 7.35]) ok(wrap(z * (dir - ringAngle(w.ring, turn)) + w.teeth * (dir + Math.PI - wheelAngle(w, turn)) - Math.PI) < .03);
+test('철판 장치 — 철판이 어디서 끝나든 받침, 피니언, 큰 톱니가 차례로 그 밖에 놓인다', () => {
+  for (const side of [-1, 1] as Side[]) for (const edge of [3.76, 3.9, 4.8, 4.95]) {
+    const d = placeDrive(side, side * edge), out = (x: number) => x * side - edge, pinion = d.pinion.map(out).sort((a, b) => a - b);
+    ok(out(d.bearing) - BEARING > 0 && out(d.bearing) + BEARING < pinion[0]);
+    const rim = out(d.wheel) - M * d.teeth / 2;
+    ok(rim > pinion[0] && rim < pinion[1]);
   }
 });
 
-test('철판 장치 — 큰 톱니의 이는 늘 피니언의 이 사이에 있고, 탭 한 번에 굴대가 양쪽 모두 같은 쪽으로 반 바퀴 돈다', () => {
-  for (const w of DRIVE) {
-    for (const turn of [-.03, 0, .4, 1, 1.02, 7.35]) {
-      const a = wheelAngle(w, turn), height = (w.side < 0 ? a : Math.PI - a) * M * w.teeth / 2;
-      ok(Math.abs(wrap(pinionAngle(w, turn) * PINION - height, PITCH) - PITCH / 2) < .002, `${w.side} ${turn}`);
-    }
-    ok(Math.abs(pinionAngle(w, 1) - pinionAngle(w, 0) - Math.PI) < 1e-9);
+test('철판 장치 — 큰 톱니의 이는 도는 내내 피니언의 이 사이에 있다', () => {
+  equal(shaftAngle(1) - shaftAngle(0), Math.PI);
+  for (const side of [-1, 1] as Side[]) for (const tab of [-.03, 0, .4, 1, 1.03]) {
+    const teeth = WHEEL_TEETH[side], a = wheelAngle({ side, teeth }, tab), height = (side < 0 ? a : Math.PI - a) * M * teeth / 2;
+    ok(Math.abs(wrap(height - shaftAngle(tab) * PINION, PITCH) - PITCH / 2) < 1e-6);
   }
-});
-
-test('철판 장치 — 받침과 피니언은 철판과 큰 톱니 사이에 들어간다', () => {
-  const edge = 3.76; // 화면 가운데에서 보통 철판의 끝까지
-  for (const w of DRIVE) ok(Math.abs(mounts(w).bearing - 5.37) - .06 > edge, `${mounts(w).bearing}`);
 });

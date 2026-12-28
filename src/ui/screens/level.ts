@@ -289,7 +289,7 @@ export function levelScreen(lv: LevelDef): Screen {
       if (disposed) return;
       if (!plate || !sheet.getClientRects().length) return;
       const talking = getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board: plate.area(), covers: () => flip?.covers() ?? null, words: talking && sign ? around([sign.plate], 0) : null });
+      machine.light({ board: plate.area(), covers: (tab) => flip?.follow(tab) ?? null, words: talking && sign ? around([sign.plate], 0) : null });
     });
   }
   const sizes = new ResizeObserver(relight);
@@ -636,11 +636,11 @@ export function levelScreen(lv: LevelDef): Screen {
     return box;
   }
 
-  /** 연습 대국의 세 자리: 새 게임 · 선후공 · 가져가기. 연구와 같은 구멍을 쓴다 */
+  /** 연습 대국의 세 자리: 선후공 · 새 게임 · 가져가기. 연구와 같은 구멍을 쓴다 */
   function sparKeys(side: Player | null, over: (() => void) | null): HTMLElement[] {
     return [
-      h('button', { class: 'link', type: 'button', disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
       h('span', { class: 'link key-sign' }, h('span', {}, side === null ? '' : ui.leadSpar(sideWord(side)))),
+      h('button', { class: 'link', type: 'button', disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
       h('button', { class: 'link', type: 'button', disabled: !over, 'aria-label': ui.importToStudy, onclick: () => over?.() }, h('span', {}, ui.importShort)),
     ];
   }
@@ -840,7 +840,7 @@ export function levelScreen(lv: LevelDef): Screen {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
       cost: { value: 1, label: ui.sparCost, short: progress.canSpar() ? null : ui.noSoulToSpar },
-      pick: (side, leave) => { const go = () => swapTape(() => startSpar(side)); if (sides) sides.exchange(go, 1); else go(); leave(); },
+      pick: (side, leave) => { const go = () => swapTape(() => startSpar(side)); if (sides) sides.exchange(go, 0); else go(); leave(); },
     });
   }
 

@@ -1,5 +1,5 @@
 // 레벨 화면의 배경: 판 뒤에서 도는 톱니 기계. 가운데에 가까운 톱니만 밝고 화면 끝은 검다.
-// 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 돈다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
+// 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 모든 톱니가 함께 돈다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
 // 가운데의 철판을 뒤집는 장치(drive.ts)는 철판 양옆에 붙어 따로 돈다.
@@ -21,6 +21,8 @@ import { TRAIN, cogAngle } from './train';
 export const unitSize = (width: number, height: number) => Math.min(height / 10.8, width / 17.2);
 /** 앞 고리의 원점이 화면 가운데에서 떨어진 거리(단위). y는 아래가 + */
 const ORIGIN = [-5.37, -5.07] as const;
+/** 탭을 한 번 옮길 때 뒤 톱니가 도는 양(시계 칸). 앞 고리의 절반쯤 되는 빠르기이고, 짝수라 멎으면 갈고리가 제자리에 온다 */
+const TAB_TICKS = 6;
 /** 도전에서 시계가 한 칸 가는 간격(ms)과, 그 한 칸에 앞 고리가 도는 양(탭 이동에 대한 비율) */
 const TICK_EVERY = 800, RING_PER_TICK = .15;
 /** 도전에서 빛이 넓어지는 데 걸리는 시간, 다 넓어진 뒤 돌기 시작하기까지(ms) */
@@ -43,8 +45,8 @@ export interface Box { left: number; top: number; right: number; bottom: number 
 export interface Lighting {
   /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레와 뒤가 그늘진다 */
   board: Box;
-  /** 뒤집히는 철판이 지금 가리는 다각형(점 PLATE_POINTS개까지). 그늘이 이 모양을 따라가 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
-  covers(): readonly Point[] | null;
+  /** 철판을 탭 값만큼 뒤집고, 그때 가리는 다각형(점 PLATE_POINTS개까지)을 돌려준다. 철판과 톱니가 같은 장면에 같은 값으로 움직인다. 그늘이 이 모양을 따라가 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
+  covers(tab: number): readonly Point[] | null;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
 }
@@ -307,7 +309,7 @@ export function createMachine(): Machine | null {
   let light: Lighting | null = null;
   let tab = 0, clock = 0, spread: number = REACH.study;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
-  let sliding: { from: number; to: number; at: number } | null = null;
+  let sliding: { from: number; to: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
   let covers: readonly Point[] | null = null;
   let train: Train | null = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
@@ -353,17 +355,18 @@ export function createMachine(): Machine | null {
     return cx - r > left && cx + r < right && cy > top && cy + r < bottom; // 위로 나온 만큼은 탭과 철판 사이의 어둠에 묻힌다
   }
   function layers(p: Program, layer: (name: 'deep' | 'back' | 'middle' | 'steel' | 'bright' | 'even' | 'odd', draw: () => void) => void, grain: (i: number, size: number) => void) {
+    const run = clock + tab * TAB_TICKS; // 뒤 톱니도 탭을 옮길 때와 도전에서 모두 함께 돈다
     // 깊은 겹은 뒤 톱니의 배치를 화면 가운데로 줄인 것이라 저희끼리 물려 있다
     layer('deep', () => MIDDLE.forEach(([z, x, y, phase, w], i) => {
-      grain(i + 500, z * .06); put(p, made.wheels.get(z)!, -ORIGIN[0] + (x + ORIGIN[0]) * DEEP_SCALE, ORIGIN[1] + (y - ORIGIN[1]) * DEEP_SCALE, phase + w * clock, DEEP_SCALE);
+      grain(i + 500, z * .06); put(p, made.wheels.get(z)!, -ORIGIN[0] + (x + ORIGIN[0]) * DEEP_SCALE, ORIGIN[1] + (y - ORIGIN[1]) * DEEP_SCALE, phase + w * run, DEEP_SCALE);
     }));
-    layer('back', () => BACK.forEach(([z, x, y, phase, w], i) => { grain(i + 300, z * .1); put(p, made.wheels.get(z)!, x, y, phase + w * clock, BACK_SCALE); }));
-    layer('middle', () => MIDDLE.forEach(([z, x, y, phase, w], i) => { if (hidden(z, x, y)) return; grain(i + 100, z * .06); put(p, made.wheels.get(z)!, x, y, phase + w * clock); }));
-    const [, cx, cy, , cw] = MIDDLE[CRANK_WHEEL], arm = crank(cw * clock), [, ex, ey, , ew] = MIDDLE[ESCAPE_WHEEL];
+    layer('back', () => BACK.forEach(([z, x, y, phase, w], i) => { grain(i + 300, z * .1); put(p, made.wheels.get(z)!, x, y, phase + w * run, BACK_SCALE); }));
+    layer('middle', () => MIDDLE.forEach(([z, x, y, phase, w], i) => { if (hidden(z, x, y)) return; grain(i + 100, z * .06); put(p, made.wheels.get(z)!, x, y, phase + w * run); }));
+    const [, cx, cy, , cw] = MIDDLE[CRANK_WHEEL], arm = crank(cw * run), [, ex, ey, , ew] = MIDDLE[ESCAPE_WHEEL];
     layer('middle', () => { grain(50, 1.6); made.guides.forEach((g) => put(p, g, cx, cy, 0)); });
     layer('bright', () => { grain(51, .6); put(p, made.piston, cx + arm.piston, cy, 0); });
-    layer('steel', () => { grain(52, 1.6); put(p, made.rod, cx + arm.x, cy + arm.y, arm.tilt); grain(53, 1.3); put(p, made.escape, ex, ey, ew * clock); });
-    layer('bright', () => { grain(54, 1.4); put(p, made.anchor, ex, ey + 1, anchorTilt(clock)); });
+    layer('steel', () => { grain(52, 1.6); put(p, made.rod, cx + arm.x, cy + arm.y, arm.tilt); grain(53, 1.3); put(p, made.escape, ex, ey, ew * run); });
+    layer('bright', () => { grain(54, 1.4); put(p, made.anchor, ex, ey + 1, anchorTilt(run)); });
     // 연구 화면에서는 탭만큼, 도전에서는 시계만큼 돈다
     const turn = tab + clock * RING_PER_TICK;
     for (const parity of [0, 1]) layer(parity ? 'odd' : 'even', () => RING.forEach(([z, x, y], i) => {
@@ -483,6 +486,7 @@ export function createMachine(): Machine | null {
     frameRequest = 0;
     if (disposed || gl!.isContextLost()) return;
     if (sliding) {
+      sliding.at ||= now; // 판을 바꾸느라 늦어진 만큼 앞을 건너뛰지 않게 첫 장면부터 잰다
       const t = now - sliding.at;
       tab = sliding.from + (sliding.to - sliding.from) * tabEase(t);
       if (t >= TAB_MS) { tab = sliding.to; sliding = null; }
@@ -507,7 +511,7 @@ export function createMachine(): Machine | null {
     }
     if (light) {
       const before = covers;
-      covers = light.covers();
+      covers = light.covers(tab);
       if (covers || before) lightDirty = true;
       if (shapesDirty) drawShapes();
       if (shapesDirty || lightDirty) drawDots();
@@ -533,7 +537,7 @@ export function createMachine(): Machine | null {
     },
     setTab(side, animate) {
       if ((sliding ? sliding.to : tab) === side) return;
-      if (animate && !reduce.matches) sliding = { from: tab, to: side, at: performance.now() };
+      if (animate && !reduce.matches) sliding = { from: tab, to: side, at: 0 };
       else { sliding = null; tab = side; }
       shapesDirty = true; schedule();
     },

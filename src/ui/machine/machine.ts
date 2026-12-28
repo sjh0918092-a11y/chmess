@@ -1,4 +1,4 @@
-// 레벨 화면의 배경: 판 뒤에서 도는 톱니 기계. 판이 내는 빛을 받아 가까운 톱니만 밝고 화면 끝은 검다.
+// 레벨 화면의 배경: 판 뒤에서 도는 톱니 기계. 가운데에 가까운 톱니만 밝고 화면 끝은 검다.
 // 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 막대를 민다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
@@ -29,10 +29,8 @@ const RESOLUTION = 100;
 
 export interface Box { left: number; top: number; right: number; bottom: number }
 export interface Lighting {
-  /** 판의 자리(CSS 픽셀) */
+  /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레가 그늘지고, 철판이 뒤집히는 동안 보이는 뒤쪽은 검다 */
   board: Box;
-  /** 판 자리를 바탕색으로 채우고 둘레로 빛이 새어 나오게 한다. 판 그림이 따로 없는 게임은 이 위에 그려진다. 끄면 둘레가 그늘진다 */
-  sheet: boolean;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
 }
@@ -113,7 +111,7 @@ void main() {
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
-precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, sheet, device, hasWords;
+precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, device, hasWords;
 uniform vec4 board, words, row; uniform vec3 paper, gear, ink; out vec4 color;
 ${NOISE}
 float rough;
@@ -136,15 +134,11 @@ void main() {
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
   if (m.r < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
   v *= lit;
-  float dark = max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.));
-  float d = far(board, q), light = glow(board, q, 60., 14.) * .95 * (1. - device * glow(vec4(row.x + 20., row.y - 18., row.z + 64., row.w - 16.), q, 26., 2.));
-  if (sheet < .5) { dark = max(dark, glow(board, q, 70., 14.)); light = 0.; } // 사진 판은 빛나지 않고 둘레에 그늘을 드리운다
-  v *= 1. - .97 * dark; float iron = v * (1. - light); v += (1.02 - v) * light;
-  if (d <= 0.) { v = sheet > .5 ? 2. : 0.; iron = 0.; }
-  bool shine = d <= 0. || sheet > .5 && light > bayer(dot, 3); // 판과 거기서 새는 빛만 밝은 색이다
+  float dark = max(max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.)), glow(board, q, 70., 14.)); // 철판이 둘레에 그늘을 드리운다
+  v *= 1. - .97 * dark;
+  if (far(board, q) <= 0.) v = 0.;
   bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
-  if (on && shine) { color = vec4(paper, 1.); return; }
-  color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., iron, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
+  color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
 }`;
 
 interface Part { texture: WebGLTexture; box: [number, number, number, number]; texel: [number, number] }
@@ -348,7 +342,7 @@ export function createMachine(): Machine | null {
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
     gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread); gl!.uniform1f(p.at('device'), device);
-    box('board', light!.board); gl!.uniform1f(p.at('sheet'), light!.sheet ? 1 : 0);
+    box('board', light!.board);
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);
     if (light!.words) box('words', light!.words);
     // 탭 줄: 틀이 오가는 자리와 그 오른쪽

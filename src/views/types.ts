@@ -12,10 +12,8 @@ export interface ViewOptions {
 
 export interface BoardView {
   el: HTMLElement;
-  /** 판이 테두리까지 한 장의 그림이거나, 어둠 속에 뜬 물건이다. 아니면 레벨 화면이 판 뒤에 밝은 자리를 깔아 준다 */
+  /** 판이 테두리까지 한 장의 그림이거나, 어둠 속에 뜬 물건이다. 아니면 레벨 화면이 판 밑의 철판에 밝은 칠을 한다 */
   photo?: boolean;
-  /** 그림이 밝은 자리와 크기가 다르면 그 요소. 둘레의 그늘이 여기에 맞춰진다 */
-  page?: HTMLElement;
   update(state: unknown, opts: ViewOptions): void;
   /** 판이 끝난 뒤 이어지는 연출의 길이(ms). 도전의 결과 카드가 이만큼 늦게 뜬다 */
   endingTime?(): number;

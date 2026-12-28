@@ -147,7 +147,7 @@ export function createFingerView(): BoardView {
   });
 
   return {
-    el, photo: true, page: page.el,
+    el, photo: true,
     update(raw, opts) {
       const next = raw as TakeawayState;
       const old = state;

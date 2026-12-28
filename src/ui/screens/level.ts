@@ -15,7 +15,9 @@ import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
+import { createPlate } from '../side/plate';
 import { createSign } from '../side/sign';
+import { createFlip } from '../flip';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
@@ -252,6 +254,19 @@ export function levelScreen(lv: LevelDef): Screen {
   function setStatus(node: HTMLElement | null) { if (sign) sign.show(node); else fill(status, node); }
   /** 수순이 통째로 바뀌는 일은 이 안에서 한다. 앞 테이프가 말려 들어가고 새 테이프가 나온다 */
   const swapTape = (change: () => void) => { if (sides) sides.swap(change); else change(); };
+  // 모든 판은 철판에 올라앉아 있다. 그림이 따로 없는 판은 철판에 밝은 칠을 한다
+  const figure = el.querySelector<HTMLElement>('.board-fig')!;
+  const plate = machine ? createPlate(sheet, !view.photo) : null;
+  if (plate) sheet.after(plate.axle, plate.el);
+  const flip = plate ? createFlip(figure, plate.area) : null;
+  /** 연구와 연습 대국을 오간다. 탭의 톱니가 돌고, 테이프가 갈리고, 철판이 뒤집혀 뒷면의 판이 나온다 */
+  function switchMode(next: Mode) {
+    mode = next;
+    const side = next === 'solo' ? 0 : 1;
+    machine?.setTab(side, true);
+    const change = () => swapTape(enterStudy);
+    if (flip) flip.turn(change, side); else change();
+  }
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
     const rects = [...nodes].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.height);
@@ -266,16 +281,15 @@ export function levelScreen(lv: LevelDef): Screen {
     relightRequest = requestAnimationFrame(() => {
       relightRequest = 0;
       if (disposed) return;
-      const board = around([view.page ?? sheet], 0);
-      if (!board) return;
+      if (!plate || !sheet.getClientRects().length) return;
       const talking = getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board, sheet: !view.photo, words: talking && sign ? around([sign.plate], 0) : null });
+      machine.light({ board: plate.area(), words: talking && sign ? around([sign.plate], 0) : null });
     });
   }
   const sizes = new ResizeObserver(relight);
   const words = new MutationObserver(relight);
   if (machine) {
-    sizes.observe(sheet); sizes.observe(view.page ?? view.el); sizes.observe(status);
+    sizes.observe(sheet); sizes.observe(view.el); sizes.observe(status);
     words.observe(status, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', relight);
   }
@@ -338,7 +352,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function renderTabs() {
     const tab = (m: Mode, label: string) => h('button', {
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
-      onclick: () => { const same = mode === m; mode = m; machine?.setTab(m === 'solo' ? 0 : 1, true); if (same) enterStudy(); else swapTape(enterStudy); },
+      onclick: () => { if (mode === m) enterStudy(); else switchMode(m); },
     }, label);
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
   }
@@ -364,7 +378,7 @@ export function levelScreen(lv: LevelDef): Screen {
       match = spar;
       if (!spar) { renderSparPicker(); return; }
       renderMatch(false);
-      maybeAi();
+      later(maybeAi, flip?.remaining() ?? 0); // 철판이 다 뒤집힌 다음에 둔다
     }
   }
 
@@ -802,7 +816,7 @@ export function levelScreen(lv: LevelDef): Screen {
     actions.replaceChildren();
     renderMoves([]);
     // 고르지 않고 닫으면 연구로 돌아간다
-    if (asks) askSparSide(() => { mode = 'solo'; machine?.setTab(0, true); swapTape(enterStudy); });
+    if (asks) askSparSide(() => switchMode('solo'));
   }
 
   /** 새 게임: 두던 판은 고르는 순간에야 지운다 */
@@ -830,9 +844,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const go = () => {
       tree.reset();
       tree.importLine(g.moves);
-      mode = 'solo';
-      machine?.setTab(0, true);
-      swapTape(enterStudy);
+      switchMode('solo');
     };
     if (!tree.size()) { go(); return; }
     let close = () => {};
@@ -1049,6 +1061,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function startProof(answer: Answer) {
+    flip?.settle();
     proof = { answer };
     el.classList.add('proving');
     machine?.hideWords(true);
@@ -1228,7 +1241,7 @@ export function levelScreen(lv: LevelDef): Screen {
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       machine?.dispose();
-      sides?.dispose(); sign?.dispose();
+      sides?.dispose(); sign?.dispose(); flip?.settle(); plate?.dispose();
       menu.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

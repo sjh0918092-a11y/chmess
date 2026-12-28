@@ -33,8 +33,10 @@ const RESOLUTION = 100;
 
 export interface Box { left: number; top: number; right: number; bottom: number }
 export interface Lighting {
-  /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레가 그늘지고, 철판이 뒤집히는 동안 보이는 뒤쪽은 검다 */
+  /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레와 뒤가 그늘진다 */
   board: Box;
+  /** 뒤집히는 철판이 지금 가리는 위 끝과 아래 끝. 그늘이 이만큼으로 좁아져 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
+  covers(): { top: number; bottom: number } | null;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
 }
@@ -174,9 +176,8 @@ void main() {
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
   if (gear_ < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
   v *= lit;
-  float dark = max(max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.)), glow(board, q, 70., 14.)); // 철판이 둘레에 그늘을 드리운다
+  float dark = max(max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.)), glow(board, q, 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
   v *= 1. - (own > .5 ? .2 : .97) * dark; // 철판을 받치는 장치까지 그늘에 묻히면 철판이 떠 보인다
-  if (far(board, q) <= 0. && own < .5) v = 0.;
   bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
   color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
 }`;
@@ -283,6 +284,7 @@ export function createMachine(): Machine | null {
   let tab = 0, clock = 0, spread: number = REACH.study, device = 1;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
   let sliding: { from: number; to: number; at: number } | null = null;
+  let covers: ReturnType<Lighting['covers']> = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
 
   function resize() {
@@ -422,7 +424,7 @@ export function createMachine(): Machine | null {
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
     gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread); gl!.uniform1f(p.at('device'), device);
-    box('board', light!.board);
+    box('board', { ...light!.board, ...covers });
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);
     if (light!.words) box('words', light!.words);
     // 탭 줄: 틀이 오가는 자리와 그 오른쪽
@@ -462,11 +464,14 @@ export function createMachine(): Machine | null {
       }
     }
     if (light) {
+      const before = covers;
+      covers = light.covers();
+      if (covers || before) lightDirty = true;
       if (shapesDirty) drawShapes();
       if (shapesDirty || lightDirty) drawDots();
       shapesDirty = lightDirty = false;
     }
-    if (sliding || waking || running || tickAt) schedule();
+    if (sliding || covers || waking || running || tickAt) schedule();
   }
   function schedule() { if (!frameRequest && !disposed) frameRequest = requestAnimationFrame(frame); }
 

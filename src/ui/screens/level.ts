@@ -283,7 +283,7 @@ export function levelScreen(lv: LevelDef): Screen {
       if (disposed) return;
       if (!plate || !sheet.getClientRects().length) return;
       const talking = getComputedStyle(status).visibility !== 'hidden';
-      machine.light({ board: plate.area(), words: talking && sign ? around([sign.plate], 0) : null });
+      machine.light({ board: plate.area(), covers: () => flip?.covers() ?? null, words: talking && sign ? around([sign.plate], 0) : null });
     });
   }
   const sizes = new ResizeObserver(relight);

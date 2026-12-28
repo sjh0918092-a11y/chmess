@@ -257,7 +257,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // 모든 판은 철판에 올라앉아 있다. 그림이 따로 없는 판은 철판에 밝은 칠을 한다
   const figure = el.querySelector<HTMLElement>('.board-fig')!;
   const plate = machine ? createPlate(sheet, !view.photo) : null;
-  if (plate) sheet.after(plate.axle, plate.el);
+  if (plate) sheet.after(plate.el);
   const flip = plate ? createFlip(figure, plate) : null;
   /** 연구와 연습 대국을 오간다. 탭의 톱니가 돌고, 테이프가 갈리고, 철판이 뒤집혀 뒷면의 판이 나온다 */
   function switchMode(next: Mode) {

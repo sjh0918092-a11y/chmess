@@ -101,10 +101,10 @@ export function createPainter(width: number, height: number, left: number, top: 
         if (v > .04) { dots[i] = SHADE; tones[i] = 255 * (CALM * (1 - rest) + (rest < limit(px, py) ? 1 - CALM : 0)); }
       }
     },
-    /** 체크 철판. inner면 상자 안쪽 벽이라 오른쪽 위 모서리의 그늘에 든다 */
-    tread(b: Box, seed: number, inner = false) {
+    /** 체크 철판. inner면 상자 안쪽 벽이라 오른쪽 위 모서리의 그늘에 든다. depth는 드리우는 그림자의 길이다 */
+    tread(b: Box, seed: number, inner = false, depth = inner ? 0 : 6) {
       const h = b.y1 - b.y0, shift = seed * 37;
-      piece(b, inner ? 0 : 6, within(b), (x, y, a) => {
+      piece(b, depth, within(b), (x, y, a) => {
         const right = b.x1 - 1 - x, below = b.y1 - 1 - y;
         let v = (inner ? .04 : .06) + (inner ? .7 : 1.05) * relief('tread', x - b.x0 + 8, y - b.y0 + shift) + .10 * (blotches(x, y) - .5);
         if (inner) v = y - b.y0 < 9 || right < 7 ? 0 : v * clamp(.45 + (y - b.y0) / h * .75);

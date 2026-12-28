@@ -2,13 +2,16 @@
 // 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 막대를 민다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
+// 가운데의 철판을 뒤집는 장치(drive.ts)도 이 톱니에 물려 함께 돈다.
+//
 //   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
 import { h } from '../dom';
+import { DRIVE, PINION, PINION_TEETH, SHAFT, SHAFT_Y, mounts, pinionAngle, wheelAngle } from './drive';
 import { BACK, MIDDLE, RING } from './layout';
 import { CALM, createShade } from './shade';
 import {
-  BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, TAB_MS, TICK_MS, TRAVEL,
-  anchorOutline, anchorTilt, crank, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
+  BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, M, TAB_MS, TICK_MS, TRAVEL,
+  anchorOutline, bearingOutline, anchorTilt, crank, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
   rodOutline, tabEase, tickEase, type Outline,
 } from './shapes';
 
@@ -73,7 +76,7 @@ void main() { color = vec4(texture(part, uv).a); }`;
 /** 2·3. 오른쪽 위에서 빛을 받은 부품. above는 위 겹이 이 겹에 그림자를 드리우는 거리(고리, 중간, 맨 뒤) */
 const SHADE = `#version 300 es
 precision highp float; in vec2 local; in vec2 uv;
-uniform sampler2D part, cover; uniform vec4 place, seed; uniform vec2 screen, texel; uniform float albedo, wall; uniform vec3 above;
+uniform sampler2D part, cover, front; uniform vec4 place, seed; uniform vec2 screen, texel; uniform float albedo, wall, over; uniform vec3 above;
 out vec4 color;
 ${NOISE}
 const vec3 LIGHT = vec3(.747, .336, .579);
@@ -92,22 +95,56 @@ void main() {
     shadow = max(shadow, max(up.r, up.g));
     if (above.y > 0.) shadow = max(shadow, texture(cover, here + d * above.y * k).b);
     if (above.z > 0.) shadow = max(shadow, texture(cover, here + d * above.z * k).a);
+    if (over > 0.) { vec4 f = texture(front, here + d * over * k); shadow = max(shadow, max(f.r, max(f.g, f.b))); }
   }
   float grain = clamp((fbm(local * place.w * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
   float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - shadow));
   color = vec4(vec3(pow(lit, 1. / 2.2)), a);
 }`;
+/** 옆에서 본 굴대와 피니언. 앞에서부터 짚어 들어가 처음 닿는 면에 다른 부품과 같은 빛을 준다. rod는 (피치 반지름, 잇수), 잇수가 0이면 홈이 파인 굴대다 */
+const ROD = `#version 300 es
+precision highp float; in vec2 local;
+uniform sampler2D front; uniform vec4 box, seed; uniform vec2 screen, rod; uniform float albedo, turn, flat_; out vec4 color;
+${NOISE}
+const vec3 LIGHT = vec3(.747, .336, .579); const float PI = 3.14159265, M = ${M.toFixed(3)};
+float solid(vec2 p) { // p는 (위, 앞). 안쪽이 음수
+  float r = length(p), a = atan(p.x, p.y) - turn;
+  if (rod.y < .5) { float d = mod(a + PI / 2., PI) - PI / 2.; return max(r - rod.x, min(.022 - abs(d) * r, r - rod.x + .035)); }
+  float half_ = PI / rod.y, d = mod(a + half_, 2. * half_) - half_, h = (r - rod.x) / M;
+  return min(r - rod.x + 1.2 * M, max(r - rod.x - .95 * M, (abs(d) - half_ * (.47 - .25 * h)) * r));
+}
+void main() {
+  float R = rod.x + (rod.y < .5 ? 0. : .95 * M), z = sqrt(max(0., R * R - local.y * local.y)), hit = 0.;
+  if (abs(local.y) >= R) discard;
+  for (int i = 0; i < 48; i++) { if (solid(vec2(local.y, z)) <= .001) { hit = 1.; break; } z -= R / 48.; if (z < 0.) break; }
+  if (hit < .5) discard;
+  if (flat_ > .5) { color = vec4(1.); return; }
+  vec2 p = vec2(local.y, z); float e = .004;
+  vec2 g = normalize(vec2(solid(p + vec2(e, 0)) - solid(p - vec2(e, 0)), solid(p + vec2(0, e)) - solid(p - vec2(0, e))) + 1e-5);
+  float end = smoothstep(.022, .0, box.z - local.x) - smoothstep(.022, .0, local.x - box.x);
+  vec3 n = normalize(vec3(end * .8, g));
+  float shadow = 0.;
+  for (float k = 1.; k < 9.; k++) if (solid(p + LIGHT.yz * k * .018) < -.002) shadow = 1.;
+  vec2 here = gl_FragCoord.xy * seed.zw, d = LIGHT.xy / LIGHT.z * screen * .5;
+  for (float k = .4; k < 1.05; k += .2) shadow = max(shadow, texture(front, here + d * .16 * k).g);
+  float round_ = atan(p.x, p.y) - turn;
+  float grain = clamp((fbm(vec2(local.x, round_ * rod.x) * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
+  float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - .85 * shadow));
+  color = vec4(vec3(pow(lit, 1. / 2.2)), 1.);
+}`;
 const FLAT_VERTEX = `#version 300 es
 in vec2 corner; void main() { gl_Position = vec4(corner * 2. - 1., 0., 1.); }`;
-/** 4. 고리의 이가 맞물린 곳에 한 점씩 틈을 낸다. r=고리, g=막대와 틀, b=막대의 밝기 */
+/** 4. 고리의 이가 맞물린 곳에 한 점씩 틈을 낸다. r=고리, g=막대와 틀, b=막대의 밝기, a=철판을 돌리는 장치 */
 const GAPS = `#version 300 es
-precision highp float; uniform sampler2D cover, slider; uniform float device; out vec4 color;
+precision highp float; uniform sampler2D cover, slider, front; uniform float device; out vec4 color;
 float near(sampler2D map, ivec2 p, vec4 pick) { float m = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) m = max(m, dot(texelFetch(map, p + ivec2(x, y), 0), pick)); return m; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0), d = texelFetch(slider, p, 0);
   float bar = step(.45, d.a) * device, beside = step(.45, near(slider, p, vec4(0, 0, 0, 1))) * device;
   float even = step(.45, c.r) * (1. - step(.45, near(cover, p, vec4(0, 1, 0, 0)))) * (1. - beside), odd = step(.45, c.g) * (1. - beside);
-  color = vec4(max(even, odd), bar, d.r, 1.);
+  // 장치는 고리 앞에 있다. 장치끼리는 큰 톱니가 맨 앞이다
+  vec4 f = step(.45, texelFetch(front, p, 0)); float free = 1. - step(.45, near(front, p, vec4(1, 1, 1, 0))), wheel = 1. - step(.45, near(front, p, vec4(0, 1, 0, 0)));
+  color = vec4(max(even, odd) * free, bar, d.r, max(f.g, max(f.r, f.b) * wheel) * (1. - beside));
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
@@ -118,7 +155,7 @@ float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
 float glow(vec4 b, vec2 q, float width, float r) { float d = far(b, q), e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
 float bayer(ivec2 p, int n) { float r = 0., k = .25; for (int i = 0; i < n; i++) { int x = p.x & 1, y = p.y & 1; r += k * float((x ^ y) * 2 + y); k *= .25; p >>= 1; } return r; }
-float ring(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).r; }
+float ring(ivec2 p) { vec4 g = texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0); return max(g.r, g.a); }
 float bar(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).g; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), dot = ivec2(p.x, int(size.y) - 1 - p.y);
@@ -129,14 +166,15 @@ void main() {
   float edge = 0., close = 0.;
   for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { close = max(close, bar(p + ivec2(x, y))); if (abs(x) < 2 && abs(y) < 2) edge = max(edge, ring(p + ivec2(x, y))); }
   float v = clamp((texelFetch(tone, p, 0).r - .11) / .52, 0., 1.);
-  if (m.r < .5 && edge > .5) v = 0.;
+  float own = step(.5, m.a), gear_ = max(m.r, own);
+  if (gear_ < .5 && edge > .5) v = 0.;
   vec2 o = abs(q - vec2(960, 545)) / vec2(608, 600);
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
-  if (m.r < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
+  if (gear_ < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
   v *= lit;
   float dark = max(max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.)), glow(board, q, 70., 14.)); // 철판이 둘레에 그늘을 드리운다
-  v *= 1. - .97 * dark;
-  if (far(board, q) <= 0.) v = 0.;
+  v *= 1. - (own > .5 ? .2 : .97) * dark; // 철판을 받치는 장치까지 그늘에 묻히면 철판이 떠 보인다
+  if (far(board, q) <= 0. && own < .5) v = 0.;
   bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
   color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
 }`;
@@ -219,11 +257,11 @@ export function createMachine(): Machine | null {
       return made;
     };
     return {
-      cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
-      ring: kinds(RING, true), wheels: kinds([...MIDDLE, ...BACK], false),
+      cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), axle: program(VERTEX, ROD), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
+      ring: kinds([...RING, ...DRIVE.map((w) => [w.teeth])], true), bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
       rack: part(rackOutline()), frame: part(frameOutline()), rod: part(rodOutline()), piston: part(pistonOutline()),
       guides: [part(guideOutline(1)), part(guideOutline(-1))], escape: part(escapeOutline()), anchor: part(anchorOutline()),
-      covered: target(), toned: target(), slider: target(), gapped: target(),
+      covered: target(), front: target(), toned: target(), slider: target(), gapped: target(),
     };
   }
   let made = build();
@@ -246,7 +284,7 @@ export function createMachine(): Machine | null {
     // 그림의 가운데를 화면 가운데에 맞춘다. 넘치는 한 점은 바깥으로 나간다
     canvas.style.left = `${Math.round((window.innerWidth * dpr - width * dot) / 2) / dpr}px`; canvas.style.top = `${Math.round((window.innerHeight * dpr - height * dot) / 2) / dpr}px`;
     shade.resize(width, height, unit * dpr / dot, canvas.style);
-    for (const t of [made.covered, made.toned, made.slider, made.gapped]) {
+    for (const t of [made.covered, made.front, made.toned, made.slider, made.gapped]) {
       gl!.bindTexture(gl!.TEXTURE_2D, t.texture);
       gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl!.TEXTURE_MIN_FILTER, gl!.LINEAR], [gl!.TEXTURE_MAG_FILTER, gl!.LINEAR], [gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE], [gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE]]) gl!.texParameteri(gl!.TEXTURE_2D, k, v);
@@ -286,6 +324,27 @@ export function createMachine(): Machine | null {
     }));
   }
 
+  /** 철판을 뒤집는 장치. 도전에서는 고리가 돌아도 철판은 멈춰 있으므로, 피니언이 굴대에서 풀려 헛돈다 */
+  function drive(plate: Program, rod: Program, layer: (name: 'rod' | 'lifted' | 'wheel', draw: () => void) => void, grain: (p: Program, i: number, size: number) => void) {
+    const turn = tab + clock * RING_PER_TICK;
+    const bar = (x0: number, x1: number, radius: number, teeth: number, angle: number) => {
+      const reach = radius + M;
+      gl!.uniform4f(rod.at('box'), x0, -reach, x1, reach); gl!.uniform4f(rod.at('place'), ORIGIN[0], SHAFT_Y - ORIGIN[1], 0, 1);
+      gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), angle);
+      gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+    };
+    layer('rod', () => {
+      rod.use();
+      grain(rod, 400, 1.2); bar(DRIVE[0].x, DRIVE[1].x, SHAFT, 0, Math.PI * tab);
+      DRIVE.forEach((w, i) => { grain(rod, 401 + i, 1); bar(...mounts(w).pinion, PINION, PINION_TEETH, pinionAngle(w, turn)); });
+      plate.use();
+      DRIVE.forEach((w, i) => { grain(plate, 404 + i, .8); put(plate, made.bearing, mounts(w).bearing, SHAFT_Y, 0); });
+    });
+    plate.use();
+    layer('lifted', () => DRIVE.forEach((w) => { const [z, x, y] = RING[w.ring]; grain(plate, w.ring, z * .06); put(plate, made.ring.get(z)!, x, y, ringAngle(w.ring, turn)); }));
+    layer('wheel', () => DRIVE.forEach((w, i) => { grain(plate, 410 + i, w.teeth * .06); put(plate, made.ring.get(w.teeth)!, w.x, SHAFT_Y, wheelAngle(w, turn)); }));
+  }
+
   function drawShapes() {
     const screen = clip();
     // 겹마다 덮는 자리: r=고리의 짝수 톱니, g=홀수 톱니, b=중간, a=맨 뒤
@@ -296,11 +355,17 @@ export function createMachine(): Machine | null {
     p.use(); gl!.uniform1i(p.at('part'), 0); gl!.uniform2f(p.at('screen'), ...screen);
     layers(p, (name, draw) => { gl!.colorMask(name === 'even', name === 'odd', name === 'middle' || name === 'steel' || name === 'bright', name === 'back'); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
+    // 장치가 덮는 자리: r=고리에 겹쳐 붙은 톱니, g=큰 톱니, b=굴대와 피니언과 받침
+    into(made.front); gl!.clear(gl!.COLOR_BUFFER_BIT);
+    bind(2, made.covered.texture); // 지난 장면에 물려 둔 front를 뗀다. 쓰는 그림을 물린 채로는 WebGL이 그리지 않는다
+    made.axle.use(); gl!.uniform2f(made.axle.at('screen'), ...screen); gl!.uniform1f(made.axle.at('flat_'), 1);
+    drive(made.cover, made.axle, (name, draw) => { gl!.colorMask(name === 'lifted', name === 'wheel', name === 'rod', false); draw(); }, () => {});
+    gl!.colorMask(true, true, true, true);
 
     const shade = (t: Target) => {
       into(t);
       p = made.shade; p.use();
-      gl!.uniform1i(p.at('part'), 0); gl!.uniform1i(p.at('cover'), 1); bind(1, made.covered.texture);
+      gl!.uniform1i(p.at('part'), 0); gl!.uniform1i(p.at('cover'), 1); bind(1, made.covered.texture); gl!.uniform1i(p.at('front'), 2); bind(2, made.front.texture); gl!.uniform1f(p.at('over'), 0);
       gl!.uniform2f(p.at('screen'), ...screen); gl!.uniform1f(p.at('wall'), 0);
       gl!.blendEquation(gl!.FUNC_ADD); gl!.blendFuncSeparate(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA, gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
     };
@@ -311,7 +376,11 @@ export function createMachine(): Machine | null {
     gl!.uniform4f(p.at('box'), -30, -20, 30, 20); gl!.uniform4f(p.at('place'), 0, 0, 0, 1); gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     gl!.uniform1f(p.at('wall'), 0);
     const look = { back: [.12, .78, .46], middle: [.30, .36, 0], steel: [.85, .1, 0], bright: [.74, .08, 0], even: [.62, 0, 0], odd: [.62, 0, 0] } as const;
-    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); draw(); }, grain);
+    const under = { back: 1.0, middle: .6, steel: .34, bright: .32, even: .24, odd: .24 } as const;
+    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); gl!.uniform1f(p.at('over'), under[name]); draw(); }, grain);
+    gl!.uniform1f(p.at('over'), 0); gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('albedo'), look.even[0]);
+    made.axle.use(); gl!.uniform1i(made.axle.at('front'), 2); gl!.uniform1f(made.axle.at('flat_'), 0); gl!.uniform1f(made.axle.at('albedo'), look.even[0]);
+    drive(p, made.axle, (_, draw) => draw(), (to, i, size) => gl!.uniform4f(to.at('seed'), i, 3.2 / size, 1 / width, 1 / height));
 
     shade(made.slider);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
@@ -324,7 +393,7 @@ export function createMachine(): Machine | null {
 
     into(made.gapped);
     p = made.gaps; p.use();
-    bind(0, made.covered.texture); bind(1, made.slider.texture);
+    bind(0, made.covered.texture); bind(1, made.slider.texture); bind(2, made.front.texture); gl!.uniform1i(p.at('front'), 2);
     gl!.uniform1i(p.at('cover'), 0); gl!.uniform1i(p.at('slider'), 1); gl!.uniform1f(p.at('device'), device);
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }

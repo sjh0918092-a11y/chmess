@@ -77,14 +77,14 @@
   /* 옆으로 긴 판(절단의 두 손, 발치의 해골과 양옆 쇠붙이)은 넓은 철판에 올린다. 폭은 정사각형 판의 크기와 따로 정한다 */
   .level-screen .board-fig:has(.finger-view, .skull-view) { --sheet-width: var(--wide); }
   .level-screen .paper > .board-fig { padding: 0; } /* 판을 철판의 한가운데에 맞춘다 */
-  /* 판이 올라앉은 철판과 그 뒤의 굴대(ui/side/plate.ts) */
+  /* 판이 올라앉은 철판(ui/side/plate.ts) */
   .board-plate { position: absolute; z-index: -1; image-rendering: pixelated; pointer-events: none; }
-  /* 뒤집히는 동안: 베낀 판이 돌고 진짜 판은 감춘다(ui/flip.ts). 굴대와 차례 표시판은 돌지 않는다 */
-  .board-fig.flipped > :is(.board-plate:not(.axle), .board-wrap, .calculator) { visibility: hidden; }
+  /* 뒤집히는 동안: 베낀 판이 돌고 진짜 판은 감춘다(ui/flip.ts). 차례 표시판은 돌지 않는다 */
+  .board-fig.flipped > :is(.board-plate, .board-wrap, .calculator) { visibility: hidden; }
   .level-screen .board-fig.flipping { z-index: 0; pointer-events: none; will-change: transform, filter; }
   .plate-edge { position: absolute; z-index: 0; image-rendering: pixelated; pointer-events: none; }
   .level-screen :is(.flipping, .plate-edge) { backface-visibility: hidden; }
-  .board-fig.flipping > :is(.status, .axle) { visibility: hidden; }
+  .board-fig.flipping > .status { visibility: hidden; }
   .level-screen .board-fig:not(.with-calculator) > .board-wrap {
     position: relative; flex: none; width: var(--inner); height: var(--sheet); display: grid; place-items: center; align-content: center;
   }

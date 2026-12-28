@@ -41,16 +41,22 @@ function behind(y: number, turn: number, { reach, thick }: typeof CUTTER): numbe
 /** 진짜 피니언의 뒤쪽 겉면 */
 export const pinionBehind = (y: number, turn: number) => behind(y, turn, REAL);
 
+const made = new Map<number, (r: number, angle: number) => number>();
 /** 잇수가 teeth인 크라운 톱니의 겉면 높이 z(반지름, 각도). 각도 0은 골의 한가운데이고, 판이 뚫린 곳은 -Infinity다 */
 export function crown(teeth: number): (r: number, angle: number) => number {
-  const { inner, outer } = crownBand(teeth), pitch = 2 * PI / teeth, R = 14, A = 40, SWEEP = .5, STEPS = 160;
+  if (!made.has(teeth)) made.set(teeth, carve(teeth)); // 레벨을 옮길 때마다 다시 깎지 않는다
+  return made.get(teeth)!;
+}
+function carve(teeth: number): (r: number, angle: number) => number {
+  const { inner, outer } = crownBand(teeth), pitch = 2 * PI / teeth, R = 6, A = 40, SWEEP = .5, STEPS = 80, TIP = PINION + CUTTER.reach * M;
   // 이 하나의 반쪽만 깎으면 나머지는 같다
   const cut = Array.from({ length: R + 1 }, (_, i) => Array.from({ length: A + 1 }, (_, j) => {
     const r = inner + (outer - inner) * i / R, angle = pitch / 2 * j / A;
     let z = FRONT;
-    for (let k = 0; k <= STEPS; k++) {
-      const at = SWEEP * (2 * k / STEPS - 1); // 이 점이 굴대에서 돌아가 있는 각도
+    // 깊이 파는 가운데부터 바깥으로 훑는다. at은 이 점이 굴대에서 돌아가 있는 각도
+    for (let k = 0; k <= STEPS; k++) for (const at of k ? [SWEEP * k / STEPS, -SWEEP * k / STEPS] : [0]) {
       if (r * cos(at) < inner - 1e-9) continue; // 피니언의 끝을 벗어났다
+      if (hypot(r * sin(at), z) >= TIP) continue; // 이 끝도 이미 파인 데까지 닿지 않는다
       z = min(z, behind(r * sin(at), -(at - angle) * teeth / PINION_TEETH, CUTTER));
     }
     return z;

@@ -27,6 +27,8 @@ export const labelSize = (h: number) => Math.max(15, Math.round(h * LABEL.size))
 
 /** 단추의 모습: 그대로, 가리킴, 눌림, 못 누름 */
 export type Look = 'on' | 'hot' | 'press' | 'off';
+/** 종이에 박은 볼트의 그림자에 남는 밝기 */
+const PRESSED = .42;
 /** 솟은 쇠 단추의 두께와, 눌렸을 때 들어가는 깊이(점) */
 export const KEY_DEPTH = 4, SINK = 2;
 /** 단추가 구멍 바닥까지 들어가는 깊이 */
@@ -208,14 +210,20 @@ export function createPainter(width: number, height: number, left: number, top: 
       const half = Math.ceil(w / 2), b = { x0: cx - half - 23, y0: cy - Math.ceil(h / 2) - 4, x1: cx + half + 23, y1: cy + Math.ceil(h / 2) + 6 }, x0 = cx - Math.floor(w / 2) - 2, y0 = cy - Math.floor(h / 2);
       this.paper(b, { x0: x0 - 4, y0: b.y0 + 3, x1: x0 + w + 4, y1: b.y1 - 5 });
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.shade(x0 + x, y0 + y, 1 - .97 * ink[y * w + x]);
-      this.screw(b.x0 + 10, cy, 2); this.screw(b.x1 - 9, cy, 3);
+      this.screw(b.x0 + 10, cy, 2, true); this.screw(b.x1 - 9, cy, 3, true);
     },
     /** 종이를 박은 볼트. 0과 1은 큰 것, 2와 3은 작은 것이고 사진이 서로 다르다 */
-    screw(cx: number, cy: number, which: number) {
+    screw(cx: number, cy: number, which: number, onPaper = false) {
       const { width: sw, height: n, value, alpha } = m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
         const i = (y + half) * sw + which * n + x + half;
         if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, Math.max(.06, .1 + .9 * value[i])); continue; }
+        if (onPaper) {
+          // 종이에 납작하게 조인 머리라, 머리 모양 그대로 왼쪽 아래에 얇고 또렷하게 진다. 번지게 하면 떠 있는 것처럼 보인다
+          const head = (k: number) => { const u = x + k, v = y - k; return Math.abs(u) <= half && Math.abs(v) <= half && alpha[(v + half) * sw + which * n + u + half] > .5; };
+          if (head(1)) this.shade(cx + x, cy + y, PRESSED);
+          continue;
+        }
         const d = Math.hypot(x + 2, y - 2) - r;
         if (d < 1.6) this.shade(cx + x, cy + y, clamp(.34 + .24 * d, .22, 1));
       }

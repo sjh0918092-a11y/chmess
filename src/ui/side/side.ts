@@ -145,7 +145,7 @@ export function createSides(parts: SideParts): Sides {
       p.drop(plate); p.tread(plate, 1);
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
-      p.screw(name.x0 + 16, name.y1 + 12, 1); p.screw(name.x1 - 16, name.y1 + 12, 0);
+      p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);
       if (titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };

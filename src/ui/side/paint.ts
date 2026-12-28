@@ -10,11 +10,11 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
-/** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py) */
-const RANGE = { tread: [-1, 1.2], rust: [-.5, .5], button: [-.6, .8], beam: [-.4, .5] } as const;
+/** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py, pebble.py) */
+const RANGE = { tread: [-1, 1.2], rust: [-.5, .5], button: [-.6, .8], beam: [-.4, .5], pebble: [-.5, .5] } as const;
 type Relief = keyof typeof RANGE;
 
 /** 사진 속 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름 */
@@ -111,6 +111,16 @@ export function createPainter(width: number, height: number, left: number, top: 
         else if (y - b.y0 < 2 || right < 2) v = .62 + .3 * relief('rust', x, y);
         else if (x - b.x0 < 2 || below < 2) v = .03;
         return v * a;
+      });
+    },
+    /** 상자 안쪽의 오톨도톨한 벽. 오른쪽 위 모서리의 그늘에 들고 아래로 갈수록 밝다. 사진보다 큰 칸에서는 되접어 잇는다 */
+    pebble(b: Box) {
+      const h = b.y1 - b.y0, fold = (n: number, size: number) => { const k = n % (size * 2); return k < size ? k : size * 2 - 1 - k; };
+      piece(b, 0, within(b), (x, y, a) => {
+        const i = x - b.x0, j = y - b.y0;
+        if (j < 9 || b.x1 - 1 - x < 7) return 0;
+        const v = .17 + relief('pebble', fold(i, m.pebble.width), fold(j, m.pebble.height)) + .14 * (blotches(x, y) - .5);
+        return Math.max(0, v) * clamp(.45 + j / h * .75) * a;
       });
     },
     /** 녹슨 쇠판. 오른쪽과 위 모서리가 빛나고 왼쪽과 아래는 그늘진다 */

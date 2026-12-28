@@ -4,6 +4,7 @@ import beamUrl from '../../assets/side/beam.webp';
 import buttonUrl from '../../assets/side/button.webp';
 import nutUrl from '../../assets/side/bolt-nut.webp';
 import screwsUrl from '../../assets/side/screws.webp';
+import pebbleUrl from '../../assets/side/pebble.webp';
 import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
@@ -40,8 +41,8 @@ export interface Sides {
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료 */
-export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, nutUrl, screwsUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
-  .then(([tread, rust, button, beam, nut, screws, rules, tape]) => ({ tread, rust, button, beam, nut, screws, rules, tape })));
+export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, rulesUrl, tapeUrl].map(async (url) => readGray(await loadImage(url))))
+  .then(([tread, rust, button, beam, pebble, nut, screws, rules, tape]) => ({ tread, rust, button, beam, pebble, nut, screws, rules, tape })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
@@ -138,7 +139,7 @@ export function createSides(parts: SideParts): Sides {
       const { y0: top_, y1: bottom } = headPlate;
       p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
-      p.hole(window_); p.tread({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 }, 9, true);
+      p.hole(window_); p.pebble({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 });
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
       plateBox = footer.y1 > footer.y0 ? { x0: inner.x0 + 2, y0: footer.y0, x1: inner.x1 - 2, y1: footer.y1 } : null;
       const saying = parts.footer.textContent?.trim();

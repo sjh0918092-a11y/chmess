@@ -258,7 +258,7 @@ export function levelScreen(lv: LevelDef): Screen {
   const figure = el.querySelector<HTMLElement>('.board-fig')!;
   const plate = machine ? createPlate(sheet, !view.photo) : null;
   if (plate) sheet.after(plate.axle, plate.el);
-  const flip = plate ? createFlip(figure, plate.area) : null;
+  const flip = plate ? createFlip(figure, plate) : null;
   /** 연구와 연습 대국을 오간다. 탭의 톱니가 돌고, 테이프가 갈리고, 철판이 뒤집혀 뒷면의 판이 나온다 */
   function switchMode(next: Mode) {
     mode = next;

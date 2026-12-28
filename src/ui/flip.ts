@@ -1,12 +1,13 @@
-// 판을 실은 철판이 가로 굴대를 축으로 뒤집힌다. 탭의 톱니 막대와 같은 박자로, 살짝 뒤로 당겼다가 조금 지나쳐서 걸린다.
+// 판을 실은 두꺼운 철판이 가로 굴대를 축으로 뒤집힌다. 탭의 톱니 막대와 같은 박자로, 살짝 뒤로 당겼다가 조금 지나쳐서 걸린다.
 //
 // 판 그림들은 화면에 놓인 자기 크기를 재서 그리므로 진짜 판은 돌리지 않는다. 앞면과 뒷면을 베껴 돌리고, 그동안 진짜 판은 감춰 둔다.
+// 면은 굴대에서 두께의 반만큼 떨어져 돌고, 그 사이를 옆면이 잇는다. 옆으로 섰을 때는 옆면만 보인다.
 import { TAB_MS, tabEase } from './machine/shapes';
 
 /** 보는 눈까지의 거리. 철판 높이의 몇 배인지 */
 const DISTANCE = 3.2;
-/** 옆으로 섰을 때의 밝기 */
-const DARK = .3;
+/** 옆으로 섰을 때의 면의 밝기와, 막 보이기 시작한 옆면의 밝기 */
+const DARK = .3, EDGE_DARK = .45;
 const STEP = 1000 / 60;
 
 /** 철판이 반 바퀴의 반을 돌아 옆으로 서는 때(ms). 이때 앞면과 뒷면이 바뀐다 */
@@ -40,10 +41,10 @@ export interface Flip {
   settle(): void;
 }
 
-/** figure는 철판과 판이 든 상자, area는 철판의 자리(CSS 픽셀) */
-export function createFlip(figure: HTMLElement, area: () => { top: number; bottom: number }): Flip {
+/** figure는 철판과 판이 든 상자, plate는 철판의 자리(CSS 픽셀)와 위아래 옆면 */
+export function createFlip(figure: HTMLElement, plate: { area(): { top: number; bottom: number }; edges: HTMLElement[] }): Flip {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let twin: HTMLElement | null = null, motion: Animation | null = null, back = false, endsAt = 0;
+  let twin: HTMLElement | null = null, motion: Animation | null = null, rims: Animation[] = [], back = false, endsAt = 0;
   /** 뒷면이 나오는 중에 또 바뀌면, 다 나온 다음 그 방향으로 한 번 더 돈다 */
   let again: 0 | 1 | null = null;
 
@@ -52,18 +53,35 @@ export function createFlip(figure: HTMLElement, area: () => { top: number; botto
     twin = face;
     figure.after(face);
     figure.classList.add('flipped');
-    const box = figure.getBoundingClientRect(), { top, bottom } = area(), away = (bottom - top) * DISTANCE;
+    const box = figure.getBoundingClientRect(), { top, bottom } = plate.area(), away = (bottom - top) * DISTANCE, half = plate.edges[0].offsetHeight / 2;
     face.style.transformOrigin = `50% ${(top + bottom) / 2 - box.top}px`;
     const n = Math.ceil((to - from) / STEP);
     motion = face.animate(Array.from({ length: n + 1 }, (_, i) => {
       // 끝 장면이 다음 면으로 넘어가지 않게 바로 앞에서 멈춘다
       const angle = flipAngle(Math.min(from + (to - from) * i / n, to - (to === EDGE_MS ? .01 : 0)));
-      return { transform: `perspective(${away}px) rotateX(${side ? angle : -angle}deg)`, filter: `brightness(${DARK + (1 - DARK) * Math.cos(angle * Math.PI / 180)})` };
+      return { transform: `perspective(${away}px) translateZ(${-half}px) rotateX(${side ? angle : -angle}deg) translateZ(${half}px)`, filter: `brightness(${DARK + (1 - DARK) * Math.cos(angle * Math.PI / 180)})` };
     }), { duration: to - from, fill: 'forwards' });
     motion.onfinish = done;
   }
+  /** 옆면은 앞뒷면이 바뀌는 동안에도 이어서 돈다. 보는 쪽을 등진 것은 보이지 않는다 */
+  function roll(side: 0 | 1) {
+    rims.forEach((a) => a.cancel());
+    figure.after(...plate.edges);
+    const { top, bottom } = plate.area(), high = bottom - top, half = plate.edges[0].offsetHeight / 2, n = Math.ceil(TAB_MS / STEP);
+    rims = plate.edges.map((edge, i) => {
+      const end = i ? 1 : -1;
+      return edge.animate(Array.from({ length: n + 1 }, (_, k) => {
+        const turned = 180 * tabEase(TAB_MS * k / n), angle = side ? turned : -turned;
+        return {
+          transform: `perspective(${high * DISTANCE}px) translateZ(${-half}px) rotateX(${angle}deg) translateY(${end * high / 2}px) rotateX(${-end * 90}deg)`,
+          filter: `brightness(${EDGE_DARK + (1 - EDGE_DARK) * Math.abs(Math.sin(turned * Math.PI / 180))})`,
+        };
+      }), { duration: TAB_MS, fill: 'forwards' });
+    });
+  }
   function start(front: HTMLElement, side: 0 | 1) {
     back = false; endsAt = performance.now() + TAB_MS;
+    roll(side);
     swing(front, 0, EDGE_MS, side, () => {
       back = true;
       swing(copy(figure), EDGE_MS, TAB_MS, side, () => {
@@ -75,6 +93,8 @@ export function createFlip(figure: HTMLElement, area: () => { top: number; botto
   }
   function settle() {
     if (motion) { motion.onfinish = null; motion.cancel(); motion = null; }
+    rims.forEach((a) => a.cancel()); rims = [];
+    for (const edge of plate.edges) edge.remove();
     twin?.remove(); twin = null; again = null; endsAt = 0;
     figure.classList.remove('flipped');
   }

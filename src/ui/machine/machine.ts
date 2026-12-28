@@ -1,20 +1,21 @@
 // 레벨 화면의 배경: 판 뒤에서 도는 톱니 기계. 가운데에 가까운 톱니만 밝고 화면 끝은 검다.
-// 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 막대를 민다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
+// 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 앞 고리가 돈다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
 // 가운데의 철판을 뒤집는 장치(drive.ts)는 철판 양옆에 붙어 따로 돈다.
 //
-//   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 겹마다 드러난 자리 → 5 점무늬
+//   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 판 위의 쇠판에 놓일 톱니(train.ts)와 막대와 틀 → 4 겹마다 드러난 자리 → 5 점무늬
 import { h } from '../dom';
 import { ADDENDUM, DEDENDUM, PINION, PINION_TEETH, PRESSURE, THICK, crown, crownBand, relief } from './crown';
 import { SHAFT, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle } from './drive';
 import { BACK, MIDDLE, RING } from './layout';
 import { CALM, createShade } from './shade';
 import {
-  BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, M, TAB_MS, TICK_MS, TRAVEL,
+  BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, M, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
   rodOutline, tabEase, tickEase, type Outline, type Point,
 } from './shapes';
+import { TRAIN, cogAngle } from './train';
 
 /** 화면에서 1단위(시안의 100픽셀)가 차지하는 CSS 픽셀. 고리가 화면 높이에 맞고, 좁은 화면에서는 폭에 맞춘다 */
 export const unitSize = (width: number, height: number) => Math.min(height / 10.8, width / 17.2);
@@ -47,6 +48,18 @@ export interface Lighting {
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
 }
+/** 탭의 쇠판의 아래 끝이 화면 가운데에서 올라간 높이(단위) */
+export const TRAIN_FOOT = 3.5;
+/** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
+interface Dots { x0: number; y0: number; x1: number; y1: number }
+export interface Train {
+  /** 줄이는 비율. 화면 가운데의 세로줄과 높이 TRAIN_FOOT을 붙들고 줄인다 */
+  fit(): number;
+  /** 화면에서 받아 갈 자리 */
+  area(): Dots;
+  /** 다시 그릴 때마다 부른다. 점마다 [톱니의 밝기, 막대와 틀의 밝기, 0, 덮는 정도]이고 맨 아래 줄부터 담겨 있다 */
+  paint(pixels: Uint8Array, area: Dots): void;
+}
 export interface Machine {
   el: HTMLElement;
   /** 판 위, 글 아래에 얹을 어둠 */
@@ -54,8 +67,8 @@ export interface Machine {
   light(next: Lighting): void;
   /** 탭 틀을 왼쪽(0)이나 오른쪽(1)으로 옮긴다 */
   setTab(side: 0 | 1, animate: boolean): void;
-  /** 글과 탭 장치가 사라진다 */
-  hideWords(hidden: boolean): void;
+  /** 탭의 톱니와 막대는 판 위의 쇠판(side/header.ts) 앞에 놓이므로 배경에 그리지 않고 건넨다. null이면 그리지 않는다 */
+  train(next: Train | null): void;
   /** 도전: 빛이 넓어지고 기계가 돌기 시작한다 */
   wake(): void;
   /** 바로 멈춘다. settle이면 돌던 한 칸을 마저 돌고 걸린다 */
@@ -150,22 +163,19 @@ void main() {
 }`;
 const FLAT_VERTEX = `#version 300 es
 in vec2 corner; void main() { gl_Position = vec4(corner * 2. - 1., 0., 1.); }`;
-/** 4. 겹마다 화면에 드러난 자리. r=고리, g=막대와 틀, b=막대의 밝기, a=철판을 돌리는 장치 */
+/** 4. 겹마다 화면에 드러난 자리. r=고리, a=철판을 돌리는 장치 */
 const GAPS = `#version 300 es
-precision highp float; uniform sampler2D cover, slider, front; uniform float device; out vec4 color;
-float near(sampler2D map, ivec2 p, vec4 pick) { float m = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) m = max(m, dot(texelFetch(map, p + ivec2(x, y), 0), pick)); return m; }
+precision highp float; uniform sampler2D cover, front; out vec4 color;
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0), d = texelFetch(slider, p, 0);
-  float bar = step(.45, d.a) * device, beside = step(.45, near(slider, p, vec4(0, 0, 0, 1))) * device;
-  float ring = step(.45, max(c.r, c.g)) * (1. - beside);
+  ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0); float ring = step(.45, max(c.r, c.g));
   // 장치는 고리 앞에 있다. 둘레에 선을 두르지 않고, 드리운 그림자로만 뒤와 떨어져 보인다
   vec4 f = texelFetch(front, p, 0); float own = step(.45, max(f.g, f.b));
-  color = vec4(ring * (1. - own), bar, d.r, own * (1. - beside));
+  color = vec4(ring * (1. - own), 0., 0., own);
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
-precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, device, hasWords;
-uniform vec4 words, row; uniform vec2 plate[${PLATE_POINTS}]; uniform vec3 paper, gear, ink; out vec4 color;
+precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, hasWords;
+uniform vec4 words; uniform vec2 plate[${PLATE_POINTS}]; uniform vec3 gear, ink; out vec4 color;
 ${NOISE}
 float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
@@ -179,25 +189,21 @@ float beyond(vec2 q) { // 철판의 윤곽까지의 거리. 안쪽은 0이다
 }
 float glow(float d, float width, float r) { float e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
 float bayer(ivec2 p, int n) { float r = 0., k = .25; for (int i = 0; i < n; i++) { int x = p.x & 1, y = p.y & 1; r += k * float((x ^ y) * 2 + y); k *= .25; p >>= 1; } return r; }
-float bar(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).g; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), dot = ivec2(p.x, int(size.y) - 1 - p.y);
   vec2 q = (vec2(dot) + .5 - size * .5) * scale + vec2(960, 540);
   rough = (fbm(q / 60.) - .5) * 5.;
   vec4 m = texelFetch(gaps, p, 0);
-  if (m.g > .5) { color = vec4(clamp((m.b - .22) / .42, 0., 1.) > bayer(dot, 2) + 1. / 32. ? paper : ink, 1.); return; }
-  float close = 0.;
-  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) close = max(close, bar(p + ivec2(x, y)));
   float v = clamp((texelFetch(tone, p, 0).r - .11) / .52, 0., 1.);
   float own = step(.5, m.a), gear_ = max(m.r, own);
   vec2 o = abs(q - vec2(960, 545)) / vec2(608, 600);
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
   if (gear_ < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
   v *= lit;
-  float dark = max(max(device * glow(far(row, q), 46., 6.), hasWords * glow(far(words, q), 60., 10.)), glow(beyond(q), 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
+  float dark = max(hasWords * glow(far(words, q), 60., 10.), glow(beyond(q), 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
   v *= 1. - (own > .5 ? .2 : .97) * dark; // 철판을 받치는 장치까지 그늘에 묻히면 철판이 떠 보인다
-  bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
-  color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
+  bool on = v > bayer(dot, 3) + 1. / 128.;
+  color = vec4(mix(ink, gear, clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.)), 1.); // 톱니의 점은 가라앉힌다
 }`;
 
 interface Part { texture: WebGLTexture; box: [number, number, number, number]; texel: [number, number] }
@@ -288,10 +294,10 @@ export function createMachine(): Machine | null {
     };
     return {
       cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), axle: program(VERTEX, ROD), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
-      ring: kinds(RING, true), crowns: { [-1]: crowned(WHEEL_TEETH[-1]), 1: crowned(WHEEL_TEETH[1]) }, bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
+      ring: kinds([...RING, ...TRAIN.map((cog) => [cog.teeth])], true), crowns: { [-1]: crowned(WHEEL_TEETH[-1]), 1: crowned(WHEEL_TEETH[1]) }, bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
       rack: part(rackOutline()), frame: part(frameOutline()), rod: part(rodOutline()), piston: part(pistonOutline()),
       guides: [part(guideOutline(1)), part(guideOutline(-1))], escape: part(escapeOutline()), anchor: part(anchorOutline()),
-      covered: target(), front: target(), toned: target(), slider: target(), gapped: target(),
+      covered: target(), front: target(), toned: target(), ahead: target(), gapped: target(),
     };
   }
   let made = build();
@@ -299,10 +305,11 @@ export function createMachine(): Machine | null {
   // ---------- 상태 ----------
   let width = 1, height = 1, dot = 1, unit = 100, dpr = 1;
   let light: Lighting | null = null;
-  let tab = 0, clock = 0, spread: number = REACH.study, device = 1;
+  let tab = 0, clock = 0, spread: number = REACH.study;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
   let sliding: { from: number; to: number; at: number } | null = null;
   let covers: readonly Point[] | null = null;
+  let train: Train | null = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
 
   function resize() {
@@ -315,7 +322,7 @@ export function createMachine(): Machine | null {
     // 그림의 가운데를 화면 가운데에 맞춘다. 넘치는 한 점은 바깥으로 나간다
     canvas.style.left = `${Math.round((window.innerWidth * dpr - width * dot) / 2) / dpr}px`; canvas.style.top = `${Math.round((window.innerHeight * dpr - height * dot) / 2) / dpr}px`;
     shade.resize(width, height, unit * dpr / dot, canvas.style);
-    for (const t of [made.covered, made.front, made.toned, made.slider, made.gapped]) {
+    for (const t of [made.covered, made.front, made.toned, made.ahead, made.gapped]) {
       gl!.bindTexture(gl!.TEXTURE_2D, t.texture);
       gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl!.TEXTURE_MIN_FILTER, gl!.LINEAR], [gl!.TEXTURE_MAG_FILTER, gl!.LINEAR], [gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE], [gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE]]) gl!.texParameteri(gl!.TEXTURE_2D, k, v);
@@ -424,19 +431,27 @@ export function createMachine(): Machine | null {
     made.axle.use(); gl!.uniform1f(made.axle.at('flat_'), 0); gl!.uniform1f(made.axle.at('albedo'), look.even[0]);
     drive(p, made.axle, (name, draw) => { if (name === 'wheel') gl!.uniform2f(p.at('over'), 0, PINION); else { p.use(); gl!.uniform2f(p.at('over'), 0, 0); } draw(); }, (to, i, size) => gl!.uniform4f(to.at('seed'), i, 3.2 / size, 1 / width, 1 / height));
 
-    shade(made.slider);
-    gl!.clear(gl!.COLOR_BUFFER_BIT);
-    if (device) {
-      gl!.uniform1f(p.at('albedo'), .8); gl!.uniform3f(p.at('above'), 0, 0, 0);
-      grain(700, 3.8, 11); put(p, made.rack, TRAVEL * tab, 0, 0);
-      grain(701, 1.8, 11); put(p, made.frame, TRAVEL * tab, 0, 0);
+    if (train) {
+      // 한 평면에서 맞물려 있어 서로에게 그림자를 드리우지 않는다
+      const { x0, y0, x1, y1 } = train.area(), pixels = new Uint8Array((x1 - x0) * (y1 - y0) * 4), s = train.fit();
+      const place = (part: Part, x: number, y: number, angle: number) => put(p, part, (x + ORIGIN[0]) * s - ORIGIN[0], (y - ORIGIN[1] - TRAIN_FOOT) * s + TRAIN_FOOT + ORIGIN[1], angle, s);
+      shade(made.ahead);
+      gl!.clear(gl!.COLOR_BUFFER_BIT); gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('within'), 0);
+      gl!.uniform1f(p.at('albedo'), look.even[0]); gl!.colorMask(true, false, false, true);
+      TRAIN.forEach((cog, i) => { grain(710 + i, cog.teeth * .06); place(made.ring.get(cog.teeth)!, cog.x, cog.y, cogAngle(cog, tab)); });
+      gl!.uniform1f(p.at('albedo'), .8); gl!.colorMask(false, true, false, true);
+      grain(700, 3.8, 11); place(made.rack, TRAVEL * tab, 0, 0);
+      grain(701, 1.8, 11); place(made.frame, TRAVEL * tab, 0, 0);
+      gl!.colorMask(true, true, true, true);
+      gl!.readPixels(x0, height - y1, x1 - x0, y1 - y0, gl!.RGBA, gl!.UNSIGNED_BYTE, pixels);
+      train.paint(pixels, { x0, y0, x1, y1 });
     }
     gl!.disable(gl!.BLEND);
 
     into(made.gapped);
     p = made.gaps; p.use();
-    bind(0, made.covered.texture); bind(1, made.slider.texture); bind(2, made.front.texture); gl!.uniform1i(p.at('front'), 2);
-    gl!.uniform1i(p.at('cover'), 0); gl!.uniform1i(p.at('slider'), 1); gl!.uniform1f(p.at('device'), device);
+    bind(0, made.covered.texture); bind(2, made.front.texture); gl!.uniform1i(p.at('front'), 2);
+    gl!.uniform1i(p.at('cover'), 0);
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -452,17 +467,14 @@ export function createMachine(): Machine | null {
     // 시안 픽셀로: 화면 가운데가 (960, 540)
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
-    gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread); gl!.uniform1f(p.at('device'), device);
+    gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread);
     const { left, top, right, bottom } = light!.board, plate = covers ?? [[left, top], [right, top], [right, bottom], [left, bottom]];
     gl!.uniform2fv(p.at('plate'), Array.from({ length: PLATE_POINTS }, (_, i) => plate[Math.min(i, plate.length - 1)]).flatMap(([x, y]) => [(x - cx) * scale + 960, (y - cy) * scale + 540]));
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);
     if (light!.words) box('words', light!.words);
-    // 탭 줄: 틀이 오가는 자리와 그 오른쪽
-    const x = (v: number) => (v + ORIGIN[0]) * 100 + 960, y = (v: number) => (ORIGIN[1] - v) * 100 + 540;
-    gl!.uniform4f(p.at('row'), x(FRAME[0]) - 95, y(FRAME[3]) + 9, 1336, y(FRAME[1]) + 1);
     const color = (key: string) => { const n = parseInt(theme.getPropertyValue(key).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map((v) => v / 255); };
     const paper = color('--machine-light'), far = color('--machine-far');
-    gl!.uniform3fv(p.at('paper'), paper); gl!.uniform3fv(p.at('ink'), color('--machine-dark'));
+    gl!.uniform3fv(p.at('ink'), color('--machine-dark'));
     gl!.uniform3fv(p.at('gear'), far.map((v, i) => v + (paper[i] - v) * open)); // 연구에서는 물러나 있다가 도전에서 함께 밝아진다
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
@@ -525,7 +537,7 @@ export function createMachine(): Machine | null {
       else { sliding = null; tab = side; }
       shapesDirty = true; schedule();
     },
-    hideWords(hidden) { device = hidden ? 0 : 1; shapesDirty = lightDirty = true; schedule(); },
+    train(next) { train = next; shapesDirty = true; schedule(); },
     wake() {
       const now = performance.now();
       if (reduce.matches) { spread = REACH.challenge; lightDirty = true; schedule(); return; }

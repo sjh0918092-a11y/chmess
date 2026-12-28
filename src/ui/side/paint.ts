@@ -89,7 +89,7 @@ export function createPainter(width: number, height: number, left: number, top: 
   const within = (b: Box) => (x: number, y: number) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
 
   return {
-    dots, tones, width, height,
+    dots, tones, width, height, piece,
     /** 판 전체가 뒤의 기계에 드리우는 그림자. 왼쪽 아래로 길고, 판에 붙은 틈은 어느 쪽이나 어둡다 */
     drop({ x0, y0, x1, y1 }: Box) {
       const soft = (d: number, size: number) => { const t = clamp(d / (size * 4) + .5); return t * t * (3 - 2 * t); };

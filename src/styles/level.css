@@ -53,7 +53,8 @@
     left: calc(50vw - round(3.94 * var(--u), 1px)); top: calc(50vh - round(4.24 * var(--u), 1px));
     width: round(7.88 * var(--u), 2px); height: round(8.68 * var(--u), 2px);
   }
-  /* 탭: 글자만 두고, 고른 쪽을 두르는 틀은 기계에 매달려 움직인다 */
+  /* 탭과 진리·영혼: 판 위에 와이어로 매단 쇠판(ui/side/header.ts)이 그린다. 여기의 글은 자리만 잡고 보이지 않는다 */
+  .header-plate { display: block; position: fixed; z-index: 2; image-rendering: pixelated; pointer-events: none; }
   .level-screen .tabs { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .level-screen .tabs button {
     position: absolute; top: calc(.25 * var(--u) - 18px); transform: translateX(-50%);
@@ -66,10 +67,20 @@
     position: absolute; right: calc(.52 * var(--u)); top: calc(.25 * var(--u) - 18px); height: 36px; margin: 0; align-items: center;
     --ink: #8b9671;
   }
+  .level-screen.on-machine .tabs button { width: calc(1.46 * var(--u) * var(--fit, 1)); top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px); }
+  .level-screen.on-machine .tabs button:nth-child(1) { left: calc(3.94 * var(--u) - 2.806 * var(--u) * var(--fit, 1)); }
+  .level-screen.on-machine .tabs button:nth-child(2) { left: calc(3.94 * var(--u) - 1.11 * var(--u) * var(--fit, 1)); }
+  .level-screen.on-machine .tabs button:nth-child(n) { color: transparent; }
+  .level-screen.on-machine .soul-line {
+    --ink: transparent; color: transparent; right: calc(3.94 * var(--u) - (4.24 - 3.4 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); width: calc(2.86 * var(--u) * var(--fit, 1));
+    top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px);
+  }
+  .level-screen.on-machine .soul-delta { color: #8b9671; }
+  .level-screen.on-machine .soul-line.talk-target { outline-color: #d2d8bd; }
   /* 밝은 자리: 모든 레벨이 같은 곳, 같은 크기를 쓰고 판을 그 안에 채운다. 체스판 사진(수정·착상)은 이 자리와 딱 같다 */
   .level-screen { --sheet: round(down, 7.04 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); --wide: round(down, 9.12 * var(--u), 4px); }
   .level-screen .board-fig {
-    position: absolute; inset: round(.96 * var(--u), 1px) 0 0; width: auto; height: auto; margin: 0; padding: 0;
+    position: absolute; inset: round(1.2 * var(--u), 1px) 0 0; width: auto; height: auto; margin: 0; padding: 0;
     justify-content: flex-start; gap: 0; --board: calc(var(--sheet) - 104px);
   }
   .sheet-area { position: absolute; left: calc(50% - var(--sheet-width) / 2); top: 0; width: var(--sheet-width); height: var(--sheet); pointer-events: none; }

@@ -16,6 +16,7 @@ import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
 import { createPlate } from '../side/plate';
+import { createHeader, type Header } from '../side/header';
 import { createSign } from '../side/sign';
 import { createFlip } from '../flip';
 import { ui } from '../../content/ko/ui';
@@ -163,6 +164,7 @@ export function levelScreen(lv: LevelDef): Screen {
     h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))));
 
   const soulLine = h('div', { class: 'soul-line' });
+  let header: Header | null = null;
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
   // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 켜 두고, 잠시 뒤 숫자를 바꾸며 끈다.
   let shownSoul = progress.soul();
@@ -172,6 +174,7 @@ export function levelScreen(lv: LevelDef): Screen {
   // 처음 깨기 전에는 보이지 않는다.
   const paintSoul = (n: number, ...extra: HTMLElement[]) => {
     const t = truth();
+    header?.count(t, n);
     soulLine.replaceChildren(
       truthBadge(t, { label: ui.truth(t) }),
       soulBadge(n, { label: soulLabel(n) }), ...extra);
@@ -242,6 +245,8 @@ export function levelScreen(lv: LevelDef): Screen {
   // ---------- 배경의 기계 ----------
   const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
+  // 탭과 진리·영혼은 판 위에 와이어로 매단 쇠판에 있다. 글과 버튼은 그대로 있고 그 자리에 그림이 보인다
+  if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar]); soulLine.before(header.el); }
   // 양옆의 종이와 쇠. 판보다 위, 글보다 아래에 놓인다
   const sides = machine ? createSides({
     title: levelTitle, rules: rulesPanel, menu: menuButton,
@@ -263,7 +268,7 @@ export function levelScreen(lv: LevelDef): Screen {
   function switchMode(next: Mode) {
     mode = next;
     const side = next === 'solo' ? 0 : 1;
-    machine?.setTab(side, true);
+    machine?.setTab(side, true); header?.tab(side);
     const change = () => swapTape(enterStudy);
     if (flip) flip.turn(change, side); else change();
   }
@@ -361,8 +366,8 @@ export function levelScreen(lv: LevelDef): Screen {
   function enterStudy() {
     proof = null;
     el.classList.remove('proving');
-    machine?.hideWords(false);
-    machine?.setTab(mode === 'solo' ? 0 : 1, false);
+    header?.hide(false);
+    machine?.setTab(mode === 'solo' ? 0 : 1, false); header?.tab(mode === 'solo' ? 0 : 1);
     relight();
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
@@ -1064,7 +1069,7 @@ export function levelScreen(lv: LevelDef): Screen {
     flip?.settle();
     proof = { answer };
     el.classList.add('proving');
-    machine?.hideWords(true);
+    header?.hide(true);
     relight();
     backBtn.style.visibility = 'hidden';
     tabs.style.visibility = 'hidden';
@@ -1240,7 +1245,7 @@ export function levelScreen(lv: LevelDef): Screen {
       words.disconnect();
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
-      machine?.dispose();
+      header?.dispose(); machine?.dispose();
       sides?.dispose(); sign?.dispose(); flip?.settle(); plate?.dispose();
       menu.dispose(); chooser?.dispose();
       view.dispose?.();

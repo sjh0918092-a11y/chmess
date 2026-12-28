@@ -46,10 +46,10 @@ export function gear(z: number, ring: boolean): { plate: Outline; hub: Outline }
 // ---------- 막대와 탭 틀 ----------
 const [touchTeeth, touchX, touchY] = RING[CONTACT];
 /** 막대의 피치선과 등 */
-const PITCH_LINE = touchY - M * touchTeeth / 2, RACK_BACK = PITCH_LINE - .20;
+export const PITCH_LINE = touchY - M * touchTeeth / 2, RACK_BACK = PITCH_LINE - .20;
 const firstTooth = touchX + RACK_PHASE * M / 2 + PITCH / 2;
 /** 탭이 왼쪽일 때 틀 바로 위에 있는 이의 자리 */
-const RACK_X = firstTooth + Math.ceil((1.6 - firstTooth) / PITCH) * PITCH;
+export const RACK_X = firstTooth + Math.ceil((1.6 - firstTooth) / PITCH) * PITCH;
 const BAR = .085;
 /** 틀의 바깥 윤곽 [왼쪽, 아래, 오른쪽, 위] */
 export const FRAME = [RACK_X - .06, RACK_BACK - .58, RACK_X + 1.66, RACK_BACK + .02] as const;

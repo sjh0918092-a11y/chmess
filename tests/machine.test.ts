@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
 import { CONTACT, MIDDLE, RING } from '../src/ui/machine/layout';
-import { FRAME, M, PITCH, TAB_MS, TICK_MS, TRAVEL, crank, rackOutline, ringAngle, tabEase, tickEase } from '../src/ui/machine/shapes';
+import { FRAME, M, PITCH, PITCH_LINE, RACK_X, TAB_MS, TICK_MS, TRAVEL, crank, rackOutline, ringAngle, tabEase, tickEase } from '../src/ui/machine/shapes';
+import { TRAIN, cogAngle } from '../src/ui/machine/train';
 import { ring, shadeAt } from '../src/ui/machine/shade';
 
 const turn = 2 * Math.PI, wrap = (a: number) => Math.abs(a - turn * Math.round(a / turn));
@@ -50,4 +51,24 @@ test('어둠 — 가운데 판은 밝고 화면 끝은 검으며, 도전에서�
   ok(shadeAt(ring(3.6, 0), 1) === 1 && shadeAt(ring(3.6, 3.6), 1) > .5, '판의 구석도 절반 넘게 밝다');
   ok(shadeAt(ring(9.6, 0), 1) < .01 && shadeAt(ring(9.6, 5.4), 1) === 0);
   equal(shadeAt(ring(8.6, 5.4), 3), 1);
+});
+
+test('탭의 톱니 — 이웃끼리, 그리고 막대와 이가 맞물리고 중간 톱니는 막대에 닿지 않는다', () => {
+  const wrap = (v: number) => Math.abs(v - Math.round(v));
+  for (const tab of [0, .13, .5, .87, 1]) {
+    TRAIN.forEach((a, i) => {
+      const angle = cogAngle(a, tab), radius = M * a.teeth / 2;
+      if (a.way === 1) {
+        // 막대의 이는 RACK_X에서 온 칸씩 떨어져 있고, 톱니의 이는 그 사이의 골에 들어간다
+        const lowest = a.x + (angle + Math.PI / 2) * radius;
+        ok(wrap((lowest - RACK_X - TRAVEL * tab) / PITCH + .5) < .01, `막대와 ${i}`);
+      } else ok(a.y - radius - M > PITCH_LINE + M, `중간 톱니 ${i}가 막대에 닿는다`);
+      const b = TRAIN[i + 1];
+      if (!b) return;
+      const far = M * b.teeth / 2, toward = Math.atan2(b.y - a.y, b.x - a.x);
+      ok(Math.abs(Math.hypot(b.x - a.x, b.y - a.y) - radius - far) < 1e-6);
+      equal(a.way, -b.way);
+      ok(wrap((angle - toward) * radius / PITCH + (cogAngle(b, tab) - toward - Math.PI) * far / PITCH + .5) < .01, `${i}와 ${i + 1}`);
+    });
+  }
 });

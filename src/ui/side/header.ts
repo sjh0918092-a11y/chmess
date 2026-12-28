@@ -150,15 +150,16 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
   }
 
   // ---------- 움직이는 것 ----------
-  /** 숫자 바퀴 하나. value가 소수면 도는 중이다. 원통이라 위아래로 갈수록 눌리고 어둡다 */
+  /** 숫자 바퀴 하나. value가 소수면 도는 중이다. 원통이라 위아래로 갈수록 눌리고 어둡다. 어두워지는 것은 쇠처럼 점의 밀도로 나타낸다 */
   function wheel(p: Painter, x0: number, y0: number, value: number) {
-    const { at, digits } = base!, { w, high } = at.digit;
+    const { at, digits } = base!, { w, high } = at.digit, curve = high < 21 ? 6 : 2.4; // 작은 바퀴는 점이 획을 파먹지 않게 숫자 바깥만 어둡다
     for (let j = 0; j < high; j++) {
       const t = (j + .5) / high * 2 - 1, row = value + Math.asin(t * .93) / Math.asin(.93) * .56, n = Math.round(row), v = Math.min(high - 1, Math.max(0, Math.floor((row - n + .5) * high)));
-      const digit = digits[(n % 10 + 10) % 10], tone = (.9 - .72 * Math.abs(t) ** 2.6 + Math.min(0, t) * .1) * (Math.abs(row - n) > .47 ? .55 : 1);
+      const digit = digits[(n % 10 + 10) % 10], lit = (1.12 - Math.abs(t) ** curve + Math.min(0, t) * .12) * (Math.abs(row - n) > .47 ? .5 : 1);
       for (let i = 0; i < w; i++) {
         const ink = digit[v * w + i];
-        p.set(x0 + i, y0 + j, ink ? INK : PAPER, ink ? 0 : Math.max(.03, tone * (i === 0 ? .25 : i === w - 1 ? .1 : 1)));
+        const face = clamp(lit * (i === 0 ? .3 : i === w - 1 ? .12 : 1)), dot = face > bayer(x0 + i, y0 + j, 2) + 1 / 32 ? 1 - CALM : 0;
+        p.set(x0 + i, y0 + j, ink ? INK : PAPER, ink ? 0 : Math.max(.01, .9 * (dot + CALM * face)));
       }
     }
   }

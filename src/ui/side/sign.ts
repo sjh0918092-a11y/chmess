@@ -26,7 +26,7 @@ export function createSign(): Sign {
     if (disposed || !m || !shown || !window_.isConnected || !window_.getClientRects().length) return;
     const grid = dotGrid(), b = grid.box(window_), width = b.x1 - b.x0, high = b.y1 - b.y0;
     if (width < 3 || high < 1) return;
-    const gap = 2, w = Math.floor((width - gap) / 2), p = createPainter(width, high, b.x0, b.y0, grid.screen, m);
+    const gap = 1, w = Math.floor((width - gap) / 2), p = createPainter(width, high, b.x0, b.y0, grid.screen, m);
     for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) p.set(x, y, INK);
     const mark = (text: string, wide: number) => {
       const key = `${wide},${high},${text}`;
@@ -42,7 +42,7 @@ export function createSign(): Sign {
       if (roll) rolling = true;
       // 어떤 글자 사이든 이웃한 두 칸만 쓴다. 다른 글자를 거쳐 돌지 않는다.
       const value = roll ? rollAt(0, 1, now - roll.at) : 0;
-      paintDrum(p, { x0, y0: b.y0, x1, y1: b.y1 }, value, (n) => mark(roll ? n === 0 ? roll.from : roll.to : text, x1 - x0));
+      paintDrum(p, { x0, y0: b.y0, x1, y1: b.y1 }, value, (n) => mark(roll ? n === 0 ? roll.from : roll.to : text, x1 - x0), true);
     });
     show(canvas, p);
     const rect = window_.getBoundingClientRect();

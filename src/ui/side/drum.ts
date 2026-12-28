@@ -9,11 +9,12 @@ function bayer(x: number, y: number): number {
   return sum;
 }
 
-/** 원통 한 개. mark는 각 칸에 새긴 글자이며, value가 소수일 때 두 칸 사이를 돈다. */
-export function paintDrum(p: Painter, b: Box, value: number, mark: (n: number) => Uint8Array) {
+/** 원통 한 개. straightFace면 글자가 놓이는 중앙의 픽셀 행을 보존하고 양 끝에서만 곡면으로 누른다. */
+export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array, straightFace = false) {
   const w = b.x1 - b.x0, high = b.y1 - b.y0, curve = high < 21 ? 6 : 2.4;
   for (let j = 0; j < high; j++) {
-    const t = (j + .5) / high * 2 - 1, row = value + Math.asin(t * .93) / Math.asin(.93) * .56, n = Math.round(row), v = Math.min(high - 1, Math.max(0, Math.floor((row - n + .5) * high)));
+    const t = (j + .5) / high * 2 - 1, arc = Math.asin(t * .93) / Math.asin(.93) * .56, bend = straightFace ? clamp((Math.abs(t) - .65) / .35) : 1;
+    const row = value + t * .5 * (1 - bend) + arc * bend, n = Math.round(row), v = Math.min(high - 1, Math.max(0, Math.floor((row - n + .5) * high + (straightFace ? 1e-9 : 0))));
     const glyph = mark(n), lit = (1.12 - Math.abs(t) ** curve + Math.min(0, t) * .12) * (Math.abs(row - n) > .47 ? .5 : 1);
     for (let i = 0; i < w; i++) {
       const ink = glyph[v * w + i], x = b.x0 + i, y = b.y0 + j;
@@ -28,9 +29,9 @@ export function drumMark(text: string, width: number, height: number): Uint8Arra
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   pen.canvas.width = width; pen.canvas.height = height;
   pen.font = height >= 21 ? '15px Galmuri14' : '12px Galmuri11';
-  pen.textAlign = 'center';
   const bounds = pen.measureText(text);
-  pen.fillText(text, width / 2, Math.round((height + bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2));
+  // 양옆 여백이 홀수여도 반 픽셀에 놓지 않아 원래 한 획을 한 열로 유지한다.
+  pen.fillText(text, Math.round((width - bounds.width) / 2), Math.round((height + bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2));
   const { data } = pen.getImageData(0, 0, width, height);
   return Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] > 127 ? 1 : 0);
 }

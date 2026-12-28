@@ -45,7 +45,7 @@
   .sign { position: relative; top: round(.26 * var(--u), 2px); flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) calc(26 * var(--dot, 2px)); }
   .sign-window { position: relative; display: grid; place-items: center; min-width: 7.4em; height: max(round(down, .44 * var(--u), 2px), 36px); padding: .2em .5em 0; overflow: hidden; color: #10150f; font-size: 24px; line-height: 1; text-shadow: 2px 0 #7d8a68, -2px 0 #7d8a68, 0 2px #7d8a68, 0 -2px #7d8a68; }
   .sign-window .result { padding: 0; background: none; color: inherit; font-size: inherit; }
-  .sign-window.drums { min-width: 0; width: calc(82 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); padding: 0; text-shadow: none; }
+  .sign-window.drums { min-width: 0; width: calc(73 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); padding: 0; text-shadow: none; }
   .sign-drums { position: absolute; display: block; image-rendering: pixelated; pointer-events: none; }
   .sign-window.drums .sign-caption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   @media (min-width: 2100px) and (min-height: 1300px) { .sign-window { font-size: 36px; } }

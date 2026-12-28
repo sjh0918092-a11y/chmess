@@ -245,7 +245,7 @@ export function createSides(parts: SideParts): Sides {
     let wait = Math.max(0, clearAt - now);
     if (way > dot) {
       const duration = reelTime(way);
-      strip.before(ghost); // 새 테이프의 뒤
+      if (both) strip.before(ghost); else parts.tape.append(ghost); // 겹쳐 갈 때만 새 테이프의 뒤에 둔다
       text.scrollTop = scrolled;
       reel([paper, text], (ms) => out + way * reelAt(ms / duration), dot, { duration, fill: 'forwards' }).onfinish = () => ghost.remove();
       wait = Math.max(wait, both ? duration * OVERLAP : duration);

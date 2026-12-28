@@ -16,7 +16,7 @@ import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
 import { createPlate } from '../side/plate';
 import { createHeader, type Header } from '../side/header';
-import { createSign } from '../side/sign';
+import { createSign, type SignWords } from '../side/sign';
 import { createFlip } from '../flip';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
@@ -258,7 +258,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // 차례와 승패는 판 밑에 박은 쇠판의 창에 적는다. 좁은 화면에서는 글만 둔다
   const sign = machine ? createSign() : null;
   if (sign) status.append(...sign.nodes);
-  function setStatus(node: HTMLElement | null) { if (sign) sign.show(node); else fill(status, node); }
+  function setStatus(node: HTMLElement | null, words?: SignWords) { if (sign) sign.show(node, words); else fill(status, node); }
   /** 수순이 통째로 바뀌는 일은 이 안에서 한다. 앞 테이프가 말려 들어가고 새 테이프가 나온다 */
   const swapTape = (change: () => void) => { if (sides) sides.swap(change); else change(); };
   // 모든 판은 철판에 올라앉아 있다. 그림이 따로 없는 판은 철판에 밝은 칠을 한다
@@ -405,7 +405,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const turn = fam.toMove(node.state) as Player;
     setStatus(o
       ? h('span', { class: 'result' }, outcomeText(o))
-      : h('span', {}, ui.turn(sideWord(turn))));
+      : h('span', {}, ui.turn(sideWord(turn))),
+      o ? 'winner' in o ? [sideWord(o.winner), '승리'] : undefined : [sideWord(turn), '차례']);
     view.update(node.state, {
       interactive: !o,
       onMove: (m) => { tree.play(m); placeSound(); renderSolo(true); },
@@ -918,7 +919,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
         ? h('span', { class: 'result' }, outcomeText(o))
         : turn === g.side
           ? h('span', {}, ui.yourTurn)
-          : h('span', { class: 'thinking' }, ui.thinking));
+          : h('span', { class: 'thinking' }, ui.thinking),
+      !atLatest ? undefined : o ? 'winner' in o ? [o.winner === g.side ? '내' : '상대', '승리'] : undefined : [turn === g.side ? '내' : '상대', '차례']);
     // 지난 국면을 보는 중에는 둘 수 없다
     const effect = atLatest ? g.effect
       : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;

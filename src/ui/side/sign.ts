@@ -1,31 +1,84 @@
-// 판 밑에 볼트로 박은 차례 표시판. 쇠판에 난 창 안에서 글이 적힌 바퀴가 돈다.
+// 판 밑에 볼트로 박은 차례 표시판. 테두리 안의 두 원통은 상단 숫자창과 같은 방식으로 그린다.
 import { h } from '../dom';
+import { ROLL_MS, rollAt } from './counter';
+import { drumMark, paintDrum } from './drum';
+import { dotGrid } from './grid';
 import { createKeys } from './keys';
+import { INK, createPainter, type Materials } from './paint';
+import { materials, show } from './side';
 
-/** 바퀴가 한 칸 넘어가는 시간(ms) */
-const ROLL_MS = 200;
+/** 둘 다 바뀌면 왼쪽이 먼저 출발한다(ms). */
+const STAGGER_MS = 90;
+export type SignWords = readonly [subject: string, action: string];
+interface Roll { from: string; to: string; at: number }
 
-export interface Sign { nodes: HTMLElement[]; plate: HTMLElement; show(next: HTMLElement | null): void; dispose(): void }
+export interface Sign { nodes: HTMLElement[]; plate: HTMLElement; show(next: HTMLElement | null, words?: SignWords): void; dispose(): void }
 
 export function createSign(): Sign {
   const window_ = h('div', { class: 'sign-window' }), plate = h('div', { class: 'sign' }, window_), keys = createKeys([], [plate], true);
+  const canvas = h('canvas', { class: 'sign-drums', 'aria-hidden': 'true' }), caption = h('span', { class: 'sign-caption' });
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let shown: HTMLElement | null = null;
+  let m: Materials | null = null, frame = 0, disposed = false, shown: SignWords | null = null;
+  const rolls: [Roll | null, Roll | null] = [null, null], marks = new Map<string, Uint8Array>();
+
+  function paint(now: number) {
+    frame = 0;
+    if (disposed || !m || !shown || !window_.isConnected || !window_.getClientRects().length) return;
+    const grid = dotGrid(), b = grid.box(window_), width = b.x1 - b.x0, high = b.y1 - b.y0;
+    if (width < 3 || high < 1) return;
+    const gap = 2, w = Math.floor((width - gap) / 2), p = createPainter(width, high, b.x0, b.y0, grid.screen, m);
+    for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) p.set(x, y, INK);
+    const mark = (text: string, wide: number) => {
+      const key = `${wide},${high},${text}`;
+      let glyph = marks.get(key);
+      if (!glyph) { glyph = drumMark(text, wide, high); marks.set(key, glyph); }
+      return glyph;
+    };
+    let rolling = false;
+    shown.forEach((text, i) => {
+      const x0 = i === 0 ? b.x0 : b.x0 + w + gap, x1 = i === 0 ? b.x0 + w : b.x1;
+      let roll = rolls[i];
+      if (roll && (reduce.matches || now - roll.at >= ROLL_MS)) roll = rolls[i] = null;
+      if (roll) rolling = true;
+      // 어떤 글자 사이든 이웃한 두 칸만 쓴다. 다른 글자를 거쳐 돌지 않는다.
+      const value = roll ? rollAt(0, 1, now - roll.at) : 0;
+      paintDrum(p, { x0, y0: b.y0, x1, y1: b.y1 }, value, (n) => mark(roll ? n === 0 ? roll.from : roll.to : text, x1 - x0));
+    });
+    show(canvas, p);
+    const rect = window_.getBoundingClientRect();
+    Object.assign(canvas.style, { width: `${width * grid.dot}px`, height: `${high * grid.dot}px`, left: `${grid.left + b.x0 * grid.dot - rect.left}px`, top: `${grid.top + b.y0 * grid.dot - rect.top}px` });
+    if (rolling) ask();
+  }
+  const ask = () => { if (!frame && !disposed) frame = requestAnimationFrame(paint); };
+  const sizes = new ResizeObserver(ask);
+  sizes.observe(window_);
+  window.addEventListener('resize', ask); reduce.addEventListener('change', ask);
+  void Promise.all([materials(), document.fonts.load('15px Galmuri14'), document.fonts.load('12px Galmuri11')]).then(([ready]) => { m = ready; ask(); });
   return {
     nodes: [keys.el, plate], plate,
-    show(next) {
-      const before = shown, same = before?.textContent === next?.textContent && before?.className === next?.className;
-      if (same && !next?.childElementCount) return; // 버튼이 든 것은 글이 같아도 새것으로 바꾼다
-      shown = next;
-      window_.replaceChildren(...(next ? [next] : []));
-      if (!before || !next || reduce.matches) return;
-      // 앞의 글은 위로 넘어가고 새 글이 밑에서 올라온다
-      before.classList.add('gone'); before.setAttribute('aria-hidden', 'true');
-      window_.append(before);
-      const timing = { duration: ROLL_MS, easing: 'steps(5, end)' };
-      next.animate([{ transform: 'translateY(150%)' }, { transform: 'none' }], timing);
-      before.animate([{ transform: 'none' }, { transform: 'translateY(-150%)' }], timing).onfinish = () => { if (before !== shown) before.remove(); };
+    show(next, words) {
+      if (!next || !words) {
+        shown = null; rolls.fill(null);
+        window_.classList.remove('drums');
+        window_.replaceChildren(...(next ? [next] : []));
+        return;
+      }
+      const before = shown, now = performance.now(), both = !!before && before.every((text, i) => text !== words[i]);
+      words.forEach((text, i) => {
+        if (text === before?.[i]) return;
+        rolls[i] = before && !reduce.matches ? { from: before[i], to: text, at: now + (both && i === 1 ? STAGGER_MS : 0) } : null;
+      });
+      shown = words;
+      // 화면 읽기와 도전 중 결과 표시에는 기존 상태 요소를 그대로 쓴다.
+      next.textContent = words.join(' ');
+      caption.replaceChildren(next);
+      window_.classList.add('drums');
+      if (canvas.parentElement !== window_) window_.replaceChildren(canvas, caption);
+      ask();
     },
-    dispose: keys.dispose,
+    dispose() {
+      disposed = true; cancelAnimationFrame(frame); sizes.disconnect(); keys.dispose();
+      window.removeEventListener('resize', ask); reduce.removeEventListener('change', ask);
+    },
   };
 }

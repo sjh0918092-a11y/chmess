@@ -4,7 +4,7 @@
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
 // 가운데의 철판을 뒤집는 장치(drive.ts)는 철판 양옆에 붙어 따로 돈다.
 //
-//   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
+//   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 겹마다 드러난 자리 → 5 점무늬
 import { h } from '../dom';
 import { ADDENDUM, DEDENDUM, PINION, PINION_TEETH, PRESSURE, THICK, crown, crownBand, relief } from './crown';
 import { SHAFT, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle } from './drive';
@@ -139,17 +139,17 @@ void main() {
 }`;
 const FLAT_VERTEX = `#version 300 es
 in vec2 corner; void main() { gl_Position = vec4(corner * 2. - 1., 0., 1.); }`;
-/** 4. 고리의 이가 맞물린 곳에 한 점씩 틈을 낸다. r=고리, g=막대와 틀, b=막대의 밝기, a=철판을 돌리는 장치 */
+/** 4. 겹마다 화면에 드러난 자리. r=고리, g=막대와 틀, b=막대의 밝기, a=철판을 돌리는 장치 */
 const GAPS = `#version 300 es
 precision highp float; uniform sampler2D cover, slider, front; uniform float device; out vec4 color;
 float near(sampler2D map, ivec2 p, vec4 pick) { float m = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) m = max(m, dot(texelFetch(map, p + ivec2(x, y), 0), pick)); return m; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0), d = texelFetch(slider, p, 0);
   float bar = step(.45, d.a) * device, beside = step(.45, near(slider, p, vec4(0, 0, 0, 1))) * device;
-  float even = step(.45, c.r) * (1. - step(.45, near(cover, p, vec4(0, 1, 0, 0)))) * (1. - beside), odd = step(.45, c.g) * (1. - beside);
+  float ring = step(.45, max(c.r, c.g)) * (1. - beside);
   // 장치는 고리 앞에 있다. 둘레에 선을 두르지 않고, 드리운 그림자로만 뒤와 떨어져 보인다
   vec4 f = texelFetch(front, p, 0); float own = step(.45, max(f.g, f.b));
-  color = vec4(max(even, odd) * (1. - own), bar, d.r, own * (1. - beside));
+  color = vec4(ring * (1. - own), bar, d.r, own * (1. - beside));
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
@@ -160,7 +160,6 @@ float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
 float glow(vec4 b, vec2 q, float width, float r) { float d = far(b, q), e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
 float bayer(ivec2 p, int n) { float r = 0., k = .25; for (int i = 0; i < n; i++) { int x = p.x & 1, y = p.y & 1; r += k * float((x ^ y) * 2 + y); k *= .25; p >>= 1; } return r; }
-float ring(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).r; }
 float bar(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).g; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), dot = ivec2(p.x, int(size.y) - 1 - p.y);
@@ -168,11 +167,10 @@ void main() {
   rough = (fbm(q / 60.) - .5) * 5.;
   vec4 m = texelFetch(gaps, p, 0);
   if (m.g > .5) { color = vec4(clamp((m.b - .22) / .42, 0., 1.) > bayer(dot, 2) + 1. / 32. ? paper : ink, 1.); return; }
-  float edge = 0., close = 0.;
-  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { close = max(close, bar(p + ivec2(x, y))); if (abs(x) < 2 && abs(y) < 2) edge = max(edge, ring(p + ivec2(x, y))); }
+  float close = 0.;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) close = max(close, bar(p + ivec2(x, y)));
   float v = clamp((texelFetch(tone, p, 0).r - .11) / .52, 0., 1.);
   float own = step(.5, m.a), gear_ = max(m.r, own);
-  if (gear_ < .5 && edge > .5) v = 0.;
   vec2 o = abs(q - vec2(960, 545)) / vec2(608, 600);
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
   if (gear_ < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));

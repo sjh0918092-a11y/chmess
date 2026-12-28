@@ -145,8 +145,8 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     }, 0xff000000));
     const stone = ramp(colors[0]), wet = ramp(colors[LIGHT]);
     for (let i = 0; i < dots.length; i++) out[i] = glow[i] ? wet[glow[i]] : share[i] ? stone[share[i]] : colors[dots[i]];
-    // 물감이 묻은 만큼만 바닥을 가린다
-    for (let i = 0; i < out.length; i++) if (smear[i]) out[i] = [0, 8, 16].reduce((c, bit) => { const under = out[i] >> bit & 255; return c | Math.round(under + ((colors[INK] >> bit & 255) - under) * smear[i] / 255) << bit; }, 0xff000000);
+    // ×의 획은 점으로만 얹는다. 번진 가장자리에서는 점이 성기다
+    for (let i = 0; i < out.length; i++) if (smear[i] / 255 > .3 + .4 * threshold(i % n, Math.floor(i / n))) out[i] = colors[INK];
     context.putImageData(pixels, 0, 0);
     shown = now;
     if (moving) frame = requestAnimationFrame(next);

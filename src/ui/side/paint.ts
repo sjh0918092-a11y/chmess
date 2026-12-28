@@ -58,11 +58,13 @@ function blotches(x: number, y: number): number {
  */
 export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
   // tones는 쇠와 그림자와 종이의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다.
-  // 종이는 글이 놓이는 자리라 점을 찍지 않고 톤으로만 칠한다
+  // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 볼트, 단추는 stipple로 점을 찍는다
   const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
   const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
   const limit = (x: number, y: number) => COARSE[(y & 3) << 2 | x & 3];
+  /** 톤을 쇠와 똑같이 점으로 찍는다: 점과 빈 곳의 차이를 1 - CALM만큼 남긴다. PAPER로 칠하는 것에 쓴다 */
+  const stipple = (x: number, y: number, tone: number) => CALM * tone + (tone >= limit(x, y) ? 1 - CALM : 0);
   const relief = (name: Relief, x: number, y: number) => {
     const { width: w, height: h, value } = m[name], [low, high] = RANGE[name], u = ((x % w) + w) % w, v = ((y % h) + h) % h;
     return low + value[v * w + u] * (high - low);
@@ -71,7 +73,7 @@ export function createPainter(width: number, height: number, left: number, top: 
   /** 밑에 있는 것을 keep(0~1)만큼만 남기고 어둡게 한다. 밑의 결은 비친다 */
   function shadow(i: number, x: number, y: number, keep: number) {
     if (dots[i] !== STEEL && dots[i] !== PAPER) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
-    const t = tones[i] / 255 * keep;
+    const t = tones[i] / 255 * (dots[i] === PAPER ? stipple(x, y, keep) : keep);
     if (dots[i] === STEEL && t < limit(x, y)) dots[i] = INK;
     tones[i] = t * 255;
   }
@@ -135,10 +137,10 @@ export function createPainter(width: number, height: number, left: number, top: 
         const [dl, dr, dt, db] = edges(x, y), q = relief('rust', x - b.x0 + seed * 31, y - b.y0 + seed * 17);
         let v = face + gain * q;
         if (dt < 1.7 || dr < 1.7) v = Math.max(v, edge + 1.3 * q); else if (db < 1.6 || dl < 1.6) v *= .25;
-        return kind === PAPER ? Math.max(.05, v * a) : v * a;
+        return kind === PAPER ? stipple(x, y, clamp(v * a, .05)) : v * a;
       }, kind);
     },
-    /** 쇠 단추 하나. b는 누를 수 있는 자리 전체다. 글과 그림을 새기는 면이라 종이처럼 점 없이 칠한다. 솟아 있다가 누르면 SINK점만큼 왼쪽 아래로 들어가고, 못 누르는 단추는 들어간 채 어둡다 */
+    /** 쇠 단추 하나. b는 누를 수 있는 자리 전체다. 솟아 있다가 누르면 SINK점만큼 왼쪽 아래로 들어가고, 못 누르는 단추는 들어간 채 어둡다 */
     key(b: Box, look: Look, seed: number, dark = false) {
       const sink = look === 'press' || look === 'off' ? SINK : 0, { face, edge } = (dark ? DARK_KEYS : KEYS)[look];
       this.rust({ x0: b.x0 - sink, y0: b.y0 + sink, x1: b.x1 - sink, y1: b.y1 + sink }, seed, { face, edge, gain: dark ? .5 : 1.1, depth: KEY_DEPTH - sink, kind: look === 'off' && !dark ? STEEL : PAPER });
@@ -158,7 +160,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         const top_ = y - at.y0, right = at.x1 - 1 - x, wall = (off - KEY_DEPTH) * .8;
         if (top_ < 0 || right < 0 || top_ < wall - 2 || right < wall - 2) return 0;
         const q = relief('rust', x + off + seed * 31, y - off + seed * 17);
-        return Math.max(0, (top_ < 2 || right < 2 ? edge * .8 : face) + .5 * q) * deep * a;
+        return stipple(x, y, clamp((top_ < 2 || right < 2 ? edge * .8 : face) + .5 * q) * deep * a);
       }, PAPER);
       for (let x = hole.x0; x < hole.x1; x++) if (.7 > limit(x, hole.y1 - 1)) this.set(x, hole.y1 - 1, STEEL, .5);
       for (let y = hole.y0; y < hole.y1; y++) if (.7 > limit(hole.x0, y)) this.set(hole.x0, y, STEEL, .5);
@@ -204,12 +206,12 @@ export function createPainter(width: number, height: number, left: number, top: 
       for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (disc(x, y)) this.set(x, y, this.get(x, y) === STEEL ? (hot ? LIGHT : LIT) : INK);
       if (words) this.label(Math.round(cx), Math.round(b.y0 + LABEL.y * h), words);
     },
-    /** 볼트 두 개로 박은 이름표. 글씨는 물감이 묻은 만큼 종이를 가린다 */
+    /** 볼트 두 개로 박은 이름표. 글씨는 콘솔의 先·後처럼 획을 점으로만 얹는다 */
     label(cx: number, cy: number, { width: w, height: h, ink }: Mark) {
       // 볼트의 그림자가 왼쪽 아래로 지므로 글의 오른쪽을 조금 더 비운다
       const half = Math.ceil(w / 2), b = { x0: cx - half - 23, y0: cy - Math.ceil(h / 2) - 4, x1: cx + half + 23, y1: cy + Math.ceil(h / 2) + 6 }, x0 = cx - Math.floor(w / 2) - 2, y0 = cy - Math.floor(h / 2);
       this.paper(b, { x0: x0 - 4, y0: b.y0 + 3, x1: x0 + w + 4, y1: b.y1 - 5 });
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) this.shade(x0 + x, y0 + y, 1 - .97 * ink[y * w + x]);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] > .3 + .4 * limit(x0 + x, y0 + y)) this.shade(x0 + x, y0 + y, .03);
       this.screw(b.x0 + 10, cy, 2, true); this.screw(b.x1 - 9, cy, 3, true);
     },
     /** 종이를 박은 볼트. 0과 1은 큰 것, 2와 3은 작은 것이고 사진이 서로 다르다 */
@@ -217,7 +219,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       const { width: sw, height: n, value, alpha } = m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
         const i = (y + half) * sw + which * n + x + half;
-        if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, Math.max(.06, .1 + .9 * value[i])); continue; }
+        if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, stipple(cx + x, cy + y, .1 + .9 * value[i])); continue; }
         if (onPaper) {
           // 종이에 납작하게 조인 머리라, 머리 모양 그대로 왼쪽 아래에 얇고 또렷하게 진다. 번지게 하면 떠 있는 것처럼 보인다
           const head = (k: number) => { const u = x + k, v = y - k; return Math.abs(u) <= half && Math.abs(v) <= half && alpha[(v + half) * sw + which * n + u + half] > .5; };

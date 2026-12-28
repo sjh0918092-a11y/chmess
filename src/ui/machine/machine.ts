@@ -31,6 +31,8 @@ const SHADE_OPEN = 3;
 /** 부품 그림의 정밀도: 1단위에 몇 점인지 */
 const RESOLUTION = 100;
 
+/** 철판에 가려져 있던 자리를 누르는 정도(0~1)와, 그 가장자리에서 다 어두워지기까지의 폭(시안 픽셀) */
+const DEEP = .55, DEEP_EDGE = 110;
 /** 뒤집히는 철판의 윤곽을 이루는 점의 수(많아야) */
 const PLATE_POINTS = 8;
 
@@ -159,7 +161,7 @@ void main() {
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
 precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, device, hasWords;
-uniform vec4 words, row; uniform vec2 plate[${PLATE_POINTS}]; uniform vec3 paper, gear, ink; out vec4 color;
+uniform vec4 board, words, row; uniform vec2 plate[${PLATE_POINTS}]; uniform vec3 paper, gear, ink; out vec4 color;
 ${NOISE}
 float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
@@ -190,6 +192,8 @@ void main() {
   v *= lit;
   float dark = max(max(device * glow(far(row, q), 46., 6.), hasWords * glow(far(words, q), 60., 10.)), glow(beyond(q), 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
   v *= 1. - (own > .5 ? .2 : .97) * dark; // 철판을 받치는 장치까지 그늘에 묻히면 철판이 떠 보인다
+  vec2 in_ = min(q - board.xy, board.zw - q); // 철판에 가려져 있던 자리는 더 깊어 보이게 누른다. 멈춰 있을 때는 철판이 덮는다
+  if (own < .5) v *= 1. - ${DEEP} * smoothstep(0., ${DEEP_EDGE}., min(in_.x, in_.y));
   bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
   color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
 }`;
@@ -436,6 +440,7 @@ export function createMachine(): Machine | null {
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
     gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread); gl!.uniform1f(p.at('device'), device);
+    box('board', light!.board);
     const { left, top, right, bottom } = light!.board, plate = covers ?? [[left, top], [right, top], [right, bottom], [left, bottom]];
     gl!.uniform2fv(p.at('plate'), Array.from({ length: PLATE_POINTS }, (_, i) => plate[Math.min(i, plate.length - 1)]).flatMap(([x, y]) => [(x - cx) * scale + 960, (y - cy) * scale + 540]));
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);

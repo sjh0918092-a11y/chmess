@@ -67,15 +67,16 @@
     --ink: #8b9671;
   }
   /* 밝은 자리: 모든 레벨이 같은 곳, 같은 크기를 쓰고 판을 그 안에 채운다. 체스판 사진(수정·착상)은 이 자리와 딱 같다 */
-  .level-screen { --sheet: round(down, 7.36 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); }
+  .level-screen { --sheet: round(down, 7.04 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); }
   .level-screen .board-fig {
-    position: absolute; inset: round(.64 * var(--u), 1px) 0 0; width: auto; height: auto; margin: 0; padding: 0;
+    position: absolute; inset: round(.96 * var(--u), 1px) 0 0; width: auto; height: auto; margin: 0; padding: 0;
     justify-content: flex-start; gap: 0; --board: calc(var(--sheet) - 104px);
   }
   .sheet-area { position: absolute; left: calc(50% - var(--sheet-width) / 2); top: 0; width: var(--sheet-width); height: var(--sheet); pointer-events: none; }
   .level-screen .board-fig { --sheet-width: var(--sheet); }
   /* 절단의 책장과, 발치의 해골 양옆에 놓인 쇠붙이는 더 넓은 철판에 올린다 */
-  .level-screen .board-fig:has(.finger-view, .skull-view) { --sheet-width: calc(var(--sheet) + 1.76 * var(--u)); }
+  .level-screen .board-fig:has(.finger-view, .skull-view) { --sheet-width: calc(var(--sheet) + 2.08 * var(--u)); }
+  .level-screen .paper > .board-fig { padding: 0; } /* 판을 철판의 한가운데에 맞춘다 */
   /* 판이 올라앉은 철판과 그 뒤의 굴대(ui/side/plate.ts) */
   .board-plate { position: absolute; z-index: -1; image-rendering: pixelated; pointer-events: none; }
   /* 뒤집히는 동안: 베낀 판이 돌고 진짜 판은 감춘다(ui/flip.ts). 굴대와 차례 표시판은 돌지 않는다 */
@@ -115,13 +116,13 @@
   /* 두 손은 두 배로 키우면 이 자리보다 넓어서, 손끝이 기계 위로 나온다 */
   .level-screen .finger-view { grid-template-columns: 100%; height: var(--sheet); align-content: center; row-gap: 6px; }
   /* 절단: 해부도 한 장(ui/platePage.ts). 버튼은 도판에 적힌 글이다 */
-  .level-screen .plate-holder { display: block; position: absolute; top: 0; height: 100%; width: calc(var(--sheet) + 1.76 * var(--u)); left: calc(50% - (var(--sheet) + 1.76 * var(--u)) / 2); }
+  .level-screen .plate-holder { display: block; position: absolute; top: 0; height: 100%; width: var(--sheet-width); left: calc(50% - var(--sheet-width) / 2); }
   .plate-page { position: absolute; image-rendering: pixelated; }
   .level-screen .finger-view > :is(.pile-count, .take-buttons) { position: relative; text-shadow: 2px 0 var(--bg), -2px 0 var(--bg), 0 2px var(--bg), 0 -2px var(--bg), 4px 0 var(--bg), -4px 0 var(--bg); }
   .level-screen .finger-view .take-buttons { justify-content: space-around; }
   .level-screen .finger-view .btn.take { flex: none; padding: 0 14px; min-height: 42px; border: 0; box-shadow: none; background: none; text-shadow: inherit; text-decoration: underline dotted 2px; text-underline-offset: 7px; }
   .level-screen .finger-view .btn.take:is(:hover, :focus-visible, .key):not(:disabled) { background: var(--ink); color: var(--bg); text-shadow: none; text-decoration: none; }
-  .level-screen .finger-sizer { width: calc(var(--sheet) + 1.6 * var(--u)); left: calc(50% - (var(--sheet) + 1.6 * var(--u)) / 2); height: calc(var(--inner) - 112px); }
+  .level-screen .finger-sizer { width: calc(var(--sheet) + 1.92 * var(--u)); left: calc(50% - (var(--sheet) + 1.92 * var(--u)) / 2); height: calc(var(--sheet) - 128px); }
   /* 계산기가 있는 판 */
   .level-screen .board-fig.with-calculator {
     left: calc(50% - var(--inner) / 2); right: calc(50% - var(--inner) / 2); bottom: auto; height: var(--sheet); max-width: none; justify-self: stretch; align-content: safe center;

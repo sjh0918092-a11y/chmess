@@ -6,7 +6,7 @@ import { dotGrid } from './grid';
 import { createPainter, LIT, STEEL, type Box, type Materials } from './paint';
 import { materials, show } from './side';
 
-/** 철판이 판 밖으로 나오는 폭(점). 위아래는 탭의 틀과 차례 표시판에 닿지 않을 만큼만 나온다 */
+/** 철판이 판 밖으로 나오는 폭(점). 위아래는 탭의 틀과 차례 표시판에서 떨어져 보일 만큼만 나온다 */
 const RIM = { x: 12, top: 5, bottom: 7 } as const;
 /** 굴대의 굵기와, 철판 양옆으로 나온 길이(점) */
 const AXLE = { half: 5, out: 9 } as const;

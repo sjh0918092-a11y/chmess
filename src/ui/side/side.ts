@@ -1,5 +1,6 @@
 // 레벨 화면의 양옆: 왼쪽은 체크 철판에 물린 규칙 종이, 오른쪽은 수순이 종이테이프로 찍혀 나오는 기록기와 도전 단추.
 // 글과 버튼은 보통의 요소 그대로 두고, 그 자리를 재서 뒤에 물건을 그린다. 글이 길어지거나 화면이 달라지면 물건이 따라 맞춰진다.
+import { REST_ALONE, TRADE, tradeAt } from './trade';
 import beamUrl from '../../assets/side/beam.webp';
 import buttonUrl from '../../assets/side/button.webp';
 import nutUrl from '../../assets/side/bolt-nut.webp';
@@ -23,8 +24,6 @@ import { INK, KEY_DEPTH, PAPER, PLUNGE, SHADE, SINK, STEEL, createPainter, type 
 const FEED_MS = 170, FEED_ROWS = 3;
 /** 테이프를 통째로 갈 때 한 장면의 길이(ms)와, 거리(px)에 따른 시간. 긴 테이프도 너무 오래 걸리지 않게 막는다 */
 const REEL_TICK = 33, reelTime = (distance: number) => Math.min(430, 170 + distance * .55);
-/** 수순 위의 단추를 갈 때(ms): 시작하기 전, 옆 단추보다 늦는 만큼, 들어가는 동안, 바닥에 머무는 동안, 올라오는 동안 */
-const TRADE = { wait: 120, lag: 80, down: 260, rest: 90, up: 280 } as const;
 /** 수순 위의 쇠판에 뚫린 구멍에 든 것: 단추와, 누르지 못하는 표지 */
 const HEAD_KEYS = 'button, .key-sign';
 /** 틈에 늘 걸려 있는 종이 끝(점)과, 첫 줄 위로 남기는 종이(점) */
@@ -266,14 +265,14 @@ export function createSides(parts: SideParts): Sides {
   const restOf = (look: Look) => look === 'off' || look === 'press' ? SINK : 0;
   function paintTrade(p: Painter) {
     if (!trade) return;
-    const { dot, box } = dotGrid(), { old, only } = trade, now = performance.now() - trade.at, fresh = headKeys(), gone = [...trade.ghost.querySelectorAll<HTMLElement>(HEAD_KEYS)], n = Math.max(fresh.length, old.length);
-    if (now >= (only === undefined ? TRADE.wait + TRADE.lag * (n - 1) : 0) + TRADE.down + TRADE.rest + TRADE.up) { endTrade(); repaint(); return; }
+    const { dot, box } = dotGrid(), { old, only } = trade, wait = only === undefined ? TRADE.wait : 0, rest = only === undefined ? TRADE.rest : REST_ALONE, now = performance.now() - trade.at - wait, fresh = headKeys(), gone = [...trade.ghost.querySelectorAll<HTMLElement>(HEAD_KEYS)], n = Math.max(fresh.length, old.length);
+    if (now >= TRADE.down + rest + TRADE.up + TRADE.settle) { endTrade(); repaint(); return; }
     const keys = Array.from({ length: n }, (_, i) => {
-      const t = only === undefined ? now - TRADE.wait - TRADE.lag * i : i === only ? now : Infinity, sinking = t < TRADE.down + TRADE.rest / 2, was = old[i], next = fresh[i];
-      const look = sinking ? was?.look : next && lookOf(next), rest = look ? restOf(look) : 0;
-      const k = Math.min(1, Math.max(0, sinking ? t / TRADE.down : 1 - (t - TRADE.down - TRADE.rest) / TRADE.up)), off = Math.round(rest + (PLUNGE - rest) * k * k), slide = (off - rest) * dot;
+      const t = only === undefined || i === only ? now : Infinity, sinking = t < TRADE.down + rest / 2, was = old[i], next = fresh[i];
+      const look = sinking ? was?.look : next && lookOf(next), sits = look ? restOf(look) : 0;
+      const off = Math.round(tradeAt(t, TRADE.down, rest, sits, sits)), slide = (off - sits) * dot;
       for (const [node, on] of [[gone[i], sinking], [next, !sinking]] as const) if (node?.firstElementChild instanceof HTMLElement) {
-        node.firstElementChild.style.opacity = on ? String(Math.max(0, 1 - (off - rest) / (KEY_DEPTH + 3))) : '0';
+        node.firstElementChild.style.opacity = on ? String(Math.max(0, 1 - Math.max(0, off - sits) / (KEY_DEPTH + 3))) : '0';
         node.firstElementChild.style.transform = `translate(${-slide}px, ${slide}px)`;
       }
       return { box: was?.box ?? box(next), look: look ?? 'off', off, seed: was?.seed ?? 24 + i * 4 };

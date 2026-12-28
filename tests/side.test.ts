@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CLEAR, DISC, KEY_DEPTH, LABEL, LIGHT, LIT, PAPER, PLUNGE, SINK, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { TRADE, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
 const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
@@ -83,4 +84,13 @@ test('수순 위의 단추 — 구멍 바닥까지 들어가면 보이지 않고
   ok(bright(up) > bright(half) && bright(half) > 0);
   equal(bright(down), 0);
   half.dots.forEach((d, i) => { const x = i % 960, y = Math.floor(i / 960); if (d === PAPER) ok(x >= b.x0 - KEY_DEPTH && x < b.x1 - KEY_DEPTH && y >= b.y0 + KEY_DEPTH && y < b.y1 + KEY_DEPTH); });
+});
+
+test('수순 위의 단추 — 고른 빠르기로 들어가 바닥에 머물다가, 단숨에 올라와 한 점 지나쳤다가 앉는다', () => {
+  const { down, rest, up } = TRADE, at = (t: number) => tradeAt(t, down, rest, 2, 0);
+  equal(at(-50), 2); equal(at(0), 2); equal(at(down), PLUNGE); equal(at(down + rest - 1), PLUNGE); equal(at(9999), 0);
+  const steps = [150, 250, 350, 450].map((t) => at(t + 50) - at(t));
+  ok(Math.max(...steps) - Math.min(...steps) < 1e-9);
+  for (let t = 0; t < down + rest - 10; t += 10) ok(at(t + 10) >= at(t));
+  equal(at(down + rest + up + 1), -1);
 });

@@ -13,7 +13,7 @@ import { CALM, createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, M, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
-  rodOutline, tabEase, tickEase, type Outline,
+  rodOutline, tabEase, tickEase, type Outline, type Point,
 } from './shapes';
 
 /** 화면에서 1단위(시안의 100픽셀)가 차지하는 CSS 픽셀. 고리가 화면 높이에 맞고, 좁은 화면에서는 폭에 맞춘다 */
@@ -31,12 +31,15 @@ const SHADE_OPEN = 3;
 /** 부품 그림의 정밀도: 1단위에 몇 점인지 */
 const RESOLUTION = 100;
 
+/** 뒤집히는 철판의 윤곽을 이루는 점의 수(많아야) */
+const PLATE_POINTS = 8;
+
 export interface Box { left: number; top: number; right: number; bottom: number }
 export interface Lighting {
   /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레와 뒤가 그늘진다 */
   board: Box;
-  /** 뒤집히는 철판이 지금 가리는 위 끝과 아래 끝. 그늘이 이만큼으로 좁아져 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
-  covers(): { top: number; bottom: number } | null;
+  /** 뒤집히는 철판이 지금 가리는 다각형(점 PLATE_POINTS개까지). 그늘이 이 모양을 따라가 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
+  covers(): readonly Point[] | null;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
 }
@@ -156,11 +159,19 @@ void main() {
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
 precision highp float; uniform sampler2D tone, gaps; uniform vec2 size; uniform float scale, spread, device, hasWords;
-uniform vec4 board, words, row; uniform vec3 paper, gear, ink; out vec4 color;
+uniform vec4 words, row; uniform vec2 plate[${PLATE_POINTS}]; uniform vec3 paper, gear, ink; out vec4 color;
 ${NOISE}
 float rough;
 float far(vec4 b, vec2 q) { vec2 d = max(max(b.xy - q, q - b.zw), 0.); return length(d); }
-float glow(vec4 b, vec2 q, float width, float r) { float d = far(b, q), e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
+float beyond(vec2 q) { // 철판의 윤곽까지의 거리. 안쪽은 0이다
+  float d = 1e9; bool inside = false;
+  for (int i = 0, j = ${PLATE_POINTS - 1}; i < ${PLATE_POINTS}; j = i++) {
+    vec2 a = plate[i], e = plate[j] - a, w = q - a; d = min(d, length(w - e * clamp(dot(w, e) / max(dot(e, e), 1e-6), 0., 1.)));
+    if ((a.y > q.y) != (plate[j].y > q.y) && w.x < e.x * w.y / e.y) inside = !inside;
+  }
+  return inside ? 0. : d;
+}
+float glow(float d, float width, float r) { float e = clamp((d + rough * r * clamp(d / 24., 0., 1.)) / width, 0., 1.); return 1. - e * e * (3. - 2. * e); }
 float bayer(ivec2 p, int n) { float r = 0., k = .25; for (int i = 0; i < n; i++) { int x = p.x & 1, y = p.y & 1; r += k * float((x ^ y) * 2 + y); k *= .25; p >>= 1; } return r; }
 float bar(ivec2 p) { return texelFetch(gaps, clamp(p, ivec2(0), ivec2(size) - 1), 0).g; }
 void main() {
@@ -177,7 +188,7 @@ void main() {
   float r = pow(pow(o.x, 2.6) + pow(o.y, 2.6), 1. / 2.6) + rough * .03, lit = exp(-pow(max(r - .6, 0.) / spread, 2.3));
   if (gear_ < .5) v = pow(v, 1. - .38 * clamp(lit * 2.4, 0., 1.));
   v *= lit;
-  float dark = max(max(device * glow(row, q, 46., 6.), hasWords * glow(words, q, 60., 10.)), glow(board, q, 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
+  float dark = max(max(device * glow(far(row, q), 46., 6.), hasWords * glow(far(words, q), 60., 10.)), glow(beyond(q), 70., 14.)); // 철판이 뒤와 둘레에 그늘을 드리운다
   v *= 1. - (own > .5 ? .2 : .97) * dark; // 철판을 받치는 장치까지 그늘에 묻히면 철판이 떠 보인다
   bool on = v > bayer(dot, 3) + 1. / 128. && close < .5;
   color = vec4(mix(ink, gear, close < .5 ? clamp(mix(on ? 1. : 0., v, ${CALM}), 0., 1.) : 0.), 1.); // 톱니의 점은 가라앉힌다
@@ -285,7 +296,7 @@ export function createMachine(): Machine | null {
   let tab = 0, clock = 0, spread: number = REACH.study, device = 1;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
   let sliding: { from: number; to: number; at: number } | null = null;
-  let covers: ReturnType<Lighting['covers']> = null;
+  let covers: readonly Point[] | null = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
 
   function resize() {
@@ -425,7 +436,8 @@ export function createMachine(): Machine | null {
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
     gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread); gl!.uniform1f(p.at('device'), device);
-    box('board', { ...light!.board, ...covers });
+    const { left, top, right, bottom } = light!.board, plate = covers ?? [[left, top], [right, top], [right, bottom], [left, bottom]];
+    gl!.uniform2fv(p.at('plate'), Array.from({ length: PLATE_POINTS }, (_, i) => plate[Math.min(i, plate.length - 1)]).flatMap(([x, y]) => [(x - cx) * scale + 960, (y - cy) * scale + 540]));
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);
     if (light!.words) box('words', light!.words);
     // 탭 줄: 틀이 오가는 자리와 그 오른쪽

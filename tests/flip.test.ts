@@ -11,14 +11,16 @@ test('철판은 정면에서 시작해 옆으로 선 순간 면이 바뀌고 다
   for (let t = 0; t <= TAB_MS; t++) assert.ok(Math.abs(flipAngle(t)) <= 90.5, `${t}ms`);
 });
 
-test('철판이 가리는 폭은 정면에서 철판의 높이이고, 옆으로 서면 두께만큼으로 좁아진다', () => {
+test('철판이 가리는 모양은 정면에서 네모이고, 기울면 가까운 쪽이 넓은 사다리꼴이 된다', () => {
+  const span = (points: readonly (readonly number[])[], k: number) => Math.max(...points.map((p) => p[k])) - Math.min(...points.map((p) => p[k]));
   for (const side of [0, 1] as const) {
-    const [top, bottom] = outline(0, 700, 34, side);
-    assert.ok(Math.abs(top + 350) < 1e-9 && Math.abs(bottom - 350) < 1e-9);
-    const [a, b] = outline(90, 700, 34, side);
-    assert.ok(b - a > 34 && b - a < 60, `${b - a}`);
+    const flat = outline(0, 700, 720, 34, side);
+    assert.equal(flat.length, 4);
+    for (const [x, y] of flat) assert.ok(Math.abs(Math.abs(x) - 350) < 1e-9 && Math.abs(Math.abs(y) - 360) < 1e-9);
+    const edge = outline(90, 700, 720, 34, side);
+    assert.ok(span(edge, 1) > 34 && span(edge, 1) < 60, '옆으로 서면 두께만큼만 가린다');
+    for (let angle = -90; angle <= 90; angle += 3) assert.ok(outline(angle, 700, 720, 34, side).length <= 8);
+    const tilted = outline(50, 700, 720, 34, side), high = tilted.filter((p) => p[1] < 0), low = tilted.filter((p) => p[1] > 0);
+    assert.ok(side ? span(low, 0) > span(high, 0) + 50 : span(high, 0) > span(low, 0) + 50);
   }
-  // 방향이 반대면 위아래가 뒤집힌다
-  const [a, b] = outline(40, 700, 34, 1), [c, d] = outline(40, 700, 34, 0);
-  assert.ok(Math.abs(a + d) < 1e-9 && Math.abs(b + c) < 1e-9);
 });

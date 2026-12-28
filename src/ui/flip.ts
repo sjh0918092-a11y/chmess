@@ -2,7 +2,7 @@
 //
 // 판 그림들은 화면에 놓인 자기 크기를 재서 그리므로 진짜 판은 돌리지 않는다. 앞면과 뒷면을 베껴 돌리고, 그동안 진짜 판은 감춰 둔다.
 // 면은 굴대에서 두께의 반만큼 떨어져 돌고, 그 사이를 옆면이 잇는다. 옆으로 섰을 때는 옆면만 보인다.
-import { TAB_MS, tabEase } from './machine/shapes';
+import { TAB_MS, tabEase, type Point } from './machine/shapes';
 
 /** 보는 눈까지의 거리. 철판 높이의 몇 배인지 */
 const DISTANCE = 3.2;
@@ -16,14 +16,20 @@ export const EDGE_MS = (() => { let t = 0; while (tabEase(t) < .5) t++; return t
 /** t(ms)에 보이는 면이 기운 각도(도). 0이면 정면이고, 앞면은 +90까지 넘어가고 뒷면은 -90에서 온다 */
 export const flipAngle = (t: number) => 180 * tabEase(t) - (t < EDGE_MS ? 0 : 180);
 
-/** 가운데에서 잰, angle도로 기운 철판의 위 끝과 아래 끝(아래가 +). high는 철판의 높이, thick은 두께, side는 도는 방향이다 */
-export function outline(angle: number, high: number, thick: number, side: 0 | 1): [number, number] {
-  const a = (side ? angle : -angle) * Math.PI / 180, away = high * DISTANCE;
-  const ends = [-1, 1].flatMap((end) => [0, -thick].map((deep) => { // 앞면과 뒷면의 모서리. 면은 굴대에서 두께의 반만큼 앞에 있다
-    const y = end * high / 2, z = deep + thick / 2;
-    return (y * Math.cos(a) - z * Math.sin(a)) * away / (away + thick / 2 - y * Math.sin(a) - z * Math.cos(a));
+/** angle도로 기운 철판이 화면에서 가리는 모양. 가운데에서 잰 볼록한 다각형이다(아래가 +). wide, high, thick은 철판의 크기, side는 도는 방향이다 */
+export function outline(angle: number, wide: number, high: number, thick: number, side: 0 | 1): Point[] {
+  const a = (side ? angle : -angle) * Math.PI / 180, away = high * DISTANCE, half = thick / 2;
+  const corners = [-1, 1].flatMap((end) => [half, -half].flatMap((z) => { // 앞면과 뒷면의 모서리. 면은 굴대에서 두께의 반만큼 떨어져 있다
+    const y = end * high / 2, near = away / (away + half - y * Math.sin(a) - z * Math.cos(a));
+    return [-1, 1].map((x): Point => [x * wide / 2 * near, (y * Math.cos(a) - z * Math.sin(a)) * near]);
   }));
-  return [Math.min(...ends), Math.max(...ends)];
+  // 바깥을 두르는 점만 남긴다
+  corners.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const chain = (points: Point[]) => points.reduce<Point[]>((made, p) => {
+    for (let n = made.length; n > 1 && (made[n - 1][0] - made[n - 2][0]) * (p[1] - made[n - 2][1]) <= (made[n - 1][1] - made[n - 2][1]) * (p[0] - made[n - 2][0]); n--) made.pop();
+    return [...made, p];
+  }, []).slice(0, -1);
+  return [...chain(corners), ...chain([...corners].reverse())];
 }
 
 /** 캔버스의 그림과 입력칸의 글까지 똑같이 베낀다 */
@@ -47,14 +53,14 @@ export interface Flip {
   turn(change: () => void, side: 0 | 1): void;
   /** 다 뒤집힐 때까지 남은 시간(ms) */
   remaining(): number;
-  /** 도는 철판이 지금 가리는 위 끝과 아래 끝(CSS 픽셀). 돌고 있지 않으면 null */
-  covers(): { top: number; bottom: number } | null;
+  /** 도는 철판이 지금 화면에서 가리는 다각형(CSS 픽셀). 돌고 있지 않으면 null */
+  covers(): Point[] | null;
   /** 돌던 것을 치우고 진짜 판을 바로 보인다 */
   settle(): void;
 }
 
 /** figure는 철판과 판이 든 상자, plate는 철판의 자리(CSS 픽셀)와 위아래 옆면 */
-export function createFlip(figure: HTMLElement, plate: { area(): { top: number; bottom: number }; edges: HTMLElement[] }): Flip {
+export function createFlip(figure: HTMLElement, plate: { area(): { left: number; top: number; right: number; bottom: number }; edges: HTMLElement[] }): Flip {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let twin: HTMLElement | null = null, motion: Animation | null = null, rims: Animation[] = [], back = false, endsAt = 0, turning: 0 | 1 = 0;
   /** 뒷면이 나오는 중에 또 바뀌면, 다 나온 다음 그 방향으로 한 번 더 돈다 */
@@ -121,9 +127,9 @@ export function createFlip(figure: HTMLElement, plate: { area(): { top: number; 
     },
     covers() {
       if (!motion) return null;
-      const { top, bottom } = plate.area(), middle = (top + bottom) / 2, t = (back ? EDGE_MS : 0) + Number(motion.currentTime ?? 0);
-      const [high, low] = outline(flipAngle(back ? t : Math.min(t, EDGE_MS - .01)), bottom - top, plate.edges[0].offsetHeight, turning);
-      return { top: middle + high, bottom: middle + low };
+      const { left, top, right, bottom } = plate.area(), t = (back ? EDGE_MS : 0) + Number(motion.currentTime ?? 0);
+      return outline(flipAngle(back ? t : Math.min(t, EDGE_MS - .01)), right - left, bottom - top, plate.edges[0].offsetHeight, turning)
+        .map(([x, y]) => [(left + right) / 2 + x, (top + bottom) / 2 + y]);
     },
     remaining: () => Math.max(0, endsAt - performance.now()) + (again === null ? 0 : TAB_MS),
     settle,

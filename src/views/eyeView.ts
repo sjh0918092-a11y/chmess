@@ -136,7 +136,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
 
     const theme = getComputedStyle(document.documentElement);
     const rgb = (hex: string) => { const v = parseInt(hex.trim().slice(1), 16); return 0xff000000 | (v & 255) << 16 | (v & 0xff00) | v >> 16; };
-    const colors = ['--bg', '--ink', '--light'].map((name) => rgb(theme.getPropertyValue(name)));
+    const colors = ['--bg', '--ink', '--eye'].map((name) => rgb(theme.getPropertyValue(name)));
     const context = canvas.getContext('2d')!, pixels = context.createImageData(n, n), out = new Uint32Array(pixels.data.buffer);
     /** 먹색에서 to색까지를 255단계로 */
     const ramp = (to: number) => Uint32Array.from({ length: 256 }, (_, s) => [0, 8, 16].reduce((c, bit) => {

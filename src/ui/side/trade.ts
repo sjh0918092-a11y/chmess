@@ -15,9 +15,15 @@ export function tradeAt(t: number, down: number, rest: number, from: number, to:
 }
 
 // ---------- 테이프 갈기 ----------
-/** 앞 테이프가 들어간 정도(0~1). k는 지난 시간의 비율이다. 천천히 움직이기 시작해 천천히 멎는다 */
-export const pullAt = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-/** 새 테이프가 나오는 시간(ms) */
-export const PUSH_MS = 200;
-/** 새 테이프가 나온 정도(0~1). 단숨에 밀려 나와 그 자리에 멎는다. 지나치거나 떨면 가벼워 보인다 */
-export const pushAt = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2;
+/** 테이프가 움직인 정도(0~1). k는 지난 시간의 비율이다. 천천히 움직이기 시작해 천천히 멎는다 */
+export const reelAt = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+/** 양쪽 다 수순이 있을 때: 앞 테이프가 이만큼 들어가는 동안(비율)이 지나면, 새 테이프가 그 위를 덮으며 나오기 시작한다 */
+export const OVERLAP = .5;
+/** 새 테이프가 나오는 동안과, 지나친 만큼 돌아와 자리잡는 동안(ms) */
+const PUSH = { out: 200, seat: 130 } as const;
+export const PUSH_MS = PUSH.out + PUSH.seat;
+/** 새 테이프가 제자리에서 내려가 있는 거리. distance 아래에서 단숨에 나와 past만큼 지나쳤다가 한 번만 자리를 잡는다. 여러 번 떨면 가벼워 보인다 */
+export function pushAt(ms: number, distance: number, past: number): number {
+  if (ms >= PUSH.out) return -past * (1 - reelAt((ms - PUSH.out) / PUSH.seat));
+  return distance - (distance + past) * (1 - (1 - Math.max(0, ms) / PUSH.out) ** 2);
+}

@@ -57,7 +57,9 @@ export function createSign(): Sign {
   return {
     nodes: [keys.el, plate], plate,
     show(next, words) {
-      if (!next || !words) {
+      // 선후공을 고르는 동안에도 두 원통과 창 크기는 그대로 두고 글자만 비운다.
+      if (!next) { next = h('span'); words = ['', '']; }
+      if (!words) {
         shown = null; rolls.fill(null);
         window_.classList.remove('drums');
         window_.replaceChildren(...(next ? [next] : []));

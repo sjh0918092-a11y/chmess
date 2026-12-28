@@ -17,12 +17,16 @@ import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
+import { INK, KEY_DEPTH, PAPER, PLUNGE, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
 /** 테이프를 통째로 갈 때 한 장면의 길이(ms)와, 거리(px)에 따른 시간. 긴 테이프도 너무 오래 걸리지 않게 막는다 */
 const REEL_TICK = 33, reelTime = (distance: number) => Math.min(430, 170 + distance * .55);
+/** 수순 위의 단추를 갈 때(ms): 시작하기 전, 옆 단추보다 늦는 만큼, 들어가는 동안, 바닥에 머무는 동안, 올라오는 동안 */
+const TRADE = { wait: 120, lag: 80, down: 260, rest: 90, up: 280 } as const;
+/** 수순 위의 쇠판에 뚫린 구멍에 든 것: 단추와, 누르지 못하는 표지 */
+const HEAD_KEYS = 'button, .key-sign';
 /** 틈에 늘 걸려 있는 종이 끝(점)과, 첫 줄 위로 남기는 종이(점) */
 const LIP = 7, HEAD = 11;
 /** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
@@ -36,6 +40,8 @@ export interface Sides {
   el: HTMLElement;
   /** 수순을 통째로 바꾼다. 지금 테이프가 틈으로 말려 들어간 다음, change가 적은 새 테이프가 밀려 나온다 */
   swap(change: () => void): void;
+  /** 수순 위의 단추가 구멍 속으로 들어가고, change로 바뀐 단추가 같은 구멍에서 올라온다. only를 주면 그 자리의 단추만 갈린다 */
+  exchange(change: () => void, only?: number): void;
   dispose(): void;
 }
 
@@ -91,16 +97,23 @@ export function createSides(parts: SideParts): Sides {
   let panel: Painter | null = null, plateBox: Box | null = null, words: Mark | undefined, buttonState = '';
   /** 쇠 단추(Menu, 수순 위의 버튼, 화살표)와, 단추를 놓기 전의 그림. 눌리면 단추만 다시 그린다 */
   let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', held = '', heldUntil = 0, letGo = 0;
-  const keyNodes = () => [parts.menu, ...parts.head.querySelectorAll('button'), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
+  const headKeys = () => [...parts.head.querySelectorAll<HTMLButtonElement>(HEAD_KEYS)];
+  const lookOf = (n: HTMLButtonElement): Look => n.disabled || n.matches('.key-sign') ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
+  const keyNodes = () => [parts.menu, ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
   /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
   const nameOf = (n: Element) => (n === parts.menu ? 'menu' : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
+  /** 단추와 그 그림자가 닿는 자리와, 그 자리를 단추를 놓기 전의 그림으로 되돌리는 일 */
+  const around = (p: Painter, b: Box): Box => ({ x0: Math.max(0, b.x0 - KEY_DEPTH - 3), y0: Math.max(0, b.y0 - 2), x1: Math.min(p.width, b.x1 + 2), y1: Math.min(p.height, b.y1 + KEY_DEPTH + 3) });
+  function clear(p: Painter, areas: Box[]) {
+    for (const a of areas) for (let y = a.y0; y < a.y1; y++) { const from = y * p.width + a.x0, to = y * p.width + a.x1; p.dots.set(bare!.dots.subarray(from, to), from); p.tones.set(bare!.tones.subarray(from, to), from); }
+  }
   function paintKeys(p: Painter, nodes: HTMLButtonElement[], boxes: Box[]): Box[] {
-    const looks = nodes.map((n): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on');
+    const looks = nodes.map(lookOf);
     const now = looks.join();
     if (now === keyState) return [];
     keyState = now;
-    const areas = boxes.map((b): Box => ({ x0: Math.max(0, b.x0 - KEY_DEPTH - 3), y0: Math.max(0, b.y0 - 2), x1: Math.min(p.width, b.x1 + 2), y1: Math.min(p.height, b.y1 + KEY_DEPTH + 3) }));
-    for (const a of areas) for (let y = a.y0; y < a.y1; y++) { const from = y * p.width + a.x0, to = y * p.width + a.x1; p.dots.set(bare!.dots.subarray(from, to), from); p.tones.set(bare!.tones.subarray(from, to), from); }
+    const areas = boxes.map((b) => around(p, b));
+    clear(p, areas);
     boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4, parts.head.contains(nodes[i])); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
     return areas;
   }
@@ -153,6 +166,7 @@ export function createSides(parts: SideParts): Sides {
     }
 
     if (panel) for (const area of paintKeys(panel, nodes, keys)) show(canvas, panel, area);
+    if (panel) paintTrade(panel);
     if (panel && plateBox && buttonState !== `${pressed} ${hot}`) {
       buttonState = `${pressed} ${hot}`;
       panel.button(plateBox, pressed ? 1 : 0, hot, words); show(canvas, panel, plateBox);
@@ -246,6 +260,50 @@ export function createSides(parts: SideParts): Sides {
     repaint();
   }
 
+  // ---------- 단추 갈기 ----------
+  /** 갈리는 중인 단추. ghost는 들어가는 글자들이고, only가 있으면 그 자리의 단추만 갈린다 */
+  let trade: { at: number; ghost: HTMLElement; old: { box: Box; look: Look; seed: number }[]; only?: number } | null = null;
+  const restOf = (look: Look) => look === 'off' || look === 'press' ? SINK : 0;
+  function paintTrade(p: Painter) {
+    if (!trade) return;
+    const { dot, box } = dotGrid(), { old, only } = trade, now = performance.now() - trade.at, fresh = headKeys(), gone = [...trade.ghost.querySelectorAll<HTMLElement>(HEAD_KEYS)], n = Math.max(fresh.length, old.length);
+    if (now >= (only === undefined ? TRADE.wait + TRADE.lag * (n - 1) : 0) + TRADE.down + TRADE.rest + TRADE.up) { endTrade(); repaint(); return; }
+    const keys = Array.from({ length: n }, (_, i) => {
+      const t = only === undefined ? now - TRADE.wait - TRADE.lag * i : i === only ? now : Infinity, sinking = t < TRADE.down + TRADE.rest / 2, was = old[i], next = fresh[i];
+      const look = sinking ? was?.look : next && lookOf(next), rest = look ? restOf(look) : 0;
+      const k = Math.min(1, Math.max(0, sinking ? t / TRADE.down : 1 - (t - TRADE.down - TRADE.rest) / TRADE.up)), off = Math.round(rest + (PLUNGE - rest) * k * k), slide = (off - rest) * dot;
+      for (const [node, on] of [[gone[i], sinking], [next, !sinking]] as const) if (node?.firstElementChild instanceof HTMLElement) {
+        node.firstElementChild.style.opacity = on ? String(Math.max(0, 1 - (off - rest) / (KEY_DEPTH + 3))) : '0';
+        node.firstElementChild.style.transform = `translate(${-slide}px, ${slide}px)`;
+      }
+      return { box: was?.box ?? box(next), look: look ?? 'off', off, seed: was?.seed ?? 24 + i * 4 };
+    });
+    const areas = keys.map((k) => around(p, k.box));
+    clear(p, areas);
+    keys.reverse().forEach((k) => p.plunge(k.box, k.look, k.off, k.seed)); // 솟은 왼쪽 단추가 옆 구멍의 모서리 위에 온다
+    for (const a of areas) show(canvas, p, a);
+    repaint();
+  }
+  function endTrade() {
+    if (!trade) return;
+    trade.ghost.remove(); trade = null; keyState = '';
+    for (const n of headKeys()) (n.firstElementChild as HTMLElement | null)?.removeAttribute('style');
+  }
+  function exchange(change: () => void, only?: number) {
+    if (!m || !panel || reduce.matches || !parts.head.getClientRects().length) { change(); return; }
+    endTrade();
+    if (request) { cancelAnimationFrame(request); paint(); }
+    const { box } = dotGrid(), r = parts.head.getBoundingClientRect(), ghost = parts.head.cloneNode(true) as HTMLElement, first = keyNodes().indexOf(headKeys()[0]);
+    const old = headKeys().map((n, i) => ({ box: box(n), look: restOf(lookOf(n)) ? 'off' as Look : 'on' as Look, seed: 20 + (first + i) * 4 }));
+    ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+    Object.assign(ghost.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' });
+    parts.head.after(ghost);
+    change();
+    trade = { at: performance.now(), ghost, old, only };
+    if (request) { cancelAnimationFrame(request); request = 0; }
+    paint();
+  }
+
   const sizes = new ResizeObserver(repaint), lines = new MutationObserver(feed), others = new MutationObserver(repaint);
   const button = (e: Event) => (e.target instanceof Element ? e.target.closest('button') : null);
   const press = (e: Event) => { if (button(e)) { pressed = true; repaint(); } };
@@ -272,8 +330,9 @@ export function createSides(parts: SideParts): Sides {
   void Promise.all([materials(), document.fonts.ready, loadWords()]).then(([ready]) => { m = ready; repaint(); });
 
   return {
-    el: canvas, swap,
+    el: canvas, swap, exchange,
     dispose() {
+      endTrade();
       disposed = true; cancelAnimationFrame(request); clearTimeout(letGo); sizes.disconnect(); lines.disconnect(); others.disconnect();
       window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); window.removeEventListener('resize', repaint);
     },

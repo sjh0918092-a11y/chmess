@@ -270,7 +270,8 @@ export function levelScreen(lv: LevelDef): Screen {
     const side = next === 'solo' ? 0 : 1;
     machine?.setTab(side, true); header?.tab(side);
     const change = () => swapTape(enterStudy);
-    if (flip) flip.turn(change, side); else change();
+    const both = () => { if (flip) flip.turn(change, side); else change(); };
+    if (sides) sides.exchange(both); else both();
   }
   let relightRequest = 0;
   const around = (nodes: Iterable<Element>, pad: number): Box | null => {
@@ -635,6 +636,14 @@ export function levelScreen(lv: LevelDef): Screen {
     return box;
   }
 
+  /** 연습 대국의 세 자리: 새 게임 · 선후공 · 가져가기. 연구와 같은 구멍을 쓴다 */
+  function sparKeys(side: Player | null, over: (() => void) | null): HTMLElement[] {
+    return [
+      h('button', { class: 'link', type: 'button', disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
+      h('span', { class: 'link key-sign' }, h('span', {}, side === null ? '' : ui.leadSpar(sideWord(side)))),
+      h('button', { class: 'link', type: 'button', disabled: !over, 'aria-label': ui.importToStudy, onclick: () => over?.() }, h('span', {}, ui.importShort)),
+    ];
+  }
   /** 초기화 · 저장 · 불러오기 */
   function recordKeys(empty: boolean): HTMLElement[] {
     const key = (text: string, disabled: boolean, onclick: () => void) => h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', {}, text));
@@ -819,6 +828,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
+    if (asks) controls.replaceChildren(...sparKeys(null, null));
     renderMoves([]);
     // 고르지 않고 닫으면 연구로 돌아간다
     if (asks) askSparSide(() => switchMode('solo'));
@@ -830,7 +840,7 @@ export function levelScreen(lv: LevelDef): Screen {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
       cost: { value: 1, label: ui.sparCost, short: progress.canSpar() ? null : ui.noSoulToSpar },
-      pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
+      pick: (side, leave) => { const go = () => swapTape(() => startSpar(side)); if (sides) sides.exchange(go, 1); else go(); leave(); },
     });
   }
 
@@ -922,7 +932,10 @@ export function levelScreen(lv: LevelDef): Screen {
       first: () => seek(0), back: () => seek(g.view - 1),
       fwd: () => seek(g.view + 1), last: () => seek(g.line.length - 1),
     });
-    if (!proof) {
+    if (!proof && wide()) {
+      lead.textContent = ''; actions.replaceChildren();
+      controls.replaceChildren(...sparKeys(g.side, g.over ? () => importToStudy(g) : null));
+    } else if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, h('span', {}, ui.importToStudy)) : null,
         h('button', { class: 'link', onclick: newSpar }, h('span', {}, ui.sparNew)));

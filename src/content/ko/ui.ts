@@ -67,6 +67,8 @@ export const ui = {
   droppedMoves: (n: number) =>
     `규칙에 맞지 않는 수 ${n}개를 빼고 불러왔습니다.`,
   importToStudy: "연구로 가져가기",
+  /** 수순 위의 단추에 적는 짧은 말 */
+  importShort: "가져가기",
   importOverwrite: "연구에 이미 수순이 존재합니다.\n덮어쓰겠습니까?",
   yes: "예",
   no: "아니오",

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLEAR, DISC, LABEL, LIGHT, LIT, PAPER, SINK, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { CLEAR, DISC, KEY_DEPTH, LABEL, LIGHT, LIT, PAPER, PLUNGE, SINK, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
 const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
@@ -74,4 +74,13 @@ test('양옆 — 도전 이름표는 원판과 겹치지 않고, 눌러도 그�
     ok(rest.length > 400 && Math.min(...rows) > b.y0 + (DISC.y + DISC.radius) * h && Math.max(...rows) < b.y1);
     deepEqual(paper(1), rest);
   }
+});
+
+test('수순 위의 단추 — 구멍 바닥까지 들어가면 보이지 않고, 구멍 밖으로 나가지 않는다', () => {
+  const b = { x0: 700, y0: 20, x1: 750, y1: 36 }, bright = (p: ReturnType<typeof paint>) => p.tones.reduce((sum, t, i) => sum + (p.dots[i] === PAPER ? t : 0), 0);
+  const up = paint(), half = paint(), down = paint();
+  up.plunge(b, 'on', 0, 24); half.plunge(b, 'on', 8, 24); down.plunge(b, 'on', PLUNGE, 24);
+  ok(bright(up) > bright(half) && bright(half) > 0);
+  equal(bright(down), 0);
+  half.dots.forEach((d, i) => { const x = i % 960, y = Math.floor(i / 960); if (d === PAPER) ok(x >= b.x0 - KEY_DEPTH && x < b.x1 - KEY_DEPTH && y >= b.y0 + KEY_DEPTH && y < b.y1 + KEY_DEPTH); });
 });

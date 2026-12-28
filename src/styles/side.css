@@ -71,6 +71,7 @@
   .on-machine .moves-head { container-type: inline-size; }
   .on-machine .moves-head .controls:not(:empty) { flex: 1; gap: 6px; margin-right: calc(-3 * var(--dot, 2px)); }
   .on-machine .controls .link { flex: 1 1 0; padding: 0; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; }
+  .on-machine .controls .key-sign { display: flex; align-items: center; justify-content: center; align-self: stretch; text-decoration: none; cursor: default; }
   @container (min-width: 315px) { .on-machine .controls .link { font-family: inherit; font-size: 24px; } }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 

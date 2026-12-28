@@ -43,7 +43,7 @@ export function rails(body: Box, from: 'top' | 'bottom', screenHeight: number): 
 /** 쇠테를 두르고 체크 철판을 댄 몸통. 버튼은 아직 없다 */
 export function paintBody(body: Box, screen: { width: number; height: number; unit: number }, m: Materials): Painter & { left: number; top: number } {
   const left = body.x0 - 12, top = body.y0 - TAG_RISE - 4, p = createPainter(body.x1 - body.x0 + 16, body.y1 - top + 12, left, top, screen, m);
-  p.rust(body, 3, { face: .46, gain: 1.9, depth: 7 });
+  p.rust(body, 3, { face: .3, gain: 1.9, depth: 7 });
   const inner: Box = { x0: body.x0 + 13, y0: body.y0 + 13, x1: body.x1 - 13, y1: body.y1 - 13 };
   p.hole(inner); p.tread({ x0: inner.x0 + 2, y0: inner.y0 + 1, x1: inner.x1 - 1, y1: inner.y1 - 2 }, 6, true);
   for (const x of [body.x0 + 7, body.x1 - 8]) for (const y of [body.y0 + 7, body.y1 - 8]) p.knob(x, y, 2.6, 'off');
@@ -97,14 +97,12 @@ export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: 
   letter(p, words, cx, cy, small ? LETTERS.small : LETTERS.bar, small ? 12 : 15, lit ? INK : LIGHT);
 }
 
-/** 콘솔이 뒤에 드리우는 그림자. 판과 맞닿는 위쪽으로는 구분이 갈 만큼만 옅고 좁게 번진다. 넓거나 짙으면 드나들 때 점이 판을 훑어 어수선하다. plate는 위로 튀어나온 안내판이다 */
+/** 콘솔이 뒤에 드리우는 부드러운 그림자. plate는 위로 튀어나온 안내판이다 */
 export function castShadow(body: Box, plate: Box | null = null): Layer {
-  const left = body.x0 - FLANK, top = body.y0 - 50, width = body.x1 - body.x0 + FLANK * 2, height = body.y1 - top + 40, value = new Float32Array(width * height);
-  const block = (x0: number, y0: number, x1: number, y1: number) => { for (let y = y0 - top; y < y1 - top; y++) value.fill(1, y * width + x0 - left, y * width + x1 - left); };
-  block(body.x0 - 42, body.y0 + 12, body.x1 + 18, body.y1 + 12); // 톱니까지 콘솔의 몸으로 친다
-  block(body.x0 - 6, body.y0 - 2, body.x1 + 2, body.y1);
-  if (plate) block(plate.x0 - 6, plate.y0 - 2, plate.x1 + 2, body.y0);
-  const soft = blur({ width, height, value }, 5).value;
+  const left = body.x0 - FLANK, top = body.y0 - 30, width = body.x1 - body.x0 + FLANK * 2, height = body.y1 - body.y0 + 70, value = new Float32Array(width * height);
+  for (let y = body.y0 + 12 - top; y < body.y1 + 12 - top; y++) value.fill(1, y * width + FLANK - 42, y * width + width - FLANK + 18);
+  if (plate) for (let y = plate.y0 + 8 - top; y < body.y0 + 12 - top; y++) value.fill(1, y * width + plate.x0 - left - 10, y * width + plate.x1 - left);
+  const soft = blur({ width, height, value }, 9).value;
   return { width, height, left, top, dots: Uint8Array.from(soft, (v, i) => (v * .85 > 1 - limit(left + i % width, top + Math.floor(i / width)) ? INK : 0)) };
 }
 

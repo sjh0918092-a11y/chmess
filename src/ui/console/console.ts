@@ -7,7 +7,7 @@ import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
 import type { Box, Painter } from '../side/paint';
 import { loadWords, mark, materials, show } from '../side/side';
-import { FLANK, LETTERS, TAG_RISE, castShadow, lay, layPart, paintBody, paintKey, paintTag, rails, type Key, type Layer, type Look, type Shadow } from './parts';
+import { FLANK, LETTERS, TAG_RISE, castShadow, lay, layPart, paintBody, paintKey, paintTag, rails, type Key, type Layer, type Look } from './parts';
 
 /** 막대가 들어오는 시간, 콘솔이 뒤따라 떠나는 때, 다 나가는 시간(초) */
 const RAIL_TIME = .2, FOLLOW = .13, LEAVE = .3;
@@ -40,13 +40,12 @@ export interface ConsoleOptions {
   onCancel(): void;
 }
 
-interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Shadow; face: Painter & { left: number; top: number }; /** 버튼을 놓기 전의 그림 */ bare: { dots: Uint8Array; tones: Uint8Array }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
+interface Scene { grid: Grid; body: Box; rail: Layer; shadow: Layer; face: Painter & { left: number; top: number }; /** 버튼을 놓기 전의 그림 */ bare: { dots: Uint8Array; tones: Uint8Array }; links: Sprite[]; wheels: number[]; out: Layer; looks: string[]; far: number; railFar: number }
 
 export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: ConsoleOptions): Console {
   const canvas = h('canvas', { class: 'console-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
-  const shadow = h('canvas', { class: 'console-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const shade = h('div', { class: 'console-dim' });
-  const el = h('div', { class: `console from-${from}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1', hidden: true }, shade, shadow, canvas, keys);
+  const el = h('div', { class: `console from-${from}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1', hidden: true }, shade, canvas, keys);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)'), sign = from === 'top' ? -1 : 1;
   keys.classList.add('console-keys');
   let scene: Scene | null = null, state: 'shut' | 'opening' | 'open' | 'leaving' = 'shut', disposed = false, request = 0, dirty = false;
@@ -80,18 +79,8 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       far: sign * (from === 'top' ? body.y1 + 50 : grid.height - body.y0 + rise + 40), railFar: sign * (from === 'top' ? rack.top + rack.height + 8 : grid.height - rack.top + 8),
     };
     Object.assign(canvas.style, { width: `${width * grid.dot}px`, height: `${grid.height * grid.dot}px`, left: `${grid.left + (x0 - FLANK) * grid.dot}px`, top: `${grid.top}px` });
-    layShadow(scene);
     if (state === 'opening' && !began) { rail = scene.railFar; slide = scene.far; start = { rail, slide }; }
     dirty = true; schedule();
-  }
-
-  /** 그림자는 콘솔 밑의 캔버스에 한 번만 깔아 두고, 콘솔을 따라 옮기기만 한다 */
-  function layShadow({ grid, shadow: { width, height, left, top, alpha } }: Scene) {
-    shadow.width = width; shadow.height = height;
-    const context = shadow.getContext('2d')!, image = context.createImageData(width, height);
-    for (let i = 0; i < alpha.length; i++) image.data.set([16, 21, 15, alpha[i]], i * 4); // 먹색 #10150f
-    context.putImageData(image, 0, 0);
-    Object.assign(shadow.style, { width: `${width * grid.dot}px`, height: `${height * grid.dot}px`, left: `${grid.left + left * grid.dot}px`, top: `${grid.top + top * grid.dot}px` });
   }
 
   /** 버튼과 그 그림자를 지운다. 그림자는 겹쳐 그리면 자꾸 짙어진다 */
@@ -120,12 +109,11 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   function draw(s: Scene) {
     const { out, body, wheels, rail: rack } = s, dy = Math.round(slide), ry = Math.round(rail), center = (w: number) => body.y0 + w + dy;
     out.dots.fill(0); out.tones!.fill(0);
-    lay(out, rack, ry); lay(out, s.face, dy);
+    lay(out, s.shadow, dy); lay(out, rack, ry); lay(out, s.face, dy);
     s.links.forEach((bar) => { for (const x of [body.x0, body.x1]) layPart(out, bar, x - 11, Math.round((center(wheels[0]) + center(wheels[1]) - bar.height) / 2) + PAD, rack, ry); });
     // 막대도 움직이므로, 톱니는 막대에 대해 간 만큼 돈다
     for (const w of wheels) { const y = center(w); layPart(out, wheel(wheelTurn('left', y - ry)), body.x0 - 50, y - 50, rack, ry); layPart(out, wheel(wheelTurn('right', y - ry)), body.x1 - 50, y - 50, rack, ry); }
     show(canvas, out);
-    shadow.style.transform = `translateY(${dy * s.grid.dot}px)`;
     keys.style.transform = `translateY(${dy * s.grid.dot}px)`;
     shade.style.opacity = String(dim * Math.min(1, Math.max(0, 1 - slide / s.far)));
   }

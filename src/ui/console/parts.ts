@@ -18,9 +18,6 @@ export interface Key { box: Box; round: boolean; words: string; look: Look }
 /** 왼쪽 위가 (left, top)인 점 그림 */
 export interface Layer { width: number; height: number; left: number; top: number; dots: Uint8Array; /** 종이의 톤. 콘솔의 쇠는 점 그대로 둔다 */ tones?: Uint8Array }
 
-/** 콘솔 뒤의 그림자. 왼쪽 위가 (left, top)인 점마다의 농도 */
-export interface Shadow { width: number; height: number; left: number; top: number; alpha: Uint8ClampedArray }
-
 /** 막대 두 줄. 콘솔이 드나드는 쪽 화면 끝에서 콘솔을 조금 지난 곳까지 뻗는다 */
 export function rails(body: Box, from: 'top' | 'bottom', screenHeight: number): Layer {
   const y0 = from === 'top' ? -2 : body.y0 - REST, y1 = from === 'top' ? Math.min(screenHeight + 2, body.y1 + REST + 10) : screenHeight + 2;
@@ -100,22 +97,15 @@ export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: 
   letter(p, words, cx, cy, small ? LETTERS.small : LETTERS.bar, small ? 12 : 15, lit ? INK : LIGHT);
 }
 
-/** 콘솔이 뒤에 드리우는 부드러운 그림자. 판과 맞닿는 위쪽으로도 번져 콘솔이 판 앞에 떠 보이고, 빛을 등진 왼쪽 아래가 더 짙다.
- * 점으로 찍으면 드나들 때 점이 판 위를 훑어 어수선하므로 매끄러운 농도(alpha, 0~255)로 깐다. plate는 위로 튀어나온 안내판이다 */
-export function castShadow(body: Box, plate: Box | null = null): Shadow {
-  const left = body.x0 - FLANK, top = body.y0 - 64, width = body.x1 - body.x0 + FLANK * 2, height = body.y1 - top + 40;
-  const cast = (grow: number, dx: number, dy: number, soft: number) => {
-    const value = new Float32Array(width * height), gears = 48; // 톱니까지 콘솔의 몸으로 친다
-    const block = (b: Box, side: number) => {
-      const x0 = Math.max(0, b.x0 - side - grow + dx - left), x1 = Math.min(width, b.x1 + side + grow + dx - left);
-      for (let y = Math.max(0, b.y0 - grow + dy - top); y < Math.min(height, b.y1 + grow + dy - top); y++) value.fill(1, y * width + x0, y * width + x1);
-    };
-    block({ ...body, y0: body.y0 + 14 }, gears); block(body, 0);
-    if (plate) block(plate, 0);
-    return blur({ width, height, value }, soft).value;
-  };
-  const wide = cast(8, -5, 2, 13), near = cast(2, -4, 4, 4);
-  return { width, height, left, top, alpha: Uint8ClampedArray.from(wide, (v, i) => 255 * (1 - (1 - .72 * v) * (1 - .6 * near[i]))) };
+/** 콘솔이 뒤에 드리우는 그림자. 판과 맞닿는 위쪽으로는 구분이 갈 만큼만 옅고 좁게 번진다. 넓거나 짙으면 드나들 때 점이 판을 훑어 어수선하다. plate는 위로 튀어나온 안내판이다 */
+export function castShadow(body: Box, plate: Box | null = null): Layer {
+  const left = body.x0 - FLANK, top = body.y0 - 50, width = body.x1 - body.x0 + FLANK * 2, height = body.y1 - top + 40, value = new Float32Array(width * height);
+  const block = (x0: number, y0: number, x1: number, y1: number) => { for (let y = y0 - top; y < y1 - top; y++) value.fill(1, y * width + x0 - left, y * width + x1 - left); };
+  block(body.x0 - 42, body.y0 + 12, body.x1 + 18, body.y1 + 12); // 톱니까지 콘솔의 몸으로 친다
+  block(body.x0 - 6, body.y0 - 2, body.x1 + 2, body.y1);
+  if (plate) block(plate.x0 - 6, plate.y0 - 2, plate.x1 + 2, body.y0);
+  const soft = blur({ width, height, value }, 5).value;
+  return { width, height, left, top, dots: Uint8Array.from(soft, (v, i) => (v * .85 > 1 - limit(left + i % width, top + Math.floor(i / width)) ? INK : 0)) };
 }
 
 /** from을 dy만큼 밀어 to에 겹친다 */

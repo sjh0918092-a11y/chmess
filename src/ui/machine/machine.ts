@@ -92,8 +92,8 @@ ${NOISE}
 const vec3 LIGHT = vec3(.747, .336, .579);
 void main() {
   vec4 t = texture(part, uv); float a = mix(t.a, 1., wall); vec3 n = vec3(0, 0, 1);
-  vec2 e = min(gl_FragCoord.xy - pit.xy, pit.zw - gl_FragCoord.xy); float inside = min(e.x, e.y); // 철판이 있던 자리(pit)
-  if (within != 0.) { float s = smoothstep(0., ${PIT_EDGE}., inside); a *= within > 0. ? s : 1. - s; } // 그 안에만, 또는 밖에만 보인다. 경계에서는 스러진다
+  vec2 e = min(gl_FragCoord.xy - pit.xy, pit.zw - gl_FragCoord.xy);
+  if (within != 0.) { float s = smoothstep(0., ${PIT_EDGE}., min(e.x, e.y)); a *= within > 0. ? s : 1. - s; } // 철판 뒤(pit)에만, 또는 밖에만 보인다. 경계에서는 스러진다
   if (wall < .5) {
     vec2 g = vec2(texture(part, uv + vec2(texel.x, 0)).r - texture(part, uv - vec2(texel.x, 0)).r + texture(part, uv + vec2(texel.x, 0)).g - texture(part, uv - vec2(texel.x, 0)).g,
       texture(part, uv + vec2(0, texel.y)).r - texture(part, uv - vec2(0, texel.y)).r + texture(part, uv + vec2(0, texel.y)).g - texture(part, uv - vec2(0, texel.y)).g);
@@ -106,7 +106,6 @@ void main() {
     vec4 up = above.x > 0. ? texture(cover, here + d * above.x * k) : vec4(0);
     shadow = max(shadow, max(up.r, up.g));
     if (above.y > 0.) shadow = max(shadow, texture(cover, here + d * above.y * k).b);
-    if (above.y > 0. && inside < 0.) shadow = max(shadow, texture(front, here + d * above.y * k).r); // 치운 톱니도 철판 밖에는 그림자를 그대로 남긴다
     if (above.z > 0.) shadow = max(shadow, texture(cover, here + d * above.z * k).a);
   }
   // 철판 장치의 그림자는 물건에 닿은 곳에서 시작해 멀어질수록 옅어진다. 뒤와는 이것으로만 떨어져 보인다
@@ -348,11 +347,11 @@ export function createMachine(): Machine | null {
   }
   function layers(p: Program, layer: (name: 'deep' | 'back' | 'middle' | 'steel' | 'bright' | 'even' | 'odd', draw: () => void) => void, grain: (i: number, size: number) => void) {
     // 깊은 겹은 뒤 톱니의 배치를 화면 가운데로 줄인 것이라 저희끼리 물려 있다
-    if (covers) layer('deep', () => MIDDLE.forEach(([z, x, y, phase, w], i) => {
+    layer('deep', () => MIDDLE.forEach(([z, x, y, phase, w], i) => {
       grain(i + 500, z * .06); put(p, made.wheels.get(z)!, -ORIGIN[0] + (x + ORIGIN[0]) * DEEP_SCALE, ORIGIN[1] + (y - ORIGIN[1]) * DEEP_SCALE, phase + w * clock, DEEP_SCALE);
     }));
     layer('back', () => BACK.forEach(([z, x, y, phase, w], i) => { grain(i + 300, z * .1); put(p, made.wheels.get(z)!, x, y, phase + w * clock, BACK_SCALE); }));
-    layer('middle', () => MIDDLE.forEach(([z, x, y, phase, w], i) => { if (covers && hidden(z, x, y)) return; grain(i + 100, z * .06); put(p, made.wheels.get(z)!, x, y, phase + w * clock); }));
+    layer('middle', () => MIDDLE.forEach(([z, x, y, phase, w], i) => { if (hidden(z, x, y)) return; grain(i + 100, z * .06); put(p, made.wheels.get(z)!, x, y, phase + w * clock); }));
     const [, cx, cy, , cw] = MIDDLE[CRANK_WHEEL], arm = crank(cw * clock), [, ex, ey, , ew] = MIDDLE[ESCAPE_WHEEL];
     layer('middle', () => { grain(50, 1.6); made.guides.forEach((g) => put(p, g, cx, cy, 0)); });
     layer('bright', () => { grain(51, .6); put(p, made.piston, cx + arm.piston, cy, 0); });
@@ -397,12 +396,8 @@ export function createMachine(): Machine | null {
     p.use(); gl!.uniform1i(p.at('part'), 0); gl!.uniform2f(p.at('screen'), ...screen);
     layers(p, (name, draw) => { gl!.colorMask(name === 'even', name === 'odd', name === 'middle' || name === 'steel' || name === 'bright', name === 'back'); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
-    // 장치가 덮는 자리: r=치운 톱니, g=크라운 톱니, b=굴대와 피니언과 받침
+    // 장치가 덮는 자리: g=크라운 톱니, b=굴대와 피니언과 받침
     into(made.front); gl!.clear(gl!.COLOR_BUFFER_BIT);
-    if (covers) {
-      p.use(); gl!.colorMask(true, false, false, false);
-      for (const [z, x, y, phase, w] of MIDDLE) if (hidden(z, x, y)) put(p, made.wheels.get(z)!, x, y, phase + w * clock);
-    }
     made.axle.use(); gl!.uniform2f(made.axle.at('screen'), ...screen); gl!.uniform1f(made.axle.at('flat_'), 1);
     drive(made.cover, made.axle, (name, draw) => { gl!.colorMask(false, name === 'wheel', name === 'rod', false); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
@@ -424,7 +419,7 @@ export function createMachine(): Machine | null {
     gl!.uniform4f(p.at('pit'), px(left), py(bottom), px(right), py(top));
     const look = { deep: [.13, 1.0, .7], back: [.12, .78, .46], middle: [.30, .36, 0], steel: [.85, .1, 0], bright: [.74, .08, 0], even: [.62, 0, 0], odd: [.62, 0, 0] } as const;
     const under = { deep: 1.4, back: 1.0, middle: .6, steel: .34, bright: .32, even: .24, odd: .24 } as const;
-    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); gl!.uniform1f(p.at('within'), !covers ? 0 : name === 'deep' ? 1 : name === 'back' ? -1 : 0); gl!.uniform2f(p.at('over'), under[name], under[name]); draw(); }, grain);
+    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); gl!.uniform1f(p.at('within'), name === 'deep' ? 1 : name === 'back' ? -1 : 0); gl!.uniform2f(p.at('over'), under[name], under[name]); draw(); }, grain);
     gl!.uniform1f(p.at('within'), 0); gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('albedo'), look.even[0]);
     made.axle.use(); gl!.uniform1f(made.axle.at('flat_'), 0); gl!.uniform1f(made.axle.at('albedo'), look.even[0]);
     drive(p, made.axle, (name, draw) => { if (name === 'wheel') gl!.uniform2f(p.at('over'), 0, PINION); else { p.use(); gl!.uniform2f(p.at('over'), 0, 0); } draw(); }, (to, i, size) => gl!.uniform4f(to.at('seed'), i, 3.2 / size, 1 / width, 1 / height));
@@ -501,7 +496,7 @@ export function createMachine(): Machine | null {
     if (light) {
       const before = covers;
       covers = light.covers();
-      if (covers || before) shapesDirty = lightDirty = true;
+      if (covers || before) lightDirty = true;
       if (shapesDirty) drawShapes();
       if (shapesDirty || lightDirty) drawDots();
       shapesDirty = lightDirty = false;

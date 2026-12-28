@@ -15,15 +15,9 @@ export function tradeAt(t: number, down: number, rest: number, from: number, to:
 }
 
 // ---------- 테이프 갈기 ----------
-/** 앞 테이프가 빨려 들어간 정도(0~1). k는 지난 시간의 비율이다. 천천히 끌리다가 끝에서 훅 사라진다 */
-export const pullAt = (k: number) => Math.min(1, Math.max(0, k)) ** 2.4;
-/** 새 테이프가 튀어나오는 동안과, 그 뒤 떨림 한 번(위에서 아래까지)의 길이(ms), 떨림의 수와 한 번마다 줄어드는 정도 */
-const SPRING = { out: 110, sway: 55, count: 3, fade: .42 } as const;
-export const PING_MS = SPRING.out + SPRING.sway * SPRING.count;
-/** 새 테이프가 제자리에서 내려가 있는 거리. distance 아래에서 단숨에 튀어나와 bounce만큼 지나쳤다가 떨며 멎는다 */
-export function pingAt(ms: number, distance: number, bounce: number): number {
-  if (ms >= PING_MS) return 0;
-  if (ms < SPRING.out) { const k = Math.max(0, ms) / SPRING.out; return distance - (distance + bounce) * (1 - (1 - k) ** 2); }
-  const u = (ms - SPRING.out) / SPRING.sway;
-  return -bounce * Math.cos(Math.PI * u) * SPRING.fade ** u;
-}
+/** 앞 테이프가 들어간 정도(0~1). k는 지난 시간의 비율이다. 천천히 움직이기 시작해 천천히 멎는다 */
+export const pullAt = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+/** 새 테이프가 나오는 시간(ms) */
+export const PUSH_MS = 200;
+/** 새 테이프가 나온 정도(0~1). 단숨에 밀려 나와 그 자리에 멎는다. 지나치거나 떨면 가벼워 보인다 */
+export const pushAt = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2;

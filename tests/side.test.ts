@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CLEAR, DISC, KEY_DEPTH, LABEL, LIGHT, LIT, PAPER, PLUNGE, SINK, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
-import { PING_MS, TRADE, pingAt, pullAt, tradeAt } from '../src/ui/side/trade';
+import { TRADE, pullAt, pushAt, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
 const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), rules: flat(374, 608, .77), tape: flat(374, 608, .77) };
@@ -95,11 +95,8 @@ test('수순 위의 단추 — 고른 빠르기로 들어가 바닥에 머물다
   equal(at(down + rest + up + 1), -1);
 });
 
-test('수순 테이프 — 앞 종이는 점점 빨라지며 다 들어가고, 새 종이는 단숨에 튀어나와 지나쳤다가 떨며 멎는다', () => {
-  equal(pullAt(0), 0); equal(pullAt(1), 1);
-  for (let k = .1; k < .85; k += .1) ok(pullAt(k + .1) - pullAt(k) > pullAt(k) - pullAt(k - .1));
-  equal(pingAt(0, 300, 12), 300); equal(pingAt(PING_MS, 300, 12), 0);
-  const seen = Array.from({ length: PING_MS + 1 }, (_, t) => pingAt(t, 300, 12));
-  ok(Math.min(...seen) >= -12 && Math.min(...seen) < -11, '제자리를 지나친다');
-  ok(Math.abs(seen[PING_MS - 1]) < 2, '떨림이 잦아든 채로 멎는다');
+test('수순 테이프 — 앞 종이는 다 들어가고, 새 종이는 처음이 가장 빠르며 제자리를 지나치지 않는다', () => {
+  equal(pullAt(0), 0); equal(pullAt(1), 1); equal(pushAt(0), 0); equal(pushAt(1), 1);
+  for (let k = 0; k < .95; k += .05) ok(pullAt(k + .05) > pullAt(k) && pushAt(k + .05) > pushAt(k) && pushAt(k) <= 1);
+  ok(pushAt(.1) > pushAt(1) - pushAt(.9));
 });

@@ -6,12 +6,13 @@
 //
 //   1 톱니의 그림자 재료(겹마다 어디를 덮는지) → 2 빛을 받은 회색 그림 → 3 막대와 틀 → 4 앞 고리의 틈 → 5 점무늬
 import { h } from '../dom';
-import { PINION, PINION_TEETH, SHAFT, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle } from './drive';
+import { ADDENDUM, DEDENDUM, PINION, PINION_TEETH, PRESSURE, THICK, crown, crownBand, relief } from './crown';
+import { SHAFT, WHEEL_TEETH, placeDrive, shaftAngle, wheelAngle } from './drive';
 import { BACK, MIDDLE, RING } from './layout';
 import { CALM, createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, FRAME, M, TAB_MS, TICK_MS, TRAVEL,
-  anchorOutline, bearingOutline, anchorTilt, crank, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
+  anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
   rodOutline, tabEase, tickEase, type Outline,
 } from './shapes';
 
@@ -76,7 +77,7 @@ void main() { color = vec4(texture(part, uv).a); }`;
 /** 2·3. 오른쪽 위에서 빛을 받은 부품. above는 위 겹이 이 겹에 그림자를 드리우는 거리(고리, 중간, 맨 뒤) */
 const SHADE = `#version 300 es
 precision highp float; in vec2 local; in vec2 uv;
-uniform sampler2D part, cover, front; uniform vec4 place, seed; uniform vec2 screen, texel; uniform float albedo, wall, over; uniform vec3 above;
+uniform sampler2D part, cover, front; uniform vec4 place, seed; uniform vec2 screen, texel; uniform float albedo, wall; uniform vec2 over; uniform vec3 above;
 out vec4 color;
 ${NOISE}
 const vec3 LIGHT = vec3(.747, .336, .579);
@@ -95,7 +96,8 @@ void main() {
     shadow = max(shadow, max(up.r, up.g));
     if (above.y > 0.) shadow = max(shadow, texture(cover, here + d * above.y * k).b);
     if (above.z > 0.) shadow = max(shadow, texture(cover, here + d * above.z * k).a);
-    if (over > 0.) { vec4 f = texture(front, here + d * over * k); shadow = max(shadow, max(f.g, f.b)); }
+    if (over.x > 0.) shadow = max(shadow, texture(front, here + d * over.x * k).g);
+    if (over.y > 0.) shadow = max(shadow, texture(front, here + d * over.y * k).b);
   }
   float grain = clamp((fbm(local * place.w * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
   float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - shadow));
@@ -104,17 +106,19 @@ void main() {
 /** 옆에서 본 굴대와 피니언. 앞에서부터 짚어 들어가 처음 닿는 면에 다른 부품과 같은 빛을 준다. rod는 (피치 반지름, 잇수), 잇수가 0이면 홈이 파인 굴대다 */
 const ROD = `#version 300 es
 precision highp float; in vec2 local;
-uniform sampler2D front; uniform vec4 box, seed; uniform vec2 screen, rod; uniform float albedo, turn, flat_; out vec4 color;
+uniform vec4 box, seed; uniform vec2 rod; uniform float albedo, turn, flat_; out vec4 color;
 ${NOISE}
-const vec3 LIGHT = vec3(.747, .336, .579); const float PI = 3.14159265, M = ${M.toFixed(3)};
+const vec3 LIGHT = vec3(.747, .336, .579); const float PI = 3.14159265, M = ${M.toFixed(3)}, PRESSURE = ${PRESSURE.toFixed(6)};
+float involute(float a) { return tan(a) - a; }
 float solid(vec2 p) { // p는 (위, 앞). 안쪽이 음수
   float r = length(p), a = atan(p.x, p.y) - turn;
   if (rod.y < .5) { float d = mod(a + PI / 2., PI) - PI / 2.; return max(r - rod.x, min(.022 - abs(d) * r, r - rod.x + .035)); }
-  float half_ = PI / rod.y, d = mod(a + half_, 2. * half_) - half_, h = (r - rod.x) / M;
-  return min(r - rod.x + 1.2 * M, max(r - rod.x - .95 * M, (abs(d) - half_ * (.47 - .25 * h)) * r));
+  float half_ = PI / rod.y, d = mod(a + half_, 2. * half_) - half_;
+  float wide = half_ * ${THICK} + involute(PRESSURE) - involute(acos(min(1., rod.x * cos(PRESSURE) / r))); // crown.ts의 half와 같은 이
+  return min(r - rod.x + ${DEDENDUM} * M, max(r - rod.x - ${ADDENDUM} * M, (abs(d) - wide) * r));
 }
 void main() {
-  float R = rod.x + (rod.y < .5 ? 0. : .95 * M), z = sqrt(max(0., R * R - local.y * local.y)), hit = 0.;
+  float R = rod.x + (rod.y < .5 ? 0. : ${ADDENDUM} * M), z = sqrt(max(0., R * R - local.y * local.y)), hit = 0.;
   if (abs(local.y) >= R) discard;
   for (int i = 0; i < 48; i++) { if (solid(vec2(local.y, z)) <= .001) { hit = 1.; break; } z -= R / 48.; if (z < 0.) break; }
   if (hit < .5) discard;
@@ -125,8 +129,6 @@ void main() {
   vec3 n = normalize(vec3(end * .8, g));
   float shadow = 0.;
   for (float k = 1.; k < 9.; k++) if (solid(p + LIGHT.yz * k * .018) < -.002) shadow = 1.;
-  vec2 here = gl_FragCoord.xy * seed.zw, d = LIGHT.xy / LIGHT.z * screen * .5;
-  for (float k = .4; k < 1.05; k += .2) shadow = max(shadow, texture(front, here + d * .16 * k).g);
   float round_ = atan(p.x, p.y) - turn;
   float grain = clamp((fbm(vec2(local.x, round_ * rod.x) * seed.y + seed.x * 17.3) - .5) * 2.3 + .47, 0., 1.);
   float lit = albedo * mix(.45, 1., grain) * (.05 + .955 * max(0., dot(n, LIGHT)) * (1. - .85 * shadow));
@@ -142,9 +144,9 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(cover, p, 0), d = texelFetch(slider, p, 0);
   float bar = step(.45, d.a) * device, beside = step(.45, near(slider, p, vec4(0, 0, 0, 1))) * device;
   float even = step(.45, c.r) * (1. - step(.45, near(cover, p, vec4(0, 1, 0, 0)))) * (1. - beside), odd = step(.45, c.g) * (1. - beside);
-  // 장치는 고리 앞에 있다. 장치끼리는 큰 톱니가 맨 앞이다
-  vec4 f = step(.45, texelFetch(front, p, 0)); float free = 1. - step(.45, near(front, p, vec4(1, 1, 1, 0))), wheel = 1. - step(.45, near(front, p, vec4(0, 1, 0, 0)));
-  color = vec4(max(even, odd) * free, bar, d.r, max(f.g, f.b * wheel) * (1. - beside));
+  // 장치는 고리 앞에 있다. 장치끼리는 굴대와 피니언이 크라운 톱니 앞이다
+  vec4 f = step(.45, texelFetch(front, p, 0)); float free = 1. - step(.45, near(front, p, vec4(1, 1, 1, 0))), behind = 1. - step(.45, near(front, p, vec4(0, 0, 1, 0)));
+  color = vec4(max(even, odd) * free, bar, d.r, max(f.b, f.g * behind) * (1. - beside));
 }`;
 /** 5. 빛과 점무늬. 좌표 q는 시안(1920×1080)의 픽셀이다 */
 const DOTS = `#version 300 es
@@ -181,8 +183,8 @@ void main() {
 
 interface Part { texture: WebGLTexture; box: [number, number, number, number]; texel: [number, number] }
 
-/** 윤곽을 그려 높이 그림을 만든다. r=깎인 모서리, g=가운데 테의 모서리, a=덮는 자리 */
-function bake(plate: Outline, hub: Outline | null): { pixels: Uint8Array; width: number; height: number; box: Part['box'] } {
+/** 윤곽을 그려 높이 그림을 만든다. r=깎인 모서리, g=가운데 테의 모서리, a=덮는 자리. carve를 주면 그 자리(x, y)의 높이(0~1)만큼 깎고, 0이면 뚫는다 */
+function bake(plate: Outline, hub: Outline | null, carve?: (x: number, y: number) => number): { pixels: Uint8Array; width: number; height: number; box: Part['box'] } {
   const pad = .05, xs = plate[0].map((p) => p[0]), ys = plate[0].map((p) => p[1]);
   const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
   const width = Math.ceil((Math.max(...xs) + pad - x0) * RESOLUTION), height = Math.ceil((Math.max(...ys) + pad - y0) * RESOLUTION);
@@ -205,7 +207,11 @@ function bake(plate: Outline, hub: Outline | null): { pixels: Uint8Array; width:
     }
     return a;
   };
-  const cover = draw(plate), bevel = soften(cover), rim = hub ? soften(draw(hub)) : null;
+  const cover = draw(plate), carved = carve && cover.map((v, i) => (v ? carve(x0 + (i % width + .5) / RESOLUTION, y0 + (Math.floor(i / width) + .5) / RESOLUTION) : 0));
+  if (carved) for (let i = 0; i < cover.length; i++) if (!carved[i]) cover[i] = 0;
+  const bevel = soften(cover);
+  if (carved) for (let i = 0; i < bevel.length; i++) bevel[i] *= carved[i];
+  const rim = hub ? soften(draw(hub)) : null;
   const pixels = new Uint8Array(width * height * 4);
   for (let i = 0; i < cover.length; i++) { pixels[i * 4] = bevel[i]; if (rim) pixels[i * 4 + 1] = rim[i]; pixels[i * 4 + 3] = cover[i]; }
   return { pixels, width, height, box: [x0, y0, x0 + width / RESOLUTION, y0 + height / RESOLUTION] };
@@ -241,8 +247,8 @@ export function createMachine(): Machine | null {
     gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl!.STATIC_DRAW);
     gl!.enableVertexAttribArray(0); gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
     gl!.pixelStorei(gl!.UNPACK_ALIGNMENT, 1);
-    const part = (plate: Outline, hub: Outline | null = null): Part => {
-      const { pixels, width, height, box } = bake(plate, hub), texture = gl!.createTexture()!;
+    const part = (plate: Outline, hub: Outline | null = null, carve?: (x: number, y: number) => number): Part => {
+      const { pixels, width, height, box } = bake(plate, hub, carve), texture = gl!.createTexture()!;
       gl!.bindTexture(gl!.TEXTURE_2D, texture);
       gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, pixels);
       gl!.generateMipmap(gl!.TEXTURE_2D);
@@ -256,9 +262,14 @@ export function createMachine(): Machine | null {
       for (const [z] of list) if (!made.has(z)) { const g = gear(z, ring); made.set(z, part(g.plate, g.hub)); }
       return made;
     };
+    /** 살과 가운데 테는 고리의 톱니와 같고, 둘레에 깎은 이가 서 있다 */
+    const crowned = (teeth: number) => {
+      const { plate, hub } = gear(teeth, true), surface = crown(teeth);
+      return part([circle(crownBand(teeth).outer, 160), ...plate.slice(1)], hub, (x, y) => relief(surface(Math.hypot(x, y), Math.atan2(y, x))));
+    };
     return {
       cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), axle: program(VERTEX, ROD), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
-      ring: kinds([...RING, ...Object.values(WHEEL_TEETH).map((z) => [z])], true), bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
+      ring: kinds(RING, true), crowns: { [-1]: crowned(WHEEL_TEETH[-1]), 1: crowned(WHEEL_TEETH[1]) }, bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
       rack: part(rackOutline()), frame: part(frameOutline()), rod: part(rodOutline()), piston: part(pistonOutline()),
       guides: [part(guideOutline(1)), part(guideOutline(-1))], escape: part(escapeOutline()), anchor: part(anchorOutline()),
       covered: target(), front: target(), toned: target(), slider: target(), gapped: target(),
@@ -335,15 +346,15 @@ export function createMachine(): Machine | null {
       gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), shaftAngle(tab));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     };
+    plate.use();
+    layer('wheel', () => sides.forEach((d, i) => { grain(plate, 410 + i, d.teeth * .06); put(plate, made.crowns[d.side], d.wheel, y, wheelAngle(d, tab)); }));
     layer('rod', () => {
       rod.use();
-      grain(rod, 400, 1.2); bar(sides[0].wheel, sides[1].wheel, SHAFT, 0);
+      grain(rod, 400, 1.2); bar(sides[0].pinion[0] - .05, sides[1].pinion[1] + .05, SHAFT, 0);
       sides.forEach((d, i) => { grain(rod, 401 + i, 1); bar(...d.pinion, PINION, PINION_TEETH); });
       plate.use();
       sides.forEach((d, i) => { grain(plate, 404 + i, .8); put(plate, made.bearing, d.bearing, y, 0); });
     });
-    plate.use();
-    layer('wheel', () => sides.forEach((d, i) => { grain(plate, 410 + i, d.teeth * .06); put(plate, made.ring.get(d.teeth)!, d.wheel, y, wheelAngle(d, tab)); }));
   }
 
   function drawShapes() {
@@ -356,9 +367,8 @@ export function createMachine(): Machine | null {
     p.use(); gl!.uniform1i(p.at('part'), 0); gl!.uniform2f(p.at('screen'), ...screen);
     layers(p, (name, draw) => { gl!.colorMask(name === 'even', name === 'odd', name === 'middle' || name === 'steel' || name === 'bright', name === 'back'); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
-    // 장치가 덮는 자리: g=큰 톱니, b=굴대와 피니언과 받침
+    // 장치가 덮는 자리: g=크라운 톱니, b=굴대와 피니언과 받침
     into(made.front); gl!.clear(gl!.COLOR_BUFFER_BIT);
-    bind(2, made.covered.texture); // 지난 장면에 물려 둔 front를 뗀다. 쓰는 그림을 물린 채로는 WebGL이 그리지 않는다
     made.axle.use(); gl!.uniform2f(made.axle.at('screen'), ...screen); gl!.uniform1f(made.axle.at('flat_'), 1);
     drive(made.cover, made.axle, (name, draw) => { gl!.colorMask(false, name === 'wheel', name === 'rod', false); draw(); }, () => {});
     gl!.colorMask(true, true, true, true);
@@ -366,7 +376,7 @@ export function createMachine(): Machine | null {
     const shade = (t: Target) => {
       into(t);
       p = made.shade; p.use();
-      gl!.uniform1i(p.at('part'), 0); gl!.uniform1i(p.at('cover'), 1); bind(1, made.covered.texture); gl!.uniform1i(p.at('front'), 2); bind(2, made.front.texture); gl!.uniform1f(p.at('over'), 0);
+      gl!.uniform1i(p.at('part'), 0); gl!.uniform1i(p.at('cover'), 1); bind(1, made.covered.texture); gl!.uniform1i(p.at('front'), 2); bind(2, made.front.texture); gl!.uniform2f(p.at('over'), 0, 0);
       gl!.uniform2f(p.at('screen'), ...screen); gl!.uniform1f(p.at('wall'), 0);
       gl!.blendEquation(gl!.FUNC_ADD); gl!.blendFuncSeparate(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA, gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
     };
@@ -378,10 +388,10 @@ export function createMachine(): Machine | null {
     gl!.uniform1f(p.at('wall'), 0);
     const look = { back: [.12, .78, .46], middle: [.30, .36, 0], steel: [.85, .1, 0], bright: [.74, .08, 0], even: [.62, 0, 0], odd: [.62, 0, 0] } as const;
     const under = { back: 1.0, middle: .6, steel: .34, bright: .32, even: .24, odd: .24 } as const;
-    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); gl!.uniform1f(p.at('over'), under[name]); draw(); }, grain);
-    gl!.uniform1f(p.at('over'), 0); gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('albedo'), look.even[0]);
-    made.axle.use(); gl!.uniform1i(made.axle.at('front'), 2); gl!.uniform1f(made.axle.at('flat_'), 0); gl!.uniform1f(made.axle.at('albedo'), look.even[0]);
-    drive(p, made.axle, (_, draw) => draw(), (to, i, size) => gl!.uniform4f(to.at('seed'), i, 3.2 / size, 1 / width, 1 / height));
+    layers(p, (name, draw) => { gl!.uniform1f(p.at('albedo'), look[name][0]); gl!.uniform3f(p.at('above'), look[name][1], look[name][2], 0); gl!.uniform2f(p.at('over'), under[name], under[name]); draw(); }, grain);
+    gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('albedo'), look.even[0]);
+    made.axle.use(); gl!.uniform1f(made.axle.at('flat_'), 0); gl!.uniform1f(made.axle.at('albedo'), look.even[0]);
+    drive(p, made.axle, (name, draw) => { if (name === 'wheel') gl!.uniform2f(p.at('over'), 0, PINION); else { p.use(); gl!.uniform2f(p.at('over'), 0, 0); } draw(); }, (to, i, size) => gl!.uniform4f(to.at('seed'), i, 3.2 / size, 1 / width, 1 / height));
 
     shade(made.slider);
     gl!.clear(gl!.COLOR_BUFFER_BIT);

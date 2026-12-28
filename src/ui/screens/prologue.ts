@@ -9,7 +9,6 @@ import { h } from '../dom';
 import { openEyes } from '../eyelids';
 import { createVirtualScreen } from '../virtualScreen';
 import { createWingedHeart } from '../wingedHeart';
-import { continueTarget } from './title';
 
 const TYPE_MS = 35;
 /** 마지막 글 다음의 장면 [악마가 보이는가, 지속 시간(ms)]. 번쩍임은 두 번뿐이다(광과민성 배려). */
@@ -86,7 +85,7 @@ export function prologueScreen(): Screen {
   function finish() {
     progress.markPrologueSeen();
     openEyes(); // 감은 상태에서 시작하므로 화면이 바뀌는 것은 보이지 않는다
-    go('level-' + continueTarget());
+    go('run');
   }
 
   /** 글자가 나오는 중이면 먼저 문장을 다 보여 주고, 아니면 다음 줄로 */

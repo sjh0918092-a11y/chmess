@@ -1,6 +1,7 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { ui } from '../../content/ko/ui';
+import { run } from '../../run/run';
 import { progress } from '../../store/progress';
 import { h } from '../dom';
 
@@ -11,7 +12,7 @@ export function optionsScreen(): Screen {
     else if (stage === 'confirm') resetArea.replaceChildren(
       h('p', {}, ui.resetConfirm),
       h('div', { class: 'row' },
-        h('button', { class: 'btn danger', onclick: () => { progress.reset(); renderReset('done'); } }, ui.resetDo),
+        h('button', { class: 'btn danger', onclick: () => { progress.reset(); run.reset(); renderReset('done'); } }, ui.resetDo),
         h('button', { class: 'btn', onclick: () => renderReset('idle') }, ui.cancel)),
     );
     else resetArea.replaceChildren(h('p', { class: 'fine' }, ui.resetDone));

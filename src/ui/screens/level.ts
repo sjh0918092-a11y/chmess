@@ -11,7 +11,6 @@ import { music } from '../music';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
-import { levelTexts } from '../../content/ko/levels';
 import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
 import { createSides } from '../side/side';
@@ -22,9 +21,12 @@ import { createFlip } from '../flip';
 import { ui } from '../../content/ko/ui';
 import { getFamily } from '../../families/registry';
 import type { LevelDef } from '../../levels/levels';
-import { chapters, levels, nextLevel } from '../../levels/levels';
+import { chapters, nextLevel } from '../../levels/levels';
 import { endingDue } from '../../levels/ending';
-import { chaptersOpenedBetween, truth } from '../../levels/progression';
+import { chaptersOpenedBetween } from '../../levels/progression';
+import { run } from '../../run/run';
+import { bookSession, type Session } from '../../run/session';
+import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
 import { progress } from '../../store/progress';
@@ -44,7 +46,6 @@ import type { Mood } from '../watcherRules';
 import soulSprite from '../../assets/soul.svg?sprite';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
-import { intro } from '../../content/ko/talks';
 import { showTalk } from '../talk';
 import { flagIcon, maskIcon } from '../sprite';
 import arrowFirstSprite from '../../assets/arrow-first.svg?sprite';
@@ -105,14 +106,15 @@ interface Proof {
 
 const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering']);
 
-export function levelScreen(lv: LevelDef): Screen {
-  progress.setLast(lv.id);
+/** session을 주면 런의 판이다. 없으면 문제집의 레벨이다 */
+export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): Screen {
+  if (!session.isRun) progress.setLast(lv.id);
   sfx.preload();
   // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
   // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 같은 소리를 낸다.
   const placeSound = () => { if (PLACE_SOUND_FAMILIES.has(lv.family)) sfx.play('place'); };
   const fam = getFamily(lv.family);
-  const text = levelTexts[lv.id];
+  const { text } = session;
   const start = fam.init(lv.params);
   let sol = solutions.get(lv.id);
   if (!sol) { sol = solve(fam, start); solutions.set(lv.id, sol); }
@@ -136,13 +138,13 @@ export function levelScreen(lv: LevelDef): Screen {
   let watchers: Watchers | null = null; // 도전 중 어둠 속에서 지켜보는 눈
 
   // ---------- 뼈대 ----------
-  const chIndex = chapters.findIndex((c) => c.id === lv.chapter);
-  const chapterLevels = levels.filter((l) => l.chapter === lv.chapter);
-  const levelNumber = ui.levelLabel(chIndex + 1, chapterLevels.indexOf(lv) + 1);
+  const levelNumber = session.number;
   const runhead = h('div', { class: 'runhead' },
     h('span', { class: 'it' }, ui.title),
-    h('span', {}, `${levelNumber} / ${chapterLevels.length}`));
-  const backBtn = h('button', { class: 'link', onclick: () => go('contents') }, '← ' + ui.contents);
+    h('span', {}, `${levelNumber} / ${session.count}`));
+  /** 레벨에서 나가는 곳. 런에는 목차가 없어 메인으로 간다 */
+  const exit = session.isRun ? { hash: '', label: ui.home } : { hash: 'contents', label: ui.contents };
+  const backBtn = h('button', { class: 'link', onclick: () => go(exit.hash) }, '← ' + exit.label);
   const rulesBtn = h('button', { class: 'link', onclick: () => showRules(false) }, ui.rules);
   const lead = h('p', { class: 'lead' });
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
@@ -167,20 +169,20 @@ export function levelScreen(lv: LevelDef): Screen {
   let header: Header | null = null;
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
   // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 켜 두고, 잠시 뒤 숫자를 바꾸며 끈다.
-  let shownSoul = progress.soul();
+  let shownSoul = session.soul();
   let soulTimer = 0;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 진리는 영혼 왼쪽에 둔다. 줄이 오른쪽에 붙어 있어 진리가 두 자리가 되어도 영혼은 움직이지 않는다.
   // 처음 깨기 전에는 보이지 않는다.
   const paintSoul = (n: number, ...extra: HTMLElement[]) => {
-    const t = truth();
+    const t = session.truth();
     header?.count(t, n);
     soulLine.replaceChildren(
       truthBadge(t, { label: ui.truth(t) }),
       soulBadge(n, { label: soulLabel(n) }), ...extra);
   };
   function renderSoul() {
-    const target = progress.soul();
+    const target = session.soul();
     if (target === shownSoul) {
       if (!soulTimer) paintSoul(target);
       return;
@@ -202,7 +204,7 @@ export function levelScreen(lv: LevelDef): Screen {
     from: 'top', label: ui.menu, dim: MENU_DIM, onCancel: () => closeMenu(),
     keys: h('nav', { class: 'topbar-nav' },
       h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume),
-      h('button', { type: 'button', onclick: () => go('contents') }, ui.contents),
+      session.isRun ? null : h('button', { type: 'button', onclick: () => go('contents') }, ui.contents),
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
@@ -351,7 +353,7 @@ export function levelScreen(lv: LevelDef): Screen {
       h('button', { class: 'btn primary wide', onclick: () => { close(); onClose(); } },
         first ? ui.startResearch : ui.ok),
     ), { dismissible: !first });
-    progress.markRulesSeen(lv.id);
+    progress.markRulesSeen(session.rulesId);
   }
 
   // ---------- 탭 ----------
@@ -686,7 +688,7 @@ export function levelScreen(lv: LevelDef): Screen {
   let closeTalk: (() => void) | null = null;
   function showIntro() {
     closeTalk?.();
-    closeTalk = showTalk(el, intro, () => { closeTalk = null; }, {
+    closeTalk = showTalk(el, session.intro.lines, () => { closeTalk = null; }, {
       soul: soulLine, solo: tabs.children[0], spar: tabs.children[1], challenge: footer.querySelector('button'),
     }, el.querySelector('.paper') ?? undefined);
   }
@@ -737,7 +739,8 @@ export function levelScreen(lv: LevelDef): Screen {
       wakeEl = null;
       dropCeiling();
       music.setSilent(false);
-      enterStudy();
+      // 런이 끝났다. 다시 잠들면 새 판으로 첫 층부터 시작한다
+      if (session.isRun) go('run'); else enterStudy();
     };
     again.addEventListener('click', () => { freeze(); throughDark(fallAsleep, backToDream); });
     toBathroom.addEventListener('click', () => {
@@ -748,7 +751,7 @@ export function levelScreen(lv: LevelDef): Screen {
     const toBed = h('button', { class: 'btn', type: 'button', disabled: true }, ui.backToBed);
     const mirrorMenu = h('div', { class: 'wake-menu' }, h('div', { class: 'wake-choices' }, look, toBed));
     function enterBathroom() {
-      bathroom = createBathroom(truth());
+      bathroom = createBathroom(session.truth());
       thought?.remove();
       thought = null;
       screenEl.classList.remove('shown');
@@ -817,9 +820,9 @@ export function levelScreen(lv: LevelDef): Screen {
     spar = null;
     match = null;
     syncLayer();
-    const can = progress.canSpar();
+    const can = session.canSpar();
     // 영혼이 없으면 시작 버튼을 비활성화하고 이유를 적는다.
-    lead.textContent = can ? '' : ui.noSoulToSpar;
+    lead.textContent = can ? '' : session.noSoulToSpar;
     renderSoul();
     view.update(start, { interactive: false, onMove: () => {}, effect: null, animate: false });
     const asks = wide();
@@ -839,13 +842,13 @@ export function levelScreen(lv: LevelDef): Screen {
   function askSparSide(cancel?: () => void) {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
-      cost: { value: 1, label: ui.sparCost, short: progress.canSpar() ? null : ui.noSoulToSpar },
+      cost: { value: 1, label: ui.sparCost, short: session.canSpar() ? null : session.noSoulToSpar },
       pick: (side, leave) => { const go = () => swapTape(() => startSpar(side)); if (sides) sides.exchange(go, 0); else go(); leave(); },
     });
   }
 
   function startSpar(side: Player) {
-    if (!progress.paySpar()) { renderSparPicker(); return; }
+    if (!session.paySpar()) { renderSparPicker(); return; }
     // 끝나면 다시 그려서 '연구로 가져가기'를 띄운다
     spar = newMatch(side, () => { if (match === spar) renderMatch(false); });
     match = spar;
@@ -1053,7 +1056,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
-    if (progress.failEndsGame(lv.id)) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
+    if (session.failEnds()) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     throughDark(enterClosedEyes, () => { startProof(answer); }, () => {
       machine?.wake();
       watchers = createWatchers(el);
@@ -1063,7 +1066,7 @@ export function levelScreen(lv: LevelDef): Screen {
   }
 
   function watch(mood: Mood) {
-    watchers?.set(mood, progress.soul(), progress.failEndsGame(lv.id));
+    watchers?.set(mood, session.soul(), session.failEnds());
   }
 
   /** 도전 화면을 바로 걷는다: 눈을 치우고 기계를 멈춘다 */
@@ -1110,8 +1113,8 @@ export function levelScreen(lv: LevelDef): Screen {
       syncLayer();
       watch('lost');
       machine?.stop(false);
-      if (progress.failEndsGame(lv.id)) { wakeSoon(proof); return; }
-      showFail(progress.fail(lv.id));
+      if (session.failEnds()) { wakeSoon(proof); return; }
+      showFail(session.fail());
     });
     actions.replaceChildren(resign);
     renderMatch(false);
@@ -1119,8 +1122,8 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 남은 영혼을 바로 잃고, 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
   function wakeSoon(p: Proof, ending = 0) {
-    const from = progress.soul();
-    progress.fail(lv.id);
+    const from = session.soul();
+    session.fail();
     later(() => { if (proof === p) loseSoul(from); }, 900 + ending);
   }
 
@@ -1132,10 +1135,10 @@ export function levelScreen(lv: LevelDef): Screen {
     machine?.stop(pass); // 이기면 돌던 칸을 마저 돌고 걸리고, 지면 그 자리에서 멎는다
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
-    if (!pass && progress.failEndsGame(lv.id)) { wakeSoon(p, ending); return; }
-    const soulLost = !pass ? progress.fail(lv.id) : 0;
-    const truthBefore = truth();
-    const gained = pass ? progress.clear(lv.id) : 0;
+    if (!pass && session.failEnds()) { wakeSoon(p, ending); return; }
+    const soulLost = !pass ? session.fail() : 0;
+    const truthBefore = session.truth();
+    const gained = pass ? session.win() : 0;
     later(() => {
       if (proof !== p) return;
       if (pass) solved(p.answer, gained, truthBefore);
@@ -1146,7 +1149,7 @@ export function levelScreen(lv: LevelDef): Screen {
   /** 영혼 값과 이번 변화. delta는 이번에 바뀐 양 */
   function soulResult(delta: number): HTMLElement {
     renderSoul();
-    const n = progress.soul();
+    const n = session.soul();
     return h('p', { class: 'center' }, soulBadge(n, {
       label: delta ? ui.soulChange(soulNumber(n - delta), soulNumber(n)) : soulLabel(n),
       from: n - delta, size: 57,
@@ -1155,7 +1158,7 @@ export function levelScreen(lv: LevelDef): Screen {
 
   /** 이번에 오른 진리. 영혼보다 한 박자 늦게 뜬다(CSS .truth-result). 이미 깬 레벨이면 없음 */
   function truthResult(before: number): HTMLElement | null {
-    const n = truth();
+    const n = session.truth();
     if (n === before) return null;
     return h('p', { class: 'center truth-result' }, truthBadge(n, { label: ui.truthChange(before, n), from: before, size: 57 }));
   }
@@ -1169,16 +1172,38 @@ export function levelScreen(lv: LevelDef): Screen {
       soulResult(-lost),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(enterStudy); } }, ui.backToResearch),
-        h('button', { class: 'btn', onclick: () => { close(); leaveDark(() => go('contents')); } }, ui.contents)),
+        h('button', { class: 'btn', onclick: () => { close(); leaveDark(() => go(exit.hash)); } }, exit.label)),
     ));
     proof = null;
   }
 
+  /** 런에서 이겼다. 같은 층이면 다음 판으로, 층이 끝났으면 눈을 감고 더 깊은 꿈으로 내려간다. run.win이 이미 다음 판을 가리킨다 */
+  function wonInRun(verdict: Answer, gained: number, truthBefore: number) {
+    proof = null;
+    sfx.play('result');
+    const bottom = !run.active(), deeper = !bottom && run.current().room === 0;
+    const leave = () => {
+      close();
+      if (bottom) leaveDark(() => go(''));
+      else if (deeper) throughDark(fallAsleep, () => { endDark(); go('run'); });
+      else leaveDark(() => go('run'));
+    };
+    const close = openModal(h('div', { class: 'result-card success' },
+      h('h2', { class: 'result-title' }, ui.successTitle),
+      soulResult(gained),
+      truthResult(truthBefore),
+      h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
+      bottom ? h('p', { class: 'center fine' }, runUi.bottom) : null,
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: leave }, bottom ? ui.home : deeper ? runUi.deeper : runUi.next)),
+    ));
+  }
+
   function solved(verdict: Answer, gained: number, truthBefore: number) {
     actions.replaceChildren();
+    if (session.isRun) { wonInRun(verdict, gained, truthBefore); return; }
     const nl = nextLevel(lv.id);
     // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
-    const opened = chaptersOpenedBetween(truthBefore, truth());
+    const opened = chaptersOpenedBetween(truthBefore, session.truth());
     const target = nl;
     const toEnding = endingDue(truthBefore);
     proof = null;
@@ -1235,12 +1260,12 @@ export function levelScreen(lv: LevelDef): Screen {
   enterStudy();
   // 처음 레벨에 들어오면 판을 잠깐 보여 준 뒤 규칙 카드를 띄우고, 닫으면 화면을 짚으며 시스템을 알려 준다.
   const introTalk = () => {
-    if (progress.hasSeenTalk('intro')) return;
-    progress.markTalkSeen('intro');
+    if (progress.hasSeenTalk(session.intro.id)) return;
+    progress.markTalkSeen(session.intro.id);
     showIntro();
   };
-  if (!progress.hasSeenRules(lv.id)) {
-    if (progress.hasSeenTalk('intro')) showRules(true);
+  if (!progress.hasSeenRules(session.rulesId)) {
+    if (progress.hasSeenTalk(session.intro.id)) showRules(true);
     else later(() => showRules(true, introTalk), eyelidsRemaining() + FIRST_LOOK);
   }
   else introTalk();
@@ -1268,7 +1293,7 @@ export function levelScreen(lv: LevelDef): Screen {
       closeTalk?.();
       music.setLayer(null);
       // 증명 도중에 나가면 실패로 친다
-      if (proof && match && !match.over) progress.fail(lv.id);
+      if (proof && match && !match.over) session.fail();
     },
   };
 }

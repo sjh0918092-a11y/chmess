@@ -1,21 +1,12 @@
 import type { Screen } from '../../app';
 import { go } from '../../app';
 import { ui } from '../../content/ko/ui';
-import { levels } from '../../levels/levels';
+import { run } from '../../run/run';
 import { progress } from '../../store/progress';
 import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
 import { clearEyelids, closeEyes } from '../eyelids';
-import { isUnlocked } from '../../levels/progression';
 import { music } from '../music';
-
-export function continueTarget(): string {
-  const last = levels.find((l) => l.id === progress.get().lastLevel);
-  if (last && isUnlocked(last) && !progress.level(last.id).cleared) return last.id;
-  const firstOpen = levels.find((l) => isUnlocked(l) && !progress.level(l.id).cleared);
-  const open = levels.filter(isUnlocked);
-  return (firstOpen ?? open[open.length - 1] ?? levels[0]).id;
-}
 
 export function titleScreen(): Screen {
   // 줄 너비가 아니라 글자 너비를 재도록 안쪽에 묶는다. 사진은 이 자리를 비켜 흩어진다
@@ -26,7 +17,7 @@ export function titleScreen(): Screen {
   );
   const demo = createKingDemo(text, (menu) => {
     if (menu === 'start') {
-      if (progress.get().prologueSeen) go('level-' + continueTarget());
+      if (progress.get().prologueSeen) go('run');
       else closeEyes(() => go('prologue')); // 눈을 감으면 꿈(프롤로그)이 시작된다
     }
     else if (menu === 'contents') go('contents');
@@ -34,7 +25,7 @@ export function titleScreen(): Screen {
     // 종료는 Electron 연결 전까지 이동 연출만 표시한다.
     else return false;
     return true;
-  }, { start: progress.get().prologueSeen ? ui.continue : ui.newGame }, // 아직 프롤로그를 안 봤으면(처음·초기화 뒤) 새 게임
+  }, { start: run.active() ? ui.continue : ui.newGame }, // 내려가던 런이 있으면 이어하기
   // 게임 안(레벨·프롤로그)으로 가는 칸은 킹이 움직이기 시작할 때부터 게임 음악으로 넘긴다.
   (menu) => { if (menu === 'start') music.toGame(); });
 

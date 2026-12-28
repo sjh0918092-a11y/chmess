@@ -1,4 +1,4 @@
-// 화면 전환. 주소의 #이름으로 화면을 고른다: (없음)=메인, #prologue=프롤로그, #contents=목차, #options=설정, #ending=엔딩, #level-<id>=레벨.
+// 화면 전환. 주소의 #이름으로 화면을 고른다: (없음)=메인, #prologue=프롤로그, #contents=목차, #options=설정, #ending=엔딩, #level-<id>=레벨, #run=런의 지금 판.
 import { levelById } from './levels/levels';
 import { titleScreen } from './ui/screens/title';
 import { contentsScreen, warmContentsScreen } from './ui/screens/contents';
@@ -6,6 +6,7 @@ import { optionsScreen } from './ui/screens/options';
 import { levelScreen } from './ui/screens/level';
 import { prologueScreen } from './ui/screens/prologue';
 import { isUnlocked } from './levels/progression';
+import { runLevel } from './run/session';
 import { ENDING_READY, endingSeen } from './levels/ending';
 import { endingScreen } from './ui/screens/ending';
 import { createFullscreenControl } from './ui/fullscreen';
@@ -39,6 +40,9 @@ function route() {
   else if (hash.startsWith('level-')) {
     const lv = levelById(hash.slice(6));
     next = lv && isUnlocked(lv) ? levelScreen(lv) : contentsScreen();
+  } else if (hash === 'run') {
+    const { level, session } = runLevel();
+    next = levelScreen(level, session);
   } else next = titleScreen();
   // 음악: 메인은 메인 음악, 레벨·프롤로그는 게임 음악. 목차·설정은 나오던 음악을 그대로 이어 간다. 엔딩은 음악이 꺼져 있다.
   if (next.el.classList.contains('title-screen')) music.toTitle();

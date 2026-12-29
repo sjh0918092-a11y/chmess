@@ -35,8 +35,7 @@ export function crossStrokeOrder(width: number, height: number, turn = 0): Float
   });
 }
 
-/** 한 획마다 가볍게 속도를 붙이고 끝에서 멎는다. 두 획의 합은 눈 뜨는 시간과 같다. */
+/** 한 획에 네 장면, 두 획에 총 여덟 장면. 0.48초 동안 60ms씩 끊어 그린다. */
 export function crossProgress(elapsed: number, duration: number): number {
-  const t = Math.min(2, Math.max(0, elapsed / duration * 2)), stroke = Math.min(1, Math.floor(t)), q = t - stroke;
-  return (stroke + q * q * (3 - 2 * q)) / 2;
+  return Math.min(8, Math.max(0, Math.floor(elapsed / duration * 8))) / 8;
 }

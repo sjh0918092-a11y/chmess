@@ -978,22 +978,19 @@ body:has(.wake) {
 .eye-view { position: relative; width: var(--board); aspect-ratio: 1; }
 
 /* ---------- 숫자와 영문의 명조 (넓은 화면) ----------
-   명조는 20px의 배수에서만 선명하다. 화면이 크면 한 획이 게임의 점(2px)과 같은 40px로, 낮으면 20px로 적는다. 판 그림(SVG) 안의 글은 views/svg.ts가 화면에서의 크기를 --zoom으로 맞춘다 */
+   명조는 20px의 배수에서만 선명하다. 판을 보며 읽는 숫자(단추, 숫자창, 좌표, 번호, 입력칸, 계산 결과)와 점이 찍힌 쇠 위의 Menu는 한 획이 게임의 점(2px)과 같은 40px(낮은 화면은 20px), 곁에 딸린 글(기보, 글쇠, 출처)은 늘 20px이다. 판 그림(SVG) 안의 글은 views/svg.ts가 화면에서의 크기를 --zoom으로 맞춘다 */
 @media (min-width: 1000px) {
   :root { --text: 'Galmuri11', monospace; --serif: 'Kodus Pixel', 'Galmuri11', monospace; --serif-size: 20px; }
   @media (min-height: 950px) { :root { --serif-size: 40px; } }
   :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
   :is(.calculator-keys, .take-keypad) .btn, .menu-button, .skull-buttons .btn, .runhead .it, .english { font-family: var(--serif); font-weight: 400; }
-  :is(.coords, .photo-coord, .mnum, .mlist .chip, .menu-button, .soul-value, .soul-from), .rcoords,
-  :is(.take-keypad .btn, .calculator-keys .btn, .calculator-display, .take-amount input) { font-size: var(--serif-size); line-height: 1; }
-  :is(.runhead .it, .english, .calculator-expression, .btn-cost .soul-value) { font-size: 20px; }
+  :is(.coords, .rcoords, .photo-coord, .menu-button, .soul-value, .soul-from, .calculator-display, .take-amount input) { font-size: var(--serif-size); line-height: 1; }
+  :is(.mnum, .mlist .chip, .take-keypad .btn, .calculator-keys .btn, .runhead .it, .english, .calculator-expression, .btn-cost .soul-value) { font-size: 20px; }
   .result-card .soul { --serif-size: 40px; }
   .board-box { grid-template-columns: max(20px, .7 * var(--serif-size)) auto max(20px, .7 * var(--serif-size)); }
   :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(var(--serif-size) * var(--zoom, 1)); }
-  /* 수순은 긴 수(b3-c3#)도 한 줄에 둘씩 들어가게 늘 20px로 적는다 */
-  .mlist { --serif-size: 20px; --mnum-w: calc((var(--mnum-ch, 3) * .6 + .1) * 20px + 4px); }
+  .mlist { --mnum-w: calc((var(--mnum-ch, 3) * .6 + .1) * 20px + 4px); }
   .mlist.tree .chip.cur { font-weight: 400; }
   /* 계산기의 부호와 '오류'는 갈무리로 적는다. 명조에는 나눗셈 기호가 없다 */
   .calculator-keys .calculator-sign, .calculator-display.error { font-family: 'Galmuri11', monospace; font-size: 24px; }
-  @media (min-width: 1280px) and (min-height: 950px) { .board-fig.with-calculator:has(.large-take-view) .calculator-keys { height: 240px; row-gap: 5px; } }
 }

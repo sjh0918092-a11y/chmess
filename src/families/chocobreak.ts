@@ -62,12 +62,12 @@ export const chocobreak: GameFamily<ChocoBreakState, ChocoCut, ChocoBreakParams>
   // 쪼갤 홈이 없으면(모두 한 칸짜리) 차례인 쪽이 진다.
   outcome: (s) => (s.pieces.every((q) => q.w === 1 && q.h === 1) ? { winner: (1 - s.turn) as Player } : null),
   effect: () => ({ action: 'break' }),
-  /** 선이 시작하는 칸과 그 칸의 어느 쪽인지. 세로로 쪼개면 'b1|'(b열의 오른쪽을 1행부터 위로), 가로로 쪼개면 'a4_'(4행의 아래쪽을 a열부터 오른쪽으로). 선은 그 조각의 끝까지 간다 */
+  /** 선이 시작하는 칸과 그 칸의 어느 쪽인지. 세로로 쪼개면 'b1r'(b열의 오른쪽(right)을 1행부터 위로), 가로로 쪼개면 'a4d'(4행의 아래쪽(down)을 a열부터 오른쪽으로). 선은 그 조각의 끝까지 간다 */
   label(s, m) {
     const q = s.pieces[cutPiece(s, m)];
     const { vertical, at } = parseCut(m);
     const row = (y: number) => s.p.rows - y; // 위 행부터 센 y를 아래부터 센 행 번호로
     if (!q) return m;
-    return vertical ? `${letter(at - 1)}${row(q.y + q.h - 1)}|` : `${letter(q.x)}${row(at - 1)}_`;
+    return vertical ? `${letter(at - 1)}${row(q.y + q.h - 1)}r` : `${letter(q.x)}${row(at - 1)}d`;
   },
 };

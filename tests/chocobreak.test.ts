@@ -13,12 +13,12 @@ test('해체: 홈을 따라 조각 하나를 둘로 나누고, 자리는 그대�
   const a = chocobreak.play(start, 'v2,0'); // b/c 세로
   assert.deepEqual(a.pieces, [{ x: 0, y: 0, w: 2, h: 4 }, { x: 2, y: 0, w: 4, h: 4 }]);
   assert.equal(a.turn, 1);
-  assert.equal(chocobreak.label(start, 'v2,0'), 'b1|');
+  assert.equal(chocobreak.label(start, 'v2,0'), 'b1r');
   const wide = chocobreak.init({ rows: 2, cols: 30 });
-  assert.equal(chocobreak.label(wide, 'v27,0'), 'aa1|');
-  assert.equal(chocobreak.label(wide, 'h1,0'), 'a2_');
+  assert.equal(chocobreak.label(wide, 'v27,0'), 'aa1r');
+  assert.equal(chocobreak.label(wide, 'h1,0'), 'a2d');
   const b = chocobreak.play(a, 'h1,2'); // 오른쪽 조각을 3/4 가로
-  assert.equal(chocobreak.label(a, 'h1,2'), 'c4_');
+  assert.equal(chocobreak.label(a, 'h1,2'), 'c4d');
   assert.deepEqual(b.pieces[1], { x: 2, y: 0, w: 4, h: 1 });
   assert.throws(() => chocobreak.play(b, 'h1,5'));
   // 같은 줄이라도 조각마다 다른 수

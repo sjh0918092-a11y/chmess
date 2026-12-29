@@ -10,7 +10,7 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; rules: Gray; tape: Gray; tact: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py, pebble.py) */
@@ -31,7 +31,7 @@ export const labelSize = (h: number) => Math.max(15, Math.round(h * LABEL.size))
 
 /** 단추의 모습: 그대로, 가리킴, 눌림, 못 누름 */
 export type Look = 'on' | 'hot' | 'press' | 'off';
-/** 종이에 박은 볼트의 그림자에 남는 밝기 */
+/** 종이에 박은 나사의 그림자에 남는 밝기 */
 const PRESSED = .42;
 /** 솟은 쇠 단추의 두께와, 눌렸을 때 들어가는 깊이(점) */
 export const KEY_DEPTH = 4, SINK = 2;
@@ -232,17 +232,17 @@ export function createPainter(width: number, height: number, left: number, top: 
         else this.set(x, y, PAPER, stipple(x, y, clamp(rim ? (side > .35 ? .95 - press * .45 : side > -.1 ? .4 - press * .2 : .02) : .17 + 1.1 * grain + .17 * slope - press * .08, .02)));
       }
     },
-    /** 볼트 두 개로 박은 이름표. 글씨는 콘솔의 先·後처럼 획을 점으로만 얹는다 */
+    /** 십자 나사 두 개로 박은 이름표. 글씨는 콘솔의 先·後처럼 획을 점으로만 얹는다 */
     label(cx: number, cy: number, { width: w, height: h, ink }: Mark) {
-      // 볼트의 그림자가 왼쪽 아래로 지므로 글의 오른쪽을 조금 더 비운다
+      // 나사의 그림자가 왼쪽 아래로 지므로 글의 오른쪽을 조금 더 비운다
       const half = Math.ceil(w / 2), b = { x0: cx - half - 23, y0: cy - Math.ceil(h / 2) - 4, x1: cx + half + 23, y1: cy + Math.ceil(h / 2) + 6 }, x0 = cx - Math.floor(w / 2) - 2, y0 = cy - Math.floor(h / 2);
       this.paper(b, { x0: x0 - 4, y0: b.y0 + 3, x1: x0 + w + 4, y1: b.y1 - 5 });
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] > .3 + .4 * limit(x0 + x, y0 + y)) this.shade(x0 + x, y0 + y, .03);
-      this.screw(b.x0 + 10, cy, 2, true); this.screw(b.x1 - 9, cy, 3, true);
+      this.screw(b.x0 + 12, cy, 2, true); this.screw(b.x1 - 11, cy, 3, true);
     },
-    /** 종이를 박은 볼트. 0과 1은 큰 것, 2와 3은 작은 것이고 사진이 서로 다르다 */
+    /** 볼트와 나사. 쇠판을 조립한 것은 육각 볼트이고, 종이를 박은 것은 십자 나사다. 0과 1은 큰 것, 2와 3은 작은 것이고 저마다 조금씩 다르다. 홈이 조금 뭉개지더라도 점으로 찍는다 */
     screw(cx: number, cy: number, which: number, onPaper = false) {
-      const { width: sw, height: n, value, alpha } = m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
+      const { width: sw, height: n, value, alpha } = onPaper ? m.crosses : m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
         const i = (y + half) * sw + which * n + x + half;
         if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, stipple(cx + x, cy + y, .1 + .9 * value[i])); continue; }

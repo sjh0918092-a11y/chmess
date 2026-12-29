@@ -61,7 +61,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
 
   /** 자리를 재고 부품을 만든다 */
   async function build() {
-    const [m] = await Promise.all([materials(), loadWords(), ...Object.values(LETTERS).map((font) => document.fonts.load(font, '가'))]);
+    const [m] = await Promise.all([materials(), loadWords(), ...Object.values(LETTERS).map((font) => document.fonts.load(font, '가0'))]);
     if (disposed || state === 'shut') return;
     const grid = dotGrid(), place = (y: number) => { keys.style.transform = `translateY(${y}px)`; };
     el.style.setProperty('--dot', `${grid.dot}px`); el.classList.toggle('compact', grid.screen.unit < COMPACT);

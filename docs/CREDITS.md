@@ -34,3 +34,10 @@ Modified: hand, skull, jaw, teeth and hand/foot bones rendered separately and co
 - 라이선스: [SIL Open Font License 1.1](https://openfontlicense.org/) (상업적 이용 가능. 글꼴로 만든 그림에는 출처 표시 의무가 없음)
 - 변경: 굵은체(700)의 先, 後 두 글자만 그림으로 떠서 점무늬로 표시(`src/assets/side/word-first.webp`, `word-second.webp`). 글꼴 파일은 게임에 넣지 않음
 - 게임 안 표시: 없음
+
+## Kodus Pixel (제목과 숫자의 글꼴)
+
+- 제작자: Kodus (https://kodus.io)
+- 라이선스: [SIL Open Font License 1.1](https://openfontlicense.org/) (상업적 이용·수정 가능. 고친 글꼴은 같은 라이선스를 따르고, 예약된 이름 "Kodus Pixel"을 쓸 수 없음)
+- 변경: 원본(`KodusPixel-Regular.woff2`)은 그대로 쓰고, 본문 크기의 숫자 열 글자만 갈무리11의 격자에 맞춰 다시 찍어 `ChmessNumerals.woff2`(글꼴 이름 Chmess Numerals)로 따로 둠. 만드는 스크립트는 `art-source/fonts/numerals.py`
+- 게임 안 표시: 없음

@@ -17,6 +17,8 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 
 /** 판 한 변의 점 수(가장 작아도 점 하나가 물리 픽셀 2개)와, 그림 한 변에서 판이 차지하는 비율. 나머지는 종이 둘레의 여백이다 */
 const DOTS = 360, FIELD = 688 / 736;
+/** 번호의 글꼴. 점 하나가 물리 픽셀이라 12px에서 선명하다 */
+const FONT = '12px "Chmess Numerals", Galmuri11';
 /** 연필 굵기(점): 팔과 선, 마지막에 그은 선 */
 const THIN = 1.25, THICK = 1.8;
 
@@ -217,7 +219,7 @@ export function createBrusselsView(): BoardView {
     ];
     const place = (x: number, y: number): [number, number] => { const [dx, dy] = tremble(x, y); return [(x - look.left) / scale + dx, (y - look.top) / scale + dy]; };
     pencil(pen, n, look, strokes, (c, busy) => {
-      c.font = '12px Galmuri11'; c.textBaseline = 'alphabetic';
+      c.font = FONT; c.textBaseline = 'alphabetic';
       const taken: [number, number, number, number][] = [];
       // 이 자리에 적으면 다른 번호나 선과 얼마나 겹치는지
       const clash = ([l, t, w, u]: [number, number, number, number]) => busy(l, t, w, u) + taken.reduce((sum, [x, y, v, h]) => sum + Math.max(0, Math.min(l + w, x + v) - Math.max(l, x)) * Math.max(0, Math.min(t + u, y + h) - Math.max(t, y)), 0);
@@ -265,7 +267,7 @@ export function createBrusselsView(): BoardView {
   observer.observe(el);
   window.addEventListener('resize', layout);
   window.addEventListener('scroll', align, true);
-  void Promise.all([loadImage(paperUrl), document.fonts.load('12px Galmuri11', '1')]).then(([image]) => { crease = readGray(image); layout(); });
+  void Promise.all([loadImage(paperUrl), document.fonts.load(FONT, '1가')]).then(([image]) => { crease = readGray(image); layout(); });
   applyBox();
 
   return {

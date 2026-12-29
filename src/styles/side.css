@@ -15,7 +15,7 @@
   /* 위쪽 여백은 종이를 박은 볼트의 자리다. 규칙이 굴러가도 볼트 밑으로는 들어가지 않는다 */
   .on-machine .rules-panel { margin: calc(20 * var(--dot, 2px) - 18px) 0 20px; padding-top: 6px; }
 
-  /* 가장 밝은 글은 고른 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
+  /* 가장 밝은 글은 판 위의 두 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
   .on-machine :is(.level-title, .moves-head) { --ink: #a9b292; color: var(--ink); }
 
   /* 위쪽 쇠판의 세로 가운데로 옮긴다. --shift는 side.ts가 쇠판의 자리를 보고 정한다. 갈무리의 획은 줄 칸의 가운데보다 1.5px 위에 있어 그만큼 더 내린다 */

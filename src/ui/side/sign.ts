@@ -1,7 +1,7 @@
 // 판 밑에 볼트로 박은 차례 표시판. 테두리 안의 두 원통은 상단 숫자창과 같은 방식으로 그린다.
 import { h } from '../dom';
 import { ROLL_MS, rollAt } from './counter';
-import { drumMark, paintDrum } from './drum';
+import { DRUM_FONTS, drumMark, paintDrum } from './drum';
 import { dotGrid } from './grid';
 import { createKeys } from './keys';
 import { INK, createPainter, type Materials } from './paint';
@@ -42,7 +42,7 @@ export function createSign(): Sign {
       if (roll) rolling = true;
       // 어떤 글자 사이든 이웃한 두 칸만 쓴다. 다른 글자를 거쳐 돌지 않는다.
       const value = roll ? rollAt(0, 1, now - roll.at) : 0;
-      paintDrum(p, { x0, y0: b.y0, x1, y1: b.y1 }, value, (n) => mark(roll ? n === 0 ? roll.from : roll.to : text, x1 - x0), true);
+      paintDrum(p, { x0, y0: b.y0, x1, y1: b.y1 }, value, (n) => mark(roll ? n === 0 ? roll.from : roll.to : text, x1 - x0));
     });
     show(canvas, p);
     const rect = window_.getBoundingClientRect();
@@ -53,7 +53,7 @@ export function createSign(): Sign {
   const sizes = new ResizeObserver(ask);
   sizes.observe(window_);
   window.addEventListener('resize', ask); reduce.addEventListener('change', ask);
-  void Promise.all([materials(), document.fonts.load('15px Galmuri14'), document.fonts.load('12px Galmuri11')]).then(([ready]) => { m = ready; ask(); });
+  void Promise.all([materials(), ...Object.values(DRUM_FONTS).map((font) => document.fonts.load(font, '차'))]).then(([ready]) => { m = ready; ask(); });
   return {
     nodes: [keys.el, plate], plate,
     show(next, words) {

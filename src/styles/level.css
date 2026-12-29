@@ -58,11 +58,12 @@
   .level-screen .tabs { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .level-screen .tabs button {
     position: absolute; top: calc(.25 * var(--u) - 18px); transform: translateX(-50%);
-    min-height: 0; height: 36px; padding: 0 4px; line-height: 36px; color: var(--faint); background: none;
+    min-height: 0; height: 36px; padding: 0 4px; line-height: 36px; color: var(--ink); background: none;
   }
   .level-screen .tabs button:nth-child(1) { left: round(1.134 * var(--u), 1px); }
   .level-screen .tabs button:nth-child(2) { left: round(2.83 * var(--u), 1px); }
-  .level-screen .tabs button:is(.on, :hover) { color: var(--ink); }
+  /* 두 탭의 글은 늘 밝다. 고른 쪽은 틀이 알려 주고, 틀을 그리지 못하면 밑줄로 알린다 */
+  .level-screen:not(.on-machine) .tabs button.on { text-decoration: underline 2px; text-underline-offset: 6px; }
   .level-screen .soul-line {
     position: absolute; right: calc(.52 * var(--u)); top: calc(.25 * var(--u) - 18px); height: 36px; margin: 0; align-items: center;
     --ink: #8b9671;
@@ -147,6 +148,7 @@
 
   /* 작은 화면: 글자 크기는 그대로이므로 여백을 줄여 자리를 번다 */
   @media (max-width: 1500px) { .level-screen { --gap: 20px; --side: 284px; } }
+  @media (max-width: 1500px) { .level-screen .rules { padding-left: 36px; } } /* 규칙의 번호가 종이 왼쪽에서 잘리지 않게 */
   @media (max-height: 850px) {
     .level-screen .rules { word-break: normal; gap: 4px; line-height: 1.4; }
     .level-screen .col-left { gap: 10px; }

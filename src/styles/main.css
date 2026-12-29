@@ -34,7 +34,7 @@ html, body { height: 100%; }
 ::selection { background: var(--ink); color: var(--bg); }
 body {
   margin: 0; background: var(--bg); color: var(--ink); cursor: var(--cursor-default);
-  font: 16px/1.6 'Galmuri11', monospace;
+  font: 16px/1.6 'Chmess Numerals', 'Galmuri11', monospace;
   overflow-x: clip; -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
@@ -515,6 +515,17 @@ p { margin: 0; }
   font-family: 'Galmuri9'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/Galmuri9.woff2') format('woff2');
 }
+/* 숫자는 어디서나 제목과 같은 명조다. 글꼴 이름을 갈무리 앞에 적으면 숫자만 이 글꼴로 나온다.
+   갈무리11과 함께: Kodus Pixel의 숫자를 갈무리11의 격자(12px의 배수)에 맞춰 다시 찍은 것(art-source/fonts/numerals.py) */
+@font-face {
+  font-family: 'Chmess Numerals'; font-style: normal; font-weight: 400 700; font-display: swap; unicode-range: U+30-39;
+  src: url('../assets/fonts/ChmessNumerals.woff2') format('woff2');
+}
+/* 갈무리14와 함께: 15px로 적으면 Kodus Pixel이 선명한 20px이 되고, 숫자의 높이(14점)도 갈무리14와 같다 */
+@font-face {
+  font-family: 'Kodus Numerals'; font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+30-39; size-adjust: 133.3333%;
+  src: url('../assets/fonts/KodusPixel-Regular.woff2') format('woff2');
+}
 /* 목차의 레벨 이름. 레벨이 늘어도 손댈 일이 없게 글꼴을 통째로 넣는다 */
 @font-face {
   font-family: 'Galmuri14'; font-style: normal; font-weight: 400; font-display: swap;
@@ -783,7 +794,7 @@ h1, h2, h3 { font-weight: 400; }
 .screen.virtual-screen { position: fixed; inset: 0; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; display: block; }
 .virtual-stage {
   position: absolute; left: 0; top: 0; width: 640px; height: 360px; overflow: hidden;
-  transform-origin: 0 0; font: 12px/18px 'Galmuri11', monospace;
+  transform-origin: 0 0; font: 12px/18px 'Chmess Numerals', 'Galmuri11', monospace;
 }
 .virtual-stage .link, .virtual-stage .btn, .virtual-stage input { font: inherit; }
 .virtual-stage .link { min-height: 18px; padding: 0 2px; text-underline-offset: 2px; }
@@ -801,7 +812,7 @@ h1, h2, h3 { font-weight: 400; }
    글자는 Galmuri11이 선명한 크기(12의 배수, 휴대전화는 3배 화면 기준 16px)만 쓴다. */
 .screen.prologue-screen {
   position: fixed; inset: 0; display: block; max-width: none; min-height: 0; margin: 0; padding: 0; overflow-y: auto;
-  background: #000; color: var(--bg); font: 16px/1.6 'Galmuri11', monospace; cursor: var(--cursor-pointer);
+  background: #000; color: var(--bg); font: 16px/1.6 'Chmess Numerals', 'Galmuri11', monospace; cursor: var(--cursor-pointer);
 }
 .prologue-text { width: min(28em, calc(100% - 48px)); margin: 0 auto; padding: max(64px, 16vh) 0 48px; }
 .prologue-lines p { margin: 0 0 1em; word-break: keep-all; }

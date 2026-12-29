@@ -61,7 +61,7 @@ function letter(p: Painter, words: string, cx: number, cy: number, font: string,
   const { data } = context.getImageData(0, 0, width, height), x0 = Math.round(cx - w / 2) - 2, y0 = Math.round(cy + size * .37) - size - 2;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] > 127) p.set(x0 + x, y0 + y, color);
 }
-export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11' } as const;
+export const LETTERS = { bar: '15px "Kodus Numerals", Galmuri14', small: '12px "Chmess Numerals", Galmuri11' } as const;
 
 /** 콘솔 위 테두리에 덧대어 위로 튀어나온 쇠판과, 거기 볼트로 박은 종이. 아이콘과 글을 한 줄로 적는다. 쇠판의 자리를 돌려준다 */
 export function paintTag(p: Painter, body: Box, words: string, icon?: Icon): Box {

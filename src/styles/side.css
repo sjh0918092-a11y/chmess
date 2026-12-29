@@ -1,6 +1,7 @@
 /* 넓은 화면의 레벨 양옆: 종이와 쇠는 캔버스에 그리고(ui/side) 글과 버튼은 그 위에 놓인다. 기계가 없으면(좁은 화면, WebGL 없음) 쓰지 않는다. */
 .sides, .tape-paper { display: none; }
 .tape { display: contents; }
+.key-slot { display: contents; }
 
 @media (min-width: 1000px) {
   .sides { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
@@ -69,11 +70,11 @@
   .on-machine .moves-head .actions:not(:empty) { display: flex; flex-wrap: wrap; gap: 10px; }
   .on-machine .moves-head .actions:empty { display: none; }
   .on-machine .moves-head .controls { justify-content: start; align-items: center; }
-  /* 셋은 같은 크기로 쇠판의 폭을 나눠 갖는다. 좌우 여백이 같도록 오른쪽으로 3점 더 나간다. 본문 글꼴(24px)의 네 글자가 들어가지 않는 좁은 칸에서는 한 단계 작은 갈무리9로 적는다 */
+  /* 왼쪽 작은 구멍과 오른쪽 긴 구멍. 연구에서는 긴 구멍에 저장·불러오기 둘, 연습 대국에서는 가져가기 하나가 올라온다. 좌우 여백이 같도록 오른쪽으로 3점 더 나간다 */
   .on-machine .moves-head { container-type: inline-size; }
-  .on-machine .moves-head .controls:not(:empty) { flex: 1; gap: 6px; margin-right: calc(-3 * var(--dot, 2px)); }
-  .on-machine .controls .link { flex: 1 1 0; padding: 0; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; }
-  .on-machine .controls .key-sign { display: flex; align-items: center; justify-content: center; align-self: stretch; text-decoration: none; cursor: default; }
+  .on-machine .moves-head .controls:not(:empty) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: 6px; margin-right: calc(-3 * var(--dot, 2px)); }
+  .on-machine .controls .key-slot { display: flex; grid-column: span 2; gap: 6px; }
+  .on-machine .controls .link { flex: 1 1 0; padding: 0; white-space: nowrap; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; }
   @container (min-width: 315px) { .on-machine .controls .link { font-family: inherit; font-size: 24px; } }
   .on-machine .move-nav { margin-top: 36px; padding: 0; }
 

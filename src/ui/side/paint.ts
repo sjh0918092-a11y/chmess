@@ -39,6 +39,8 @@ export type Look = 'on' | 'hot' | 'press' | 'off';
 const PRESSED = .42;
 /** 솟은 쇠 단추의 두께와, 눌렸을 때 들어가는 깊이(점) */
 export const KEY_DEPTH = 4, SINK = 2;
+/** 솟은 단추 바로 밑 쇠판의 구멍. 같은 구멍에 단추가 둘 들어갈 수도 있다 */
+export const keyHole = (b: Box): Box => ({ x0: b.x0 - KEY_DEPTH, y0: b.y0 + KEY_DEPTH, x1: b.x1 - KEY_DEPTH, y1: b.y1 + KEY_DEPTH });
 /** 단추가 구멍 바닥까지 들어가는 깊이 */
 export const PLUNGE = 13;
 const KEYS: Record<Look, { face: number; edge: number }> = { on: { face: .72, edge: .95 }, hot: { face: .95, edge: 1.1 }, press: { face: .78, edge: .55 }, off: { face: .30, edge: .42 } };
@@ -159,19 +161,22 @@ export function createPainter(width: number, height: number, left: number, top: 
       piece({ x0, y0, x1: x0 + w, y1: y0 + h }, 3, (x, y) => alpha[at(x, y)] > .5, (x, y, a) => value[at(x, y)] * a);
     },
     /** 제 구멍 속으로 들어가는 단추. off는 솟은 자리에서 들어간 깊이(점)이고, KEY_DEPTH를 넘으면 쇠판보다 낮아 구멍 안에서만 보인다 */
-    plunge(b: Box, look: Look, off: number, seed: number) {
+    plunge(b: Box, look: Look, off: number, seed: number, sharedHole?: Box) {
       const { face, edge } = DARK_KEYS[look], at = { x0: b.x0 - off, y0: b.y0 + off, x1: b.x1 - off, y1: b.y1 + off };
       if (off <= KEY_DEPTH) { this.rust(at, seed, { face, edge, gain: .5, depth: KEY_DEPTH - off, kind: PAPER }); return; }
-      const hole = { x0: b.x0 - KEY_DEPTH, y0: b.y0 + KEY_DEPTH, x1: b.x1 - KEY_DEPTH, y1: b.y1 + KEY_DEPTH }, deep = clamp(1 - (off - KEY_DEPTH) / (PLUNGE - KEY_DEPTH));
-      piece(hole, 0, within(hole), (x, y, a) => {
+      const hole = sharedHole ?? keyHole(b), deep = clamp(1 - (off - KEY_DEPTH) / (PLUNGE - KEY_DEPTH)), inHole = within(hole), inFace = within(at);
+      // 긴 구멍을 나눠 쓰는 단추는 자기 면만 찍는다. 옆 단추나 둘 사이의 빈 구멍을 덮지 않는다.
+      piece(hole, 0, (x, y) => inHole(x, y) && (!sharedHole || inFace(x, y)), (x, y, a) => {
         // 빛은 오른쪽 위에서 오므로 그쪽 벽의 그림자가 먼저 덮는다
         const top_ = y - at.y0, right = at.x1 - 1 - x, wall = (off - KEY_DEPTH) * .8;
         if (top_ < 0 || right < 0 || top_ < wall - 2 || right < wall - 2) return 0;
         const q = relief('rust', x + off + seed * 31, y - off + seed * 17);
         return stipple(x, y, clamp((top_ < 2 || right < 2 ? edge * .8 : face) + .5 * q) * deep * a);
       }, PAPER);
-      for (let x = hole.x0; x < hole.x1; x++) if (.7 > limit(x, hole.y1 - 1)) this.set(x, hole.y1 - 1, STEEL, .5);
-      for (let y = hole.y0; y < hole.y1; y++) if (.7 > limit(hole.x0, y)) this.set(hole.x0, y, STEEL, .5);
+      if (!sharedHole) {
+        for (let x = hole.x0; x < hole.x1; x++) if (.7 > limit(x, hole.y1 - 1)) this.set(x, hole.y1 - 1, STEEL, .5);
+        for (let y = hole.y0; y < hole.y1; y++) if (.7 > limit(hole.x0, y)) this.set(hole.x0, y, STEEL, .5);
+      }
     },
     /** 종이가 나오는 틈의 막대 */
     beam(b: Box) {

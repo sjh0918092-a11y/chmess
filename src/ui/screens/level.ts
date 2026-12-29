@@ -639,12 +639,12 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     return box;
   }
 
-  /** 연습 대국의 세 자리: 선후공 · 새 게임 · 가져가기. 연구와 같은 구멍을 쓴다 */
+  /** 왼쪽은 새 게임, 오른쪽 긴 구멍에는 연구로 가져가기 하나를 둔다 */
   function sparKeys(side: Player | null, over: (() => void) | null): HTMLElement[] {
     return [
-      h('span', { class: 'link key-sign' }, h('span', {}, side === null ? '' : ui.leadSpar(sideWord(side)))),
       h('button', { class: 'link', type: 'button', disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
-      h('button', { class: 'link', type: 'button', disabled: !over, 'aria-label': ui.importToStudy, onclick: () => over?.() }, h('span', {}, ui.importShort)),
+      h('div', { class: 'key-slot' },
+        h('button', { class: 'link', type: 'button', disabled: !over, onclick: () => over?.() }, h('span', {}, ui.importToStudy))),
     ];
   }
   /** 초기화 · 저장 · 불러오기 */
@@ -652,8 +652,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const key = (text: string, disabled: boolean, onclick: () => void) => h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', {}, text));
     return [
       key(ui.resetMoves, empty, () => swapTape(() => { tree.reset(); renderSolo(); })),
-      key(ui.saveRecord, empty, showSave),
-      key(ui.loadRecord, false, showLoad),
+      h('div', { class: 'key-slot' }, key(ui.saveRecord, empty, showSave), key(ui.loadRecord, false, showLoad)),
     ];
   }
 
@@ -844,7 +843,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
       cost: { value: 1, label: ui.sparCost, short: session.canSpar() ? null : session.noSoulToSpar },
-      pick: (side, leave) => { const go = () => swapTape(() => startSpar(side)); if (sides) sides.exchange(go, 0); else go(); leave(); },
+      pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
     });
   }
 

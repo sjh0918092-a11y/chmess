@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, CLEAR, INK, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, STEEL, SWITCH, TACT, bezelFace, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { CAP, CLEAR, INK, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, STEEL, SWITCH, TACT, bezelFace, createPainter, keyHole, labelSize, type Materials } from '../src/ui/side/paint';
 import { PUSH_MS, TRADE, pushAt, reelAt, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
@@ -104,6 +104,22 @@ test('수순 위의 단추 — 구멍 바닥까지 들어가면 보이지 않고
   ok(bright(up) > bright(half) && bright(half) > 0);
   equal(bright(down), 0);
   half.dots.forEach((d, i) => { const x = i % 960, y = Math.floor(i / 960); if (d === PAPER) ok(x >= b.x0 - KEY_DEPTH && x < b.x1 - KEY_DEPTH && y >= b.y0 + KEY_DEPTH && y < b.y1 + KEY_DEPTH); });
+});
+
+test('수순 위의 긴 구멍 — 두 단추는 서로를 덮지 않고, 사이에 쇠 칸막이가 생기지 않는다', () => {
+  const a = { x0: 700, y0: 20, x1: 750, y1: 36 }, b = { ...a, x0: 756, x1: 806 }, hole = keyHole({ ...a, x1: b.x1 });
+  for (const depth of [5, 8, 11, PLUNGE]) {
+    const draw = (reverse: boolean) => {
+      const p = paint(); p.hole(hole);
+      for (const [box, seed] of reverse ? [[b, 28], [a, 24]] as const : [[a, 24], [b, 28]] as const) p.plunge(box, 'on', depth, seed, hole);
+      return p;
+    };
+    const p = draw(false), reversed = draw(true);
+    deepEqual(p.dots, reversed.dots); deepEqual(p.tones, reversed.tones);
+    for (let y = hole.y0 + 2; y < hole.y1 - 2; y++) for (let x = a.x1 - depth; x < b.x0 - depth; x++) equal(p.get(x, y), INK);
+    if (depth === PLUNGE) equal(count(p.dots, PAPER), 0);
+    else ok(count(p.dots, PAPER) > 0, '구멍으로 들어가는 두 단추가 보인다');
+  }
 });
 
 test('수순 위의 단추 — 고른 빠르기로 들어가 바닥에 머물다가, 단숨에 올라와 한 점 지나쳤다가 앉는다', () => {

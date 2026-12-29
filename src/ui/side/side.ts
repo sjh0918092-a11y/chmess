@@ -1,6 +1,6 @@
 // 레벨 화면의 양옆: 왼쪽은 체크 철판에 물린 규칙 종이, 오른쪽은 수순이 종이테이프로 찍혀 나오는 기록기와 도전 단추.
 // 글과 버튼은 보통의 요소 그대로 두고, 그 자리를 재서 뒤에 물건을 그린다. 글이 길어지거나 화면이 달라지면 물건이 따라 맞춰진다.
-import { OVERLAP, PUSH_MS, REST_ALONE, TRADE, pushAt, reelAt, tradeAt } from './trade';
+import { OVERLAP, PUSH_MS, TRADE, pushAt, reelAt, tradeAt } from './trade';
 import beamUrl from '../../assets/side/beam.webp';
 import buttonUrl from '../../assets/side/button.webp';
 import nutUrl from '../../assets/side/bolt-nut.webp';
@@ -21,14 +21,14 @@ import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, KEY_DEPTH, PAPER, PLUNGE, SHADE, SINK, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
+import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
 /** 테이프를 통째로 갈 때 한 장면의 길이(ms)와, 거리(px)에 따른 시간. 긴 테이프도 너무 오래 걸리지 않게 막는다 */
 const REEL_TICK = 33, reelTime = (distance: number) => Math.min(430, 170 + distance * .55);
-/** 수순 위의 쇠판에 뚫린 구멍에 든 것: 단추와, 누르지 못하는 표지 */
-const HEAD_KEYS = 'button, .key-sign';
+/** 수순 위의 쇠판에 뚫린 구멍에 든 단추 */
+const HEAD_KEYS = 'button';
 /** 틈에 늘 걸려 있는 종이 끝(점)과, 첫 줄 위로 남기는 종이(점) */
 const LIP = 7, HEAD = 11;
 /** 새 테이프가 앞 테이프 위로 나오며 제자리를 지나치는 길이(점) */
@@ -44,8 +44,8 @@ export interface Sides {
   el: HTMLElement;
   /** 수순을 통째로 바꾼다. 지금 테이프가 틈으로 말려 들어간 다음, change가 적은 새 테이프가 밀려 나온다 */
   swap(change: () => void): void;
-  /** 수순 위의 단추가 구멍 속으로 들어가고, change로 바뀐 단추가 같은 구멍에서 올라온다. only를 주면 그 자리의 단추만 갈린다 */
-  exchange(change: () => void, only?: number): void;
+  /** 수순 위의 단추가 구멍 속으로 들어가고, change로 바뀐 단추가 같은 구멍에서 올라온다 */
+  exchange(change: () => void): void;
   dispose(): void;
 }
 
@@ -102,7 +102,7 @@ export function createSides(parts: SideParts): Sides {
   /** 쇠 단추(Menu, 수순 위의 버튼, 화살표)와, 단추를 놓기 전의 그림. 눌리면 단추만 다시 그린다 */
   let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', held = '', heldUntil = 0, letGo = 0;
   const headKeys = () => [...parts.head.querySelectorAll<HTMLButtonElement>(HEAD_KEYS)];
-  const lookOf = (n: HTMLButtonElement): Look => n.disabled || n.matches('.key-sign') ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
+  const lookOf = (n: HTMLButtonElement): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
   const keyNodes = () => [parts.menu, ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
   /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
   const nameOf = (n: Element) => (n === parts.menu ? 'menu' : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
@@ -136,10 +136,10 @@ export function createSides(parts: SideParts): Sides {
       const r = node.getBoundingClientRect(), middle = top + (y0 + y1) / 2 * dot;
       node.style.setProperty('--shift', `${Math.round((middle - (r.top + r.bottom) / 2) * device / dot) / (device / dot)}px`);
     }
-    const nodes = keyNodes(), keys = nodes.map(box), text = document.createRange();
+    const nodes = keyNodes(), keys = nodes.map(box), slots = [...parts.head.querySelectorAll<HTMLElement>('.controls > *')].filter((n) => n.getClientRects().length).map((n) => keyHole(box(n))), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
-    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, keys, titleEnd]);
+    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, keys, slots, titleEnd]);
     if (key !== drawn) {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
@@ -155,6 +155,7 @@ export function createSides(parts: SideParts): Sides {
       p.drop(housing); p.tread(housing, 4);
       const { y0: top_, y1: bottom } = headPlate;
       p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
+      slots.forEach((slot) => p.hole(slot));
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
       p.hole(window_); p.pebble({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 });
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
@@ -268,26 +269,25 @@ export function createSides(parts: SideParts): Sides {
   }
 
   // ---------- 단추 갈기 ----------
-  /** 갈리는 중인 단추. ghost는 들어가는 글자들이고, only가 있으면 그 자리의 단추만 갈린다 */
-  let trade: { at: number; ghost: HTMLElement; old: { box: Box; look: Look; seed: number }[]; only?: number } | null = null;
+  /** 갈리는 중인 단추. ghost는 들어가는 글자들이다. 앞뒤 단추의 수와 폭은 달라도 구멍 둘은 같다 */
+  let trade: { at: number; ghost: HTMLElement; old: { box: Box; hole: Box; look: Look; seed: number }[] } | null = null;
   const restOf = (look: Look) => look === 'off' || look === 'press' ? SINK : 0;
   function paintTrade(p: Painter) {
     if (!trade) return;
-    const { dot, box } = dotGrid(), { old, only } = trade, wait = only === undefined ? TRADE.wait : 0, rest = only === undefined ? TRADE.rest : REST_ALONE, now = performance.now() - trade.at - wait, fresh = headKeys(), gone = [...trade.ghost.querySelectorAll<HTMLElement>(HEAD_KEYS)], n = Math.max(fresh.length, old.length);
-    if (now >= TRADE.down + rest + TRADE.up + TRADE.settle) { endTrade(); repaint(); return; }
-    const keys = Array.from({ length: n }, (_, i) => {
-      const t = only === undefined || i === only ? now : Infinity, sinking = t < TRADE.down + rest / 2, was = old[i], next = fresh[i];
-      const look = sinking ? was?.look : next && lookOf(next), sits = look ? restOf(look) : 0;
-      const off = Math.round(tradeAt(t, TRADE.down, rest, sits, sits)), slide = (off - sits) * dot;
-      for (const [node, on] of [[gone[i], sinking], [next, !sinking]] as const) if (node?.firstElementChild instanceof HTMLElement) {
-        node.firstElementChild.style.opacity = on ? String(Math.max(0, 1 - Math.max(0, off - sits) / (KEY_DEPTH + 3))) : '0';
-        node.firstElementChild.style.transform = `translate(${-slide}px, ${slide}px)`;
-      }
-      return { box: was?.box ?? box(next), look: look ?? 'off', off, seed: was?.seed ?? 24 + i * 4 };
+    const { dot, box } = dotGrid(), { old } = trade, now = performance.now() - trade.at - TRADE.wait, fresh = headKeys(), gone = [...trade.ghost.querySelectorAll<HTMLElement>(HEAD_KEYS)];
+    if (now >= TRADE.down + TRADE.rest + TRADE.up + TRADE.settle) { endTrade(); repaint(); return; }
+    const first = keyNodes().indexOf(fresh[0]), next = fresh.map((n, i) => ({ box: box(n), hole: keyHole(box(n.closest('.key-slot') ?? n)), look: lookOf(n), seed: 20 + (first + i) * 4 }));
+    const sinking = now < TRADE.down + TRADE.rest / 2;
+    for (const [nodes, keys, on] of [[gone, old, sinking], [fresh, next, !sinking]] as const) nodes.forEach((node, i) => {
+      if (!(node.firstElementChild instanceof HTMLElement)) return;
+      const sits = restOf(keys[i].look), off = Math.round(tradeAt(now, TRADE.down, TRADE.rest, sits, sits)), slide = (off - sits) * dot;
+      node.firstElementChild.style.opacity = on ? String(Math.max(0, 1 - Math.max(0, off - sits) / (KEY_DEPTH + 3))) : '0';
+      node.firstElementChild.style.transform = `translate(${-slide}px, ${slide}px)`;
     });
-    const areas = keys.map((k) => around(p, k.box));
+    const keys = (sinking ? old : next).map((k) => { const sits = restOf(k.look); return { ...k, off: Math.round(tradeAt(now, TRADE.down, TRADE.rest, sits, sits)) }; });
+    const areas = [...old, ...next].map((k) => around(p, k.box));
     clear(p, areas);
-    keys.reverse().forEach((k) => p.plunge(k.box, k.look, k.off, k.seed)); // 솟은 왼쪽 단추가 옆 구멍의 모서리 위에 온다
+    keys.reverse().forEach((k) => p.plunge(k.box, k.look, k.off, k.seed, k.hole)); // 솟은 왼쪽 단추가 옆 구멍의 모서리 위에 온다
     for (const a of areas) show(canvas, p, a);
     repaint();
   }
@@ -296,17 +296,17 @@ export function createSides(parts: SideParts): Sides {
     trade.ghost.remove(); trade = null; keyState = '';
     for (const n of headKeys()) (n.firstElementChild as HTMLElement | null)?.removeAttribute('style');
   }
-  function exchange(change: () => void, only?: number) {
+  function exchange(change: () => void) {
     if (!m || !panel || reduce.matches || !parts.head.getClientRects().length) { change(); return; }
     endTrade();
     if (request) { cancelAnimationFrame(request); paint(); }
     const { box } = dotGrid(), r = parts.head.getBoundingClientRect(), ghost = parts.head.cloneNode(true) as HTMLElement, first = keyNodes().indexOf(headKeys()[0]);
-    const old = headKeys().map((n, i) => ({ box: box(n), look: restOf(lookOf(n)) ? 'off' as Look : 'on' as Look, seed: 20 + (first + i) * 4 }));
+    const old = headKeys().map((n, i) => ({ box: box(n), hole: keyHole(box(n.closest('.key-slot') ?? n)), look: restOf(lookOf(n)) ? 'off' as Look : 'on' as Look, seed: 20 + (first + i) * 4 }));
     ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
     Object.assign(ghost.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none' });
     parts.head.after(ghost);
     change();
-    trade = { at: performance.now(), ghost, old, only };
+    trade = { at: performance.now(), ghost, old };
     if (request) { cancelAnimationFrame(request); request = 0; }
     paint();
   }

@@ -35,7 +35,7 @@ skull.draw(ctx, 0, 0, 2, { outlineTeeth: true }); // 이마다 둘레 1픽셀 �
 - 이빨 번호는 화면 왼쪽 어금니가 01, 가운데 앞니가 07과 08, 오른쪽 어금니가 14다. 겹치는 곳은 앞니가 어금니보다 앞에 온다.
 - 이빨에는 잇몸에 가려진 뿌리까지 그려져 있어, 옮기면 뿌리가 드러난다.
 - 턱을 움직일 때는 1~3번이 함께 움직여야 한다. `jaw`가 이 일을 한다.
-- 흰색은 기본적으로 게임의 `--bg`, 검은색은 `--ink`로 바꾼다. 발치 화면은 `loadSkull('--light')`로 밝은 뼈 색을 써서 머리 윤곽과 남은 이빨이 바탕에 묻히지 않게 한다.
+- 흰색은 기본적으로 게임의 `--bg`, 검은색은 `--ink`로 바꾼다. 발치 화면은 `loadSkull('--light')`의 조각을 `createSkullStencil`(`ui/skullStencil.ts`)로 합친 뒤 검은 부분을 비우고 `#a8b293`의 스프레이 도색으로 찍는다. 검은 잇몸 덮개가 뿌리를 가린 뒤 투명하게 바꾸므로 치아 조립은 유지된다. 원본 PNG와 중독의 작은 해골은 그대로 쓴다.
 
 Aseprite에서 다시 내보낼 때는 Sprite Sheet에서 Split Layers와 Trim Cels를 켜고, Item Filename은 `{layer}`, Meta의 Layers를 켠다. 레이어 이름을 바꾸면 `src/ui/skullPartsLayout.ts`의 이름도 고친다.
 

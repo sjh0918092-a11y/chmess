@@ -2,6 +2,7 @@ import type { TwoPilesMove, TwoPilesParams, TwoPilesState } from '../families/tw
 import { h } from '../ui/dom';
 import { createKeys } from '../ui/side/keys';
 import { loadSkull } from '../ui/skullParts';
+import { createSkullStencil } from '../ui/skullStencil';
 import { SKULL_PARTS } from '../ui/skullPartsLayout';
 import { remainingTeeth } from '../ui/skullTeeth';
 import type { BoardView, ViewOptions } from './types';
@@ -29,7 +30,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
     h('div', { class: 'skull-controls' }, ...groups.map((group, i) =>
       h('div', { class: i ? 'skull-lower' : 'skull-upper' }, group))));
   const context = canvas.getContext('2d')!;
-  let skull: Awaited<ReturnType<typeof loadSkull>> | null = null;
+  let skull: ReturnType<typeof createSkullStencil> | null = null;
   let state: TwoPilesState | null = null;
   let options: ViewOptions = { interactive: false };
   let hover: TwoPilesMove | null = null;
@@ -154,7 +155,7 @@ export function createSkullView(p: TwoPilesParams): BoardView {
   window.addEventListener('scroll', align, true);
   void loadSkull('--light').then(loaded => {
     if (disposed) return;
-    skull = loaded; el.dataset.loaded = 'true'; resize();
+    skull = createSkullStencil(loaded); el.dataset.loaded = 'true'; resize();
   }).catch(() => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '해골을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
   });

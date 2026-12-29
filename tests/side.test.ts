@@ -30,6 +30,8 @@ test('양옆 — 도전 스위치는 가리키면 둥근 단추만 빛나고, �
     p.button(box, 0, false);
     const rest = p.dots.slice(), tones = p.tones.slice();
     equal(count(rest, LIGHT), 0);
+    const only = paint(); only.tact(480, 270, SWITCH.size * h, SWITCH.leg * h, 0, false); // 빈 바탕에 스위치만 찍는다
+    ok(count(only.dots, LIT) > 0 && only.dots.every((d) => d === CLEAR || d === LIT || d === INK) && only.tones.every((t) => t === 0), '중간톤 없이 두 색의 점으로만 찍는다');
     for (const press of [0, 1]) {
       p.button(box, press, true);
       const lit = count(p.dots, LIGHT), area = Math.PI * radius ** 2;

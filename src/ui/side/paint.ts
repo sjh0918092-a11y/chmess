@@ -62,7 +62,7 @@ function blotches(x: number, y: number): number {
  */
 export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
   // tones는 쇠와 그림자와 종이의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다.
-  // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 볼트, 단추는 stipple로 점을 찍는다
+  // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 볼트, 쇠 단추는 stipple로 점을 찍는다. 도전 스위치는 메우지 않고 LIT과 INK의 점으로만 찍는다
   const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
   const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
@@ -81,7 +81,7 @@ export function createPainter(width: number, height: number, left: number, top: 
     if (dots[i] === STEEL && t < limit(x, y)) dots[i] = INK;
     tones[i] = t * 255;
   }
-  /** 물건 하나: inside인 자리에 tone을 찍고, 빛을 등진 왼쪽 아래로 depth만큼 옅어지는 그림자를 드리운다. 둘레에 선을 두르면 스티커처럼 보인다 */
+  /** 물건 하나: inside인 자리에 tone을 찍고(face가 LIT이면 점 사이를 메우지 않는다), 빛을 등진 왼쪽 아래로 depth만큼 옅어지는 그림자를 드리운다. 둘레에 선을 두르면 스티커처럼 보인다 */
   function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number, face = STEEL) {
     const bx0 = Math.floor(b.x0), by0 = Math.floor(b.y0), w = Math.ceil(b.x1) - bx0, h = Math.ceil(b.y1) - by0, pad = depth + 2, W = w + pad * 2;
     const on = new Uint8Array(W * (h + pad * 2));
@@ -90,7 +90,7 @@ export function createPainter(width: number, height: number, left: number, top: 
     for (let v = 0; v < h + pad * 2; v++) for (let u = 0; u < W; u++) {
       const x = bx0 + u - pad, y = by0 + v - pad, i = (y - top) * width + x - left;
       if (x < left || y < top || x >= left + width || y >= top + height) continue;
-      if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = (face === PAPER ? t > 0 : t >= limit(x, y)) ? face : INK; tones[i] = clamp(t) * 255; continue; }
+      if (on[v * W + u]) { const t = tone(x, y, lit(x, y, i)); dots[i] = (face === PAPER ? t > 0 : t >= limit(x, y)) ? face : INK; tones[i] = face === LIT ? 0 : clamp(t) * 255; continue; }
       let near = 0;
       for (let k = 1; k <= depth + 1 && !near; k++) if (has(u + k, v - k) || has(u + k - 1, v - k) || has(u + k, v - k + 1)) near = k;
       if (near) shadow(i, x, y, .12 + .62 * ((near - 1) / (depth + 1)));
@@ -217,11 +217,11 @@ export function createPainter(width: number, height: number, left: number, top: 
       const onBody = (x: number, y: number) => Math.abs(x + .5 - cx) <= half + .5 && Math.abs(y + .5 - cy) <= half + .5;
       const fromCap = (x: number, y: number): [number, number] => [x + .5 - cx, y + .5 - cy + TACT.up * n];
       const area = (pad: number): Box => ({ x0: Math.floor(cx - half - pad), y0: Math.floor(cy - half), x1: Math.ceil(cx + half + pad), y1: Math.ceil(cy + half) });
-      piece(area(leg + 2), 2, (x, y) => !onBody(x, y) && read(x, y).on, (x, y) => stipple(x, y, clamp(.10 + 1.15 * read(x, y).tone)), PAPER);
+      piece(area(leg + 2), 2, (x, y) => !onBody(x, y) && read(x, y).on, (x, y) => .10 + 1.15 * read(x, y).tone, LIT);
       piece(area(0), 5, (x, y) => onBody(x, y) && read(x, y).on, (x, y) => {
         const [u, v] = fromCap(x, y), away = Math.hypot(u + 3 - press * 2, v - 3 + press * 2); // 둥근 단추가 왼쪽 아래에 드리우는 그림자
-        return stipple(x, y, clamp(.06 + 1.25 * read(x, y).tone * (away < R ? .25 : away < R + 1.5 ? .6 : 1), .02));
-      }, PAPER);
+        return .06 + 1.25 * read(x, y).tone * (away < R ? .25 : away < R + 1.5 ? .6 : 1);
+      }, LIT);
       // 솟은 둥근 단추. 사진대로 새까맣게 두면 뚫린 구멍으로 보이므로 오른쪽 위 모서리에 빛을 걸고 윗면도 그쪽을 조금 밝힌다
       const [x0, y0, reach] = [Math.floor(cx - R) - 1, Math.floor(cy - TACT.up * n - R) - 1, Math.ceil(R * 2) + 2];
       for (let y = y0; y <= y0 + reach; y++) for (let x = x0; x <= x0 + reach; x++) {
@@ -229,7 +229,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         if (d >= R) { if (Math.hypot(a, c) < R) this.set(x, y, INK); continue; } // 들어간 만큼 드러난 틈
         const grain = read(x + Math.round(sink), y - Math.round(sink)).tone - .08, rim = d > R - 2.1;
         if (hot) this.set(x, y, (rim ? (side > 0 ? 1.05 - press * .4 : .4) : .82 + .5 * grain + .2 * slope - press * .14) >= limit(x, y) ? LIGHT : INK);
-        else this.set(x, y, PAPER, stipple(x, y, clamp(rim ? (side > .35 ? .95 - press * .45 : side > -.1 ? .4 - press * .2 : .02) : .17 + 1.1 * grain + .17 * slope - press * .08, .02)));
+        else this.set(x, y, (rim ? (side > .35 ? .95 - press * .45 : side > -.1 ? .4 - press * .2 : .02) : .17 + 1.1 * grain + .17 * slope - press * .08) >= limit(x, y) ? LIT : INK);
       }
     },
     /** 십자 나사 두 개로 박은 이름표. 글씨는 콘솔의 先·後처럼 획을 점으로만 얹는다 */

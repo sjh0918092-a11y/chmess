@@ -2,8 +2,8 @@
 
     python3 crosses.py 나사.jpg ../../src/assets/side/crosses.webp
 
-사진의 빛은 왼쪽 위에서 오므로 좌우를 뒤집어 게임의 빛(오른쪽 위)에 맞춘다. 많이 돌리면 나사마다 빛의 방향이 달라 보이므로
-조금씩만 기울여 홈의 각도를 달리한다. 큰 것 둘(지름 15)과 작은 것 둘(13)을 15x15 칸에 차례로 담는다.
+사진의 빛은 왼쪽 위에서 오므로 좌우를 뒤집어 게임의 빛(오른쪽 위)에 맞춘다. 각도와 밝기는
+사진 그대로 둔다. 큰 것 둘(지름 15)과 작은 것 둘(13)을 15x15 칸에 차례로 담는다.
 """
 import sys
 import numpy as np
@@ -14,8 +14,8 @@ CELL, UP = 15, 8
 
 photo = ImageOps.mirror(ImageOps.exif_transpose(Image.open(sys.argv[1])).convert('L').crop((CX - 2 * R, CY - 2 * R, CX + 2 * R, CY + 2 * R)))
 cells = []
-for size, turn in ((15, -14), (15, 12), (13, 10), (13, -16)):
-    big = photo.rotate(turn, Image.BICUBIC).crop((R, R, 3 * R, 3 * R)).resize((size * UP,) * 2, Image.LANCZOS)
+for size in (15, 15, 13, 13):
+    big = photo.crop((R, R, 3 * R, 3 * R)).resize((size * UP,) * 2, Image.LANCZOS)
     q = np.asarray(big.resize((size, size), Image.BOX)).astype(np.float32) / 255
     soft = np.asarray(big.filter(ImageFilter.GaussianBlur(1.4 * UP)).resize((size, size), Image.BOX)).astype(np.float32) / 255
     q = q + .5 * (q - soft)  # 육각 볼트(screws.py)와 같은 만큼만 다듬는다

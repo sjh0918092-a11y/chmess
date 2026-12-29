@@ -240,15 +240,15 @@ export function createPainter(width: number, height: number, left: number, top: 
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] > .3 + .4 * limit(x0 + x, y0 + y)) this.shade(x0 + x, y0 + y, .03);
       this.screw(b.x0 + 12, cy, 2, true); this.screw(b.x1 - 11, cy, 3, true);
     },
-    /** 볼트와 나사. 쇠판을 조립한 것은 육각 볼트이고, 종이를 박은 것은 십자 나사다. 0과 1은 큰 것, 2와 3은 작은 것이고 저마다 조금씩 다르다. 홈이 조금 뭉개지더라도 점으로 찍는다 */
+    /** 볼트와 나사. 쇠판을 조립한 것은 육각 볼트이고, 종이를 박은 것은 십자 나사다. 0과 1은 큰 것, 2와 3은 작은 것이다. 홈이 조금 뭉개지더라도 점으로 찍는다 */
     screw(cx: number, cy: number, which: number, onPaper = false) {
       const { width: sw, height: n, value, alpha } = onPaper ? m.crosses : m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
         const i = (y + half) * sw + which * n + x + half;
         if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) {
-          const px = cx + x, py = cy + y, t = .1 + .9 * value[i], iron = t * .86;
+          const px = cx + x, py = cy + y, t = .1 + .9 * value[i];
           // 종이 위에서는 쇠판과 같은 쇠 색으로 찍는다. 종이 색으로 찍으면 머리가 종이에 묻힌다
-          if (onPaper) this.set(px, py, iron >= limit(px, py) ? STEEL : INK, iron); else this.set(px, py, PAPER, stipple(px, py, t));
+          if (onPaper) this.set(px, py, t >= limit(px, py) ? STEEL : INK, t); else this.set(px, py, PAPER, stipple(px, py, t));
           continue;
         }
         if (onPaper) {

@@ -100,7 +100,7 @@ export function createSides(parts: SideParts): Sides {
   /** 다 그려 둔 그림과 도전 단추의 자리. 누르거나 가리킬 때는 단추만 다시 그린다 */
   let panel: Painter | null = null, plateBox: Box | null = null, words: Mark | undefined, buttonState = '';
   /** 쇠 단추(Menu, 수순 위의 버튼, 화살표)와, 단추를 놓기 전의 그림. 눌리면 단추만 다시 그린다 */
-  let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', held = '', heldUntil = 0, letGo = 0;
+  let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', keyBoxes: Box[] = [], held = '', heldUntil = 0, letGo = 0;
   const headKeys = () => [...parts.head.querySelectorAll<HTMLButtonElement>(HEAD_KEYS)];
   const lookOf = (n: HTMLButtonElement): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
   const keyNodes = () => [parts.menu, ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
@@ -113,10 +113,12 @@ export function createSides(parts: SideParts): Sides {
   }
   function paintKeys(p: Painter, nodes: HTMLButtonElement[], boxes: Box[]): Box[] {
     const looks = nodes.map(lookOf);
-    const now = looks.join();
+    // 단추의 수·폭이 바뀌어도 쇠판 전체를 다시 만들지 않고, 앞뒤 단추가 차지한 자리만 갱신한다.
+    const now = JSON.stringify([looks, boxes]);
     if (now === keyState) return [];
     keyState = now;
-    const areas = boxes.map((b) => around(p, b));
+    const areas = [...keyBoxes, ...boxes].map((b) => around(p, b));
+    keyBoxes = boxes;
     clear(p, areas);
     boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4, parts.head.contains(nodes[i])); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
     return areas;
@@ -139,7 +141,7 @@ export function createSides(parts: SideParts): Sides {
     const nodes = keyNodes(), keys = nodes.map(box), slots = [...parts.head.querySelectorAll<HTMLElement>('.controls > *')].filter((n) => n.getClientRects().length).map((n) => keyHole(box(n))), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
-    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, keys, slots, titleEnd]);
+    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, slots, titleEnd]);
     if (key !== drawn) {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
@@ -155,7 +157,8 @@ export function createSides(parts: SideParts): Sides {
       p.drop(housing); p.tread(housing, 4);
       const { y0: top_, y1: bottom } = headPlate;
       p.rust({ ...inner, y0: top_, y1: bottom }, 9, { face: .26 });
-      slots.forEach((slot) => p.hole(slot));
+      // 긴 구멍에는 두 단추 사이에도 쇠 칸막이가 없다. 왼쪽 단추의 기존 가림은 plunge가 그대로 그린다.
+      if (slots[1]) p.hole(slots[1]);
       const window_ = { ...inner, y0: tape.y0 - 2, y1: tape.y1 + 10 };
       p.hole(window_); p.pebble({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 });
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
@@ -167,7 +170,7 @@ export function createSides(parts: SideParts): Sides {
       const saying = parts.footer.textContent?.trim();
       words = plateBox && saying ? mark(saying, labelSize(plateBox.y1 - plateBox.y0)) : undefined;
       if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot, words);
-      bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = '';
+      bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = ''; keyBoxes = [];
       paintKeys(p, nodes, keys);
       panel = p; buttonState = `${pressed} ${hot}`;
       show(canvas, p);
@@ -287,7 +290,14 @@ export function createSides(parts: SideParts): Sides {
     const keys = (sinking ? old : next).map((k) => { const sits = restOf(k.look); return { ...k, off: Math.round(tradeAt(now, TRADE.down, TRADE.rest, sits, sits)) }; });
     const areas = [...old, ...next].map((k) => around(p, k.box));
     clear(p, areas);
+    const holes = keys.reduce<{ box: Box; deep: boolean }[]>((all, k) => {
+      const found = all.find((h) => h.box.x0 === k.hole.x0 && h.box.y0 === k.hole.y0 && h.box.x1 === k.hole.x1 && h.box.y1 === k.hole.y1);
+      if (found) found.deep &&= k.off > KEY_DEPTH; else all.push({ box: k.hole, deep: k.off > KEY_DEPTH });
+      return all;
+    }, []);
+    for (const hole of holes) if (hole.deep) p.hole(hole.box);
     keys.reverse().forEach((k) => p.plunge(k.box, k.look, k.off, k.seed, k.hole)); // 솟은 왼쪽 단추가 옆 구멍의 모서리 위에 온다
+    for (const hole of holes) if (hole.deep) p.keyRim(hole.box);
     for (const a of areas) show(canvas, p, a);
     repaint();
   }

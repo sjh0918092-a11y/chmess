@@ -164,19 +164,22 @@ export function createPainter(width: number, height: number, left: number, top: 
     plunge(b: Box, look: Look, off: number, seed: number, sharedHole?: Box) {
       const { face, edge } = DARK_KEYS[look], at = { x0: b.x0 - off, y0: b.y0 + off, x1: b.x1 - off, y1: b.y1 + off };
       if (off <= KEY_DEPTH) { this.rust(at, seed, { face, edge, gain: .5, depth: KEY_DEPTH - off, kind: PAPER }); return; }
-      const hole = sharedHole ?? keyHole(b), deep = clamp(1 - (off - KEY_DEPTH) / (PLUNGE - KEY_DEPTH)), inHole = within(hole), inFace = within(at);
+      const own = keyHole(b), hole = sharedHole ?? own, shared = hole.x0 !== own.x0 || hole.y0 !== own.y0 || hole.x1 !== own.x1 || hole.y1 !== own.y1;
+      const deep = clamp(1 - (off - KEY_DEPTH) / (PLUNGE - KEY_DEPTH)), inHole = within(hole), inFace = within(at);
       // 긴 구멍을 나눠 쓰는 단추는 자기 면만 찍는다. 옆 단추나 둘 사이의 빈 구멍을 덮지 않는다.
-      piece(hole, 0, (x, y) => inHole(x, y) && (!sharedHole || inFace(x, y)), (x, y, a) => {
+      piece(hole, 0, (x, y) => inHole(x, y) && (!shared || inFace(x, y)), (x, y, a) => {
         // 빛은 오른쪽 위에서 오므로 그쪽 벽의 그림자가 먼저 덮는다
         const top_ = y - at.y0, right = at.x1 - 1 - x, wall = (off - KEY_DEPTH) * .8;
         if (top_ < 0 || right < 0 || top_ < wall - 2 || right < wall - 2) return 0;
         const q = relief('rust', x + off + seed * 31, y - off + seed * 17);
         return stipple(x, y, clamp((top_ < 2 || right < 2 ? edge * .8 : face) + .5 * q) * deep * a);
       }, PAPER);
-      if (!sharedHole) {
-        for (let x = hole.x0; x < hole.x1; x++) if (.7 > limit(x, hole.y1 - 1)) this.set(x, hole.y1 - 1, STEEL, .5);
-        for (let y = hole.y0; y < hole.y1; y++) if (.7 > limit(hole.x0, y)) this.set(hole.x0, y, STEEL, .5);
-      }
+      if (!shared) this.keyRim(hole);
+    },
+    /** 단추보다 앞에 있는 구멍의 왼쪽·아래 모서리. 면을 찍은 뒤 마지막에 그려야 들어간 단추가 모서리를 덮지 않는다 */
+    keyRim(hole: Box) {
+      for (let x = hole.x0; x < hole.x1; x++) if (.7 > limit(x, hole.y1 - 1)) this.set(x, hole.y1 - 1, STEEL, .5);
+      for (let y = hole.y0; y < hole.y1; y++) if (.7 > limit(hole.x0, y)) this.set(hole.x0, y, STEEL, .5);
     },
     /** 종이가 나오는 틈의 막대 */
     beam(b: Box) {

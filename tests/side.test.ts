@@ -106,6 +106,15 @@ test('수순 위의 단추 — 구멍 바닥까지 들어가면 보이지 않고
   half.dots.forEach((d, i) => { const x = i % 960, y = Math.floor(i / 960); if (d === PAPER) ok(x >= b.x0 - KEY_DEPTH && x < b.x1 - KEY_DEPTH && y >= b.y0 + KEY_DEPTH && y < b.y1 + KEY_DEPTH); });
 });
 
+test('수순 위의 단추 — 한 단추가 구멍 전체를 쓰면 기존의 가림과 모서리를 그대로 유지한다', () => {
+  const b = { x0: 700, y0: 20, x1: 750, y1: 36 };
+  for (const look of ['on', 'off'] as const) for (const depth of [-1, 0, SINK, KEY_DEPTH, KEY_DEPTH + 1, 8, 11, PLUNGE]) {
+    const previous = paint(), full = paint();
+    previous.plunge(b, look, depth, 24); full.plunge(b, look, depth, 24, keyHole(b));
+    deepEqual(full.dots, previous.dots); deepEqual(full.tones, previous.tones);
+  }
+});
+
 test('수순 위의 긴 구멍 — 두 단추는 서로를 덮지 않고, 사이에 쇠 칸막이가 생기지 않는다', () => {
   const a = { x0: 700, y0: 20, x1: 750, y1: 36 }, b = { ...a, x0: 756, x1: 806 }, hole = keyHole({ ...a, x1: b.x1 });
   for (const depth of [5, 8, 11, PLUNGE]) {

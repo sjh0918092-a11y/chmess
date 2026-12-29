@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, CLEAR, INK, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, STEEL, SWITCH, TACT, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { CAP, CLEAR, INK, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, STEEL, SWITCH, TACT, bezelFace, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
 import { PUSH_MS, TRADE, pushAt, reelAt, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
@@ -11,7 +11,7 @@ for (let y = 0; y < 250; y++) for (let x = 0; x < 530; x++) {
   const u = Math.abs(x + .5 - TACT.x), v = Math.abs(y + .5 - TACT.y), half = TACT.size / 2;
   tact.alpha[y * 530 + x] = Math.max(u, v) < half || (u < half + 150 && Math.abs(v - 68) < 13) ? 1 : 0;
 }
-const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), crosses: flat(60, 15, .4), rules: flat(374, 608, .77), tape: flat(374, 608, .77), tact };
+const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), crosses: flat(60, 15, .4), rules: flat(374, 608, .77), tape: flat(374, 608, .77), bezel: flat(312, 312, .6), tact };
 const paint = () => createPainter(960, 540, 0, 0, { width: 960, height: 540, unit: 50 }, materials);
 const count = (dots: Uint8Array, kind: number) => dots.reduce((n, d) => n + (d === kind ? 1 : 0), 0);
 
@@ -141,4 +141,16 @@ test('양옆 — 쇠 단추와 종이 위의 그림자도 점무늬로 찍는다
   ok(!broken(sheet, 420, 220, 540, 300), '종이의 결은 매끈하다');
   for (let x = 420; x < 540; x++) sheet.shade(x, 250, .5);
   ok(broken(sheet, 420, 250, 539, 251));
+});
+
+test('콘솔 — 선후공은 쇠테 안의 원판만 눌리고, 테와 원판 사이에 틈이 있다', () => {
+  const css = readFileSync('src/styles/console.css', 'utf8'), [, reach, down] = /clip-path: circle\(([\d.]+)% at 50% ([\d.]+)%\)/.exec(css)!.map(Number);
+  for (const size of [78, 46]) {
+    const face = bezelFace(size), p = paint(), b = { x0: 100, y0: 100, x1: 100 + size, y1: 100 + size }, c = 100 + size / 2;
+    ok(Math.abs(reach / 100 * size - face.radius) < 1 && Math.abs((down / 100 - .5) * size - face.drop) < 1);
+    p.knob(c, c + face.drop, face.radius, 'hot'); p.bezel(b);
+    const at = (r: number) => p.get(Math.floor(c + r), Math.floor(c + face.drop));
+    equal(at(face.radius - 1), LIGHT); equal(at(face.radius + 1.6), INK);
+    ok(count(p.dots, LIT) > size * 2, '쇠테는 가리켜도 그대로다');
+  }
 });

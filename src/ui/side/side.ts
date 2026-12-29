@@ -11,6 +11,7 @@ import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
+import bezelUrl from '../../assets/side/bezel.webp';
 import switchUrl from '../../assets/side/switch.webp';
 import challengeUrl from '../../assets/side/word-challenge.webp';
 import firstUrl from '../../assets/side/word-first.webp';
@@ -50,8 +51,8 @@ export interface Sides {
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료 */
-export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl].map(async (url) => readGray(await loadImage(url))))
-  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact })));
+export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl].map(async (url) => readGray(await loadImage(url))))
+  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };

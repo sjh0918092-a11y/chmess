@@ -5,7 +5,7 @@
   .console-dim { position: absolute; inset: 0; background: #10150f; opacity: 0; }
   .console-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
   .console:not(.in) :is(.console-canvas, .console-keys) { opacity: 0; pointer-events: none; }
-  .console .console-keys { position: absolute; display: grid; justify-items: center; align-content: start; box-sizing: border-box; --body: 292; --bar: 172; --disc: 68; width: calc(var(--body) * var(--dot, 2px)); margin: 0; gap: calc(6 * var(--dot, 2px)); }
+  .console .console-keys { position: absolute; display: grid; justify-items: center; align-content: start; box-sizing: border-box; --body: 292; --bar: 172; --disc: 78; width: calc(var(--body) * var(--dot, 2px)); margin: 0; gap: calc(6 * var(--dot, 2px)); }
   .console-keys button { width: calc(var(--bar) * var(--dot, 2px)); height: calc(30 * var(--dot, 2px)); }
   .console-keys button, .console-keys button:hover:not(:disabled), .console-keys button:focus-visible {
     min-width: 0; min-height: 0; padding: 0; border: 0; box-shadow: none; outline: none; background: none; color: transparent; text-shadow: none; text-decoration: none; font-size: 12px; white-space: nowrap; overflow: hidden;
@@ -18,11 +18,11 @@
   .console-keys .fullscreen-control { display: block; position: static; height: calc(30 * var(--dot, 2px)); }
   .console-keys .fullscreen-message:not([hidden]) { left: 50%; right: auto; top: 100%; transform: translateX(-50%); width: max-content; max-width: 90vw; border: 0; background: #10150f; color: #d2d8bd; }
 
-  /* 도전: 선공과 후공은 밝은 원판. 판을 덜 가리게 취소는 아래 테두리에 걸친다 */
+  /* 도전: 선공과 후공은 쇠테에 끼운 밝은 원판. --disc는 쇠테의 지름이고, 테 안의 원판(side/paint.ts의 bezelFace)만 눌린다. 판을 덜 가리게 취소는 아래 테두리에 걸친다 */
   .console.from-bottom .console-keys { grid-template-columns: repeat(2, calc(var(--disc) * var(--dot, 2px))); justify-content: center; gap: calc(10 * var(--dot, 2px)) calc(24 * var(--dot, 2px)); padding: calc(18 * var(--dot, 2px)) 0 calc(4 * var(--dot, 2px)); }
-  .console-keys button.knob { width: calc(var(--disc) * var(--dot, 2px)); height: calc(var(--disc) * var(--dot, 2px)); border-radius: 50%; }
+  .console-keys button.knob { width: calc(var(--disc) * var(--dot, 2px)); height: calc(var(--disc) * var(--dot, 2px)); clip-path: circle(39.5% at 50% 51.2%); }
   /* 점이 굵어 보이는 작은 화면에서는 줄여서 판과 양옆을 덜 가린다 */
-  .console.compact .console-keys { --body: 200; --bar: 100; --disc: 40; }
+  .console.compact .console-keys { --body: 200; --bar: 100; --disc: 46; }
   .console.compact.from-bottom .console-keys { column-gap: calc(14 * var(--dot, 2px)); }
   .console.compact.from-bottom .console-keys { padding: calc(17 * var(--dot, 2px)) 0 calc(3 * var(--dot, 2px)); }
   /* 콘솔 위로 튀어나온 안내판의 글. 캔버스가 그리고, 이것은 읽어 주기용이다 */

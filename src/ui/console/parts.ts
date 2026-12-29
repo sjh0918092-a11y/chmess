@@ -3,7 +3,7 @@ import { MODULE, PITCH, RACK_START, RADIUS } from '../contents/layout';
 import { PAD, SHADOW, STEEL as SOLID, TOOTH, blur, fill, grain, iron, type Sprite } from '../contents/drawing';
 import { threshold } from '../photoBoard';
 import type { Sprite as Icon } from '../sprite';
-import { INK, LIGHT, LIT, PAPER, STEEL, createPainter, type Box, type Mark, type Materials, type Painter } from '../side/paint';
+import { INK, LIGHT, LIT, PAPER, STEEL, bezelFace, createPainter, type Box, type Mark, type Materials, type Painter } from '../side/paint';
 
 /** 콘솔 옆으로 톱니와 막대가 차지하는 폭(점) */
 export const FLANK = 70;
@@ -94,11 +94,13 @@ export function clearFace(p: Pick<Painter, 'get' | 'set'>, b: Box, cx: number, h
 /** 글자의 양옆으로 점을 다 비우는 너비(점) */
 const CLEAR_PAD = 6;
 
-/** 버튼 하나를 제자리에 다시 그린다. 둥근 단추에는 글씨(mark)를 바로 얹는다 */
+/** 버튼 하나를 제자리에 다시 그린다. 둥근 단추는 쇠테에 끼운 원판이고, 눌려도 테는 그대로다. 글씨(mark)를 바로 얹는다 */
 export function paintKey(p: Painter, { box: b, round, words, look }: Key, seed: number, mark?: Mark) {
-  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const cx = (b.x0 + b.x1) / 2, face = bezelFace(b.x1 - b.x0), cy = (b.y0 + b.y1) / 2 + (round ? face.drop : 0);
   if (round) {
-    p.knob(cx, cy, (b.x1 - b.x0) / 2, look);
+    p.knob(cx, cy - face.drop, (b.x1 - b.x0) / 2, 'off'); // 쇠테가 드리우는 그림자만 쓰고 속은 비운다
+    for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) if (Math.hypot(x + .5 - cx, y + .5 - cy) < face.radius + 1) p.set(x, y, INK);
+    p.knob(cx, cy, face.radius, look); p.bezel(b);
     if (!mark) return;
     const sink = look === 'press' ? 1 : 0, { width: w, height: h, ink } = mark, x0 = Math.round(cx - w / 2) - sink, y0 = Math.round(cy - h / 2) + sink;
     // 획만 얹는다. 둘레의 점을 비우면 글자에 외곽선을 두른 것처럼 보인다

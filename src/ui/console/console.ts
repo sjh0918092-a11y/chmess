@@ -5,7 +5,7 @@ import { PAD, link, wheel, type Sprite } from '../contents/drawing';
 import { h } from '../dom';
 import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
-import type { Box, Painter } from '../side/paint';
+import { bezelFace, type Box, type Painter } from '../side/paint';
 import { loadWords, mark, materials, show } from '../side/side';
 import { FLANK, LETTERS, TAG_RISE, castShadow, lay, layPart, paintBody, paintKey, paintTag, rails, type Key, type Layer, type Look } from './parts';
 
@@ -101,7 +101,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       if (s.looks[i] === id) return;
       s.looks[i] = id; changed = true;
       wipe(s, key.box);
-      paintKey(s.face, key, i, key.round ? mark(key.words, Math.round((key.box.y1 - key.box.y0) * .66)) : undefined);
+      paintKey(s.face, key, i, key.round ? mark(key.words, Math.round(bezelFace(key.box.y1 - key.box.y0).radius * 1.32)) : undefined);
     });
     return changed;
   }

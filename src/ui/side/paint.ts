@@ -10,7 +10,7 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py, pebble.py) */
@@ -25,6 +25,10 @@ export const SWITCH = { x: .5, y: .394, size: .476, leg: .384 } as const;
 export const TACT = { x: 267.5, y: 116, size: 186, up: 2, radius: 59 } as const;
 /** 둥근 단추의 세로 가운데와 반지름(쇠판의 높이에 대한 비율). 도전 버튼(side.css)이 이 동그라미만 덮는다 */
 export const CAP = { y: SWITCH.y - TACT.up / TACT.size * SWITCH.size, radius: TACT.radius / TACT.size * SWITCH.size } as const;
+/** 쇠테 사진(art-source/side/bezel.py) 속의 자리. 바깥 반지름에 대해 구멍의 가운데가 내려온 만큼과 구멍의 반지름 */
+const BEZEL = { drop: 8 / 415, hole: 361 / 415 } as const;
+/** 지름 size점인 쇠테에 끼운 원판의 반지름과, 테의 가운데보다 내려온 만큼. 테와 원판 사이는 틈을 둔다(지름 78점에서 3점) */
+export const bezelFace = (size: number) => ({ radius: BEZEL.hole * size / 2 - Math.round(size / 26), drop: Math.round(BEZEL.drop * size / 2) });
 /** 이름표의 세로 가운데와, 글자 크기(쇠판의 높이에 대한 비율) */
 export const LABEL = { y: .802, size: .205 } as const;
 export const labelSize = (h: number) => Math.max(15, Math.round(h * LABEL.size));
@@ -274,6 +278,18 @@ export function createPainter(width: number, height: number, left: number, top: 
           if (d > radius - 1.7) v = side > 0 ? (look === 'off' ? .7 : 1.05) : look === 'off' ? .15 : .35;
         } else { if (r < radius + 4 && e < .3) this.shade(x, y, 1 - .85 * clamp(.35 - e) * (1 - (r - radius) / 4 * .6)); continue; }
         this.set(x, y, v >= limit(x, y) ? (body ? kind : STEEL) : INK, body && kind !== STEEL ? 0 : clamp(v));
+      }
+    },
+    /** 원판 단추에 두른 쇠테와 그 사이의 어두운 틈. b는 테의 바깥이다. 원판(knob)을 먼저 그린 뒤에 얹는다 */
+    bezel(b: Box) {
+      const { width: size, value } = m.bezel, n = b.x1 - b.x0, R = n / 2, face = bezelFace(n), at = (i: number) => Math.round(i * size / n);
+      for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) {
+        const dx = u + .5 - R, dy = v + .5 - R, x = b.x0 + u, y = b.y0 + v;
+        if (Math.hypot(dx, dy) >= R || Math.hypot(dx, dy - face.drop) < face.radius + 1) continue;
+        let sum = 0;
+        for (let j = at(v); j < at(v + 1); j++) for (let i = at(u); i < at(u + 1); i++) sum += value[j * size + i];
+        const tone = Math.hypot(dx, dy - BEZEL.drop * R) < BEZEL.hole * R ? 0 : sum / (at(v + 1) - at(v)) / (at(u + 1) - at(u));
+        this.set(x, y, tone >= limit(x, y) ? LIT : INK);
       }
     },
     /** 수를 보여 주는 창. 안에서 숫자 바퀴가 돈다. 위와 아래로 갈수록 어둡다. round가 크면 가장자리만 어두워 글이 차는 창에 쓴다 */

@@ -122,7 +122,7 @@ test('수순 테이프 — 새 종이는 단숨에 나와 조금 지나쳤다가
   for (let t = 1; t <= PUSH_MS; t++) ok(t <= top ? seen[t] < seen[t - 1] : seen[t] >= seen[t - 1] && seen[t] < 1e-9);
 });
 
-test('양옆 — 쇠 단추와 볼트와 종이 위의 그림자도 점무늬로 찍는다', () => {
+test('양옆 — 쇠 단추와 종이 위의 그림자도 점무늬로 찍는다', () => {
   // 재료가 고르면 매끈하게 칠한 면은 이웃한 점의 톤이 거의 같다. 점무늬면 뚜렷이 갈린다
   const broken = (p: ReturnType<typeof paint>, x0: number, y0: number, x1: number, y1: number) => {
     let most = 0;
@@ -130,11 +130,13 @@ test('양옆 — 쇠 단추와 볼트와 종이 위의 그림자도 점무늬로
     return most > 60;
   };
   for (const dark of [false, true]) { const p = paint(); p.key({ x0: 400, y0: 200, x1: 460, y1: 230 }, 'on', 3, dark); ok(broken(p, 410, 208, 450, 222)); }
-  const bolt = paint(); bolt.screw(480, 270, 0); ok(broken(bolt, 477, 267, 483, 273));
+  // 육각 볼트와 십자 나사는 중간톤 없이 두 색의 점으로만 찍는다
+  const head = (p: ReturnType<typeof paint>) => Array.from({ length: 49 }, (_, i) => [477 + i % 7, 267 + Math.floor(i / 7)]).map(([x, y]) => ({ kind: p.get(x, y), tone: p.tones[y * 960 + x] }));
+  const bolt = paint(); bolt.screw(480, 270, 0);
+  deepEqual([...new Set(head(bolt).map((d) => d.kind))].sort(), [INK, PAPER]); ok(head(bolt).every((d) => d.tone === 0));
   // 종이를 박은 나사는 종이 색이 아니라 쇠 색의 점으로 찍는다
   const cross = paint(); cross.paper({ x0: 400, y0: 200, x1: 560, y1: 320 }, { x0: 400, y0: 200, x1: 560, y1: 320 }); cross.screw(480, 270, 0, true);
-  const kinds = new Set(Array.from({ length: 49 }, (_, i) => cross.get(477 + i % 7, 267 + Math.floor(i / 7))));
-  deepEqual([...kinds].sort(), [INK, STEEL]);
+  deepEqual([...new Set(head(cross).map((d) => d.kind))].sort(), [INK, STEEL]); ok(head(cross).every((d) => d.tone === 0));
   const sheet = paint(), box = { x0: 400, y0: 200, x1: 560, y1: 320 }; sheet.paper(box, box);
   ok(!broken(sheet, 420, 220, 540, 300), '종이의 결은 매끈하다');
   for (let x = 420; x < 540; x++) sheet.shade(x, 250, .5);

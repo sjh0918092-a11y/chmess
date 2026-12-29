@@ -62,7 +62,7 @@ function blotches(x: number, y: number): number {
  */
 export function createPainter(width: number, height: number, left: number, top: number, screen: { width: number; height: number; unit: number }, m: Materials) {
   // tones는 쇠와 그림자와 종이의 원래 톤(0~255)이다. 옮겨 찍을 때 점 사이를 이만큼 메워 가라앉힌다(CALM). 0이면 점 그대로다.
-  // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 볼트, 쇠 단추는 stipple로 점을 찍는다. 도전 스위치는 메우지 않고 LIT과 INK의 점으로만 찍는다
+  // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 쇠 단추는 stipple로 점을 찍는다. 도전 스위치와 육각 볼트, 십자 나사는 메우지 않고 두 색의 점으로만 찍는다
   const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
   const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
@@ -240,7 +240,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x] > .3 + .4 * limit(x0 + x, y0 + y)) this.shade(x0 + x, y0 + y, .03);
       this.screw(b.x0 + 12, cy, 2, true); this.screw(b.x1 - 11, cy, 3, true);
     },
-    /** 볼트와 나사. 쇠판을 조립한 것은 육각 볼트이고, 종이를 박은 것은 십자 나사다. 0과 1은 큰 것, 2와 3은 작은 것이다. 홈이 조금 뭉개지더라도 점으로 찍는다 */
+    /** 볼트와 나사. 쇠판을 조립한 것은 육각 볼트이고, 종이를 박은 것은 십자 나사다. 0과 1은 큰 것, 2와 3은 작은 것이다. 홈이 조금 뭉개지더라도 중간톤 없이 점으로만 찍는다 */
     screw(cx: number, cy: number, which: number, onPaper = false) {
       const { width: sw, height: n, value, alpha } = onPaper ? m.crosses : m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
@@ -248,7 +248,7 @@ export function createPainter(width: number, height: number, left: number, top: 
         if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) {
           const px = cx + x, py = cy + y, t = .1 + .9 * value[i];
           // 종이 위에서는 쇠판과 같은 쇠 색으로 찍는다. 종이 색으로 찍으면 머리가 종이에 묻힌다
-          if (onPaper) this.set(px, py, t >= limit(px, py) ? STEEL : INK, t); else this.set(px, py, PAPER, stipple(px, py, t));
+          this.set(px, py, t >= limit(px, py) ? (onPaper ? STEEL : PAPER) : INK);
           continue;
         }
         if (onPaper) {

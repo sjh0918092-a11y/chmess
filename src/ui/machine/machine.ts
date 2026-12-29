@@ -13,7 +13,7 @@ import { CALM, createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, M, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
-  rodOutline, tabEase, tickEase, type Outline, type Point,
+  rodOutline, tabEase, plateEase, tickEase, type Outline, type Point,
 } from './shapes';
 import { TRAIN, cogAngle } from './train';
 
@@ -45,7 +45,7 @@ export interface Box { left: number; top: number; right: number; bottom: number 
 export interface Lighting {
   /** 판이 올라앉은 철판의 자리(CSS 픽셀). 둘레와 뒤가 그늘진다 */
   board: Box;
-  /** 철판을 탭 값만큼 뒤집고, 그때 가리는 다각형(점 PLATE_POINTS개까지)을 돌려준다. 철판과 톱니가 같은 장면에 같은 값으로 움직인다. 그늘이 이 모양을 따라가 뒤의 톱니가 드러난다. 돌고 있지 않으면 null */
+  /** 철판 전용 회전 값으로 판을 뒤집고 그때 가리는 다각형을 돌려준다. 판과 굴대는 함께 움직이고, 배경 톱니의 오버슈트는 따르지 않는다. 돌고 있지 않으면 null */
   covers(tab: number): readonly Point[] | null;
   /** 글이 놓여 뒤를 어둡게 누를 자리 */
   words: Box | null;
@@ -307,9 +307,9 @@ export function createMachine(): Machine | null {
   // ---------- 상태 ----------
   let width = 1, height = 1, dot = 1, unit = 100, dpr = 1;
   let light: Lighting | null = null;
-  let tab = 0, clock = 0, spread: number = REACH.study;
+  let tab = 0, plateTab = 0, clock = 0, spread: number = REACH.study;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
-  let sliding: { from: number; to: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
+  let sliding: { from: number; plateFrom: number; to: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
   let covers: readonly Point[] | null = null;
   let train: Train | null = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
@@ -382,11 +382,11 @@ export function createMachine(): Machine | null {
     const bar = (x0: number, x1: number, radius: number, teeth: number) => {
       const reach = radius + M;
       gl!.uniform4f(rod.at('box'), x0, -reach, x1, reach); gl!.uniform4f(rod.at('place'), ORIGIN[0], y - ORIGIN[1], 0, 1);
-      gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), shaftAngle(tab));
+      gl!.uniform2f(rod.at('rod'), radius, teeth); gl!.uniform1f(rod.at('turn'), shaftAngle(plateTab));
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
     };
     plate.use();
-    layer('wheel', () => sides.forEach((d, i) => { grain(plate, 410 + i, d.teeth * .06); put(plate, made.crowns[d.side], d.wheel, y, wheelAngle(d, tab)); }));
+    layer('wheel', () => sides.forEach((d, i) => { grain(plate, 410 + i, d.teeth * .06); put(plate, made.crowns[d.side], d.wheel, y, wheelAngle(d, plateTab)); }));
     layer('rod', () => {
       rod.use();
       grain(rod, 400, 1.2); bar(sides[0].pinion[0] - .05, sides[1].pinion[1] + .05, SHAFT, 0);
@@ -489,7 +489,8 @@ export function createMachine(): Machine | null {
       sliding.at ||= now; // 판을 바꾸느라 늦어진 만큼 앞을 건너뛰지 않게 첫 장면부터 잰다
       const t = now - sliding.at;
       tab = sliding.from + (sliding.to - sliding.from) * tabEase(t);
-      if (t >= TAB_MS) { tab = sliding.to; sliding = null; }
+      plateTab = sliding.plateFrom + (sliding.to - sliding.plateFrom) * plateEase(t);
+      if (t >= TAB_MS) { tab = plateTab = sliding.to; sliding = null; }
       shapesDirty = true;
     }
     if (waking) {
@@ -511,7 +512,7 @@ export function createMachine(): Machine | null {
     }
     if (light) {
       const before = covers;
-      covers = light.covers(tab);
+      covers = light.covers(plateTab);
       if (covers || before) lightDirty = true;
       if (shapesDirty) drawShapes();
       if (shapesDirty || lightDirty) drawDots();
@@ -537,8 +538,8 @@ export function createMachine(): Machine | null {
     },
     setTab(side, animate) {
       if ((sliding ? sliding.to : tab) === side) return;
-      if (animate && !reduce.matches) sliding = { from: tab, to: side, at: 0 };
-      else { sliding = null; tab = side; }
+      if (animate && !reduce.matches) sliding = { from: tab, plateFrom: plateTab, to: side, at: 0 };
+      else { sliding = null; tab = plateTab = side; }
       shapesDirty = true; schedule();
     },
     train(next) { train = next; shapesDirty = true; schedule(); },

@@ -112,4 +112,9 @@ const TAB_KEYS = [0, -.003, -.011, -.019, -.027, -.03, -.026, -.014, .006, .032,
 const TICK_KEYS = [0, .177, .565, .953, 1.13, 1.096, 1.034, 1];
 export const TAB_MS = (TAB_KEYS.length - 1) / .03, TICK_MS = (TICK_KEYS.length - 1) / .03;
 export const tabEase = (ms: number) => play(TAB_KEYS, ms);
+/** 판과 그 굴대만 쓰는 회전. 출발점과 도착점에서 부드럽게 멎고 그 너머로는 가지 않는다. */
+export const plateEase = (ms: number) => {
+  const k = Math.min(1, Math.max(0, ms / TAB_MS));
+  return Math.min(1, Math.max(0, k * k * k * (10 + k * (-15 + 6 * k))));
+};
 export const tickEase = (ms: number) => play(TICK_KEYS, ms);

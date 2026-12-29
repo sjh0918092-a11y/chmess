@@ -2,9 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flipAngle, outline } from '../src/ui/flip';
 import { shaftAngle } from '../src/ui/machine/drive';
-import { TAB_MS, tabEase } from '../src/ui/machine/shapes';
+import { TAB_MS, tabEase, plateEase } from '../src/ui/machine/shapes';
 import { faceAt, paintFlip, shadeFlipPixel, type FlipTexture } from '../src/ui/flipRaster';
 import { DISTANCE } from '../src/ui/flipGeometry';
+
+test('판 회전 — 왕복 모두 목표를 넘거나 되돌아가지 않고 출발점과 도착점에서 부드럽게 멎는다', () => {
+  assert.equal(plateEase(-100), 0); assert.equal(plateEase(0), 0);
+  assert.equal(plateEase(TAB_MS), 1); assert.equal(plateEase(TAB_MS + 100), 1);
+  let previous = 0;
+  for (let t = 0; t <= TAB_MS; t++) {
+    const value = plateEase(t);
+    assert.ok(value >= previous && value >= 0 && value <= 1, `${t}ms`);
+    assert.ok(1 - value <= 1 - previous, '돌아올 때도 한 방향으로만 간다');
+    previous = value;
+  }
+  assert.ok(plateEase(1) < 1e-6 && 1 - plateEase(TAB_MS - 1) < 1e-6);
+  assert.ok(tabEase(100) < 0 && tabEase(1050) > 1, '배경 톱니의 기존 당김과 오버슈트는 유지한다');
+});
 
 test('회전 재질 — 정면에서는 원래 색과 점 배열을 픽셀까지 그대로 보존한다', () => {
   const palette = [0xff0f1510, 0xff3f594e, 0xff627d76, 0xffbdd8d2], width = 8, height = 8;

@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import { flipAngle, outline } from '../src/ui/flip';
 import { shaftAngle } from '../src/ui/machine/drive';
 import { TAB_MS, tabEase } from '../src/ui/machine/shapes';
+import { faceAt } from '../src/ui/flipRaster';
+import { DISTANCE } from '../src/ui/flipGeometry';
+
+test('회전 점무늬 — 화면에서 거꾸로 찾은 자리가 원래 면의 자리와 일치한다', () => {
+  const high = 728, thick = 34, away = high * DISTANCE;
+  for (const angle of [-89, -60, -30, 0, 30, 60, 89]) for (const y of [-high / 2, -120, 0, 120, high / 2]) {
+    const a = angle * Math.PI / 180, scale = away / (away + thick / 2 - y * Math.sin(a) - thick / 2 * Math.cos(a));
+    const projected = (y * Math.cos(a) - thick / 2 * Math.sin(a)) * scale, restored = faceAt(projected, angle, high, thick);
+    assert.ok(Math.abs(restored.y - y) < 1e-8);
+    assert.ok(Math.abs(restored.scale - scale) < 1e-8);
+  }
+});
 
 test('철판은 정면에서 시작해 옆으로 선 순간 면이 바뀌고 다시 정면으로 걸린다', () => {
   assert.equal(flipAngle(0), 0);

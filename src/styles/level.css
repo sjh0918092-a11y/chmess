@@ -94,6 +94,7 @@
   .board-fig.flipped > :is(.board-plate, .board-wrap, .calculator) { visibility: hidden; }
   .level-screen .board-fig.flipping { z-index: 0; pointer-events: none; will-change: transform, filter; }
   .plate-edge { position: absolute; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+  .flip-raster { position: fixed; z-index: 0; image-rendering: pixelated; pointer-events: none; }
   .level-screen :is(.flipping, .plate-edge) { backface-visibility: hidden; }
   .board-fig.flipping > .status { visibility: hidden; }
   .level-screen .board-fig:not(.with-calculator) > .board-wrap {

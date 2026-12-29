@@ -24,14 +24,8 @@ q = np.clip((g-.085)/(.50-.085), 0, 1)
 # ---------- 귀퉁이의 나사 ----------
 STUDS = [(199, 50, 8), (333.3, 49, 52), (199, 182.7, 71), (333.3, 183.3, 27)]  # 돌기의 가운데와, 나사를 돌리는 각도
 HEAD, RADIUS = (982, 582, 73), 22  # 나사 사진 속 머리의 가운데와 반지름, 옮겨 박을 반지름
-# 십자 홈의 윤곽. 홈 안의 반사광 때문에 밝기로는 끊겨서, 나사 사진에서 자리를 재어 적었다
-SLOT = [(962, 543), (979, 541), (983, 565), (992, 571), (1018, 566), (1022, 582), (1001, 589), (998, 596), (998, 619), (981, 619), (978, 602), (968, 599), (940, 600), (935, 585), (956, 580), (965, 571)]
 hx, hy, hr = HEAD
 photo = ImageOps.exif_transpose(Image.open(sys.argv[2])).convert('L').crop((hx-hr, hy-hr, hx+hr, hy+hr)).resize((RADIUS*2*K,)*2, Image.BOX)
-zoom = RADIUS*K/hr
-cross = Image.new('L', photo.size)
-ImageDraw.Draw(cross).polygon([((x-hx+hr)*zoom, (y-hy+hr)*zoom) for x, y in SLOT], fill=255)
-cross = cross.filter(ImageFilter.MaxFilter(5))
 noise = np.random.default_rng(1)
 Y, X = np.mgrid[:h, :w] + .5
 for x, y, turn in STUDS:
@@ -41,10 +35,7 @@ for x, y, turn in STUDS:
     head = np.asarray(photo.rotate(turn, Image.BICUBIC)).astype(np.float32)/255
     v, u = (np.mgrid[:RADIUS*2*K, :RADIUS*2*K]+.5)/K-RADIUS
     far = np.hypot(u, v)/RADIUS
-    # 홈은 까맣게 가라앉히고 머리는 몸통보다 밝게 띄운다. 둘레는 둥글게 넘어가며 빛을 등진 쪽이 어둡다
-    slot = np.asarray(cross.rotate(turn, Image.BICUBIC)).astype(np.float32)/255
-    tone = .74+.5*np.clip(head-.42, -.2, .3)+.30*(u-v)/RADIUS/1.414*np.clip(far*1.3-.2, 0, 1)
-    tone = np.clip(tone*(1-.97*slot), 0, 1)
+    tone = np.clip((head-.085)/(.50-.085), 0, 1)  # 스위치와 똑같이 옮긴다. 홈도 명도도 사진 그대로다
     size = RADIUS*2
     x0, y0 = round(x-RADIUS), round(y-RADIUS)
     small = lambda z: np.asarray(Image.fromarray(z.astype(np.float32)).resize((size, size), Image.BOX))

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, CLEAR, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, SWITCH, TACT, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { CAP, CLEAR, INK, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, STEEL, SWITCH, TACT, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
 import { PUSH_MS, TRADE, pushAt, reelAt, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
@@ -128,7 +128,11 @@ test('양옆 — 쇠 단추와 볼트와 종이 위의 그림자도 점무늬로
     return most > 60;
   };
   for (const dark of [false, true]) { const p = paint(); p.key({ x0: 400, y0: 200, x1: 460, y1: 230 }, 'on', 3, dark); ok(broken(p, 410, 208, 450, 222)); }
-  const bolt = paint(); bolt.screw(480, 270, 0, true); ok(broken(bolt, 477, 267, 483, 273));
+  const bolt = paint(); bolt.screw(480, 270, 0); ok(broken(bolt, 477, 267, 483, 273));
+  // 종이를 박은 나사는 종이 색이 아니라 쇠 색의 점으로 찍는다
+  const cross = paint(); cross.paper({ x0: 400, y0: 200, x1: 560, y1: 320 }, { x0: 400, y0: 200, x1: 560, y1: 320 }); cross.screw(480, 270, 0, true);
+  const kinds = new Set(Array.from({ length: 49 }, (_, i) => cross.get(477 + i % 7, 267 + Math.floor(i / 7))));
+  deepEqual([...kinds].sort(), [INK, STEEL]);
   const sheet = paint(), box = { x0: 400, y0: 200, x1: 560, y1: 320 }; sheet.paper(box, box);
   ok(!broken(sheet, 420, 220, 540, 300), '종이의 결은 매끈하다');
   for (let x = 420; x < 540; x++) sheet.shade(x, 250, .5);

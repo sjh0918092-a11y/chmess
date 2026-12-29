@@ -245,7 +245,12 @@ export function createPainter(width: number, height: number, left: number, top: 
       const { width: sw, height: n, value, alpha } = onPaper ? m.crosses : m.screws, half = n >> 1, r = which < 2 ? 6.5 : 5.5;
       for (let y = -half - 4; y <= half + 4; y++) for (let x = -half - 4; x <= half + 4; x++) {
         const i = (y + half) * sw + which * n + x + half;
-        if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) { this.set(cx + x, cy + y, PAPER, stipple(cx + x, cy + y, .1 + .9 * value[i])); continue; }
+        if (Math.abs(x) <= half && Math.abs(y) <= half && alpha[i] > .5) {
+          const px = cx + x, py = cy + y, t = .1 + .9 * value[i], iron = t * .86;
+          // 종이 위에서는 쇠판과 같은 쇠 색으로 찍는다. 종이 색으로 찍으면 머리가 종이에 묻힌다
+          if (onPaper) this.set(px, py, iron >= limit(px, py) ? STEEL : INK, iron); else this.set(px, py, PAPER, stipple(px, py, t));
+          continue;
+        }
         if (onPaper) {
           // 종이에 납작하게 조인 머리라, 머리 모양 그대로 왼쪽 아래에 얇고 또렷하게 진다. 번지게 하면 떠 있는 것처럼 보인다
           const head = (k: number) => { const u = x + k, v = y - k; return Math.abs(u) <= half && Math.abs(v) <= half && alpha[(v + half) * sw + which * n + u + half] > .5; };

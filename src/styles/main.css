@@ -983,14 +983,12 @@ body:has(.wake) {
 .eye-view { position: relative; width: var(--board); aspect-ratio: 1; }
 
 /* ---------- 숫자와 영문의 명조 (넓은 화면) ----------
-   X11 Century는 갈무리11처럼 12px의 배수에서 선명하므로 크기는 본문과 같이 정한다. 기보는 제목의 명조(Kodus Pixel)로, 선명한 20px로 적는다.
+   X11 Century는 갈무리11처럼 12px의 배수에서 선명하므로 크기는 본문과 같이 정한다.
    판 그림(SVG) 안의 글은 views/svg.ts가 화면에서의 크기를 --zoom으로 맞춘다 */
 @media (min-width: 1000px) {
   :root { --text: 'Galmuri11', monospace; --serif: 'X11 Century', 'Galmuri11', monospace; }
-  :is(.coords, .rcoords, .photo-coord, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
+  :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
   :is(.calculator-keys, .take-keypad) .btn, .menu-button, .skull-buttons .btn, .runhead .it, .english { font-family: var(--serif); font-weight: 400; }
   :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(24px * var(--zoom, 1)); }
-  :is(.mnum, .mlist .chip) { font-family: 'Kodus Pixel', 'Galmuri11', monospace; font-size: 20px; font-weight: 400; }
-  .mlist { --mnum-w: calc((var(--mnum-ch, 3) * .6 + .1) * 20px + 4px); }
   .mlist.tree .chip.cur { font-weight: 400; }
 }

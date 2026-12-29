@@ -22,8 +22,9 @@ for x0, y0, x1, y1 in ((22, 30, 175, 63), (22, 168, 175, 202), (360, 28, 510, 63
     for x in range(x0, x1):
         on = np.flatnonzero(metal[y0:y1, x])
         if len(on): a[y0 + on[0]:y0 + on[-1] + 1, x] = 255
-# 밝기와 대비는 손대지 않는다. 사진의 회색 값 그대로다
-out = np.dstack([np.asarray(img)]*3+[a]); im = Image.fromarray(out, 'RGBA')
+g = np.asarray(img.filter(ImageFilter.MedianFilter(3))).astype(np.float32)/255
+q = np.clip((g-.085)/(.50-.085), 0, 1)
+out = np.dstack([(q*255).astype(np.uint8)]*3+[a]); im = Image.fromarray(out, 'RGBA')
 im.save(sys.argv[2], lossless=True, exact=True)
 if len(sys.argv) > 3:
     bg = Image.new('RGBA', (w, h), (60, 90, 60, 255)); bg.alpha_composite(im); bg.resize((w*3, h*3), 3).save(sys.argv[3])

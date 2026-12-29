@@ -217,19 +217,19 @@ export function createPainter(width: number, height: number, left: number, top: 
       const onBody = (x: number, y: number) => Math.abs(x + .5 - cx) <= half + .5 && Math.abs(y + .5 - cy) <= half + .5;
       const fromCap = (x: number, y: number): [number, number] => [x + .5 - cx, y + .5 - cy + TACT.up * n];
       const area = (pad: number): Box => ({ x0: Math.floor(cx - half - pad), y0: Math.floor(cy - half), x1: Math.ceil(cx + half + pad), y1: Math.ceil(cy + half) });
-      // 사진의 밝기를 그대로 점으로 찍는다. 밝히거나 대비를 키우거나 빛과 그림자를 그려 넣지 않는다
-      const photo = (x: number, y: number) => read(x, y).tone;
-      piece(area(leg + 2), 2, (x, y) => !onBody(x, y) && read(x, y).on, photo, LIT);
-      piece(area(0), 5, (x, y) => onBody(x, y) && read(x, y).on, photo, LIT);
-      if (!press && !hot) return;
-      // 가리키면 둥근 단추만 빛나고, 누르면 사진 속 단추가 왼쪽 아래로 들어간다
+      piece(area(leg + 2), 2, (x, y) => !onBody(x, y) && read(x, y).on, (x, y) => .10 + 1.15 * read(x, y).tone, LIT);
+      piece(area(0), 5, (x, y) => onBody(x, y) && read(x, y).on, (x, y) => {
+        const [u, v] = fromCap(x, y), away = Math.hypot(u + 3 - press * 2, v - 3 + press * 2); // 둥근 단추가 왼쪽 아래에 드리우는 그림자
+        return .06 + 1.25 * read(x, y).tone * (away < R ? .25 : away < R + 1.5 ? .6 : 1);
+      }, LIT);
+      // 솟은 둥근 단추. 윗면만 오른쪽 위를 조금 밝힌다. 모서리의 반사광은 그려 넣지 않고 사진에 찍힌 것을 쓴다
       const [x0, y0, reach] = [Math.floor(cx - R) - 1, Math.floor(cy - TACT.up * n - R) - 1, Math.ceil(R * 2) + 2];
       for (let y = y0; y <= y0 + reach; y++) for (let x = x0; x <= x0 + reach; x++) {
         const [a, c] = fromCap(x, y), u = a + sink, v = c - sink, d = Math.hypot(u, v), side = (u - v) / Math.max(1, d) / Math.SQRT2, slope = (u - v) / R;
         if (d >= R) { if (Math.hypot(a, c) < R) this.set(x, y, INK); continue; } // 들어간 만큼 드러난 틈
-        const grain = read(x + Math.round(sink), y - Math.round(sink)).tone, rim = d > R - 2.1;
-        if (hot) this.set(x, y, (rim ? (side > 0 ? 1.05 - press * .4 : .4) : .78 + .5 * grain + .2 * slope - press * .14) >= limit(x, y) ? LIGHT : INK);
-        else this.set(x, y, grain >= limit(x, y) ? LIT : INK);
+        const grain = read(x + Math.round(sink), y - Math.round(sink)).tone - .08, rim = d > R - 2.1;
+        if (hot) this.set(x, y, (rim ? (side > 0 ? 1.05 - press * .4 : .4) : .82 + .5 * grain + .2 * slope - press * .14) >= limit(x, y) ? LIGHT : INK);
+        else this.set(x, y, .17 + 1.1 * grain + .17 * slope - press * .08 >= limit(x, y) ? LIT : INK);
       }
     },
     /** 십자 나사 두 개로 박은 이름표. 글씨는 콘솔의 先·後처럼 획을 점으로만 얹는다 */

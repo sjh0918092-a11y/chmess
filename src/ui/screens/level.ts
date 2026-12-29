@@ -70,8 +70,6 @@ const THOUGHT = 2000;
 const ARROW_SCALE = 2;
 /** 첫 레벨에서 규칙 카드를 띄우기 전에 판만 보여 주는 시간. 프롤로그에서 눈을 다 뜬 뒤부터 센다 */
 const FIRST_LOOK = 1500;
-/** 영혼 변화량(−1, +3)을 띄워 둔 뒤 숫자를 바꾸기까지의 시간 */
-const SOUL_DELTA_HOLD = 700;
 
 const wide = () => matchMedia('(min-width: 1000px)').matches;
 const sideWord = (p: Player) => (p === 0 ? ui.black : ui.white);
@@ -168,35 +166,15 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const soulLine = h('div', { class: 'soul-line' });
   let header: Header | null = null;
   const soulLabel = (n: number) => ui.soul(soulNumber(n));
-  // 보유량이 바뀌면 옆에 −1, +3처럼 변화량을 켜 두고, 잠시 뒤 숫자를 바꾸며 끈다.
-  let shownSoul = session.soul();
-  let soulTimer = 0;
-  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 진리는 영혼 왼쪽에 둔다. 줄이 오른쪽에 붙어 있어 진리가 두 자리가 되어도 영혼은 움직이지 않는다.
   // 처음 깨기 전에는 보이지 않는다.
-  const paintSoul = (n: number, ...extra: HTMLElement[]) => {
-    const t = session.truth();
+  function renderSoul() {
+    const n = session.soul(), t = session.truth();
+    // 변화량을 따로 띄우지 않고, 바뀐 값으로 숫자 바퀴를 바로 돌린다.
     header?.count(t, n);
     soulLine.replaceChildren(
       truthBadge(t, { label: ui.truth(t) }),
-      soulBadge(n, { label: soulLabel(n) }), ...extra);
-  };
-  function renderSoul() {
-    const target = session.soul();
-    if (target === shownSoul) {
-      if (!soulTimer) paintSoul(target);
-      return;
-    }
-    const delta = target - shownSoul;
-    const from = shownSoul;
-    shownSoul = target;
-    window.clearTimeout(soulTimer);
-    if (reduceMotion()) { soulTimer = 0; paintSoul(target); return; }
-    // 숫자는 그대로 두고 변화량만 먼저 띄운다.
-    paintSoul(from, h('span', { class: 'soul-delta', 'aria-hidden': 'true' },
-      delta > 0 ? `+${delta}` : soulNumber(delta)));
-    // 움직임 없이: 숫자가 바뀌는 순간 변화량도 꺼진다.
-    soulTimer = window.setTimeout(() => { soulTimer = 0; paintSoul(shownSoul); }, SOUL_DELTA_HOLD);
+      soulBadge(n, { label: soulLabel(n) }));
   }
 
   // 메뉴: 넓은 화면에서 Esc를 누르거나 'Menu'를 누르면 판과 글이 사라지고 기계 위에 메뉴만 뜬다.
@@ -1290,7 +1268,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
-      window.clearTimeout(soulTimer);
       closeTalk?.();
       music.setLayer(null);
       // 증명 도중에 나가면 실패로 친다

@@ -76,7 +76,6 @@
     --ink: transparent; color: transparent; right: calc(3.94 * var(--u) - (4.24 - 3.4 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); width: calc(2.86 * var(--u) * var(--fit, 1));
     top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px);
   }
-  .level-screen.on-machine .soul-delta { color: #8b9671; }
   .level-screen.on-machine .soul-line.talk-target { outline-color: #d2d8bd; }
   /* 밝은 자리: 모든 레벨이 같은 곳, 같은 크기를 쓰고 판을 그 안에 채운다. 체스판 사진(수정·착상)은 이 자리와 딱 같다 */
   .level-screen { --sheet: round(down, 7.04 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); --wide: round(down, 9.12 * var(--u), 4px); }

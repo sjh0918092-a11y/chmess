@@ -425,8 +425,6 @@ p { margin: 0; }
   .paper .actions { grid-area: act; justify-self: end; align-self: end; }
   /* 영혼 보유량: 종이 오른쪽 위, 제목 줄. 그 아래 줄의 새 게임·포기와 겹치지 않는다 */
   .paper .soul-line { grid-area: act; display: flex; gap: 1.2em; position: relative; justify-self: end; align-self: start; margin-top: -8px; margin-right: 2.2em; }
-  /* 변화량은 숫자 오른쪽에 켜졌다 꺼진다(움직임 없음). 그 자리(2.2em)를 늘 비워 두어 보유량이 움직이지 않는다. */
-  .paper .soul-delta { position: absolute; left: 100%; top: 50%; margin-left: .4em; transform: translateY(-50%); white-space: nowrap; }
   .actions:empty { display: flex; }
   .paper .level-head h1 { font-size: 26px; }
   .paper .lead { min-height: 1.6em; }

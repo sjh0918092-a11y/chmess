@@ -20,9 +20,9 @@ type Relief = keyof typeof RANGE;
 /** 사진 속 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름 */
 const HOLE = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
 /** 원판 대신 붙인 택트 스위치. 몸통의 가운데와, 쇠판의 높이에 대한 몸통 한 변·다리 하나의 길이. 가운데의 둥근 단추만 눌린다 */
-export const SWITCH = { x: .5, y: .394, size: .476, leg: .175 } as const;
-/** 스위치 사진(art-source/side/switch.py) 속의 자리(픽셀): 몸통의 가운데와 한 변, 다리의 길이, 둥근 단추가 몸통의 가운데보다 올라간 만큼과 반지름 */
-export const TACT = { x: 267.5, y: 116, size: 186, leg: 150, up: 2, radius: 59 } as const;
+export const SWITCH = { x: .5, y: .394, size: .476, leg: .384 } as const;
+/** 스위치 사진(art-source/side/switch.py) 속의 자리(픽셀): 몸통의 가운데와 한 변, 둥근 단추가 몸통의 가운데보다 올라간 만큼과 반지름 */
+export const TACT = { x: 267.5, y: 116, size: 186, up: 2, radius: 59 } as const;
 /** 둥근 단추의 세로 가운데와 반지름(쇠판의 높이에 대한 비율). 도전 버튼(side.css)이 이 동그라미만 덮는다 */
 export const CAP = { y: SWITCH.y - TACT.up / TACT.size * SWITCH.size, radius: TACT.radius / TACT.size * SWITCH.size } as const;
 /** 이름표의 세로 가운데와, 글자 크기(쇠판의 높이에 대한 비율) */
@@ -201,12 +201,12 @@ export function createPainter(width: number, height: number, left: number, top: 
       this.tact(cx, cy, SWITCH.size * h, SWITCH.leg * h, press, hot);
       if (words) this.label(cx, Math.round(b.y0 + LABEL.y * h), words);
     },
-    /** 택트 스위치. size는 몸통의 한 변, leg는 다리의 길이(점). 다리는 양 끝의 모양을 남기고 가운데를 줄인다 */
+    /** 택트 스위치. size는 몸통의 한 변, leg는 다리의 길이(점) */
     tact(cx: number, cy: number, size: number, leg: number, press: number, hot: boolean) {
-      const { width: gw, height: gh, value, alpha } = m.tact, n = size / TACT.size, half = size / 2, R = TACT.radius * n, sink = press * 1.5, cut = Math.max(0, TACT.leg * n - leg);
+      const { width: gw, height: gh, value, alpha } = m.tact, n = size / TACT.size, half = size / 2, R = TACT.radius * n, sink = press * 1.5;
       /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다 */
       const read = (x: number, y: number) => {
-        const dx = x + .5 - cx, far = Math.abs(dx) - half > leg / 2 ? cut : 0, u0 = (dx + Math.sign(dx) * far - .5) / n + TACT.x, v0 = (y - cy) / n + TACT.y;
+        const u0 = (x - cx) / n + TACT.x, v0 = (y - cy) / n + TACT.y;
         let sum = 0, cover = 0;
         for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
           const u = Math.floor(u0 + (i + .5) / 4 / n), v = Math.floor(v0 + (j + .5) / 4 / n);

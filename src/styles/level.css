@@ -106,7 +106,7 @@
   /* 좌표나 번호까지 판 그림 안에 있는 게임은 바깥 자리를 따로 비우지 않는다 */
   .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .bone-canvas) { --board: var(--inner); }
   .level-screen .skull-sizer { height: var(--inner); }
-  /* 발치: 철판에 분사한 해골. 남은 수와 버튼은 도전 버튼과 같은 쇠붙이다(ui/side/keys.ts) */
+  /* 발치: 철판에 분사한 해골. 남은 수와 버튼은 쇠붙이다(ui/side/keys.ts) */
   .level-screen .skull-view { --skull-gap: 20px; --skull-controls-width: 60px; --halo: #7d8a68; left: round(-.3 * var(--u), 2px); } /* 버튼 쇠판이 더 길어서 왼쪽으로 조금 당긴다 */
   @media (max-width: 1500px) { .level-screen .skull-view { --skull-gap: 12px; left: round(-.62 * var(--u), 2px); } }
   .level-screen .keys { display: block; }

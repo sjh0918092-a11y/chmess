@@ -6,7 +6,7 @@
   .console-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
   .console:not(.in) :is(.console-canvas, .console-keys) { opacity: 0; pointer-events: none; }
   .console .console-keys { position: absolute; display: grid; justify-items: center; align-content: start; box-sizing: border-box; --body: 292; --bar: 172; --disc: 78; width: calc(var(--body) * var(--dot, 2px)); margin: 0; gap: calc(6 * var(--dot, 2px)); }
-  .console-keys button { width: calc(var(--bar) * var(--dot, 2px)); height: calc(30 * var(--dot, 2px)); }
+  .console-keys button { width: calc(var(--bar) * var(--dot, 2px)); height: calc(30 * var(--dot, 2px)); cursor: var(--cursor-pointer); }
   .console-keys button, .console-keys button:hover:not(:disabled), .console-keys button:focus-visible {
     min-width: 0; min-height: 0; padding: 0; border: 0; box-shadow: none; outline: none; background: none; color: transparent; text-shadow: none; text-decoration: none; font-size: 12px; white-space: nowrap; overflow: hidden;
   }

@@ -24,7 +24,7 @@
   .on-machine .moves-head > * { position: relative; top: var(--shift, 0px); }
 
   /* ---------- 쇠 단추: Menu, 수순 위의 버튼, 화살표 ----------
-     Menu와 화살표는 도전 단추처럼 밝은 쇠에 어두운 글과 그림을 새긴다(그림이 쇠보다 밝으면 쇠가 아니라 그림을 누르는 것 같다). 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 새긴 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
+     화살표는 밝은 쇠에 어두운 그림을 새긴다. Menu와 수순 위의 단추는 밝은 글을 적는다. 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: #0b0f0a; text-decoration: none; text-shadow: none; opacity: 1; outline: none; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible):not(:disabled) { background: none; color: #0b0f0a; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):disabled { color: #0b0f0a; }
@@ -33,10 +33,11 @@
   .on-machine .arrow-btn { width: 62px; height: 46px; padding: 0; }
   .on-machine .arrow-btn .arrow-icon { filter: none; }
   .on-machine .menu-button { padding: 10px 20px; margin: auto 0 -10px -16px; }
+  .on-machine .menu-button > span { display: inline-block; }
   .on-machine .moves-head .link { display: grid; place-items: center; min-height: 40px; padding: 0 12px; }
 
-  /* 수순 위의 단추는 어두운 쇠에 밝은 글을 적는다(paint.ts의 DARK_KEYS) */
-  .on-machine .moves-head .link, .on-machine .moves-head .link:is(:hover, :focus-visible):not(:disabled) { color: #d2d8bd; }
+  /* Menu와 활성 단추의 글은 같은 밝은색. 수순 위의 단추는 어두운 쇠(paint.ts의 DARK_KEYS)다 */
+  .on-machine :is(.menu-button, .moves-head .link), .on-machine :is(.menu-button, .moves-head .link):is(:hover, :focus-visible):not(:disabled) { color: #d2d8bd; }
   .on-machine .moves-head .link:disabled { color: #7a8566; }
 
   /* ---------- 차례 표시판 ----------

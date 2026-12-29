@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { flipAngle, outline } from '../src/ui/flip';
 import { shaftAngle } from '../src/ui/machine/drive';
 import { TAB_MS, tabEase, plateEase } from '../src/ui/machine/shapes';
-import { faceAt, paintFlip, shadeFlipPixel, type FlipTexture } from '../src/ui/flipRaster';
-import { DISTANCE } from '../src/ui/flipGeometry';
+import { edgeMesh, faceMesh, flipFaceLight, flipShade } from '../src/ui/flipRaster';
 
 test('판 회전 — 왕복 모두 목표를 넘거나 되돌아가지 않고 출발점과 도착점에서 부드럽게 멎는다', () => {
   assert.equal(plateEase(-100), 0); assert.equal(plateEase(0), 0);
@@ -20,37 +19,36 @@ test('판 회전 — 왕복 모두 목표를 넘거나 되돌아가지 않고 �
   assert.ok(tabEase(100) < 0 && tabEase(1050) > 1, '배경 톱니의 기존 당김과 오버슈트는 유지한다');
 });
 
-test('회전 재질 — 정면에서는 원래 색과 점 배열을 픽셀까지 그대로 보존한다', () => {
-  const palette = [0xff0f1510, 0xff3f594e, 0xff627d76, 0xffbdd8d2], width = 8, height = 8;
-  const pixels = Uint32Array.from({ length: width * height }, (_, i) => palette[(i + Math.floor(i / width)) % palette.length]);
-  const face: FlipTexture = { width, height, pixels }, edge: FlipTexture = { width: 1, height: 1, pixels: new Uint32Array(1) };
-  let drawn = new Uint32Array();
-  const canvas = { width: 0, height: 0, style: {}, getContext: () => ({
-    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-    putImageData: (image: ImageData) => { drawn = new Uint32Array(image.data.buffer); },
-  }) } as unknown as HTMLCanvasElement;
-  const area = { left: 20, top: 40, right: 36, bottom: 56 }, grid = { dot: 2, left: 0, top: 0 }, dark = [16, 21, 15];
-  paintFlip(canvas, face, edge, area, 2, grid, 0, dark);
-  assert.deepEqual(drawn, pixels);
-  paintFlip(canvas, face, edge, area, 2, grid, .25, dark);
-  const allowed = new Set([0, ...palette]);
-  assert.ok(drawn.every(pixel => allowed.has(pixel)), '기울어져도 원본 색이나 원래 먹색만 쓰고 다른 밝은 색을 만들지 않는다');
-});
+/** [x, y, 배율, 그림의 가로, 세로, 빛]의 나열 */
+const corners = (mesh: Float32Array) => Array.from({ length: mesh.length / 6 }, (_, i) => [...mesh.subarray(i * 6, i * 6 + 6)]);
 
-test('회전 그림자 — 밝은 점의 RGB와 투명도를 유지하고 어두운 점에만 먹색을 쓴다', () => {
-  const pixel = 0x80768a7d, dark = 0xff0f1510;
-  assert.equal(shadeFlipPixel(pixel, .25, .8, dark), pixel);
-  assert.equal(shadeFlipPixel(pixel, .9, .8, dark), 0x800f1510);
-});
-
-test('회전 점무늬 — 화면에서 거꾸로 찾은 자리가 원래 면의 자리와 일치한다', () => {
-  const high = 728, thick = 34, away = high * DISTANCE;
-  for (const angle of [-89, -60, -30, 0, 30, 60, 89]) for (const y of [-high / 2, -120, 0, 120, high / 2]) {
-    const a = angle * Math.PI / 180, scale = away / (away + thick / 2 - y * Math.sin(a) - thick / 2 * Math.cos(a));
-    const projected = (y * Math.cos(a) - thick / 2 * Math.sin(a)) * scale, restored = faceAt(projected, angle, high, thick);
-    assert.ok(Math.abs(restored.y - y) < 1e-8);
-    assert.ok(Math.abs(restored.scale - scale) < 1e-8);
+test('회전하는 면 — 정면에서는 원래 자리, 원래 크기, 원래 밝기다', () => {
+  for (const tab of [0, 1]) for (const [x, y, near, u, v, light] of corners(faceMesh(tab, 700, 720, 34))) {
+    assert.ok(Math.abs(near - 1) < 1e-6 && Math.abs(light - 1) < 1e-6);
+    assert.ok(Math.abs(x - (u - .5) * 700) < 1e-3 && Math.abs(y - (v - .5) * 720) < 1e-3);
   }
+});
+
+test('회전하는 면과 옆면 — 철판이 가리는 윤곽 안을 빈틈없이 채운다', () => {
+  for (const tab of [.1, .3, .49, .51, .7, .95]) {
+    const face = corners(faceMesh(tab, 700, 720, 34)), edge = corners(edgeMesh(tab, 700, 720, 34)), all = [...face, ...edge], edges = outline(flipAngle(tab), 700, 720, 34);
+    for (const k of [0, 1]) for (const pick of [Math.min, Math.max]) assert.ok(Math.abs(pick(...all.map((p) => p[k])) - pick(...edges.map((p) => p[k]))) < .01, `${tab}`);
+    // 면의 위나 아래 끝이 옆면과 맞닿는다
+    const end = tab < .5 ? face.at(-1)! : face[0];
+    assert.ok(edge.some((p) => Math.abs(p[1] - end[1]) < .01 && Math.abs(p[0] - (tab < .5 ? end[0] : end[0])) < .01), `${tab}`);
+  }
+});
+
+test('회전 그늘 — 기우는 동안 점마다 갑자기 켜지거나 꺼지지 않고, 살짝 기울 때는 점무늬가 보이지 않는다', () => {
+  const cuts = Array.from({ length: 16 }, (_, i) => (i + .5) / 16);
+  for (const cut of cuts) {
+    assert.equal(flipShade(1, cut), 1);
+    for (let light = 1; light > .01; light -= .01) assert.ok(Math.abs(flipShade(light, cut) - flipShade(light - .01, cut)) < .04, `${light} ${cut}`);
+  }
+  const spread = (light: number) => { const all = cuts.map((cut) => flipShade(light, cut)); return Math.max(...all) - Math.min(...all); };
+  assert.ok(spread(.95) < .04 && spread(.5) > .3);
+  // 한 장면(1/60초) 사이에 면의 밝기가 튀지 않는다
+  for (let t = 0; t < TAB_MS / 2 - 17; t += 16) for (const y of [0, .5, 1]) assert.ok(Math.abs(flipFaceLight(flipAngle(plateEase(t)), y) - flipFaceLight(flipAngle(plateEase(t + 16)), y)) < .08);
 });
 
 test('철판은 정면에서 시작해 옆으로 선 순간 면이 바뀌고 다시 정면으로 걸린다', () => {

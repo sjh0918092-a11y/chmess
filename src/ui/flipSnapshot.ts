@@ -1,7 +1,7 @@
-// 회전하기 전 판의 캔버스와 HTML 글자를 한 장에 담는다. 화면을 베끼는 동안 원본 판은 건드리지 않는다.
+// 회전하기 전 판의 캔버스와 HTML 글자를 화면과 같은 해상도로 한 장에 담는다(pixel은 물리 픽셀 하나의 CSS 크기). 화면을 베끼는 동안 원본 판은 건드리지 않는다.
 const XHTML = 'http://www.w3.org/1999/xhtml';
 export interface SnapshotArea { left: number; top: number; right: number; bottom: number }
-export interface BoardPlan { html: HTMLCanvasElement; fonts: string }
+export interface BoardPlan { html: HTMLCanvasElement }
 const resources = new Map<string, Promise<string>>();
 const VISUAL = /^(align-|background|border|bottom$|box-|clip|color$|column-|display$|filter$|flex|font|gap$|grid|height$|image-|inset|justify-|left$|letter-|line-|margin|mask|-webkit-mask|max-|min-|object-|opacity$|order$|overflow|padding|position$|right$|row-|text-|top$|transform|vertical-|visibility$|white-|width$|word-|writing-|z-index$)/;
 
@@ -23,7 +23,7 @@ function embedded(url: string): Promise<string> {
 }
 
 /** 화면이 쉬는 동안 정적인 HTML 장식만 준비한다. 캔버스와 글은 전환 순간에 가볍게 합친다. */
-export async function prepareBoard(node: HTMLElement, area: SnapshotArea, dot: number): Promise<BoardPlan> {
+export async function prepareBoard(node: HTMLElement, area: SnapshotArea, pixel: number): Promise<BoardPlan> {
   const waiting: Promise<void>[] = [], rect = node.getBoundingClientRect();
   const urls = (value: string, save: (next: string) => void) => {
     const found = [...value.matchAll(/url\(["']?([^"')]+)["']?\)/g)];
@@ -94,18 +94,18 @@ export async function prepareBoard(node: HTMLElement, area: SnapshotArea, dot: n
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(width / dot)); canvas.height = Math.max(1, Math.round(height / dot));
+  canvas.width = Math.max(1, Math.round(width / pixel)); canvas.height = Math.max(1, Math.round(height / pixel));
   const context = canvas.getContext('2d')!;
   context.imageSmoothingEnabled = false;
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { html: canvas, fonts: fonts.textContent ?? '' };
+  return { html: canvas };
 }
 
 /** 준비된 장식 위에 현재 캔버스·SVG·글자만 합친다. PNG 인코딩이나 전체 CSS 복사는 하지 않는다. */
-export async function captureBoard(node: HTMLElement, area: SnapshotArea, dot: number, plan: BoardPlan): Promise<HTMLCanvasElement> {
+export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel: number, plan: BoardPlan): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round((area.right - area.left) / dot)); canvas.height = Math.max(1, Math.round((area.bottom - area.top) / dot));
-  const pen = canvas.getContext('2d', { willReadFrequently: true })!;
+  canvas.width = Math.max(1, Math.round((area.right - area.left) / pixel)); canvas.height = Math.max(1, Math.round((area.bottom - area.top) / pixel));
+  const pen = canvas.getContext('2d')!;
   pen.imageSmoothingEnabled = false;
   const styles = new Map<Element, CSSStyleDeclaration>(), styleOf = (el: Element) => { let style = styles.get(el); if (!style) { style = getComputedStyle(el); styles.set(el, style); } return style; };
   const alpha = new Map<Element, number>();
@@ -114,7 +114,7 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, dot: n
   const draw = ({ source, rect, style, alpha }: typeof canvases[number]) => {
     if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return;
     pen.globalAlpha = alpha;
-    pen.drawImage(source, (rect.left - area.left) / dot, (rect.top - area.top) / dot, rect.width / dot, rect.height / dot);
+    pen.drawImage(source, (rect.left - area.left) / pixel, (rect.top - area.top) / pixel, rect.width / pixel, rect.height / pixel);
   };
   for (const layer of canvases) if (layer.source.classList.contains('board-plate')) draw(layer);
   pen.globalAlpha = 1; pen.drawImage(plan.html, 0, 0, canvas.width, canvas.height);
@@ -125,22 +125,29 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, dot: n
     const rect = svg.getBoundingClientRect(), style = styleOf(svg);
     if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return null;
     const clone = svg.cloneNode(true) as SVGSVGElement, from = [svg, ...svg.querySelectorAll('*')], to = [clone, ...clone.querySelectorAll('*')];
-    from.forEach((el, i) => { const css = styleOf(el); for (const property of vectorStyles) (to[i] as SVGElement).style.setProperty(property, css.getPropertyValue(property)); });
+    from.forEach((el, i) => {
+      const css = styleOf(el), own = (to[i] as SVGElement).style;
+      for (const property of vectorStyles) own.setProperty(property, css.getPropertyValue(property));
+      // 크기를 따르지 않는 선은 그림으로 옮기면 화면 배율도 따르지 않는다
+      if (css.getPropertyValue('vector-effect') === 'non-scaling-stroke') for (const property of ['stroke-width', 'stroke-dasharray', 'stroke-dashoffset'])
+        own.setProperty(property, css.getPropertyValue(property).replace(/[\d.]+/g, (n) => String(Number(n) / pixel)));
+    });
     Object.assign(clone.style, { width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none', opacity: '1' });
     clone.setAttribute('width', String(rect.width)); clone.setAttribute('height', String(rect.height));
-    const fonts = document.createElementNS('http://www.w3.org/2000/svg', 'style'); fonts.textContent = plan.fonts; clone.prepend(fonts);
+    for (const text of clone.querySelectorAll('text')) text.remove(); // 글은 아래에서 캔버스에 바로 적는다. 그림마다 글꼴을 통째로 넣으면 넘기는 순간이 버벅인다
     const image = new Image(); image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
     const a = opacity(svg); await image.decode();
     return { image, rect, alpha: a };
   });
-  const texts: { text: string; x: number; top: number; font: string; color: string; alpha: number; align?: CanvasTextAlign }[] = [], walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
+  const texts: { text: string; x: number; top: number; font: string; color: string; alpha: number; align?: CanvasTextAlign; halo?: string }[] = [], walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
     const parent = text.parentElement, value = text.textContent?.replace(/\s+/g, ' ');
-    if (!parent || !value?.trim() || parent.closest('svg, .status, script, style')) continue;
+    if (!parent || !value?.trim() || parent.closest('.status, script, style')) continue;
     const style = styleOf(parent); if (style.visibility === 'hidden' || style.display === 'none') continue;
+    const vector = parent instanceof SVGGraphicsElement, scale = vector ? parent.getScreenCTM()?.a ?? 1 : 1;
     range.selectNodeContents(text); const r = range.getBoundingClientRect();
     if (!r.width || !r.height) continue;
-    texts.push({ text: value, x: (r.left - area.left) / dot, top: (r.top - area.top) / dot, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) / dot}px ${style.fontFamily}`, color: style.color, alpha: opacity(parent) });
+    texts.push({ text: value, x: (r.left - area.left) / pixel, top: (r.top - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * scale / pixel}px ${style.fontFamily}`, color: vector ? style.fill : style.color, alpha: opacity(parent), halo: vector ? undefined : style.textShadow });
   }
   for (const input of node.querySelectorAll('input')) {
     if (!input.value || input.closest('.status')) continue;
@@ -148,17 +155,20 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, dot: n
     if (!r.width || !r.height || style.visibility === 'hidden') continue;
     const align = style.textAlign === 'center' ? 'center' : style.textAlign === 'right' || style.textAlign === 'end' ? 'right' : 'left';
     const x = align === 'center' ? (r.left + r.right) / 2 : align === 'right' ? r.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) : r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    texts.push({ text: input.value, x: (x - area.left) / dot, top: (r.top + (r.height - size) / 2 - area.top) / dot, font: `${style.fontStyle} ${style.fontWeight} ${size / dot}px ${style.fontFamily}`, color: style.color, alpha: opacity(input), align });
+    texts.push({ text: input.value, x: (x - area.left) / pixel, top: (r.top + (r.height - size) / 2 - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${size / pixel}px ${style.fontFamily}`, color: style.color, alpha: opacity(input), align });
   }
   for (const layer of await Promise.all(vectors)) if (layer) {
     pen.globalAlpha = layer.alpha; const r = layer.rect;
-    pen.drawImage(layer.image, (r.left - area.left) / dot, (r.top - area.top) / dot, r.width / dot, r.height / dot);
+    pen.drawImage(layer.image, (r.left - area.left) / pixel, (r.top - area.top) / pixel, r.width / pixel, r.height / pixel);
   }
   for (const text of texts) {
     pen.font = text.font; pen.fillStyle = text.color; pen.globalAlpha = text.alpha;
     pen.textAlign = text.align ?? 'left';
     const metrics = pen.measureText(text.text);
-    pen.fillText(text.text, text.x, text.top + metrics.fontBoundingBoxAscent);
+    const y = text.top + metrics.fontBoundingBoxAscent;
+    // 글자 둘레를 비우는 번짐 없는 그림자("색 x y 0px"의 나열)
+    for (const [, color, x, down] of (text.halo ?? '').matchAll(/(rgba?\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)) { pen.fillStyle = color; pen.fillText(text.text, text.x + Number(x) / pixel, y + Number(down) / pixel); }
+    pen.fillStyle = text.color; pen.fillText(text.text, text.x, y);
   }
   pen.globalAlpha = 1;
   return canvas;

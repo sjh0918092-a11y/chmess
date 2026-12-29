@@ -23,6 +23,8 @@ export const unitSize = (width: number, height: number) => Math.min(height / 10.
 const ORIGIN = [-5.37, -5.07] as const;
 /** 탭을 한 번 옮길 때 뒤 톱니가 도는 양(시계 칸). 앞 고리의 절반쯤 되는 빠르기이고, 짝수라 멎으면 갈고리가 제자리에 온다 */
 const TAB_TICKS = 6;
+/** 판 회전과 기계를 함께 그리는 상한. 고주사율 화면에서도 초당 60장만 그린다 */
+const FRAME_MS = 1000 / 60;
 /** 도전에서 시계가 한 칸 가는 간격(ms)과, 그 한 칸에 앞 고리가 도는 양(탭 이동에 대한 비율) */
 const TICK_EVERY = 800, RING_PER_TICK = .15;
 /** 도전에서 빛이 넓어지는 데 걸리는 시간, 다 넓어진 뒤 돌기 시작하기까지(ms) */
@@ -309,6 +311,7 @@ export function createMachine(): Machine | null {
   let light: Lighting | null = null;
   let tab = 0, clock = 0, spread: number = REACH.study;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
+  let nextFrame = 0;
   let sliding: { from: number; to: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
   let covers: readonly Point[] | null = null;
   let train: Train | null = null;
@@ -485,6 +488,9 @@ export function createMachine(): Machine | null {
   function frame(now: number) {
     frameRequest = 0;
     if (disposed || gl!.isContextLost()) return;
+    // rAF 시각의 작은 오차는 허용하고, 늦어진 장면을 몰아서 그리지는 않는다.
+    if (now + .1 < nextFrame) { schedule(); return; }
+    nextFrame = now - nextFrame >= FRAME_MS ? now + FRAME_MS : nextFrame + FRAME_MS;
     if (sliding) {
       sliding.at ||= now; // 판을 바꾸느라 늦어진 만큼 앞을 건너뛰지 않게 첫 장면부터 잰다
       const t = now - sliding.at;

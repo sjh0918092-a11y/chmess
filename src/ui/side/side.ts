@@ -157,6 +157,10 @@ export function createSides(parts: SideParts): Sides {
       p.hole(window_); p.pebble({ x0: inner.x0 + 3, y0: window_.y0 + 1, x1: inner.x1 - 1, y1: window_.y1 - 2 });
       p.beam({ x0: housing.x0 + 2, y0: tape.y1, x1: housing.x1 - 2, y1: tape.y1 + 14 });
       plateBox = footer.y1 > footer.y0 ? { x0: inner.x0 + 2, y0: footer.y0, x1: inner.x1 - 2, y1: footer.y1 } : null;
+      if (plateBox) { // 쇠판은 버튼 칸보다 조금 치우쳐 있으므로, 눌리는 자리를 그려진 단추의 가운데로 옮긴다
+        const r = parts.footer.getBoundingClientRect(), middle = left + Math.round((plateBox.x0 + plateBox.x1) / 2) * dot;
+        parts.footer.style.setProperty('--aside', `${middle - (r.left + r.right) / 2}px`);
+      }
       const saying = parts.footer.textContent?.trim();
       words = plateBox && saying ? mark(saying, labelSize(plateBox.y1 - plateBox.y0)) : undefined;
       if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot, words);

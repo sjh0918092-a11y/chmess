@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CLEAR, KEY_DEPTH, LABEL, LIGHT, LIT, PAPER, PLUNGE, SINK, SWITCH, TACT, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
+import { CAP, CLEAR, KEY_DEPTH, LIGHT, LIT, PAPER, PLUNGE, SINK, SWITCH, TACT, createPainter, labelSize, type Materials } from '../src/ui/side/paint';
 import { PUSH_MS, TRADE, pushAt, reelAt, tradeAt } from '../src/ui/side/trade';
 
 const flat = (width: number, height: number, tone: number) => ({ width, height, value: new Float32Array(width * height).fill(tone), alpha: new Float32Array(width * height).fill(1) });
@@ -15,11 +15,12 @@ const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, 
 const paint = () => createPainter(960, 540, 0, 0, { width: 960, height: 540, unit: 50 }, materials);
 const count = (dots: Uint8Array, kind: number) => dots.reduce((n, d) => n + (d === kind ? 1 : 0), 0);
 
-test('양옆 — 도전 버튼은 스위치와 그 밑의 이름표를 덮는다', () => {
+test('양옆 — 도전 버튼은 스위치의 둥근 단추만 덮는다', () => {
   const css = readFileSync('src/styles/side.css', 'utf8'), rule = /\.footer > \.btn, [^{]*\{([^}]*)\}/.exec(css)![1];
   const percent = (name: string) => Number(new RegExp(`${name}: ([\\d.]+)%`).exec(rule)![1]) / 100;
-  equal(percent('left'), SWITCH.x);
-  ok(percent('top') <= SWITCH.y - SWITCH.size / 2 + .001 && percent('top') + percent('height') >= LABEL.y + LABEL.size / 2);
+  ok(rule.includes('left: calc(50% + var(--aside, 0px))'));
+  ok(Math.abs(percent('top') - CAP.y) < .001 && Math.abs(percent('height') - CAP.radius * 2) < .001);
+  ok(/aspect-ratio: 1; border-radius: 50%/.test(rule), '네모가 아니라 동그라미 안에서만 눌린다');
 });
 
 test('양옆 — 도전 스위치는 가리키면 둥근 단추만 빛나고, 떼면 처음 그림으로 돌아온다', () => {

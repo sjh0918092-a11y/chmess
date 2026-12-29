@@ -19,10 +19,12 @@ type Relief = keyof typeof RANGE;
 
 /** 사진 속 원판의 자리: 쇠판의 폭과 높이에 대한 가운데, 높이에 대한 반지름 */
 const HOLE = { x: 850 / 1700, y: 690 / 1280, radius: 372 / 1280 } as const;
-/** 원판 대신 붙인 택트 스위치. 몸통의 가운데와, 쇠판의 높이에 대한 몸통 한 변·다리 하나의 길이. 도전 버튼(side.css)은 몸통의 위 끝에서 이름표의 아래 끝까지를 덮는다 */
+/** 원판 대신 붙인 택트 스위치. 몸통의 가운데와, 쇠판의 높이에 대한 몸통 한 변·다리 하나의 길이. 가운데의 둥근 단추만 눌린다 */
 export const SWITCH = { x: .5, y: .394, size: .476, leg: .175 } as const;
 /** 스위치 사진(art-source/side/switch.py) 속의 자리(픽셀): 몸통의 가운데와 한 변, 다리의 길이, 둥근 단추가 몸통의 가운데보다 올라간 만큼과 반지름 */
 export const TACT = { x: 267.5, y: 116, size: 186, leg: 150, up: 2, radius: 59 } as const;
+/** 둥근 단추의 세로 가운데와 반지름(쇠판의 높이에 대한 비율). 도전 버튼(side.css)이 이 동그라미만 덮는다 */
+export const CAP = { y: SWITCH.y - TACT.up / TACT.size * SWITCH.size, radius: TACT.radius / TACT.size * SWITCH.size } as const;
 /** 이름표의 세로 가운데와, 글자 크기(쇠판의 높이에 대한 비율) */
 export const LABEL = { y: .802, size: .205 } as const;
 export const labelSize = (h: number) => Math.max(15, Math.round(h * LABEL.size));

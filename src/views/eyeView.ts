@@ -9,6 +9,7 @@ import { FRONT, OPEN_MS, TICK, TURN_MS, between, gazeAt, inSlit, lidsAt, paintEy
 import { loadImage, readGray, type Gray } from '../ui/grayImage';
 import { CALM } from '../ui/machine/shade';
 import { threshold } from '../ui/photoBoard';
+import { crossProgress, crossStrokeOrder } from '../ui/crossStroke';
 import type { BoardView, ViewOptions } from './types';
 
 /** 칸과 바닥 그림의 크기. 판 한 변을 736으로 본다(1920×1080에서의 픽셀) */
@@ -21,6 +22,8 @@ const DOTS = 360;
 const EYE = .89;
 /** ×의 높이(칸에 대한 비율). 직접 붓으로 써서 찍은 것(art-source/side/words.py --dry)이고, 도장처럼 보이지 않게 칸마다 뒤집는다 */
 const CROSS = .6;
+/** 새 ×는 무작위 순서로 80ms 간격에 최대 40ms의 흔들림을 더해 그리기 시작한다. */
+const CROSS_GAP = 80, CROSS_JITTER = 40;
 /** 방금 뜬 눈을 알아채기까지의 장면 수와, 한 장면씩 더 늦어지는 거리(칸) */
 const NOTICE = 2, NOTICE_CELLS = 2.5;
 const INK = 1, LIGHT = 2;
@@ -51,13 +54,14 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
   /** 눈과 ×를 올리기 전의 바닥. share는 먹색에 바탕색을 섞는 양(1~255가 0~1)이고, 물체를 얹은 자리는 0이다(photoBoard.ts와 같다) */
   let floor: { n: number; share: Uint8Array } | null = null;
   /** 칸의 크기에 맞춘 ×. ink는 점마다 물감이 묻은 정도(0~255)다 */
-  let cross: { width: number; height: number; ink: Uint8Array } | null = null;
+  let cross: { width: number; height: number; ink: Uint8Array; order: Float32Array[] } | null = null;
   let state: SpacingState | null = null;
   let options: ViewOptions = { interactive: false };
   let legal = new Set<number>();
   /** 마지막에 뜬 눈. 다른 눈은 이 눈을 본다 */
   let last = -1;
   const eyes = new Map<number, Eye>();
+  const crosses = new Map<number, number>();
   let frame = 0, disposed = false;
   /** 모든 눈이 함께 장면을 넘기는 기준 시각과, 마지막으로 그린 장면 */
   let start = 0, shown = -1;
@@ -88,7 +92,7 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     const context = h('canvas', { width, height }).getContext('2d', { willReadFrequently: true })!;
     context.imageSmoothingQuality = 'high'; context.drawImage(image, 0, 0, width, height);
     const { data } = context.getImageData(0, 0, width, height);
-    cross = { width, height, ink: Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]) };
+    cross = { width, height, ink: Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3]), order: Array.from({ length: 4 }, (_, turn) => crossStrokeOrder(width, height, turn)) };
   }
 
   function draw() {
@@ -99,12 +103,17 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     const middle = (i: number) => ({ x: (left + (at(i).c + .5) * step) * n, y: (top + (at(i).r + .5) * step) * n });
     let moving = false;
 
-    const { width: cw, height: ch, ink } = cross, smear = new Uint8Array(n * n);
+    const { width: cw, height: ch, ink, order } = cross, smear = new Uint8Array(n * n);
     for (let i = 0; i < cells.length; i++) {
       if (state.cells[i] !== -1 || legal.has(i)) continue;
       const { x, y } = middle(i), cx = Math.round(x), cy = Math.round(y);
       const { c, r } = at(i), turn = (c * 3 + r * 5 + (c * r >> 1)) & 3, x0 = cx - (cw >> 1), y0 = cy - (ch >> 1);
-      for (let v = 0; v < ch; v++) for (let u = 0; u < cw; u++) smear[(y0 + v) * n + x0 + u] = ink[(turn & 2 ? ch - 1 - v : v) * cw + (turn & 1 ? cw - 1 - u : u)];
+      const elapsed = performance.now() - (crosses.get(i) ?? -Infinity), progress = reduce.matches ? 1 : crossProgress(elapsed, OPEN_MS);
+      if (!reduce.matches && elapsed < OPEN_MS) moving = true;
+      for (let v = 0; v < ch; v++) for (let u = 0; u < cw; u++) {
+        const source = (turn & 2 ? ch - 1 - v : v) * cw + (turn & 1 ? cw - 1 - u : u);
+        if (progress >= 1 || (progress > 0 && order[turn][v * cw + u] < progress)) smear[(y0 + v) * n + x0 + u] = ink[source];
+      }
     }
 
     const d = 2 * Math.round(size * EYE / 2), fall = Math.max(2, Math.round(size / 20)), pad = fall + 2, w = d + 2 * pad;
@@ -151,8 +160,11 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     shown = now;
     if (moving) frame = requestAnimationFrame(next);
   }
-  /** 다음 장면이 될 때까지는 다시 그리지 않는다 */
-  function next() { if (clock() === shown) frame = requestAnimationFrame(next); else draw(); }
+  /** 눈은 장면마다 넘기고, ×를 쓰는 동안은 붓 끝을 계속 진행한다. */
+  function next() {
+    const writing = !reduce.matches && [...crosses.values()].some(at => performance.now() - at < OPEN_MS);
+    if (!writing && clock() === shown) frame = requestAnimationFrame(next); else draw();
+  }
 
   /** 점이 물리 픽셀에 딱 맞게 캔버스 크기와 자리를 정한다 */
   function layout() {
@@ -187,12 +199,27 @@ export function createEyeView({ rows, cols }: SpacingParams): BoardView {
     photo: true,
     update(raw, opts) {
       const next = raw as SpacingState, before = clock(), placed = opts.effect?.placed?.[0] ?? -1, still = reduce.matches || !state;
+      const changed = next.occupied !== state?.occupied;
       if (placed !== last || next.occupied !== state?.occupied) start = performance.now();
       const now = clock();
       last = placed;
       state = next;
       options = opts;
       legal = new Set(spacing.moves(next));
+      const writing: number[] = [];
+      for (let i = 0; i < cells.length; i++) {
+        if (next.cells[i] !== -1 || legal.has(i)) { crosses.delete(i); continue; }
+        if (!crosses.has(i) || changed && !opts.animate || reduce.matches) {
+          if (opts.animate && !still) writing.push(i);
+          else crosses.set(i, -Infinity);
+        }
+      }
+      // 시작 시각은 새로 막힌 칸에 한 번만 뽑는다. 다시 그리거나 크기를 바꿔도 유지한다.
+      for (let j = writing.length - 1; j > 0; j--) {
+        const k = Math.floor(Math.random() * (j + 1));
+        [writing[j], writing[k]] = [writing[k], writing[j]];
+      }
+      writing.forEach((i, j) => crosses.set(i, now + j * CROSS_GAP + (j ? Math.random() * CROSS_JITTER : 0)));
       for (let i = 0; i < cells.length; i++) {
         if (next.cells[i] === -1) { eyes.delete(i); continue; }
         const to = gazeOf(i), eye = eyes.get(i);

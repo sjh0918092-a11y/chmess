@@ -15,6 +15,13 @@ export function flipTexture(canvas: HTMLCanvasElement): FlipTexture {
 /** 그림자는 원래 색을 남긴 점과, 같은 투명도의 어두운 점의 밀도로 만든다. */
 export const shadeFlipPixel = (pixel: number, cut: number, brightness: number, dark: number): number => cut < brightness ? pixel : ((pixel & 0xff000000) | (dark & 0xffffff)) >>> 0;
 
+/** 아랫부분의 그늘이 기울수록 위로 퍼지고 정면으로 돌아오면 풀린다. y는 위=0, 아래=1. */
+export function flipFaceLight(angle: number, y: number): number {
+  const a = angle * Math.PI / 180, tilt = Math.sin(a) ** 2;
+  const reach = .2 + .8 * Math.sqrt(tilt), k = Math.max(0, Math.min(1, (y - 1 + reach) / reach));
+  return (.3 + .7 * Math.cos(a)) * (1 - .72 * tilt * k * k * (3 - 2 * k));
+}
+
 /** 회전한 화면의 점에서 면 위의 세로 위치와 배율을 거꾸로 구한다. */
 export function faceAt(y: number, angle: number, height: number, thick: number): { y: number; scale: number } {
   const a = angle * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), d = height * DISTANCE, z = thick / 2;
@@ -41,9 +48,9 @@ export function paintFlip(canvas: HTMLCanvasElement, face: FlipTexture, edge: Fl
     out[y * wide + x] = shadeFlipPixel(pixel, cut, brightness, ink);
   }
   const a = Math.PI * tab, s = Math.sin(a), c = Math.cos(a), half = thick / 2, d = height * DISTANCE, end = s >= 0 ? 1 : -1, rim = end * height / 2;
-  const faceLight = .3 + .7 * Math.cos(angle * Math.PI / 180), edgeLight = .45 + .55 * Math.abs(s);
+  const edgeLight = (.45 + .55 * Math.abs(s)) * (1 - .45 * s * s);
   for (let y = 0; y < high; y++) {
-    const py = grid.top + (y + y0 + .5) * grid.dot - cy, row = faceAt(py, angle, height, thick);
+    const py = grid.top + (y + y0 + .5) * grid.dot - cy, row = faceAt(py, angle, height, thick), faceLight = flipFaceLight(angle, row.y / height + .5);
     // 보는 쪽의 옆면. 앞뒷면이 바뀌어도 두께는 끊기지 않는다.
     const z = (d * rim * c - py * (d + half - rim * s)) / (d * s - py * c), edgeScale = d / (d + half - rim * s - z * c);
     for (let x = 0; x < wide; x++) {

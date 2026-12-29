@@ -6,7 +6,7 @@
 import { TAB_MS, type Point } from './machine/shapes';
 import { h } from './dom';
 import { dotGrid } from './side/grid';
-import { snapshotBoard } from './flipSnapshot';
+import { captureBoard, prepareBoard, type BoardPlan } from './flipSnapshot';
 import { flipTexture, paintFlip, type FlipTexture } from './flipRaster';
 import { DISTANCE, flipAngle, outline } from './flipGeometry';
 export { flipAngle, outline } from './flipGeometry';
@@ -41,6 +41,7 @@ export interface Flip {
   follow(tab: number): Point[] | null;
   /** 돌던 것을 치우고 진짜 판을 바로 보인다 */
   settle(): void;
+  dispose(): void;
 }
 
 /** figure는 철판과 판이 든 상자, plate는 철판의 자리(CSS 픽셀)와 위아래 옆면 */
@@ -48,11 +49,31 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const raster = h('canvas', { class: 'flip-raster', 'aria-hidden': 'true' });
   const colors = getComputedStyle(document.documentElement), rgb = (name: string) => { const n = parseInt(colors.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
-  const ink = rgb('--machine-dark'), light = rgb('--light');
+  const ink = rgb('--machine-dark');
   const faces: [FlipTexture | null, FlipTexture | null] = [null, null], stamps = [0, 0], waiting = new Set<HTMLElement>();
-  let edges: FlipTexture[] = [], generation = 0;
+  let edges: FlipTexture[] = [], generation = 0, idle = 0, planVersion = 0, disposed = false;
+  let prepared: { plan: BoardPlan; width: number; height: number; dot: number } | null = null;
   /** 돌고 있는 면과, 그것이 앞면(0)인지 뒷면(1)인지, 가는 쪽 */
   let twin: HTMLElement | null = null, face: 0 | 1 = 0, goal: 0 | 1 = 0, endsAt = 0, guard = 0;
+
+  const cancelWarm = () => { if (idle) { if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); idle = 0; } };
+  function warm() {
+    idle = 0;
+    if (disposed || twin || !figure.isConnected || reduce.matches) return;
+    const area = plate.area(), { dot } = dotGrid(), width = area.right - area.left, height = area.bottom - area.top;
+    if (width <= 0 || height <= 0 || prepared && prepared.width === width && prepared.height === height && prepared.dot === dot) return;
+    const version = ++planVersion;
+    void prepareBoard(figure, area, dot).then(plan => { if (!disposed && version === planVersion) prepared = { plan, width, height, dot }; })
+      .catch((error: unknown) => console.warn('판 회전 장식을 준비하지 못했습니다.', error));
+  }
+  function askWarm() {
+    if (disposed || idle || twin) return;
+    idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 1500 }) : window.setTimeout(warm, 100);
+  }
+  const resize = () => { prepared = null; planVersion++; cancelWarm(); askWarm(); };
+  const sizes = new ResizeObserver(askWarm); sizes.observe(figure);
+  window.addEventListener('resize', resize);
+  void document.fonts.ready.then(askWarm);
 
   function show(next: HTMLElement, side: 0 | 1) {
     twin?.remove();
@@ -64,9 +85,11 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
   }
   function prepare(node: HTMLElement, side: 0 | 1, temporary = false) {
     const version = generation, stamp = ++stamps[side], { dot } = dotGrid();
+    const area = plate.area();
+    if (!prepared || prepared.dot !== dot || prepared.width !== area.right - area.left || prepared.height !== area.bottom - area.top) return;
     if (temporary) { node.style.opacity = '0'; figure.after(node); waiting.add(node); }
-    void snapshotBoard(node, plate.area(), dot).then((picture) => {
-      if (generation === version && stamps[side] === stamp) faces[side] = flipTexture(picture, ink[0], light[0]);
+    void captureBoard(node, area, dot, prepared.plan).then((picture) => {
+      if (generation === version && stamps[side] === stamp) faces[side] = flipTexture(picture);
     }).catch((error: unknown) => console.warn('판 회전 그림을 만들지 못했습니다.', error)).finally(() => {
       if (temporary) { node.remove(); waiting.delete(node); }
     });
@@ -78,10 +101,12 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
     for (const edge of plate.edges) { edge.remove(); edge.style.transform = edge.style.filter = edge.style.visibility = ''; }
     twin?.remove(); twin = null; endsAt = 0;
     figure.classList.remove('flipped');
+    askWarm();
   }
 
   return {
     turn(change, side) {
+      cancelWarm();
       if (reduce.matches) { change(); return; }
       if (twin) { change(); prepare(copy(figure), side, true); }
       else {
@@ -90,7 +115,7 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
         show(front, side ? 0 : 1);
         prepare(front, side ? 0 : 1);
         prepare(copy(figure), side, true);
-        edges = plate.edges.map((edge) => flipTexture(edge as HTMLCanvasElement, ink[0], light[0]));
+        edges = plate.edges.map((edge) => flipTexture(edge as HTMLCanvasElement));
         figure.after(...plate.edges);
         figure.after(raster);
         raster.style.display = 'none';
@@ -108,7 +133,7 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
       if (picture && edges.length === 2) {
         raster.style.display = 'block'; twin.style.opacity = '0';
         for (const edge of plate.edges) edge.style.visibility = 'hidden';
-        paintFlip(raster, picture, edges[Math.sin(Math.PI * tab) >= 0 ? 1 : 0], { left, top, right, bottom }, thick, dotGrid(), tab, ink, light);
+        paintFlip(raster, picture, edges[Math.sin(Math.PI * tab) >= 0 ? 1 : 0], { left, top, right, bottom }, thick, dotGrid(), tab, ink);
         return outline(angle, right - left, high, thick).map(([x, y]) => [(left + right) / 2 + x, (top + bottom) / 2 + y]);
       }
       raster.style.display = 'none'; twin.style.opacity = '';
@@ -125,5 +150,6 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
     },
     remaining: () => Math.max(0, endsAt - performance.now()),
     settle,
+    dispose() { disposed = true; planVersion++; cancelWarm(); sizes.disconnect(); window.removeEventListener('resize', resize); settle(); prepared = null; },
   };
 }

@@ -1286,7 +1286,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       header?.dispose(); machine?.dispose();
-      sides?.dispose(); sign?.dispose(); flip?.settle(); plate?.dispose();
+      sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose();
       menu.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

@@ -1,7 +1,9 @@
 // 회전하기 전 판의 캔버스와 HTML 글자를 한 장에 담는다. 화면을 베끼는 동안 원본 판은 건드리지 않는다.
 const XHTML = 'http://www.w3.org/1999/xhtml';
 export interface SnapshotArea { left: number; top: number; right: number; bottom: number }
+export interface BoardPlan { html: HTMLCanvasElement; fonts: string }
 const resources = new Map<string, Promise<string>>();
+const VISUAL = /^(align-|background|border|bottom$|box-|clip|color$|column-|display$|filter$|flex|font|gap$|grid|height$|image-|inset|justify-|left$|letter-|line-|margin|mask|-webkit-mask|max-|min-|object-|opacity$|order$|overflow|padding|position$|right$|row-|text-|top$|transform|vertical-|visibility$|white-|width$|word-|writing-|z-index$)/;
 
 function embedded(url: string): Promise<string> {
   if (url.startsWith('data:')) return Promise.resolve(url);
@@ -20,8 +22,9 @@ function embedded(url: string): Promise<string> {
   return ready;
 }
 
-export async function snapshotBoard(node: HTMLElement, area: SnapshotArea, dot: number): Promise<HTMLCanvasElement> {
-  const waiting: Promise<void>[] = [], families = new Set<string>(), rect = node.getBoundingClientRect();
+/** 화면이 쉬는 동안 정적인 HTML 장식만 준비한다. 캔버스와 글은 전환 순간에 가볍게 합친다. */
+export async function prepareBoard(node: HTMLElement, area: SnapshotArea, dot: number): Promise<BoardPlan> {
+  const waiting: Promise<void>[] = [], rect = node.getBoundingClientRect();
   const urls = (value: string, save: (next: string) => void) => {
     const found = [...value.matchAll(/url\(["']?([^"')]+)["']?\)/g)];
     if (!found.length) return;
@@ -31,25 +34,29 @@ export async function snapshotBoard(node: HTMLElement, area: SnapshotArea, dot: 
     }));
   };
   function mirror(source: Node): Node | null {
-    if (!(source instanceof Element)) return source.cloneNode(false);
+    if (!(source instanceof Element)) {
+      if (source.nodeType !== Node.TEXT_NODE || !source.textContent?.trim()) return source.cloneNode(false);
+      const blank = document.createElementNS(XHTML, 'span');
+      blank.style.cssText = 'color:transparent;text-shadow:none'; blank.textContent = source.textContent;
+      return blank;
+    }
     if (source.matches('.status, script, style')) return null;
     const style = getComputedStyle(source);
     if (style.display === 'none') return null;
-    const target = source instanceof HTMLCanvasElement ? document.createElementNS(XHTML, 'img')
+    const dynamic = source instanceof HTMLCanvasElement || source instanceof SVGSVGElement;
+    const target = dynamic ? document.createElementNS(XHTML, 'div')
       : source instanceof HTMLInputElement ? document.createElementNS(XHTML, 'div') : source.cloneNode(false) as Element;
     target.removeAttribute('id');
     const css = (target as HTMLElement | SVGElement).style;
     for (const property of style) {
-      if (property.startsWith('--')) continue;
+      if (!VISUAL.test(property)) continue;
       const value = style.getPropertyValue(property);
       css.setProperty(property, value);
       if (value.includes('url(')) urls(value, (next) => css.setProperty(property, next));
     }
     css.setProperty('animation', 'none'); css.setProperty('transition', 'none');
-    families.add(style.fontFamily);
-    if (source instanceof HTMLCanvasElement) {
-      if (source.width && source.height) target.setAttribute('src', source.toDataURL());
-    } else if (source instanceof HTMLInputElement) target.textContent = source.value;
+    if (dynamic) css.setProperty('opacity', '0');
+    else if (source instanceof HTMLInputElement) target.textContent = '';
     else {
       for (const child of source.childNodes) { const copy = mirror(child); if (copy) target.append(copy); }
       if (source instanceof HTMLImageElement) waiting.push(embedded(source.currentSrc || source.src).then((src) => { target.setAttribute('src', src); }));
@@ -57,7 +64,7 @@ export async function snapshotBoard(node: HTMLElement, area: SnapshotArea, dot: 
         const ink = getComputedStyle(source, pseudo);
         if (ink.content === 'none' || ink.content === 'normal' || ink.display === 'none') continue;
         const part = document.createElementNS(XHTML, 'span');
-        for (const property of ink) if (!property.startsWith('--')) part.style.setProperty(property, ink.getPropertyValue(property));
+        for (const property of ink) if (VISUAL.test(property)) part.style.setProperty(property, ink.getPropertyValue(property));
         part.textContent = ink.content.replace(/^["']|["']$/g, '');
         if (pseudo === '::before') target.prepend(part); else target.append(part);
       }
@@ -74,7 +81,7 @@ export async function snapshotBoard(node: HTMLElement, area: SnapshotArea, dot: 
   for (const sheet of document.styleSheets) {
     let rules: CSSRuleList;
     try { rules = sheet.cssRules; } catch { continue; }
-    for (const rule of rules) if (rule instanceof CSSFontFaceRule && [...families].some((family) => family.includes(rule.style.fontFamily.replace(/["']/g, '')))) {
+    for (const rule of rules) if (rule instanceof CSSFontFaceRule) {
       const text = rule.cssText, index = fontRules.push(text) - 1;
       urls(text, (next) => { fontRules[index] = next; });
     }
@@ -89,7 +96,70 @@ export async function snapshotBoard(node: HTMLElement, area: SnapshotArea, dot: 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width / dot)); canvas.height = Math.max(1, Math.round(height / dot));
   const context = canvas.getContext('2d')!;
-  context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high';
+  context.imageSmoothingEnabled = false;
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return { html: canvas, fonts: fonts.textContent ?? '' };
+}
+
+/** 준비된 장식 위에 현재 캔버스·SVG·글자만 합친다. PNG 인코딩이나 전체 CSS 복사는 하지 않는다. */
+export async function captureBoard(node: HTMLElement, area: SnapshotArea, dot: number, plan: BoardPlan): Promise<HTMLCanvasElement> {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round((area.right - area.left) / dot)); canvas.height = Math.max(1, Math.round((area.bottom - area.top) / dot));
+  const pen = canvas.getContext('2d', { willReadFrequently: true })!;
+  pen.imageSmoothingEnabled = false;
+  const styles = new Map<Element, CSSStyleDeclaration>(), styleOf = (el: Element) => { let style = styles.get(el); if (!style) { style = getComputedStyle(el); styles.set(el, style); } return style; };
+  const alpha = new Map<Element, number>();
+  const opacity = (el: Element): number => { if (el === node) return 1; let n = alpha.get(el); if (n === undefined) { n = Number(styleOf(el).opacity) * (el.parentElement ? opacity(el.parentElement) : 1); alpha.set(el, n); } return n; };
+  const canvases = [...node.querySelectorAll('canvas')].filter(c => !c.closest('.status') && c.width && c.height).map(c => ({ source: c, rect: c.getBoundingClientRect(), style: styleOf(c), alpha: opacity(c) }));
+  const draw = ({ source, rect, style, alpha }: typeof canvases[number]) => {
+    if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return;
+    pen.globalAlpha = alpha;
+    pen.drawImage(source, (rect.left - area.left) / dot, (rect.top - area.top) / dot, rect.width / dot, rect.height / dot);
+  };
+  for (const layer of canvases) if (layer.source.classList.contains('board-plate')) draw(layer);
+  pen.globalAlpha = 1; pen.drawImage(plan.html, 0, 0, canvas.width, canvas.height);
+  for (const layer of canvases) if (!layer.source.classList.contains('board-plate')) draw(layer);
+  pen.globalAlpha = 1;
+  const vectorStyles = ['color', 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-kerning', 'text-anchor', 'dominant-baseline', 'text-decoration', 'letter-spacing', 'transform', 'transform-origin', 'vector-effect', 'shape-rendering', 'image-rendering', 'paint-order'];
+  const vectors = [...node.querySelectorAll('svg')].filter(svg => !svg.parentElement?.closest('svg') && !svg.closest('.status')).map(async svg => {
+    const rect = svg.getBoundingClientRect(), style = styleOf(svg);
+    if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return null;
+    const clone = svg.cloneNode(true) as SVGSVGElement, from = [svg, ...svg.querySelectorAll('*')], to = [clone, ...clone.querySelectorAll('*')];
+    from.forEach((el, i) => { const css = styleOf(el); for (const property of vectorStyles) (to[i] as SVGElement).style.setProperty(property, css.getPropertyValue(property)); });
+    Object.assign(clone.style, { width: `${rect.width}px`, height: `${rect.height}px`, transform: 'none', opacity: '1' });
+    clone.setAttribute('width', String(rect.width)); clone.setAttribute('height', String(rect.height));
+    const fonts = document.createElementNS('http://www.w3.org/2000/svg', 'style'); fonts.textContent = plan.fonts; clone.prepend(fonts);
+    const image = new Image(); image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+    const a = opacity(svg); await image.decode();
+    return { image, rect, alpha: a };
+  });
+  const texts: { text: string; x: number; top: number; font: string; color: string; alpha: number; align?: CanvasTextAlign }[] = [], walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    const parent = text.parentElement, value = text.textContent?.replace(/\s+/g, ' ');
+    if (!parent || !value?.trim() || parent.closest('svg, .status, script, style')) continue;
+    const style = styleOf(parent); if (style.visibility === 'hidden' || style.display === 'none') continue;
+    range.selectNodeContents(text); const r = range.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    texts.push({ text: value, x: (r.left - area.left) / dot, top: (r.top - area.top) / dot, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) / dot}px ${style.fontFamily}`, color: style.color, alpha: opacity(parent) });
+  }
+  for (const input of node.querySelectorAll('input')) {
+    if (!input.value || input.closest('.status')) continue;
+    const r = input.getBoundingClientRect(), style = styleOf(input), size = parseFloat(style.fontSize);
+    if (!r.width || !r.height || style.visibility === 'hidden') continue;
+    const align = style.textAlign === 'center' ? 'center' : style.textAlign === 'right' || style.textAlign === 'end' ? 'right' : 'left';
+    const x = align === 'center' ? (r.left + r.right) / 2 : align === 'right' ? r.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) : r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+    texts.push({ text: input.value, x: (x - area.left) / dot, top: (r.top + (r.height - size) / 2 - area.top) / dot, font: `${style.fontStyle} ${style.fontWeight} ${size / dot}px ${style.fontFamily}`, color: style.color, alpha: opacity(input), align });
+  }
+  for (const layer of await Promise.all(vectors)) if (layer) {
+    pen.globalAlpha = layer.alpha; const r = layer.rect;
+    pen.drawImage(layer.image, (r.left - area.left) / dot, (r.top - area.top) / dot, r.width / dot, r.height / dot);
+  }
+  for (const text of texts) {
+    pen.font = text.font; pen.fillStyle = text.color; pen.globalAlpha = text.alpha;
+    pen.textAlign = text.align ?? 'left';
+    const metrics = pen.measureText(text.text);
+    pen.fillText(text.text, text.x, text.top + metrics.fontBoundingBoxAscent);
+  }
+  pen.globalAlpha = 1;
   return canvas;
 }

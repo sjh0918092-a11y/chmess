@@ -3,8 +3,31 @@ import assert from 'node:assert/strict';
 import { flipAngle, outline } from '../src/ui/flip';
 import { shaftAngle } from '../src/ui/machine/drive';
 import { TAB_MS, tabEase } from '../src/ui/machine/shapes';
-import { faceAt } from '../src/ui/flipRaster';
+import { faceAt, paintFlip, shadeFlipPixel, type FlipTexture } from '../src/ui/flipRaster';
 import { DISTANCE } from '../src/ui/flipGeometry';
+
+test('회전 재질 — 정면에서는 원래 색과 점 배열을 픽셀까지 그대로 보존한다', () => {
+  const palette = [0xff0f1510, 0xff3f594e, 0xff627d76, 0xffbdd8d2], width = 8, height = 8;
+  const pixels = Uint32Array.from({ length: width * height }, (_, i) => palette[(i + Math.floor(i / width)) % palette.length]);
+  const face: FlipTexture = { width, height, pixels }, edge: FlipTexture = { width: 1, height: 1, pixels: new Uint32Array(1) };
+  let drawn = new Uint32Array();
+  const canvas = { width: 0, height: 0, style: {}, getContext: () => ({
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: (image: ImageData) => { drawn = new Uint32Array(image.data.buffer); },
+  }) } as unknown as HTMLCanvasElement;
+  const area = { left: 20, top: 40, right: 36, bottom: 56 }, grid = { dot: 2, left: 0, top: 0 }, dark = [16, 21, 15];
+  paintFlip(canvas, face, edge, area, 2, grid, 0, dark);
+  assert.deepEqual(drawn, pixels);
+  paintFlip(canvas, face, edge, area, 2, grid, .25, dark);
+  const allowed = new Set([0, ...palette]);
+  assert.ok(drawn.every(pixel => allowed.has(pixel)), '기울어져도 원본 색이나 원래 먹색만 쓰고 다른 밝은 색을 만들지 않는다');
+});
+
+test('회전 그림자 — 밝은 점의 RGB와 투명도를 유지하고 어두운 점에만 먹색을 쓴다', () => {
+  const pixel = 0x80768a7d, dark = 0xff0f1510;
+  assert.equal(shadeFlipPixel(pixel, .25, .8, dark), pixel);
+  assert.equal(shadeFlipPixel(pixel, .9, .8, dark), 0x800f1510);
+});
 
 test('회전 점무늬 — 화면에서 거꾸로 찾은 자리가 원래 면의 자리와 일치한다', () => {
   const high = 728, thick = 34, away = high * DISTANCE;

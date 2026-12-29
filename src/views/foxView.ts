@@ -23,7 +23,7 @@ export function createFoxView(size: number): BoardView {
   const S = size * CELL;
   const root = svg('svg', { viewBox: `${-PAD} -2 ${S + PAD + 2} ${S + PAD + 2}`, class: 'fox-board', role: 'img',
     'aria-label': `가로세로 ${size}칸 판. 말을 누르고 갈 칸을 누릅니다.` });
-  fitText(root, PAD);
+  fitText(root);
   const squares = svg('g', { class: 'fox-squares' });
   const coords = svg('g', { class: 'domino-coords' });
   const pieces = svg('g', { class: 'fox-pieces' });

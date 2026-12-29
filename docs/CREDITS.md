@@ -41,3 +41,10 @@ Modified: hand, skull, jaw, teeth and hand/foot bones rendered separately and co
 - 라이선스: [SIL Open Font License 1.1](https://openfontlicense.org/) (상업적 이용·수정 가능. 고친 글꼴은 같은 라이선스를 따르고, 예약된 이름 "Kodus Pixel"을 쓸 수 없음)
 - 변경: 원본(`KodusPixel-Regular.woff2`)은 그대로 쓰고, 본문 크기의 숫자 열 글자만 갈무리11의 격자에 맞춰 다시 찍어 `ChmessNumerals.woff2`(글꼴 이름 Chmess Numerals)로 따로 둠. 만드는 스크립트는 `art-source/fonts/numerals.py`
 - 게임 안 표시: 없음
+
+## X11 Century (숫자와 영문의 24px 글꼴)
+
+- 제작자: Adobe Systems Incorporated, Digital Equipment Corporation. X11의 비트맵 글꼴 New Century Schoolbook Medium 12px(`font-adobe-75dpi`)
+- 원본: https://xorg.freedesktop.org/releases/individual/font/ (우분투의 `xfonts-75dpi`에서 받은 `art-source/fonts/ncenR12.pcf.gz`)
+- 라이선스: 저작권과 허가 문구를 함께 두면 자유롭게 쓰고 고치고 팔 수 있음. 두 회사의 이름을 홍보에 쓸 수 없음. 전문은 `src/assets/fonts/X11Century-LICENSE.txt`이고 빌드한 HTML에도 들어감
+- 변경: 모양은 그대로 두고 점만 웹 글꼴로 옮김. 만드는 스크립트는 `art-source/fonts/century.py`

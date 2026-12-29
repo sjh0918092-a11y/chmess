@@ -11,14 +11,13 @@ export function createCalculator(): HTMLElement {
   const refresh = () => {
     expression.textContent = model.expression;
     display.textContent = model.hasError ? ui.calculatorError : model.display;
-    display.classList.toggle('error', model.hasError);
   };
   const key = (label: string, action: () => void, content: string | Element, extra = '') => h('button', {
     class: `btn take${extra ? ' ' + extra : ''}`, type: 'button', 'aria-label': label,
     onclick: () => { action(); refresh(); },
   }, content);
   const operator = (value: CalculatorOperator, label: string, symbol: string) =>
-    key(label, () => model.operator(value), symbol, 'calculator-sign');
+    key(label, () => model.operator(value), symbol);
   const keys = h('div', { class: 'calculator-keys' },
     key(ui.calculatorClear, () => model.clear(), 'C', 'calculator-clear'),
     key(ui.takeBackspace, () => model.backspace(), backspaceIcon(), 'calculator-backspace'),
@@ -30,7 +29,7 @@ export function createCalculator(): HTMLElement {
     ...['1', '2', '3'].map((digit) => key(digit, () => model.digit(digit), digit)),
     operator('+', ui.calculatorAdd, '+'),
     key('0', () => model.digit('0'), '0', 'calculator-zero'),
-    key(ui.calculatorEquals, () => model.equals(), '=', 'calculator-sign'),
+    key(ui.calculatorEquals, () => model.equals(), '='),
   );
   const el = h('section', { class: 'calculator', 'aria-label': ui.calculator },
     h('div', { class: 'calculator-readout' },

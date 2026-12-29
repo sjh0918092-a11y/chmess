@@ -32,7 +32,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
   const VIEW_W = PAD + W, VIEW_H = H + PAD;
   const root = svg('svg', { viewBox: `${-PAD} 0 ${VIEW_W} ${VIEW_H}`, class: 'grave-board', role: 'img',
     'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 묘지. 칸을 누르면 그 칸을 덮는 관을 묻습니다.` });
-  fitText(root, PAD);
+  fitText(root);
   const ground = svg('g', { class: 'grave-ground' });
   ground.append(...tufts(rows * cols, cols));
   for (let c = 1; c < cols; c++) ground.append(svg('rect', { x: c * CELL, y: 0, width: 1, height: H }));

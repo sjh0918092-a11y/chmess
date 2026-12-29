@@ -175,14 +175,14 @@ export function face(page: Page, papers: Gray[]): { tone: Float32Array; rim: Uin
 }
 
 // ---------- 글자 ----------
-export const FONTS = { numeral: '40px "Kodus Pixel"', number: '20px "Kodus Pixel"', name: '15px "Kodus Numerals", Galmuri14' } as const;
+export const FONTS = { numeral: '40px "Kodus Pixel"', number: '20px "Kodus Pixel"', name: '15px Galmuri14' } as const;
 export type Font = keyof typeof FONTS;
 export const loadFonts = () => Promise.all(Object.entries(FONTS).map(([key, font]) => document.fonts.load(font, key === 'name' ? '가0' : 'I')));
 
 /** 꿈속의 글자. 진짜 글자의 획을 뒤집어 엉뚱하게 이어 붙인다. 같은 글자는 늘 같은 모양이 된다 */
 const BOX = 15, HALF = 7, WAIST = 8;
-/** 뒤집지 않고 그대로 적는 글자의 폭. 숫자는 명조라 더 넓다 */
-const plain = (letter: string) => (letter >= '0' && letter <= '9' ? 12 : HALF + 1);
+/** 뒤집지 않고 그대로 적는 글자의 폭 */
+const PLAIN = HALF + 1;
 const SIMPLE = { first: [0, 2, 3, 6, 9, 11, 12], vowel: [0, 4, 20], last: [1, 4, 7, 8, 16, 19, 21, 22] };
 export function strokes(letter: string): [first: string, second: string, last: string, flips: boolean] {
   const next = random(letter.charCodeAt(0) * 7 + 1), pick = (list: number[]) => list[Math.floor(next() * list.length)];
@@ -209,7 +209,7 @@ export function writing(width: number, height: number): Writing {
     for (const letter of t) {
       if (letter < '가' || letter > '힣') { // 숫자는 꿈속에서도 읽힌다
         context.fillText(letter, x, top + WAIST + 5);
-        x += plain(letter); continue;
+        x += PLAIN; continue;
       }
       const [a, b, c, flips] = strokes(letter), [first, second, last] = [bits(a), bits(b), bits(c)];
       for (let v = 0; v < BOX; v++) for (let u = 0; u < BOX - 1; u++) {
@@ -223,7 +223,7 @@ export function writing(width: number, height: number): Writing {
   return {
     text(t, x, baseline, font, { align = 'left', heavy = false, strange: odd = false } = {}) {
       context.font = FONTS[font];
-      const w = odd ? [...t].reduce((n, c) => n + (c < '가' || c > '힣' ? plain(c) : BOX), 0) : Math.round(context.measureText(t).width);
+      const w = odd ? [...t].reduce((n, c) => n + (c < '가' || c > '힣' ? PLAIN : BOX), 0) : Math.round(context.measureText(t).width);
       x = Math.round(align === 'left' ? x : align === 'right' ? x - w : x - w / 2);
       if (odd) return strange(t, x, baseline - WAIST - 5, heavy);
       context.fillText(t, x, baseline);

@@ -7,6 +7,9 @@ export interface TwoPilesMove { pile: number; take: number }
 
 const NAMES: Record<number, string[]> = { 2: ['위턱', '아래턱'], 3: ['왼쪽', '가운데', '오른쪽'] };
 
+/** 기보에 적는 무더기의 이름: 위(up)·아래(down), 왼쪽(left)·가운데(middle)·오른쪽(right) */
+const MARKS: Record<number, string> = { 2: 'ud', 3: 'lmr' };
+
 /** 두 무더기는 위턱·아래턱, 세 무더기는 왼쪽부터 */
 export const pileName = (count: number, i: number): string => NAMES[count][i];
 
@@ -29,5 +32,5 @@ export const twopiles: GameFamily<TwoPilesState, TwoPilesMove, TwoPilesParams> =
   outcome(s): Outcome | null {
     return s.piles.every((n) => n === 0) ? { winner: (1 - s.turn) as Player } : null;
   },
-  label: (s, m) => `${pileName(s.piles.length, m.pile)} ${m.take}개`,
+  label: (s, m) => `${MARKS[s.piles.length][m.pile]}${m.take}`,
 };

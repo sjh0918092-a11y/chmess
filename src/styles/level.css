@@ -115,14 +115,14 @@
   .level-screen .skull-view :is(.skull-upper, .skull-lower) { right: auto; width: max-content; }
   .level-screen .skull-view .skull-counts > p { left: auto; right: 0; margin: 0; display: grid; place-items: center; padding: round(.12 * var(--u), 2px) round(.16 * var(--u), 2px) round(.12 * var(--u), 2px) round(.38 * var(--u), 2px); }
   .level-screen .skull-counts .unit { display: none; }
-  .level-screen .skull-counts .pile-count { width: round(.54 * var(--u), 2px); height: round(.62 * var(--u), 2px); line-height: round(.64 * var(--u), 2px); font-size: 48px; text-align: center; }
+  .level-screen .skull-counts .pile-count { width: round(.54 * var(--u), 2px); height: round(.62 * var(--u), 2px); line-height: round(.64 * var(--u), 2px); font-family: var(--serif); font-size: 40px; text-align: center; }
   .level-screen .skull-buttons { --key: min(round(down, .56 * var(--u), 4px), round(down, 2.35 * var(--u) / var(--n), 4px)); display: flex; width: max-content; gap: round(.12 * var(--u), 2px); padding: round(.15 * var(--u), 2px) round(.17 * var(--u), 2px); }
-  .level-screen .skull-buttons .btn { flex: none; width: var(--key); height: var(--key); min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; outline: none; background: none; color: #10150f; font-size: 36px; line-height: 1; opacity: 1; }
+  .level-screen .skull-buttons .btn { flex: none; width: var(--key); height: var(--key); min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; outline: none; background: none; color: #10150f; font-size: 40px; line-height: 1; opacity: 1; }
   .level-screen .skull-buttons .btn:is(:hover, :focus-visible, .key):not(:disabled) { --halo: #d2d8bd; background: none; color: #10150f; }
   .level-screen .skull-buttons .btn:disabled { --halo: #10150f; color: #606a50; }
   .level-screen .skull-buttons .btn:active:not(:disabled) { transform: translate(-2px, 2px); }
   .level-screen :is(.skull-buttons .btn, .skull-counts .pile-count) { text-shadow: 2px 0 var(--halo), -2px 0 var(--halo), 0 2px var(--halo), 0 -2px var(--halo), 2px 2px var(--halo), -2px 2px var(--halo), 2px -2px var(--halo), -2px -2px var(--halo); }
-  @media (max-height: 950px) { .level-screen .skull-buttons .btn { font-size: 24px; } .level-screen .skull-counts .pile-count { font-size: 36px; } }
+  @media (max-height: 950px) { .level-screen :is(.skull-buttons .btn, .skull-counts .pile-count) { font-size: 20px; } }
   .level-screen :is(.skull-view, .finger-view, .take-view, .two-pile-view, .two-pile-view.three, .toads-view, .throw-view) { width: 100%; }
   .level-screen .two-pile-view.three { gap: 24px; }
   .level-screen .three .pixel-frame { margin-inline: 0; }

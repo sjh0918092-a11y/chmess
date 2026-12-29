@@ -59,5 +59,5 @@ export const stonethrow: GameFamily<StoneThrowState, StoneThrowMove, StoneThrowP
 
   effect: (before, m) => ({ action: m, by: before.turn }),
 
-  label: (_s, m) => (m === 'take' ? '줍기' : '던지기'),
+  label: (_s, m) => (m === 'take' ? 't' : 'x'),
 };

@@ -3,7 +3,7 @@ import coffinUrl from '../assets/coffin.png';
 import { canPlace, cellLabel, domineering, isHorizontal, partner, type DomineeringParams, type DomineeringState } from '../families/domineering';
 import { h } from '../ui/dom';
 import { recolorSheet } from '../ui/recolorSheet';
-import { svg } from './svg';
+import { fitText, svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
 /** 관 그림이 64×128이라 한 칸은 64, 관 하나가 두 칸이다. 판의 1단위가 그림의 한 픽셀이다. */
@@ -32,6 +32,7 @@ export function createGraveView(params: DomineeringParams): BoardView {
   const VIEW_W = PAD + W, VIEW_H = H + PAD;
   const root = svg('svg', { viewBox: `${-PAD} 0 ${VIEW_W} ${VIEW_H}`, class: 'grave-board', role: 'img',
     'aria-label': `가로 ${cols}칸, 세로 ${rows}칸 묘지. 칸을 누르면 그 칸을 덮는 관을 묻습니다.` });
+  fitText(root, PAD);
   const ground = svg('g', { class: 'grave-ground' });
   ground.append(...tufts(rows * cols, cols));
   for (let c = 1; c < cols; c++) ground.append(svg('rect', { x: c * CELL, y: 0, width: 1, height: H }));

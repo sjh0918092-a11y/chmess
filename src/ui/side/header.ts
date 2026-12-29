@@ -36,8 +36,8 @@ const TABS = [339.7, 424.5] as const, KEY = { width: 73, y0: 59.5, y1: 81.5 } as
 const PULL = [100, 170] as const;
 /** 숫자 한 칸의 크기 */
 const DIGIT = { width: 15, height: 26 } as const;
-/** 숫자의 글꼴. 큰 것은 폭 10점, 높이 14점이고 작은 것은 7점, 11점이다 */
-const NUMERALS = { large: '20px "Kodus Pixel"', small: '12px "Chmess Numerals"' } as const;
+/** 숫자의 글꼴. 폭 10점, 높이 14점이다 */
+const NUMERALS = '20px "Kodus Pixel"';
 /** 이보다 줄이면 명판에 글자가 들어가지 않는다 */
 const MIN_FIT = .8;
 /** 톱니와 막대가 쇠판에 드리우는 그림자의 길이(점). 화면이 작으면 함께 줄어든다 */
@@ -143,9 +143,9 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     // 명판에 들어가는 가장 큰 글꼴을 쓴다
     const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => labels.map((text) => print(text, font, tight))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
     const words = fits.map((w, i) => { const b = at.keys[i], x0 = Math.round((b.x0 + b.x1 - w.width) / 2), y0 = Math.round((b.y0 + b.y1 - w.height) / 2); return w.dots.map(([x, y]): Pt => [x0 + x, y0 + y]); });
-    // 숫자는 제목과 같은 명조. 획이 두 점이라 바퀴의 점무늬 위에서도 읽힌다. 폭이 빠듯하면 양 끝의 그늘에 묻히므로 작은 것을 쓴다
-    const { w, high } = at.digit, numerals = w >= 14 ? NUMERALS.large : NUMERALS.small, digits = Array.from({ length: 10 }, (_, n) => {
-      const mark = print(String(n), numerals), out = new Uint8Array(w * high), x0 = Math.round((w - mark.width) / 2), y0 = Math.round((high - mark.height) / 2);
+    // 숫자는 제목과 같은 명조. 획이 두 점이라 바퀴의 점무늬 위에서도 읽힌다
+    const { w, high } = at.digit, digits = Array.from({ length: 10 }, (_, n) => {
+      const mark = print(String(n), NUMERALS), out = new Uint8Array(w * high), x0 = Math.round((w - mark.width) / 2), y0 = Math.round((high - mark.height) / 2);
       for (const [x, y] of mark.dots) if (x + x0 >= 0 && x + x0 < w) out[(y + y0) * w + x + x0] = 1;
       return out;
     });
@@ -226,7 +226,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
   tabs.addEventListener('pointerdown', press);
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) tabs.addEventListener(type, ask);
   for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, release);
-  void Promise.all([materials(), ...['12px Galmuri11', '10px Galmuri9'].map((font) => document.fonts.load(font, '연')), ...Object.values(NUMERALS).map((font) => document.fonts.load(font, '0'))]).then(([ready]) => { m = ready; ask(); });
+  void Promise.all([materials(), ...['12px Galmuri11', '10px Galmuri9'].map((font) => document.fonts.load(font, '연')), document.fonts.load(NUMERALS, '0')]).then(([ready]) => { m = ready; ask(); });
   return {
     el: canvas,
     tab(next) { if (next !== side) { side = next; ask(); } },

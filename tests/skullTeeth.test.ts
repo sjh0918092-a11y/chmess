@@ -30,6 +30,6 @@ test('기존 두 무더기 기보를 불러와도 뽑힌 이빨과 턱 이름을
   tree.undo();
   const restoredState = tree.cursor.state as TwoPilesState;
   assert.deepEqual(remainingTeeth(1, 5, restoredState.piles[1]), before);
-  assert.equal(twopiles.label(restoredState, { pile: 1, take: 2 }), '아래턱 2개');
-  assert.equal(twopiles.label(twopiles.init({ piles: [1, 2, 3] }), { pile: 1, take: 2 }), '가운데 2개');
+  assert.equal(twopiles.label(restoredState, { pile: 1, take: 2 }), 'd2');
+  assert.equal(twopiles.label(twopiles.init({ piles: [1, 2, 3] }), { pile: 1, take: 2 }), 'm2');
 });

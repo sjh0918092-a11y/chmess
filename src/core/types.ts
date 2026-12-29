@@ -37,7 +37,7 @@ export interface GameFamily<S = unknown, M = unknown, P = unknown> {
   outcome(s: S): Outcome | null;
   /** 착수 연출 정보 (선택). */
   effect?(before: S, m: M, after: S): MoveEffect;
-  /** 수를 사람이 읽는 표기로. */
+  /** 기보에 적는 수. 명조로 적으므로 한글 없이 영문과 숫자로 짧게 쓴다. */
   label(s: S, m: M): string;
   /** 같은 국면이 N번 나오면 무승부 (반복 가능한 계열만). */
   repetitionLimit?: number;

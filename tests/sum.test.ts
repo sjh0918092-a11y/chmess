@@ -21,7 +21,7 @@ test('세 무더기 2의 이기는 첫수는 왼쪽 2개뿐이다', () => {
   const { moves } = keyMoves(twopiles, solve(twopiles, s), s);
   assert.deepEqual(moves, [{ pile: 0, take: 2 }]);
   assert.deepEqual(twopiles.play(s, moves[0] as { pile: number; take: number }).piles, [1, 4, 5]);
-  assert.equal(twopiles.label(s, { pile: 1, take: 3 }), '가운데 3개');
+  assert.equal(twopiles.label(s, { pile: 1, take: 3 }), 'm3');
 });
 
 test('나무 세 그루는 1·5·2 무더기와 같고, 이기는 첫수는 7번 가지뿐이다', () => {

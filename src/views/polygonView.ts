@@ -1,18 +1,12 @@
 import { canDraw, polygon, polygonMove, type PolygonState } from '../families/polygon';
 import { h } from '../ui/dom';
 import type { BoardView, ViewOptions } from './types';
+import { fitText, svg } from './svg';
 
-const NS = 'http://www.w3.org/2000/svg';
 const SIZE = 480;
 const R = 196;
 /** 꼭짓점을 잡거나 놓을 때 이만큼 가까우면 그 꼭짓점으로 본다(판 좌표) */
 const SNAP = 18;
-
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  return el;
-}
 
 /**
  * 다각형 자르기 판: 정n각형과 그은 대각선을 SVG로 그린다. 위쪽 꼭짓점이 1번이고 시계 방향으로 번호가 늘어난다.
@@ -26,6 +20,7 @@ export function createPolygonView(n: number): BoardView {
   });
   const root = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'polygon-board', role: 'img',
     'aria-label': `정${n}각형 판. 꼭짓점을 끌어 다른 꼭짓점에 놓거나 두 꼭짓점을 차례로 누르면 대각선을 긋습니다.` });
+  fitText(root);
   const outline = svg('polygon', { class: 'polygon-outline', points: pos.map((p) => p.join(',')).join(' ') });
   const diags = svg('g', { class: 'polygon-diags' });
   const draft = svg('line', { class: 'polygon-draft' });

@@ -3,7 +3,7 @@ import sheetUrl from '../assets/bones/bones.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
-import { svg } from './svg';
+import { fitText, svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
 const UNIT = 60;
@@ -29,6 +29,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   const canvas = h('canvas', { class: 'bone-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hack-board', role: 'img',
     'aria-label': '골절 판. 뼈를 누르면 부러뜨립니다.' });
+  fitText(root);
   const ground = svg('line', { x1: 0, y1: maxY * UNIT + PAD, x2: W, y2: maxY * UNIT + PAD, class: 'hack-ground' });
   const labels = svg('g', { class: 'hack-labels' });
   const hits = svg('g', { class: 'hack-hits' });

@@ -34,7 +34,7 @@ html, body { height: 100%; }
 ::selection { background: var(--ink); color: var(--bg); }
 body {
   margin: 0; background: var(--bg); color: var(--ink); cursor: var(--cursor-default);
-  font: 16px/1.6 'Chmess Numerals', 'Galmuri11', monospace;
+  font: 16px/1.6 var(--text);
   overflow-x: clip; -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
@@ -515,23 +515,19 @@ p { margin: 0; }
   font-family: 'Galmuri9'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/Galmuri9.woff2') format('woff2');
 }
-/* 숫자는 어디서나 제목과 같은 명조다. 글꼴 이름을 갈무리 앞에 적으면 숫자만 이 글꼴로 나온다.
-   갈무리11과 함께: Kodus Pixel의 숫자를 갈무리11의 격자(12px의 배수)에 맞춰 다시 찍은 것(art-source/fonts/numerals.py) */
+/* 좁은 화면의 숫자: Kodus Pixel의 숫자를 갈무리11의 격자(12px의 배수)에 맞춰 다시 찍은 것(art-source/fonts/numerals.py). 글꼴 이름을 갈무리 앞에 적으면 숫자만 이 글꼴로 나온다 */
 @font-face {
   font-family: 'Chmess Numerals'; font-style: normal; font-weight: 400 700; font-display: swap; unicode-range: U+30-39;
   src: url('../assets/fonts/ChmessNumerals.woff2') format('woff2');
-}
-/* 갈무리14와 함께: 15px로 적으면 Kodus Pixel이 선명한 20px이 되고, 숫자의 높이(14점)도 갈무리14와 같다 */
-@font-face {
-  font-family: 'Kodus Numerals'; font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+30-39; size-adjust: 133.3333%;
-  src: url('../assets/fonts/KodusPixel-Regular.woff2') format('woff2');
 }
 /* 목차의 레벨 이름. 레벨이 늘어도 손댈 일이 없게 글꼴을 통째로 넣는다 */
 @font-face {
   font-family: 'Galmuri14'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('../assets/fonts/Galmuri14.woff2') format('woff2');
 }
+/* 넓은 화면에서 숫자나 영문만 있는 글은 제목의 명조(--serif), 한글이 섞인 글은 갈무리(--text)로 적는다. 좁은 화면은 전부 --text다 */
 :root {
+  --text: 'Chmess Numerals', 'Galmuri11', monospace;
   --pixel-cut: polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%);
 }
 body { background: var(--bg); font-synthesis: none; }
@@ -794,7 +790,7 @@ h1, h2, h3 { font-weight: 400; }
 .screen.virtual-screen { position: fixed; inset: 0; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; display: block; }
 .virtual-stage {
   position: absolute; left: 0; top: 0; width: 640px; height: 360px; overflow: hidden;
-  transform-origin: 0 0; font: 12px/18px 'Chmess Numerals', 'Galmuri11', monospace;
+  transform-origin: 0 0; font: 12px/18px var(--text);
 }
 .virtual-stage .link, .virtual-stage .btn, .virtual-stage input { font: inherit; }
 .virtual-stage .link { min-height: 18px; padding: 0 2px; text-underline-offset: 2px; }
@@ -812,7 +808,7 @@ h1, h2, h3 { font-weight: 400; }
    글자는 Galmuri11이 선명한 크기(12의 배수, 휴대전화는 3배 화면 기준 16px)만 쓴다. */
 .screen.prologue-screen {
   position: fixed; inset: 0; display: block; max-width: none; min-height: 0; margin: 0; padding: 0; overflow-y: auto;
-  background: #000; color: var(--bg); font: 16px/1.6 'Chmess Numerals', 'Galmuri11', monospace; cursor: var(--cursor-pointer);
+  background: #000; color: var(--bg); font: 16px/1.6 var(--text); cursor: var(--cursor-pointer);
 }
 .prologue-text { width: min(28em, calc(100% - 48px)); margin: 0 auto; padding: max(64px, 16vh) 0 48px; }
 .prologue-lines p { margin: 0 0 1em; word-break: keep-all; }
@@ -980,3 +976,24 @@ body:has(.wake) {
 
 /* 개안: 타일 바닥 사진. 칸의 자리와 눈은 eyeView.ts가 정한다. 칸·좌표는 수정·착상과 같은 .photo-* 를 쓴다 */
 .eye-view { position: relative; width: var(--board); aspect-ratio: 1; }
+
+/* ---------- 숫자와 영문의 명조 (넓은 화면) ----------
+   명조는 20px의 배수에서만 선명하다. 화면이 크면 한 획이 게임의 점(2px)과 같은 40px로, 낮으면 20px로 적는다. 판 그림(SVG) 안의 글은 views/svg.ts가 화면에서의 크기를 --zoom으로 맞춘다 */
+@media (min-width: 1000px) {
+  :root { --text: 'Galmuri11', monospace; --serif: 'Kodus Pixel', 'Galmuri11', monospace; --serif-size: 20px; }
+  @media (min-height: 950px) { :root { --serif-size: 40px; } }
+  :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
+  :is(.calculator-keys, .take-keypad) .btn, .menu-button, .skull-buttons .btn, .runhead .it, .english { font-family: var(--serif); font-weight: 400; }
+  :is(.coords, .photo-coord, .mnum, .mlist .chip, .menu-button, .soul-value, .soul-from), .rcoords,
+  :is(.take-keypad .btn, .calculator-keys .btn, .calculator-display, .take-amount input) { font-size: var(--serif-size); line-height: 1; }
+  :is(.runhead .it, .english, .calculator-expression, .btn-cost .soul-value) { font-size: 20px; }
+  .result-card .soul { --serif-size: 40px; }
+  .board-box { grid-template-columns: max(20px, .7 * var(--serif-size)) auto max(20px, .7 * var(--serif-size)); }
+  :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(var(--serif-size) * var(--zoom, 1)); }
+  /* 수순은 긴 수(b3-c3#)도 한 줄에 둘씩 들어가게 늘 20px로 적는다 */
+  .mlist { --serif-size: 20px; --mnum-w: calc((var(--mnum-ch, 3) * .6 + .1) * 20px + 4px); }
+  .mlist.tree .chip.cur { font-weight: 400; }
+  /* 계산기의 부호와 '오류'는 갈무리로 적는다. 명조에는 나눗셈 기호가 없다 */
+  .calculator-keys .calculator-sign, .calculator-display.error { font-family: 'Galmuri11', monospace; font-size: 24px; }
+  @media (min-width: 1280px) and (min-height: 950px) { .board-fig.with-calculator:has(.large-take-view) .calculator-keys { height: 240px; row-gap: 5px; } }
+}

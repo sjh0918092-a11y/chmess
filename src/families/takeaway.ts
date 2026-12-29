@@ -38,5 +38,5 @@ export const takeaway: GameFamily<TakeawayState, number, TakeawayParams> = {
 
   effect: (before, k) => ({ action: 'take', by: before.turn, captured: Array.from({ length: k }, (_, i) => before.left - 1 - i) }),
 
-  label: (_s, k) => `${k}개`,
+  label: (_s, k) => String(k),
 };

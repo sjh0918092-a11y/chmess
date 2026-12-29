@@ -62,20 +62,12 @@ export const chocobreak: GameFamily<ChocoBreakState, ChocoCut, ChocoBreakParams>
   // 쪼갤 홈이 없으면(모두 한 칸짜리) 차례인 쪽이 진다.
   outcome: (s) => (s.pieces.every((q) => q.w === 1 && q.h === 1) ? { winner: (1 - s.turn) as Player } : null),
   effect: () => ({ action: 'break' }),
-  /**
-   * 세로로 쪼개면 'c/d 1-4'(c·d열 사이, 1~4행), 가로로 쪼개면 '2/3 a-f'(2·3행 사이, a~f열).
-   * 큰 판(한 변이 12칸 초과)은 수순표에 들어가도록 줄여 'ab/ac(16)'(조각의 맨 아래 행)·'22/23(aa)'(조각의 맨 왼쪽 열).
-   */
+  /** 선이 시작하는 칸과 그 칸의 어느 쪽인지. 세로로 쪼개면 'b1|'(b열의 오른쪽을 1행부터 위로), 가로로 쪼개면 'a4_'(4행의 아래쪽을 a열부터 오른쪽으로). 선은 그 조각의 끝까지 간다 */
   label(s, m) {
     const q = s.pieces[cutPiece(s, m)];
     const { vertical, at } = parseCut(m);
     const row = (y: number) => s.p.rows - y; // 위 행부터 센 y를 아래부터 센 행 번호로
     if (!q) return m;
-    if (s.p.rows > 12 || s.p.cols > 12) return vertical
-      ? `${letter(at - 1)}/${letter(at)}(${row(q.y + q.h - 1)})`
-      : `${row(at)}/${row(at - 1)}(${letter(q.x)})`;
-    return vertical
-      ? `${letter(at - 1)}/${letter(at)} ${row(q.y + q.h - 1)}-${row(q.y)}`
-      : `${row(at)}/${row(at - 1)} ${letter(q.x)}-${letter(q.x + q.w - 1)}`;
+    return vertical ? `${letter(at - 1)}${row(q.y + q.h - 1)}|` : `${letter(q.x)}${row(at - 1)}_`;
   },
 };

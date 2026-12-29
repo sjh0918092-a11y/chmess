@@ -61,14 +61,15 @@ function letter(p: Painter, words: string, cx: number, cy: number, font: string,
   const { data } = context.getImageData(0, 0, width, height), x0 = Math.round(cx - w / 2) - 2, y0 = Math.round(cy + size * .37) - size - 2;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] > 127) p.set(x0 + x, y0 + y, color);
 }
-export const LETTERS = { bar: '15px "Kodus Numerals", Galmuri14', small: '12px "Chmess Numerals", Galmuri11' } as const;
+export const LETTERS = { bar: '15px Galmuri14', small: '12px Galmuri11', serif: '20px "Kodus Pixel"' } as const;
 
 /** 콘솔 위 테두리에 덧대어 위로 튀어나온 쇠판과, 거기 볼트로 박은 종이. 아이콘과 글을 한 줄로 적는다. 쇠판의 자리를 돌려준다 */
 export function paintTag(p: Painter, body: Box, words: string, icon?: Icon): Box {
   const context = pen(), size = Math.max(16, icon?.height ?? 0), x = icon ? icon.width + 6 : 0;
-  context.font = LETTERS.bar;
+  const font = /[가-힣]/.test(words) ? LETTERS.bar : LETTERS.serif;
+  context.font = font;
   const width = x + Math.ceil(context.measureText(words).width);
-  context.canvas.width = width; context.canvas.height = size; context.font = LETTERS.bar; context.textBaseline = 'middle'; context.fillText(words, x, size / 2 + 1);
+  context.canvas.width = width; context.canvas.height = size; context.font = font; context.textBaseline = 'middle'; context.fillText(words, x, size / 2 + 1);
   const { data } = context.getImageData(0, 0, width, size), ink = Float32Array.from({ length: width * size }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0));
   if (icon) {
     const bytes = atob(icon.bits), top = (size - icon.height) >> 1;

@@ -8,7 +8,7 @@ import { toads, toadTarget, type ToadsState } from '../families/toads';
 import { inkTone } from '../ui/boneDots';
 import { h } from '../ui/dom';
 import { CELL, hopFrames, leapFrames, type LeapFrame, type Pose } from './leap';
-import { svg } from './svg';
+import { fitText, svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
 const PAD = 22;
@@ -45,6 +45,7 @@ export function createToadsView(length: number): BoardView {
   const W = length * CELL + 2 * EDGE, H = CELL + PAD + 2 * EDGE;
   const root = svg('svg', { viewBox: `${-EDGE} ${-EDGE} ${W} ${H}`, class: 'toads-board', role: 'img',
     'aria-label': `한 줄 ${length}칸 판. 말을 누르면 앞으로 움직입니다.` });
+  fitText(root, PAD);
   const grid = svg('g', { class: 'domino-grid' });
   grid.append(svg('rect', { x: 0, y: 0, width: length * CELL, height: CELL, class: 'domino-frame' }));
   for (let c = 1; c < length; c++) grid.append(svg('line', { x1: c * CELL, y1: 0, x2: c * CELL, y2: CELL }));

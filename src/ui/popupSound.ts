@@ -1,8 +1,15 @@
 import { flipReverb } from './flipReverb';
 
 export type PopupPhase = 'open' | 'close';
-// 팝업 소리를 10ms 당긴다. 원본 파일은 두고 재생 시작점만 옮긴다.
+// 닫힘 등 별도의 동기화 기준이 없는 팝업 소리는 기존처럼 10ms 당긴다.
 export const POPUP_ADVANCE = .01;
+// btn_dry.wav 두 번째 타격의 피크. 파형을 나누거나 속도를 바꾸지 않고 이 지점을 맞춘다.
+const SECOND_STRIKE = 30221 / 44100;
+export interface PopupSync {
+  strikeAt: number;
+  active(): boolean;
+  onStart(clock: (() => number) | null): void;
+}
 
 /** 양 끝의 기울기가 0인 코사인 페이드. */
 export function cosineFade(t: number): number {
@@ -37,17 +44,26 @@ function secondStrike(ctx: BaseAudioContext, original: AudioBuffer): AudioBuffer
 }
 
 /** 열기: 두 타격 뒤부터 일찍 페이드. 닫기: 뒤 타격 하나, 추가 리버브 없이 코사인 페이드. */
-export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, phase: PopupPhase) {
+export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, phase: PopupPhase, strikeAt?: number): () => number {
   const source = ctx.createBufferSource(), output = ctx.createGain();
   const now = ctx.currentTime, closing = phase === 'close';
   source.buffer = closing ? secondStrike(ctx, original) : original;
-  const end = Math.min(closing ? .9 : 1.4, source.buffer.duration) - POPUP_ADVANCE, fadeFrom = (closing ? .10 : .74) - POPUP_ADVANCE;
-  output.gain.setValueAtTime(1, now);
+  const offset = !closing && strikeAt !== undefined ? Math.max(0, SECOND_STRIKE - strikeAt) : POPUP_ADVANCE;
+  const end = Math.min(closing ? .9 : 1.4, source.buffer.duration) - offset, fadeFrom = (closing ? .10 : .74) - offset;
+  output.gain.setValueAtTime(strikeAt === undefined ? 1 : 0, now);
+  if (strikeAt !== undefined) output.gain.linearRampToValueAtTime(1, now + .002);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
   source.connect(output).connect(ctx.destination);
   const roomSend = closing ? null : sendPopupReverb(ctx, output);
   // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
   source.onended = () => { source.disconnect(); output.disconnect(); roomSend?.disconnect(); };
-  source.start(now, POPUP_ADVANCE);
+  source.start(now, offset);
   source.stop(now + end);
+  const wallStart = performance.now();
+  return () => {
+    // 출력 장치의 재생 위치에 화면을 맞춘다. 디코딩·렌더링 시간과 출력 지연을 애니메이션에 더하지 않는다.
+    const audio = ctx as AudioContext, stamp = audio.getOutputTimestamp?.();
+    if (stamp?.performanceTime !== undefined && stamp.performanceTime > 0 && stamp.contextTime !== undefined) return stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000 - now;
+    return ctx.state === 'suspended' ? (performance.now() - wallStart) / 1000 : ctx.currentTime - now;
+  };
 }

@@ -135,7 +135,7 @@ export function endingScreen(): Screen {
   return {
     el,
     start() {
-      music.setSilent(true);
+      music.setDroneOnly(true);
       const urls = [ceilingUrl, grayUrl, colorUrl, maskUrl, ...SCENES.flatMap((s) => s.kind === 'still' ? [s.url] : [])];
       void Promise.all(urls.map(async (url) => { images.set(url, await load(url)); })).then(() => {
         if (disposed) return;
@@ -150,7 +150,7 @@ export function endingScreen(): Screen {
       cancelAnimationFrame(request);
       window.removeEventListener('resize', redraw);
       clearEyelids();
-      music.setSilent(false);
+      music.setDroneOnly(false);
     },
   };
 }

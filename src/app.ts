@@ -44,7 +44,7 @@ function route() {
     const { level, session } = runLevel();
     next = levelScreen(level, session);
   } else next = titleScreen();
-  // 음악: 메인은 메인 음악, 레벨·프롤로그는 게임 음악. 목차·설정은 나오던 음악을 그대로 이어 간다. 엔딩은 음악이 꺼져 있다.
+  // 음악: 메인은 메인 음악, 레벨·프롤로그는 게임 음악. 목차·설정은 나오던 음악을 그대로 이어 간다. 엔딩은 드론만 남는다.
   if (next.el.classList.contains('title-screen')) music.toTitle();
   else if (hash !== 'contents' && hash !== 'options' && hash !== 'ending') music.toGame();
   current?.dispose?.();
@@ -59,6 +59,7 @@ function route() {
 
 export function startApp() {
   fullscreen = createFullscreenControl();
+  music.start();
   sfx.installButtonClicks();
   window.addEventListener('hashchange', route);
   route();

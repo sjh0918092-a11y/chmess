@@ -22,7 +22,7 @@ export function wakeAudio(ctx: AudioContext) {
   window.addEventListener('keydown', retry, true);
 }
 
-/** MP3를 받아 디코딩한다. 같은 주소는 한 번만. */
+/** 음원을 받아 디코딩한다. 같은 주소는 한 번만. */
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 export function loadBuffer(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
   let p = buffers.get(url);

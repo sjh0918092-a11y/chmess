@@ -357,7 +357,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
       match = null;
-      syncLayer();
       lead.textContent = ui.leadSolo;
       renderSolo();
     } else {
@@ -692,7 +691,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       }))));
     ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     later(() => {
-      music.setSilent(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
+      music.setDroneOnly(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
       let show = () => {};
       throughDark(wakeFromDream(again), () => { close(); show = wakeUp(again); }, () => {
         // 처음에는 천장을 볼 시간을 두고, 다음부터는 바로 다시 잠들 수 있게 한다
@@ -716,7 +715,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       screenEl.remove();
       wakeEl = null;
       dropCeiling();
-      music.setSilent(false);
+      music.setDroneOnly(false);
       // 런이 끝났다. 다시 잠들면 새 판으로 첫 층부터 시작한다
       if (session.isRun) go('run'); else enterStudy();
     };
@@ -797,7 +796,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function renderSparPicker() {
     spar = null;
     match = null;
-    syncLayer();
     const can = session.canSpar();
     // 영혼이 없으면 시작 버튼을 비활성화하고 이유를 적는다.
     lead.textContent = can ? '' : session.noSoulToSpar;
@@ -870,13 +868,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     renderMatch(false);
   }
 
-  /** 음악의 대국 추가 층: 진행 중인 도전 대국이면 challenge, 연습 대국이면 bot, 아니면 끔 */
-  function syncLayer() {
-    music.setLayer(match && !match.over ? (proof ? 'challenge' : 'bot') : null);
-  }
-
   function renderMatch(animate: boolean) {
-    syncLayer();
     const g = match!;
     const last = g.line.length - 1;
     const atLatest = g.view === last;
@@ -968,7 +960,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const o = outcomeWithRepetition(fam, g.line);
     if (!o) return false;
     g.over = true;
-    syncLayer();
     g.onEnd(o);
     return true;
   }
@@ -1089,7 +1080,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
         return;
       }
       match.over = true;
-      syncLayer();
       watch('lost');
       machine?.stop(false);
       if (session.failEnds()) { wakeSoon(proof); return; }
@@ -1204,7 +1194,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   /** 마지막 진리를 얻었다. 게임 오버와 똑같이 암전되며 음악이 줄고, 엔딩 화면이 이어서 눈을 뜬다. */
   function wakeForGood() {
-    music.setSilent(true, BLACKOUT / 1000);
+    music.setDroneOnly(true, BLACKOUT / 1000);
     throughDark((change, onDone) => blackOut(() => { change(); onDone(); }), () => go('ending'));
   }
 
@@ -1256,7 +1246,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       if (closingEyes) clearEyelids();
       endDark();
       dropCeiling();
-      music.setSilent(false);
+      music.setDroneOnly(false);
       closeTreeMenu();
       sizes.disconnect();
       words.disconnect();
@@ -1269,7 +1259,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);
       closeTalk?.();
-      music.setLayer(null);
       // 증명 도중에 나가면 실패로 친다
       if (proof && match && !match.over) session.fail();
     },

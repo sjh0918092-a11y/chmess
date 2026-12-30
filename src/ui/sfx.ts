@@ -1,12 +1,13 @@
 // 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
 // click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨, 수순 우클릭 메뉴, 주석 저장·취소는 제외.
 // result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 잠에서 깨는 패배도 같음. 연습 대국에서는 안 냄.
-// popup: 상단 메뉴·하단 선후공 콘솔이 열리고 닫힐 때 원본 녹음을 그대로 재생한다.
+// popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 앞 타격 하나와 리버브.
 import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn.wav';
 import popupUrl from '../assets/sfx/btn_dry.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
+import { playPopupSound, type PopupPhase } from './popupSound';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl } as const;
 type Sound = keyof typeof SOUNDS;
@@ -22,12 +23,13 @@ export const sfx = {
     const ctx = audioContext();
     if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
   },
-  play(name: Sound) {
+  play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();
     if (!ctx) return;
     wakeAudio(ctx);
     void loadBuffer(ctx, SOUNDS[name]).then((buf) => {
       if (!buf) return;
+      if (name === 'popup') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
       s.connect(ctx.destination);

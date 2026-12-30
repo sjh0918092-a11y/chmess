@@ -125,7 +125,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
     const s = scene;
     if (disposed || !s || state === 'shut') return;
     if (state === 'opening') {
-      if (openingSound) { openingSound = false; sfx.play('popup'); }
+      if (openingSound) { openingSound = false; sfx.play('popup', 'open'); }
       if (!began) { began = last = now; el.classList.add('in'); }
       const t = (now - began) / 1000, k = Math.min(1, t / RAIL_TIME), knock = Math.sin(Math.min(1, Math.max(0, (t - RAIL_TIME) / .12)) * Math.PI) * 5;
       rail = start.rail * (1 - k) ** 2.2 + (start.rail ? sign * knock : 0);
@@ -192,7 +192,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       el.inert = true; back?.focus({ preventScroll: true });
       if (!scene) { shut(); return; }
       openingSound = false;
-      sfx.play('popup');
+      sfx.play('popup', 'close');
       state = 'leaving'; start = { rail, slide }; began = performance.now(); schedule();
     },
     dispose() {

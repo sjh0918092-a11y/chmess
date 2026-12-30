@@ -18,6 +18,7 @@ import firstUrl from '../../assets/side/word-first.webp';
 import secondUrl from '../../assets/side/word-second.webp';
 import { ui } from '../../content/ko/ui';
 import { h } from '../dom';
+import { holdButtonSound } from '../buttonSound';
 import { loadImage, readGray } from '../grayImage';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
@@ -328,7 +329,7 @@ export function createSides(parts: SideParts): Sides {
     if (pressed) { pressed = false; repaint(); }
     if (held) letGo = window.setTimeout(() => { held = ''; repaint(); }, Math.max(0, heldUntil - performance.now()));
   };
-  const hold = (e: Event) => { const b = button(e); if (b && !b.disabled) { clearTimeout(letGo); held = nameOf(b); heldUntil = performance.now() + PRESS_MS; repaint(); } };
+  const hold = (e: Event) => { const b = button(e); if (b && !b.disabled) { clearTimeout(letGo); held = nameOf(b); heldUntil = performance.now() + PRESS_MS; holdButtonSound(b, heldUntil); repaint(); } };
   const over = () => { const now = !!parts.footer.querySelector('button:is(:hover, :focus-visible)'); if (now !== hot) { hot = now; repaint(); } };
   for (const node of Object.values(parts)) sizes.observe(node);
   lines.observe(parts.list, { childList: true, subtree: true, characterData: true });

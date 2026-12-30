@@ -192,6 +192,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       el.inert = true; back?.focus({ preventScroll: true });
       if (!scene) { shut(); return; }
       openingSound = false;
+      sfx.play('popup', 'close');
       state = 'leaving'; start = { rail, slide }; began = performance.now(); schedule();
     },
     dispose() {

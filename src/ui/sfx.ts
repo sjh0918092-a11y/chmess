@@ -10,7 +10,7 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupPhase } from './popupSound';
+import { playPopupOpening, playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupOpening, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
@@ -35,6 +35,22 @@ export const sfx = {
       for (const url of [...Object.values(SOUNDS), popupCloseUrl]) void loadBuffer(ctx, url);
       flipReverb(ctx); // 첫 회전 프레임에서 공간 응답을 만들며 늦어지지 않게 미리 준비한다.
     }
+  },
+  openPopup(): PopupOpening {
+    let voice: PopupOpening | null = null, struck = false, cancelled = false;
+    const ctx = audioContext();
+    if (ctx) {
+      wakeAudio(ctx);
+      void loadBuffer(ctx, popupUrl).then((buf) => {
+        if (!buf || cancelled) return;
+        voice = playPopupOpening(ctx, buf);
+        if (struck) voice.strike();
+      });
+    }
+    return {
+      strike() { if (!cancelled) { struck = true; voice?.strike(); } },
+      cancel() { cancelled = true; voice?.cancel(); },
+    };
   },
   play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();

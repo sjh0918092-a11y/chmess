@@ -4,6 +4,7 @@ import { RADIUS, WHEEL_STEP, wheelTurn } from '../contents/layout';
 import { PAD, link, wheel, type Sprite } from '../contents/drawing';
 import { h } from '../dom';
 import { sfx } from '../sfx';
+import type { PopupOpening } from '../popupSound';
 import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
 import { bezelFace, type Box, type Painter } from '../side/paint';
@@ -57,6 +58,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   /** 연 때. 두 번 누른 것이 바깥을 누른 것으로 세어져 바로 닫히지 않게 한다 */
   let opened = 0;
   let openingSound = false;
+  let openingVoice: PopupOpening | null = null;
   let pressed: Element | null = null, after: (() => void) | null = null, back: HTMLElement | null = null;
 
   const buttons = () => [...keys.querySelectorAll('button')].filter((b) => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
@@ -125,7 +127,11 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
     const s = scene;
     if (disposed || !s || state === 'shut') return;
     if (state === 'opening') {
-      if (openingSound) { openingSound = false; sfx.play('popup', 'open'); }
+      if (openingSound) {
+        openingSound = false;
+        if (reduce.matches) sfx.play('popup', 'open');
+        else openingVoice = sfx.openPopup();
+      }
       if (!began) { began = last = now; el.classList.add('in'); }
       const t = (now - began) / 1000, k = Math.min(1, t / RAIL_TIME), knock = Math.sin(Math.min(1, Math.max(0, (t - RAIL_TIME) / .12)) * Math.PI) * 5;
       rail = start.rail * (1 - k) ** 2.2 + (start.rail ? sign * knock : 0);
@@ -134,6 +140,8 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
         speed += (-PULL * PULL * slide - 2 * DAMP * PULL * speed) * step; slide += speed * step;
       }
       last = now;
+      // 판이 진입 방향과 반대로 움직이기 시작한 바로 그 프레임에 두 번째 타격을 건다.
+      if (openingVoice && speed * start.slide > 0) { openingVoice.strike(); openingVoice = null; }
       if (reduce.matches || (t > RAIL_TIME + .13 && Math.abs(slide) < .4 && Math.abs(speed) < 8)) { rail = slide = speed = 0; state = 'open'; }
       dirty = true;
     } else if (state === 'leaving') {
@@ -150,6 +158,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   function schedule() { if (!request && !disposed) request = requestAnimationFrame(frame); }
 
   function shut() {
+    openingVoice?.cancel(); openingVoice = null;
     state = 'shut'; el.hidden = true; el.classList.remove('in'); scene = null; began = 0; pressed = null; openingSound = false;
     const done = after; after = null;
     done?.();
@@ -157,7 +166,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
 
   const press = (e: Event) => { pressed = e.target instanceof Element ? e.target.closest('button') : null; schedule(); };
   const release = () => { if (pressed) { pressed = null; schedule(); } };
-  const resize = () => { if (state !== 'shut') { if (state !== 'leaving') { rail = slide = speed = 0; state = 'open'; began = 0; } void build(); } };
+  const resize = () => { if (state !== 'shut') { if (state !== 'leaving') { openingVoice?.cancel(); openingVoice = null; openingSound = false; rail = slide = speed = 0; state = 'open'; began = 0; } void build(); } };
   const words = new MutationObserver(schedule);
   words.observe(keys, { subtree: true, childList: true, characterData: true });
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) keys.addEventListener(type, schedule);
@@ -180,6 +189,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       if (state === 'opening' || state === 'open') return;
       after = null; back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const again = state === 'leaving';
+      openingVoice?.cancel(); openingVoice = null;
       openingSound = true;
       state = 'opening'; el.hidden = false; el.inert = false; speed = 0; byKey = false; opened = performance.now();
       if (again && scene) { start = { rail, slide }; began = last = performance.now(); schedule(); } else { began = 0; void build(); }
@@ -192,10 +202,12 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       el.inert = true; back?.focus({ preventScroll: true });
       if (!scene) { shut(); return; }
       openingSound = false;
+      openingVoice?.cancel(); openingVoice = null;
       sfx.play('popup', 'close');
       state = 'leaving'; start = { rail, slide }; began = performance.now(); schedule();
     },
     dispose() {
+      openingVoice?.cancel(); openingVoice = null;
       disposed = true; cancelAnimationFrame(request); words.disconnect();
       window.removeEventListener('pointerup', release); window.removeEventListener('pointercancel', release); window.removeEventListener('resize', resize);
     },

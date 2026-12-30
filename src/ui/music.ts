@@ -9,6 +9,7 @@ const LOOP_SECONDS = 32 * BEAT;
 const PHRASE = 12 * BEAT;
 const MELODY_SECONDS = 3 * PHRASE;
 const PAD_SECONDS = 2 * PHRASE;
+const PAD_LOOP_START = LOOP_SECONDS - PAD_SECONDS;
 const CROSSFADE = 1.5;
 const MELODY_GAIN = 10 ** (3 / 20);
 const DRONE_GAIN = 10 ** (-2 / 20);
@@ -23,12 +24,13 @@ function bus(ctx: AudioContext, output: AudioNode, volume: number) {
   return node;
 }
 
-function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, duration = LOOP_SECONDS) {
+function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, duration = LOOP_SECONDS, loopStart = 0) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
   // 리샘플링으로 마지막에 한 프레임이 더 붙어도 지정한 길이를 정확히 반복한다.
-  source.loopEnd = duration;
+  source.loopStart = loopStart;
+  source.loopEnd = loopStart + duration;
   source.connect(output);
   source.start(when);
 }
@@ -78,16 +80,18 @@ function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
   return result;
 }
 
-// 패드는 12박마다 두 화음이 교대한다. 같은 화음이 겹치는 첫 2박 동안
-// 24박 뒤의 소리에서 원래 소리로 이어 주어 화음이 바뀌는 부분은 그대로 보존한다.
+// 처음에는 원본의 도입부부터 재생한다. 이후 4.8~19.2초를 반복해 두 화음의
+// 전환 시점을 보존하고, 마지막 2박만 같은 화음의 반복 시작 직전 구간과 겹친다.
 function preparePad(pad: AudioBuffer) {
-  const period = Math.round(PAD_SECONDS * pad.sampleRate);
+  const end = Math.round(LOOP_SECONDS * pad.sampleRate);
+  const start = Math.round(PAD_LOOP_START * pad.sampleRate);
   const overlap = Math.round(2 * BEAT * pad.sampleRate);
   for (let ch = 0; ch < pad.numberOfChannels; ch++) {
     const data = pad.getChannelData(ch);
     for (let i = 0; i < overlap; i++) {
-      const angle = Math.PI / 2 * i / overlap;
-      data[i] = data[period + i] * Math.cos(angle) + data[i] * Math.sin(angle);
+      const angle = Math.PI / 2 * i / (overlap - 1);
+      const j = end - overlap + i;
+      data[j] = data[j] * Math.cos(angle) + data[start - overlap + i] * Math.sin(angle);
     }
   }
 }
@@ -119,7 +123,7 @@ async function boot(ctx: AudioContext) {
   loop(ctx, drone, droneEQ, start);
   loop(ctx, titleMelody, bus(ctx, title, MELODY_GAIN), start, MELODY_SECONDS);
   loop(ctx, gameMelody, bus(ctx, game, MELODY_GAIN), start, MELODY_SECONDS);
-  loop(ctx, pad, game, start, PAD_SECONDS);
+  loop(ctx, pad, game, start, PAD_SECONDS, PAD_LOOP_START);
 
   engine = { ctx, title, game, music };
 }

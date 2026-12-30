@@ -19,7 +19,7 @@ export function machineAmbience() {
   let generation = 0;
 
   function schedule() {
-    timer = window.setTimeout(play, 18000 + Math.random() * 27000);
+    timer = window.setTimeout(play, 8000 + Math.random() * 8000);
   }
 
   async function play() {

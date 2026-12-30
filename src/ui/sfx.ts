@@ -11,13 +11,14 @@ import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
 import { playPopupSound, type PopupPhase } from './popupSound';
+import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
 // 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
 const CLICK_GAIN = 10 ** (-16 / 20);
-// 기존 팝업 타격과 비슷한 피크로 두고, 회전음을 연달아 겹쳐 틀지 않는다.
-const FLIP_GAIN = .5;
+// 판 회전의 직접음은 기존보다 2dB 높이고, 회전음을 연달아 겹쳐 틀지 않는다.
+const FLIP_GAIN = .5 * 10 ** (2 / 20);
 let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let flipRequest = 0;
 
@@ -30,7 +31,10 @@ export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */
   preload() {
     const ctx = audioContext();
-    if (ctx) for (const url of [...Object.values(SOUNDS), popupCloseUrl]) void loadBuffer(ctx, url);
+    if (ctx) {
+      for (const url of [...Object.values(SOUNDS), popupCloseUrl]) void loadBuffer(ctx, url);
+      flipReverb(ctx); // 첫 회전 프레임에서 공간 응답을 만들며 늦어지지 않게 미리 준비한다.
+    }
   },
   play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();
@@ -47,6 +51,7 @@ export const sfx = {
       if (gain) { gain.gain.value = name === 'click' ? CLICK_GAIN : FLIP_GAIN; s.connect(gain).connect(ctx.destination); }
       else s.connect(ctx.destination);
       if (name === 'flip' && gain) {
+        gain.connect(flipReverb(ctx));
         if (flipVoice) {
           const old = flipVoice, now = ctx.currentTime;
           old.gain.gain.setValueAtTime(old.gain.gain.value, now);

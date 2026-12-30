@@ -5,31 +5,9 @@ import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn_dry.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { buttonReleaseDelay, createButtonSound } from './buttonSound';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl } as const;
 type Sound = keyof typeof SOUNDS;
-
-let buttonBuffer: AudioBuffer | null = null;
-let preparingButton: Promise<void> | null = null;
-function preloadButton(ctx: AudioContext) {
-  return preparingButton ??= loadBuffer(ctx, clickUrl).then((buf) => {
-    if (buf) buttonBuffer = createButtonSound(ctx, buf);
-  });
-}
-
-/** 준비되지 않은 첫 입력을 나중에 뒤늦게 재생하지 않는다. */
-function playButton(delayMs = 0) {
-  const ctx = audioContext();
-  if (!ctx) return;
-  wakeAudio(ctx);
-  if (!buttonBuffer) { void preloadButton(ctx); return; }
-  const source = ctx.createBufferSource();
-  source.buffer = buttonBuffer;
-  source.connect(ctx.destination);
-  source.onended = () => source.disconnect();
-  source.start(ctx.currentTime + delayMs / 1000);
-}
 
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
  *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
@@ -43,7 +21,6 @@ export const sfx = {
     if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
   },
   play(name: Sound) {
-    if (name === 'click') { playButton(90); return; }
     const ctx = audioContext();
     if (!ctx) return;
     wakeAudio(ctx);
@@ -57,35 +34,12 @@ export const sfx = {
   },
   /** 앱 전체의 버튼 클릭 소리. 한 번만 부른다. 화면을 다시 그려도 놓치지 않게 문서에서 캡처로 받는다. */
   installButtonClicks() {
-    const button = (e: Event) => {
-      const b = e.target instanceof Element ? e.target.closest('button') : null;
-      return b && !b.disabled && !b.matches(NO_CLICK) ? b : null;
-    };
-    const pointers = new Map<number, HTMLButtonElement>();
-    const release = (id: number) => {
-      const b = pointers.get(id);
-      if (!b) return;
-      pointers.delete(id);
-      playButton(buttonReleaseDelay(b));
-    };
-    document.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !e.isPrimary) return;
-      const b = button(e);
-      if (!b) return;
-      pointers.set(e.pointerId, b);
-      // 누를 때는 소리 없이, 첫 조작에서도 자동재생 제한만 미리 푼다.
-      const ctx = audioContext();
-      if (ctx) wakeAudio(ctx);
-    }, true);
-    window.addEventListener('pointerup', (e) => release(e.pointerId), true);
-    window.addEventListener('pointercancel', (e) => release(e.pointerId), true);
-    window.addEventListener('blur', () => { for (const id of pointers.keys()) release(id); });
     document.addEventListener('click', (e) => {
-      // 포인터는 up에서 이미 냈다. 키보드·보조기기·코드의 클릭도 복귀 소리만 낸다.
-      if (e.detail === 0 && button(e)) sfx.play('click');
+      const b = e.target instanceof Element ? e.target.closest('button') : null;
+      if (b && !b.disabled && !b.matches(NO_CLICK)) sfx.play('click');
     }, true);
     // 첫 클릭부터 늦지 않게 미리 디코딩
     const ctx = audioContext();
-    if (ctx) void preloadButton(ctx);
+    if (ctx) void loadBuffer(ctx, SOUNDS.click);
   },
 };

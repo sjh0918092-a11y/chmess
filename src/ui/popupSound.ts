@@ -1,3 +1,5 @@
+import { flipReverb } from './flipReverb';
+
 export type PopupPhase = 'open' | 'close';
 
 /** 양 끝의 기울기가 0인 코사인 페이드. */
@@ -5,6 +7,8 @@ export function cosineFade(t: number): number {
   return (1 + Math.cos(Math.PI * Math.max(0, Math.min(1, t)))) / 2;
 }
 const FADE = Float32Array.from({ length: 257 }, (_, i) => cosineFade(i / 256));
+// 공간 버스의 리버브 22%에 40%만 보내, 열림 소리에는 약 9%만 더한다.
+const OPEN_ROOM_SEND = .4;
 const strikes = new WeakMap<AudioBuffer, AudioBuffer>();
 
 /** 앞 타격을 빼고 뒤 타격과 원음에 담긴 잔향만 남긴다. */
@@ -31,7 +35,10 @@ export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, pha
   output.gain.setValueAtTime(1, now);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
   source.connect(output).connect(ctx.destination);
-  source.onended = () => { source.disconnect(); output.disconnect(); };
+  const roomSend = closing ? null : ctx.createGain();
+  if (roomSend) { roomSend.gain.value = OPEN_ROOM_SEND; output.connect(roomSend).connect(flipReverb(ctx)); }
+  // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
+  source.onended = () => { source.disconnect(); output.disconnect(); roomSend?.disconnect(); };
   source.start(now);
   source.stop(now + end);
 }

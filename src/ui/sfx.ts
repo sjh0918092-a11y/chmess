@@ -17,8 +17,8 @@ const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: pop
 type Sound = keyof typeof SOUNDS;
 // 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
 const CLICK_GAIN = 10 ** (-16 / 20);
-// 판 회전의 직접음은 기존보다 2dB 높이고, 회전음을 연달아 겹쳐 틀지 않는다.
-const FLIP_GAIN = .5 * 10 ** (2 / 20);
+// 리버브를 포함한 팝업 열림·닫힘의 중간 음량에 맞춘다(기존 회전음보다 약 4dB 낮음).
+const FLIP_GAIN = 10 ** (-8 / 20);
 let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let flipRequest = 0;
 

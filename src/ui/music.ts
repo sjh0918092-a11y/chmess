@@ -10,6 +10,13 @@ const PHRASE = 12 * BEAT;
 const MELODY_SECONDS = 3 * PHRASE;
 const PAD_SECONDS = 2 * PHRASE;
 const PAD_LOOP_START = LOOP_SECONDS - PAD_SECONDS;
+// 두 멜로디 파일은 첫 음의 어택 앞 약 5ms가 잘려 있다. 온전한 셋째 구절에서 가져와 잇는다.
+// 44.1kHz와 48kHz에서 모두 정수 샘플이라 재생할 때 보간되지 않는다.
+const ATTACK_LEAD = 0.01;
+const ATTACK_BLEND = 0.005;
+// 셋째 구절의 첫 음이 첫 구절과 같은 파형이 되는 어긋남(44.1kHz 샘플 수로 잰 값).
+const TITLE_ATTACK_SHIFT = 5 / 44100;
+const GAME_ATTACK_SHIFT = -23 / 44100;
 const CROSSFADE = 1.5;
 const MELODY_GAIN = 10 ** (3 / 20);
 const DRONE_GAIN = 10 ** (-2 / 20);
@@ -24,7 +31,7 @@ function bus(ctx: AudioContext, output: AudioNode, volume: number) {
   return node;
 }
 
-function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, duration = LOOP_SECONDS, loopStart = 0) {
+function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, duration = LOOP_SECONDS, loopStart = 0, lead = 0) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
@@ -32,7 +39,9 @@ function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: n
   source.loopStart = loopStart;
   source.loopEnd = loopStart + duration;
   source.connect(output);
-  source.start(when);
+  // lead가 있으면 루프 끝에 둔 그만큼을 먼저 내고 when에 루프 처음으로 들어간다.
+  if (lead) source.start(when - lead, source.loopEnd - lead);
+  else source.start(when);
 }
 
 /** 등전력 곡선(sin·cos)을 짧은 직선 여러 개로 따라가며 지금 음량에서 target까지 바꾼다.
@@ -71,11 +80,22 @@ function bridge(buffer: AudioBuffer, center: number, before: number, after: numb
 }
 
 // 첫 음을 패드와 맞추고 남은 4박은 루프 끝에 둔다. 구절 간격은 12박으로 유지한다.
-function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
+// 잘린 어택은 루프 맨 끝에 두고, 첫 음의 처음 몇 ms에서 원래 파형으로 넘긴다.
+function melodyLoop(ctx: AudioContext, buffer: AudioBuffer, attackShift: number) {
   const length = Math.round(MELODY_SECONDS * buffer.sampleRate);
+  const lead = Math.round(ATTACK_LEAD * buffer.sampleRate);
+  const blend = Math.round(ATTACK_BLEND * buffer.sampleRate);
+  const donor = Math.round((2 * PHRASE + attackShift) * buffer.sampleRate);
   const result = ctx.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    result.copyToChannel(buffer.getChannelData(ch), ch);
+    const source = buffer.getChannelData(ch);
+    result.copyToChannel(source, ch);
+    result.copyToChannel(source.subarray(donor - lead, donor), ch, length - lead);
+    const data = result.getChannelData(ch);
+    for (let i = 0; i < blend; i++) {
+      const original = Math.sin(Math.PI / 2 * i / blend) ** 2;
+      data[i] = original * data[i] + (1 - original) * source[donor + i];
+    }
   }
   return result;
 }
@@ -104,8 +124,8 @@ async function boot(ctx: AudioContext) {
     console.warn('배경 음악을 불러오지 못했습니다.');
     return;
   }
-  const titleMelody = melodyLoop(ctx, melody1);
-  const gameMelody = melodyLoop(ctx, melody2);
+  const titleMelody = melodyLoop(ctx, melody1, TITLE_ATTACK_SHIFT);
+  const gameMelody = melodyLoop(ctx, melody2, GAME_ATTACK_SHIFT);
   preparePad(pad);
   bridge(drone, 9.6, 0.5, 0.5);
 
@@ -121,8 +141,8 @@ async function boot(ctx: AudioContext) {
   const start = ctx.currentTime + 0.05;
   // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, droneEQ, start);
-  loop(ctx, titleMelody, bus(ctx, title, MELODY_GAIN), start, MELODY_SECONDS);
-  loop(ctx, gameMelody, bus(ctx, game, MELODY_GAIN), start, MELODY_SECONDS);
+  loop(ctx, titleMelody, bus(ctx, title, MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
+  loop(ctx, gameMelody, bus(ctx, game, MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
   loop(ctx, pad, game, start, PAD_SECONDS, PAD_LOOP_START);
 
   engine = { ctx, title, game, music };

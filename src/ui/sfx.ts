@@ -1,7 +1,7 @@
 // 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
 // click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨, 수순 우클릭 메뉴, 주석 저장·취소는 제외.
 // result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 잠에서 깨는 패배도 같음. 연습 대국에서는 안 냄.
-// popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 제공된 close.wav를 그대로 재생한다.
+// popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 close.wav 전체 재생. 둘 다 같은 공간 리버브를 더한다.
 // flip: 연구·연습 대국 사이에서 판이 실제로 회전하기 시작할 때 한 번.
 import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn.wav';
@@ -10,7 +10,7 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, type PopupPhase } from './popupSound';
+import { playPopupSound, sendPopupReverb, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
@@ -50,6 +50,7 @@ export const sfx = {
       const gain = name === 'click' || name === 'flip' ? ctx.createGain() : null;
       if (gain) { gain.gain.value = name === 'click' ? CLICK_GAIN : FLIP_GAIN; s.connect(gain).connect(ctx.destination); }
       else s.connect(ctx.destination);
+      const roomSend = name === 'popup' && popupPhase === 'close' ? sendPopupReverb(ctx, s) : null;
       if (name === 'flip' && gain) {
         gain.connect(flipReverb(ctx));
         if (flipVoice) {
@@ -60,7 +61,7 @@ export const sfx = {
         }
         flipVoice = { source: s, gain };
       }
-      s.onended = () => { s.disconnect(); gain?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
+      s.onended = () => { s.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
       s.start();
     });
   },

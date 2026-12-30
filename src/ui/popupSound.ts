@@ -7,9 +7,17 @@ export function cosineFade(t: number): number {
   return (1 + Math.cos(Math.PI * Math.max(0, Math.min(1, t)))) / 2;
 }
 const FADE = Float32Array.from({ length: 257 }, (_, i) => cosineFade(i / 256));
-// 공간 버스의 리버브 22%에 40%만 보내, 열림 소리에는 약 9%만 더한다.
-const OPEN_ROOM_SEND = .4;
+// 공간 버스의 리버브 22%에 80%를 보내, 열림·닫힘에 같은 약 18% 전송량을 쓴다.
+const POPUP_ROOM_SEND = .8;
 const strikes = new WeakMap<AudioBuffer, AudioBuffer>();
+
+/** 직접음 경로는 유지하고, 열림·닫힘에 같은 공간 잔향을 보낸다. */
+export function sendPopupReverb(ctx: BaseAudioContext, input: AudioNode): GainNode {
+  const send = ctx.createGain();
+  send.gain.value = POPUP_ROOM_SEND;
+  input.connect(send).connect(flipReverb(ctx));
+  return send;
+}
 
 /** 앞 타격을 빼고 뒤 타격과 원음에 담긴 잔향만 남긴다. */
 function secondStrike(ctx: BaseAudioContext, original: AudioBuffer): AudioBuffer {
@@ -35,8 +43,7 @@ export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, pha
   output.gain.setValueAtTime(1, now);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
   source.connect(output).connect(ctx.destination);
-  const roomSend = closing ? null : ctx.createGain();
-  if (roomSend) { roomSend.gain.value = OPEN_ROOM_SEND; output.connect(roomSend).connect(flipReverb(ctx)); }
+  const roomSend = closing ? null : sendPopupReverb(ctx, output);
   // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
   source.onended = () => { source.disconnect(); output.disconnect(); roomSend?.disconnect(); };
   source.start(now);

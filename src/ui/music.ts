@@ -17,12 +17,12 @@ function bus(ctx: AudioContext, output: AudioNode, volume: number) {
   return node;
 }
 
-function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, offset = 0) {
+function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
   source.connect(output);
-  source.start(when, offset);
+  source.start(when);
 }
 
 function fade(param: AudioParam, target: number, at: number, seconds: number) {
@@ -44,11 +44,17 @@ async function boot(ctx: AudioContext) {
     console.warn('배경 음악을 불러오지 못했습니다.');
     return;
   }
-  // 패드 끝의 파형이 0에서 멀어 반복할 때 튄다. 마지막 5ms만 0으로 연결한다.
-  const n = Math.round(pad.sampleRate * 0.005);
-  for (let channel = 0; channel < pad.numberOfChannels; channel++) {
-    const data = pad.getChannelData(channel);
-    for (let i = 0; i < n; i++) data[data.length - 1 - i] *= i / n;
+  // 잔향을 보존하면서 반복 경계의 샘플 값 차이만 마지막 3ms에 걸쳐 보정한다.
+  for (const buffer of [drone, pad]) {
+    const n = Math.round(buffer.sampleRate * 0.003);
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      const data = buffer.getChannelData(channel);
+      const last = data.length - 1;
+      const delta = data[0] - data[last];
+      for (let i = 0; i < n; i++) {
+        data[last - i] += delta * (1 + Math.cos(Math.PI * i / n)) / 2;
+      }
+    }
   }
 
   const music = bus(ctx, ctx.destination, droneOnly ? 0 : 1);
@@ -56,11 +62,11 @@ async function boot(ctx: AudioContext) {
   const game = bus(ctx, music, 0);
   const start = ctx.currentTime + 0.05;
   const downbeat = start + INTRO;
-  // 드론의 마지막 4박으로 시작해 멜로디 첫 박에서 네 루프의 처음이 일치한다.
-  loop(ctx, drone, ctx.destination, start, drone.duration - INTRO);
-  loop(ctx, melody1, title, downbeat);
-  loop(ctx, melody2, game, downbeat);
-  loop(ctx, pad, game, downbeat);
+  // 멜로디 파일에 첫 4박의 쉼이 이미 들어 있다. 네 트랙을 같은 위치에서 시작한다.
+  loop(ctx, drone, ctx.destination, start);
+  loop(ctx, melody1, title, start);
+  loop(ctx, melody2, game, start);
+  loop(ctx, pad, game, start);
 
   engine = { ctx, downbeat, title, game, music };
   if (inGame) crossfade();

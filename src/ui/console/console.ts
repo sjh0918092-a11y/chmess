@@ -3,6 +3,7 @@
 import { RADIUS, WHEEL_STEP, wheelTurn } from '../contents/layout';
 import { PAD, link, wheel, type Sprite } from '../contents/drawing';
 import { h } from '../dom';
+import { sfx } from '../sfx';
 import type { Sprite as Icon } from '../sprite';
 import { dotGrid, type Grid } from '../side/grid';
 import { bezelFace, type Box, type Painter } from '../side/paint';
@@ -55,6 +56,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   let byKey = false;
   /** 연 때. 두 번 누른 것이 바깥을 누른 것으로 세어져 바로 닫히지 않게 한다 */
   let opened = 0;
+  let openingSound = false;
   let pressed: Element | null = null, after: (() => void) | null = null, back: HTMLElement | null = null;
 
   const buttons = () => [...keys.querySelectorAll('button')].filter((b) => b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
@@ -123,6 +125,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
     const s = scene;
     if (disposed || !s || state === 'shut') return;
     if (state === 'opening') {
+      if (openingSound) { openingSound = false; sfx.play('popup'); }
       if (!began) { began = last = now; el.classList.add('in'); }
       const t = (now - began) / 1000, k = Math.min(1, t / RAIL_TIME), knock = Math.sin(Math.min(1, Math.max(0, (t - RAIL_TIME) / .12)) * Math.PI) * 5;
       rail = start.rail * (1 - k) ** 2.2 + (start.rail ? sign * knock : 0);
@@ -147,7 +150,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   function schedule() { if (!request && !disposed) request = requestAnimationFrame(frame); }
 
   function shut() {
-    state = 'shut'; el.hidden = true; el.classList.remove('in'); scene = null; began = 0; pressed = null;
+    state = 'shut'; el.hidden = true; el.classList.remove('in'); scene = null; began = 0; pressed = null; openingSound = false;
     const done = after; after = null;
     done?.();
   }
@@ -177,6 +180,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       if (state === 'opening' || state === 'open') return;
       after = null; back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const again = state === 'leaving';
+      openingSound = true;
       state = 'opening'; el.hidden = false; el.inert = false; speed = 0; byKey = false; opened = performance.now();
       if (again && scene) { start = { rail, slide }; began = last = performance.now(); schedule(); } else { began = 0; void build(); }
       el.focus({ preventScroll: true }); // 불이 꺼진 버튼이 Enter에 눌리지 않게, 방향키로 고르기 전에는 버튼에 초점을 두지 않는다
@@ -187,6 +191,8 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
       if (state === 'leaving') return;
       el.inert = true; back?.focus({ preventScroll: true });
       if (!scene) { shut(); return; }
+      openingSound = false;
+      sfx.play('popup');
       state = 'leaving'; start = { rail, slide }; began = performance.now(); schedule();
     },
     dispose() {

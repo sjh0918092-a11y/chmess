@@ -4,8 +4,10 @@ import titleUrl from '../assets/music/main melody 1.wav';
 import gameUrl from '../assets/music/main melody 2.wav';
 import padUrl from '../assets/music/synth pad.wav';
 
-const INTRO = 4 * 60 / 100;
-const LOOP_SECONDS = 19.2;
+const BEAT = 60 / 100;
+const INTRO = 4 * BEAT;
+const LOOP_SECONDS = 32 * BEAT;
+const MELODY_SECONDS = 3 * 12 * BEAT;
 const CROSSFADE = 1.5;
 let inGame = false;
 let droneOnly = false;
@@ -18,14 +20,14 @@ function bus(ctx: AudioContext, output: AudioNode, volume: number) {
   return node;
 }
 
-function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, offset = 0) {
+function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: number, duration = LOOP_SECONDS) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  // 리샘플링으로 마지막에 한 프레임이 더 붙어도 8마디를 정확히 반복한다.
-  source.loopEnd = LOOP_SECONDS;
+  // 리샘플링으로 마지막에 한 프레임이 더 붙어도 지정한 길이를 정확히 반복한다.
+  source.loopEnd = duration;
   source.connect(output);
-  source.start(when + offset, offset);
+  source.start(when);
 }
 
 function fade(param: AudioParam, target: number, at: number, seconds: number) {
@@ -55,6 +57,22 @@ function bridge(buffer: AudioBuffer, center: number, before: number, after: numb
   }
 }
 
+// 원본의 구절 시작은 4·16·28박이다. 32박에서 반복하면 마지막 간격만 8박이 된다.
+// 마지막 잔향을 추가한 4박에 옮겨 첫 재생은 조용히 시작하고, 다음 구절은 40박에 들어온다.
+function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
+  const tail = 1.6;
+  bridge(buffer, 4.8, 0.24, tail);
+  const frames = (seconds: number) => Math.round(seconds * buffer.sampleRate);
+  const result = ctx.createBuffer(buffer.numberOfChannels, frames(MELODY_SECONDS), buffer.sampleRate);
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const src = buffer.getChannelData(ch);
+    const dst = result.getChannelData(ch);
+    dst.set(src.subarray(frames(tail), frames(LOOP_SECONDS)), frames(tail));
+    dst.set(src.subarray(0, frames(tail)), frames(LOOP_SECONDS));
+  }
+  return result;
+}
+
 async function boot(ctx: AudioContext) {
   const [drone, melody1, melody2, pad] = await Promise.all(
     [droneUrl, titleUrl, gameUrl, padUrl].map(url => loadBuffer(ctx, url)),
@@ -63,9 +81,8 @@ async function boot(ctx: AudioContext) {
     console.warn('배경 음악을 불러오지 못했습니다.');
     return;
   }
-  // 멜로디 첫 구절의 잔향, 패드의 같은 화음 전환, 드론의 중간 반복 구간.
-  bridge(melody1, 4.8, 0.24, 1.6);
-  bridge(melody2, 4.8, 0.24, 1.6);
+  const titleMelody = melodyLoop(ctx, melody1);
+  const gameMelody = melodyLoop(ctx, melody2);
   bridge(pad, 10.2, 0.6, 0.6);
   bridge(drone, 9.6, 0.5, 0.5);
 
@@ -74,10 +91,10 @@ async function boot(ctx: AudioContext) {
   const game = bus(ctx, music, 0);
   const start = ctx.currentTime + 0.05;
   const downbeat = start + INTRO;
-  // 첫 재생에서만 앞 루프의 잔향을 건너뛴다. 이후에는 0초부터 온전히 반복한다.
+  // 드론과 패드는 원래 32박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, ctx.destination, start);
-  loop(ctx, melody1, title, start, 1.6);
-  loop(ctx, melody2, game, start, 1.6);
+  loop(ctx, titleMelody, title, start, MELODY_SECONDS);
+  loop(ctx, gameMelody, game, start, MELODY_SECONDS);
   loop(ctx, pad, game, start);
 
   engine = { ctx, downbeat, title, game, music };

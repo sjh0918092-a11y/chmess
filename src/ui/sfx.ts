@@ -12,6 +12,8 @@ import { playPopupSound, type PopupPhase } from './popupSound';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl } as const;
 type Sound = keyof typeof SOUNDS;
+// 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
+const CLICK_GAIN = 10 ** (-16 / 20);
 
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
  *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
@@ -34,7 +36,10 @@ export const sfx = {
       if (name === 'popup') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
-      s.connect(ctx.destination);
+      const gain = name === 'click' ? ctx.createGain() : null;
+      if (gain) { gain.gain.value = CLICK_GAIN; s.connect(gain).connect(ctx.destination); }
+      else s.connect(ctx.destination);
+      s.onended = () => { s.disconnect(); gain?.disconnect(); };
       s.start();
     });
   },

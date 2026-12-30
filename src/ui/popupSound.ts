@@ -1,6 +1,8 @@
 import { flipReverb } from './flipReverb';
 
 export type PopupPhase = 'open' | 'close';
+// 팝업 소리를 10ms 당긴다. 원본 파일은 두고 재생 시작점만 옮긴다.
+export const POPUP_ADVANCE = .01;
 
 /** 양 끝의 기울기가 0인 코사인 페이드. */
 export function cosineFade(t: number): number {
@@ -39,13 +41,13 @@ export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, pha
   const source = ctx.createBufferSource(), output = ctx.createGain();
   const now = ctx.currentTime, closing = phase === 'close';
   source.buffer = closing ? secondStrike(ctx, original) : original;
-  const end = Math.min(closing ? .9 : 1.4, source.buffer.duration), fadeFrom = closing ? .10 : .74;
+  const end = Math.min(closing ? .9 : 1.4, source.buffer.duration) - POPUP_ADVANCE, fadeFrom = (closing ? .10 : .74) - POPUP_ADVANCE;
   output.gain.setValueAtTime(1, now);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
   source.connect(output).connect(ctx.destination);
   const roomSend = closing ? null : sendPopupReverb(ctx, output);
   // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
   source.onended = () => { source.disconnect(); output.disconnect(); roomSend?.disconnect(); };
-  source.start(now);
+  source.start(now, POPUP_ADVANCE);
   source.stop(now + end);
 }

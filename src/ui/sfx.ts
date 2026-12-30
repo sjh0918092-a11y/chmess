@@ -10,7 +10,7 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, sendPopupReverb, type PopupPhase } from './popupSound';
+import { playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
@@ -62,7 +62,8 @@ export const sfx = {
         flipVoice = { source: s, gain };
       }
       s.onended = () => { s.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
-      s.start();
+      if (name === 'popup') s.start(0, POPUP_ADVANCE);
+      else s.start();
     });
   },
   /** 앱 전체의 버튼 클릭 소리. 한 번만 부른다. 화면을 다시 그려도 놓치지 않게 문서에서 캡처로 받는다. */

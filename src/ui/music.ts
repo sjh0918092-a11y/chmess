@@ -7,7 +7,9 @@ import padUrl from '../assets/music/synth pad.wav';
 const BEAT = 60 / 100;
 const INTRO = 4 * BEAT;
 const LOOP_SECONDS = 32 * BEAT;
-const MELODY_SECONDS = 3 * 12 * BEAT;
+const PHRASE = 12 * BEAT;
+const MELODY_SECONDS = 3 * PHRASE;
+const PAD_SECONDS = 2 * PHRASE;
 const CROSSFADE = 1.5;
 let inGame = false;
 let droneOnly = false;
@@ -73,6 +75,20 @@ function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
   return result;
 }
 
+// 패드는 12박마다 두 화음이 교대한다. 같은 화음이 겹치는 첫 2박 동안
+// 24박 뒤의 소리에서 원래 소리로 이어 주어 화음이 바뀌는 부분은 그대로 보존한다.
+function preparePad(pad: AudioBuffer) {
+  const period = Math.round(PAD_SECONDS * pad.sampleRate);
+  const overlap = Math.round(2 * BEAT * pad.sampleRate);
+  for (let ch = 0; ch < pad.numberOfChannels; ch++) {
+    const data = pad.getChannelData(ch);
+    for (let i = 0; i < overlap; i++) {
+      const angle = Math.PI / 2 * i / overlap;
+      data[i] = data[period + i] * Math.cos(angle) + data[i] * Math.sin(angle);
+    }
+  }
+}
+
 async function boot(ctx: AudioContext) {
   const [drone, melody1, melody2, pad] = await Promise.all(
     [droneUrl, titleUrl, gameUrl, padUrl].map(url => loadBuffer(ctx, url)),
@@ -83,7 +99,7 @@ async function boot(ctx: AudioContext) {
   }
   const titleMelody = melodyLoop(ctx, melody1);
   const gameMelody = melodyLoop(ctx, melody2);
-  bridge(pad, 10.2, 0.6, 0.6);
+  preparePad(pad);
   bridge(drone, 9.6, 0.5, 0.5);
 
   const music = bus(ctx, ctx.destination, droneOnly ? 0 : 1);
@@ -91,11 +107,11 @@ async function boot(ctx: AudioContext) {
   const game = bus(ctx, music, 0);
   const start = ctx.currentTime + 0.05;
   const downbeat = start + INTRO;
-  // 드론과 패드는 원래 32박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
+  // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, ctx.destination, start);
   loop(ctx, titleMelody, title, start, MELODY_SECONDS);
   loop(ctx, gameMelody, game, start, MELODY_SECONDS);
-  loop(ctx, pad, game, start);
+  loop(ctx, pad, game, start, PAD_SECONDS);
 
   engine = { ctx, downbeat, title, game, music };
   if (inGame) crossfade();

@@ -39,7 +39,7 @@ npm test        # 규칙·봇·기록·진행·계산기 및 모든 레벨의 �
 | `src/ui/sfx.ts` | 효과음 (돌을 놓거나 말을 옮길 때 `place`, 덜어 내는 계열은 없음. 버튼 누를 때 `click`, 도전 결과 카드 `result`). AudioContext는 `src/ui/audio.ts`에서 음악과 공유 |
 | `src/ui/machine/` | 레벨 화면 배경의 톱니 기계: 배치(`layout.ts`), 부품 모양과 움직임(`shapes.ts`), WebGL 그리기(`machine.ts`) |
 | `src/ui/watchers.ts` | 도전 중 판 바깥의 기계 사이에서 떴다 감기는 악마의 눈 |
-| `src/ui/music.ts` | 드론은 계속 재생하고 4박 뒤 메인 멜로디 1을 시작한다. 게임에서는 멜로디 2와 패드로 전환하고 천장 화면에서는 드론만 남긴다. |
+| `src/ui/music.ts` | 드론은 계속 재생하고 메인에서는 멜로디 1을 바로 시작한다. 게임에서는 첫 박을 맞춘 멜로디 2와 패드로 전환하고 천장 화면에서는 드론만 남긴다. |
 | `src/ui/fullscreen.ts` | 화면 전환과 독립적으로 유지되는 PC 전체화면 조작부 |
 | `src/store/progress.ts` | 진행 저장 (localStorage) |
 | `src/store/records.ts` | 혼자 두기 기보 저장 (레벨별 10칸, localStorage) |

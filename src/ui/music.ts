@@ -10,6 +10,8 @@ const PHRASE = 12 * BEAT;
 const MELODY_SECONDS = 3 * PHRASE;
 const PAD_SECONDS = 2 * PHRASE;
 const CROSSFADE = 1.5;
+const MELODY_GAIN = 10 ** (3 / 20);
+const DRONE_GAIN = 10 ** (-2 / 20);
 let inGame = false;
 let droneOnly = false;
 let started = false;
@@ -66,14 +68,12 @@ function bridge(buffer: AudioBuffer, center: number, before: number, after: numb
   }
 }
 
-// 최초 원본의 첫 음은 0초에 있다. 앞에 4박을 비워 4·16·28박에 구절이 시작되게 한다.
-// 세 구절과 마지막 잔향을 그대로 복사하고 36박마다 반복한다.
+// 첫 음을 패드와 맞추고 남은 4박은 루프 끝에 둔다. 구절 간격은 12박으로 유지한다.
 function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
   const length = Math.round(MELODY_SECONDS * buffer.sampleRate);
-  const intro = Math.round(4 * BEAT * buffer.sampleRate);
   const result = ctx.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    result.copyToChannel(buffer.getChannelData(ch).subarray(0, length - intro), ch, intro);
+    result.copyToChannel(buffer.getChannelData(ch), ch);
   }
   return result;
 }
@@ -106,17 +106,22 @@ async function boot(ctx: AudioContext) {
   bridge(drone, 9.6, 0.5, 0.5);
 
   const music = bus(ctx, ctx.destination, droneOnly ? 0 : 1);
-  const title = bus(ctx, music, 1);
-  const game = bus(ctx, music, 0);
+  // 게임 화면에서 바로 시작하면 멜로디 2와 패드를 첫 샘플부터 함께 낸다.
+  const title = bus(ctx, music, inGame ? 0 : 1);
+  const game = bus(ctx, music, inGame ? 1 : 0);
+  const droneEQ = ctx.createBiquadFilter();
+  droneEQ.type = 'lowshelf';
+  droneEQ.frequency.value = 120;
+  droneEQ.gain.value = -3;
+  droneEQ.connect(bus(ctx, ctx.destination, DRONE_GAIN));
   const start = ctx.currentTime + 0.05;
   // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
-  loop(ctx, drone, ctx.destination, start);
-  loop(ctx, titleMelody, title, start, MELODY_SECONDS);
-  loop(ctx, gameMelody, game, start, MELODY_SECONDS);
+  loop(ctx, drone, droneEQ, start);
+  loop(ctx, titleMelody, bus(ctx, title, MELODY_GAIN), start, MELODY_SECONDS);
+  loop(ctx, gameMelody, bus(ctx, game, MELODY_GAIN), start, MELODY_SECONDS);
   loop(ctx, pad, game, start, PAD_SECONDS);
 
   engine = { ctx, title, game, music };
-  if (inGame) crossfade();
 }
 
 let engine: { ctx: AudioContext; title: GainNode; game: GainNode; music: GainNode } | undefined;

@@ -40,6 +40,7 @@ import {
   walkAway,
 } from '../eyelids';
 import { createMachine, type Box } from '../machine/machine';
+import { machineAmbience } from '../machine/ambience';
 import { createRoomPhoto, type RoomPhoto } from '../roomPhoto';
 import { createWatchers, type Watchers } from '../watchers';
 import type { Mood } from '../watcherRules';
@@ -224,6 +225,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   // ---------- 배경의 기계 ----------
   const machine = matchMedia('(min-width: 1000px)').matches ? createMachine() : null;
+  const ambience = machine ? machineAmbience() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
   // 탭과 진리·영혼은 판 위에 와이어로 매단 쇠판에 있다. 글과 버튼은 그대로 있고 그 자리에 그림이 보인다
   if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar]); soulLine.before(header.el); }
@@ -691,6 +693,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       }))));
     ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     later(() => {
+      ambience?.setAwake(true);
       music.setDroneOnly(true, (again ? QUICK_BLACKOUT : BLACKOUT) / 1000);
       let show = () => {};
       throughDark(wakeFromDream(again), () => { close(); show = wakeUp(again); }, () => {
@@ -715,6 +718,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       screenEl.remove();
       wakeEl = null;
       dropCeiling();
+      ambience?.setAwake(false);
       music.setDroneOnly(false);
       // 런이 끝났다. 다시 잠들면 새 판으로 첫 층부터 시작한다
       if (session.isRun) go('run'); else enterStudy();
@@ -1194,6 +1198,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   /** 마지막 진리를 얻었다. 게임 오버와 똑같이 암전되며 음악이 줄고, 엔딩 화면이 이어서 눈을 뜬다. */
   function wakeForGood() {
+    ambience?.setAwake(true);
     music.setDroneOnly(true, BLACKOUT / 1000);
     throughDark((change, onDone) => blackOut(() => { change(); onDone(); }), () => go('ending'));
   }
@@ -1243,6 +1248,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     el,
     dispose() {
       disposed = true;
+      ambience?.dispose();
       if (closingEyes) clearEyelids();
       endDark();
       dropCeiling();

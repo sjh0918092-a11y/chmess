@@ -1,17 +1,17 @@
 // 효과음. place: 돌을 놓거나 판 위의 무언가를 옮길 때(내 수·라플라스의 수 모두). 어느 계열에서 낼지는 level.ts가 정한다.
 // click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨, 수순 우클릭 메뉴, 주석 저장·취소는 제외.
 // result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 잠에서 깨는 패배도 같음. 연습 대국에서는 안 냄.
-// popup: 사용자가 제공한 open.wav·close.wav를 열림·닫힘에 각각 그대로 재생한다.
+// popup: 열기는 두 타격 뒤 코사인 페이드. 닫힘 효과음은 잠시 보류한다.
 import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn.wav';
-import popupUrl from '../assets/sfx/popup-open.wav';
-import popupCloseUrl from '../assets/sfx/popup-close.wav';
+import popupUrl from '../assets/sfx/btn_dry.wav';
+import popupCloseUrl from '../assets/sfx/popup-close.mp3';
 import resultUrl from '../assets/sfx/result.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
+import { playPopupSound, type PopupPhase } from './popupSound';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl } as const;
 type Sound = keyof typeof SOUNDS;
-type PopupPhase = 'open' | 'close';
 
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
  *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
@@ -22,7 +22,7 @@ export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */
   preload() {
     const ctx = audioContext();
-    if (ctx) for (const url of [...Object.values(SOUNDS), popupCloseUrl]) void loadBuffer(ctx, url);
+    if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
   },
   play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();
@@ -31,10 +31,10 @@ export const sfx = {
     const url = name === 'popup' && popupPhase === 'close' ? popupCloseUrl : SOUNDS[name];
     void loadBuffer(ctx, url).then((buf) => {
       if (!buf) return;
+      if (name === 'popup') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
       s.connect(ctx.destination);
-      s.onended = () => s.disconnect();
       s.start();
     });
   },

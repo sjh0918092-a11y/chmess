@@ -5,6 +5,7 @@
 import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn.wav';
 import popupUrl from '../assets/sfx/btn_dry.wav';
+import popupCloseUrl from '../assets/sfx/popup-close.mp3';
 import resultUrl from '../assets/sfx/result.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
 import { playPopupSound, type PopupPhase } from './popupSound';
@@ -21,13 +22,14 @@ export const sfx = {
   /** 레벨 화면에 들어올 때 미리 디코딩해 첫 수부터 늦지 않게 한다. */
   preload() {
     const ctx = audioContext();
-    if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
+    if (ctx) for (const url of [...Object.values(SOUNDS), popupCloseUrl]) void loadBuffer(ctx, url);
   },
   play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();
     if (!ctx) return;
     wakeAudio(ctx);
-    void loadBuffer(ctx, SOUNDS[name]).then((buf) => {
+    const url = name === 'popup' && popupPhase === 'close' ? popupCloseUrl : SOUNDS[name];
+    void loadBuffer(ctx, url).then((buf) => {
       if (!buf) return;
       if (name === 'popup') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();

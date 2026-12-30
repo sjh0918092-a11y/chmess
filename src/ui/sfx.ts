@@ -10,7 +10,7 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupPhase, type PopupSync } from './popupSound';
+import { playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
@@ -36,21 +36,15 @@ export const sfx = {
       flipReverb(ctx); // 첫 회전 프레임에서 공간 응답을 만들며 늦어지지 않게 미리 준비한다.
     }
   },
-  play(name: Sound, popupPhase: PopupPhase = 'open', popupSync?: PopupSync) {
+  play(name: Sound, popupPhase: PopupPhase = 'open') {
     const ctx = audioContext();
-    if (!ctx) { popupSync?.onStart(null); return; }
+    if (!ctx) return;
     wakeAudio(ctx);
     const request = name === 'flip' ? ++flipRequest : 0;
     const url = name === 'popup' && popupPhase === 'close' ? popupCloseUrl : SOUNDS[name];
     void loadBuffer(ctx, url).then((buf) => {
-      if (popupSync && !popupSync.active()) return;
-      if (!buf) { popupSync?.onStart(null); return; }
-      if (name === 'flip' && request !== flipRequest) return;
-      if (name === 'popup' && popupPhase === 'open') {
-        const clock = playPopupSound(ctx, buf, popupPhase, popupSync?.strikeAt);
-        popupSync?.onStart(clock);
-        return;
-      }
+      if (!buf || (name === 'flip' && request !== flipRequest)) return;
+      if (name === 'popup' && popupPhase === 'open') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
       const gain = name === 'click' || name === 'flip' ? ctx.createGain() : null;

@@ -48,8 +48,9 @@ export interface Flip {
   dispose(): void;
 }
 
-/** figure는 철판과 판이 든 상자, plate는 철판의 자리(CSS 픽셀)와 위아래 옆면 */
-export function createFlip(figure: HTMLElement, plate: { area(): { left: number; top: number; right: number; bottom: number }; edges: HTMLElement[] }): Flip {
+/** figure는 철판과 판이 든 상자, plate는 철판의 자리(CSS 픽셀)와 위아래 옆면.
+ *  onTurn은 기계가 실제로 움직이는 첫 장면에 한 번 부른다. */
+export function createFlip(figure: HTMLElement, plate: { area(): { left: number; top: number; right: number; bottom: number }; edges: HTMLElement[] }, onTurn?: () => void): Flip {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const raster = h('canvas', { class: 'flip-raster', 'aria-hidden': 'true' });
   const colors = getComputedStyle(document.documentElement), rgb = (name: string) => { const n = parseInt(colors.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -69,6 +70,7 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
   const remember = (key: string, plan: BoardPlan) => { prepared = [{ key, plan }, ...prepared.filter((p) => p.key !== key)].slice(0, PLANS); };
   /** 돌고 있는 면과, 그것이 앞면(0)인지 뒷면(1)인지, 가는 쪽 */
   let twin: HTMLElement | null = null, face: 0 | 1 = 0, goal: 0 | 1 = 0, endsAt = 0, guard = 0, later = 0;
+  let turnSound = false;
 
   const cancelWarm = () => { if (idle) { if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); idle = 0; } };
   function warm() {
@@ -124,7 +126,7 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
     generation++; faces.fill(null); edges = []; raster.remove();
     for (const node of waiting) node.remove(); waiting.clear();
     for (const edge of plate.edges) { edge.remove(); edge.style.transform = edge.style.filter = edge.style.visibility = ''; }
-    twin?.remove(); twin = null; endsAt = 0;
+    twin?.remove(); twin = null; endsAt = 0; turnSound = false;
     figure.classList.remove('flipped');
     askWarm();
   }
@@ -146,11 +148,14 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
       }
       clearTimeout(later); later = window.setTimeout(() => void prepare(copy(figure), side), BACK_WAIT);
       goal = side; endsAt = performance.now() + TAB_MS;
+      turnSound = true;
       clearTimeout(guard); guard = window.setTimeout(settle, GIVE_UP);
     },
     follow(tab) {
       if (!twin) return null;
       if (tab === goal) { settle(); return null; }
+      // 그림을 준비할 때가 아니라 기계가 도는 첫 장면에 맞춰 소리를 낸다.
+      if (turnSound) { turnSound = false; onTurn?.(); }
       const side = tab < .5 ? 0 : 1;
       if (side !== face && !faces[side]) show(copy(figure), side); // 그림이 아직 준비되지 않은 첫 장면만 기존 면을 쓴다
       const { left, top, right, bottom } = place(), high = bottom - top, thick = plate.edges[0].offsetHeight, half = thick / 2, angle = flipAngle(tab), lens = `perspective(${high * DISTANCE}px) translateZ(${-half}px)`;

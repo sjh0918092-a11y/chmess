@@ -2,18 +2,24 @@
 // click: 버튼을 누를 때(installButtonClicks). 수를 두는 버튼·수순 이동 화살표(그쪽은 place가 맡음), 연구/연습 탭, 메인 체스판, 수순표의 수, 목차의 레벨, 수순 우클릭 메뉴, 주석 저장·취소는 제외.
 // result: 도전(증명) 대국의 결과 카드가 뜰 때(승리·패배·포기 같은 소리). 잠에서 깨는 패배도 같음. 연습 대국에서는 안 냄.
 // popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 제공된 close.wav를 그대로 재생한다.
+// flip: 연구·연습 대국 사이에서 판이 실제로 회전하기 시작할 때 한 번.
 import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn.wav';
 import popupUrl from '../assets/sfx/btn_dry.wav';
 import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
+import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
 import { playPopupSound, type PopupPhase } from './popupSound';
 
-const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl } as const;
+const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
 // 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
 const CLICK_GAIN = 10 ** (-16 / 20);
+// 기존 팝업 타격과 비슷한 피크로 두고, 회전음을 연달아 겹쳐 틀지 않는다.
+const FLIP_GAIN = .5;
+let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let flipRequest = 0;
 
 /** 클릭 소리를 내지 않는 버튼: 수를 두는 판 칸·줍기 버튼, 수순 이동 화살표(국면이 바뀌면 착수 소리),
  *  연구/연습 대국 탭, 메인 체스판의 킹 이동 칸(메뉴 포함), 수순표의 수(국면이 바뀌면 착수 소리), 목차의 레벨,
@@ -30,16 +36,26 @@ export const sfx = {
     const ctx = audioContext();
     if (!ctx) return;
     wakeAudio(ctx);
+    const request = name === 'flip' ? ++flipRequest : 0;
     const url = name === 'popup' && popupPhase === 'close' ? popupCloseUrl : SOUNDS[name];
     void loadBuffer(ctx, url).then((buf) => {
-      if (!buf) return;
+      if (!buf || (name === 'flip' && request !== flipRequest)) return;
       if (name === 'popup' && popupPhase === 'open') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
-      const gain = name === 'click' ? ctx.createGain() : null;
-      if (gain) { gain.gain.value = CLICK_GAIN; s.connect(gain).connect(ctx.destination); }
+      const gain = name === 'click' || name === 'flip' ? ctx.createGain() : null;
+      if (gain) { gain.gain.value = name === 'click' ? CLICK_GAIN : FLIP_GAIN; s.connect(gain).connect(ctx.destination); }
       else s.connect(ctx.destination);
-      s.onended = () => { s.disconnect(); gain?.disconnect(); };
+      if (name === 'flip' && gain) {
+        if (flipVoice) {
+          const old = flipVoice, now = ctx.currentTime;
+          old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+          old.gain.gain.linearRampToValueAtTime(0, now + .02);
+          old.source.stop(now + .02);
+        }
+        flipVoice = { source: s, gain };
+      }
+      s.onended = () => { s.disconnect(); gain?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
       s.start();
     });
   },

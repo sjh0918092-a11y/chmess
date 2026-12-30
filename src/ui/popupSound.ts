@@ -13,55 +13,6 @@ const FADE = Float32Array.from({ length: 257 }, (_, i) => cosineFade(i / 256));
 const POPUP_ROOM_SEND = .8;
 const strikes = new WeakMap<AudioBuffer, AudioBuffer>();
 
-export interface PopupOpening {
-  strike(): void;
-  cancel(): void;
-}
-
-/** 첫 타격은 진입 때, 두 번째 타격은 판이 실제로 되돌아가는 프레임에서 재생한다. */
-export function playPopupOpening(ctx: BaseAudioContext, original: AudioBuffer): PopupOpening {
-  const output = ctx.createGain(), first = ctx.createBufferSource(), firstGain = ctx.createGain();
-  output.connect(ctx.destination);
-  const room = sendPopupReverb(ctx, output), now = ctx.currentTime;
-  // 두 타격의 파형과 피치는 그대로 두고, 타격 사이의 대기만 실제 동작에 맡긴다.
-  const firstOffset = .30, secondOffset = .676, firstEnd = now + secondOffset - firstOffset;
-  let struck = false, cancelled = false, firstAlive = true;
-  const cleanup = () => { output.disconnect(); room.disconnect(); };
-  first.buffer = original; first.connect(firstGain).connect(output);
-  firstGain.gain.setValueAtTime(0, now);
-  firstGain.gain.linearRampToValueAtTime(1, now + .002);
-  firstGain.gain.setValueAtTime(1, firstEnd - .012);
-  firstGain.gain.linearRampToValueAtTime(0, firstEnd);
-  first.onended = () => { firstAlive = false; first.disconnect(); firstGain.disconnect(); if (cancelled) cleanup(); };
-  first.start(now, firstOffset); first.stop(firstEnd);
-  function stopFirst() {
-    if (!firstAlive) return;
-    const t = ctx.currentTime, end = Math.min(firstEnd, t + .012);
-    const level = Math.min(1, Math.max(0, (t - now) / .002), Math.max(0, (firstEnd - t) / .012));
-    firstGain.gain.cancelScheduledValues(t);
-    firstGain.gain.setValueAtTime(level, t);
-    firstGain.gain.linearRampToValueAtTime(0, Math.max(t, end));
-    first.stop(Math.max(t, end));
-  }
-  return {
-    strike() {
-      if (struck || cancelled) return;
-      struck = true; stopFirst();
-      const t = ctx.currentTime, source = ctx.createBufferSource(), attack = ctx.createGain();
-      source.buffer = original; source.connect(attack).connect(output);
-      attack.gain.setValueAtTime(0, t); attack.gain.linearRampToValueAtTime(1, t + .002);
-      output.gain.setValueCurveAtTime(FADE, t + .74 - secondOffset, 1.4 - .74);
-      source.onended = () => { source.disconnect(); attack.disconnect(); cleanup(); };
-      source.start(t, secondOffset); source.stop(t + 1.4 - secondOffset);
-    },
-    cancel() {
-      if (struck || cancelled) return;
-      cancelled = true;
-      if (firstAlive) stopFirst(); else cleanup();
-    },
-  };
-}
-
 /** 직접음 경로는 유지하고, 열림·닫힘에 같은 공간 잔향을 보낸다. */
 export function sendPopupReverb(ctx: BaseAudioContext, input: AudioNode): GainNode {
   const send = ctx.createGain();

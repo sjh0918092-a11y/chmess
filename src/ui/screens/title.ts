@@ -6,6 +6,7 @@ import { progress } from '../../store/progress';
 import { createKingDemo } from '../kingDemo';
 import { h } from '../dom';
 import { clearEyelids, closeEyes } from '../eyelids';
+import { music } from '../music';
 
 export function titleScreen(): Screen {
   // 줄 너비가 아니라 글자 너비를 재도록 안쪽에 묶는다. 사진은 이 자리를 비켜 흩어진다
@@ -24,7 +25,9 @@ export function titleScreen(): Screen {
     // 종료는 Electron 연결 전까지 이동 연출만 표시한다.
     else return false;
     return true;
-  }, { start: run.active() ? ui.continue : ui.newGame }); // 내려가던 런이 있으면 이어하기
+  }, { start: run.active() ? ui.continue : ui.newGame }, // 내려가던 런이 있으면 이어하기
+  // 게임 안(레벨·프롤로그)으로 가는 칸은 킹이 움직이기 시작할 때부터 게임 음악으로 넘긴다.
+  (menu) => { if (menu === 'start') music.toGame(); });
 
   const el = h('div', { class: 'screen title-screen' },
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, `v${__APP_VERSION__}`), h('div', { class: 'title-tools' })),

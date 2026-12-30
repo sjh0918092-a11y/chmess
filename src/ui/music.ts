@@ -5,7 +5,6 @@ import gameUrl from '../assets/music/main melody 2.wav';
 import padUrl from '../assets/music/synth pad.wav';
 
 const BEAT = 60 / 100;
-const INTRO = 4 * BEAT;
 const LOOP_SECONDS = 32 * BEAT;
 const PHRASE = 12 * BEAT;
 const MELODY_SECONDS = 3 * PHRASE;
@@ -32,15 +31,23 @@ function loop(ctx: AudioContext, buffer: AudioBuffer, output: AudioNode, when: n
   source.start(when);
 }
 
-function fade(param: AudioParam, target: number, at: number, seconds: number) {
-  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(at);
-  else {
-    const current = param.value;
-    param.cancelScheduledValues(at);
-    param.setValueAtTime(current, at);
+/** 등전력 곡선(sin·cos)을 짧은 직선 여러 개로 따라가며 지금 음량에서 target까지 바꾼다.
+ *  setValueCurveAtTime은 진행 중인 곡선과 겹치면 오류가 나서 쓰지 않는다. */
+function fade(ctx: AudioContext, param: AudioParam, target: number, seconds: number, at = ctx.currentTime) {
+  const now = ctx.currentTime;
+  const from = param.value;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(from, now);
+  if (at > now) param.setValueAtTime(from, at);
+  else at = now;
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const v = target > from
+      ? from + (target - from) * Math.sin(t * Math.PI / 2)
+      : target + (from - target) * Math.cos(t * Math.PI / 2);
+    param.linearRampToValueAtTime(v, at + t * seconds);
   }
-  if (seconds) param.linearRampToValueAtTime(target, at + seconds);
-  else param.setValueAtTime(target, at);
 }
 
 // 같은 파일 안에서 끊기지 않은 잔향이나 화음 전환을 가져와 루프 양쪽에 겹친다.
@@ -106,26 +113,23 @@ async function boot(ctx: AudioContext) {
   const title = bus(ctx, music, 1);
   const game = bus(ctx, music, 0);
   const start = ctx.currentTime + 0.05;
-  const downbeat = start + INTRO;
   // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, ctx.destination, start);
   loop(ctx, titleMelody, title, start, MELODY_SECONDS);
   loop(ctx, gameMelody, game, start, MELODY_SECONDS);
   loop(ctx, pad, game, start, PAD_SECONDS);
 
-  engine = { ctx, downbeat, title, game, music };
+  engine = { ctx, title, game, music };
   if (inGame) crossfade();
 }
 
-let engine: { ctx: AudioContext; downbeat: number; title: GainNode; game: GainNode; music: GainNode } | undefined;
+let engine: { ctx: AudioContext; title: GainNode; game: GainNode; music: GainNode } | undefined;
 
 function crossfade() {
   if (!engine) return;
-  const { ctx, downbeat, title, game } = engine;
-  // 첫 박 전에 게임에 들어가도 멜로디 1은 원래 음량으로 시작한다.
-  const at = Math.max(ctx.currentTime, downbeat);
-  fade(title.gain, inGame ? 0 : 1, at, CROSSFADE);
-  fade(game.gain, inGame ? 1 : 0, at, CROSSFADE);
+  const { ctx, title, game } = engine;
+  fade(ctx, title.gain, inGame ? 0 : 1, CROSSFADE);
+  fade(ctx, game.gain, inGame ? 1 : 0, CROSSFADE);
 }
 
 function switchMode(next: boolean) {
@@ -148,6 +152,6 @@ export const music = {
   setDroneOnly(next: boolean, fadeOut = 0) {
     if (droneOnly === next) return;
     droneOnly = next;
-    if (engine) fade(engine.music.gain, next ? 0 : 1, engine.ctx.currentTime, next ? fadeOut : CROSSFADE);
+    if (engine) fade(engine.ctx, engine.music.gain, next ? 0 : 1, next ? fadeOut : CROSSFADE);
   },
 };

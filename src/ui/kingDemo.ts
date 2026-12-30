@@ -26,11 +26,11 @@ interface KingMove { to: Spot; menu: KingMenu }
 /**
  * 메인 화면의 체스판. 화면 전체를 덮는 사진 위에서 킹을 움직여 메뉴를 고른다.
  * labels로 메뉴 글자를 바꿀 수 있다(예: 처음 시작이면 '새 게임').
- * onMenu는 메뉴 칸에 도착한 뒤에 부른다.
+ * onMenuStart는 메뉴 칸으로 킹이 움직이기 시작할 때, onMenu는 도착한 뒤에 부른다.
  * title은 사진이 비켜 갈 글자 묶음.
  */
 export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => boolean,
-  labels: Partial<Record<KingMenu, string>> = {}) {
+  labels: Partial<Record<KingMenu, string>> = {}, onMenuStart?: (menu: KingMenu) => void) {
   const menuLabels = { ...MENU_LABELS, ...labels };
   const canvas = h('canvas', { class: 'king-canvas', width: 1, height: 1, role: 'img', 'aria-label': ui.kingPiece });
   const context = canvas.getContext('2d')!;
@@ -145,6 +145,7 @@ export function createKingDemo(title: HTMLElement, onMenu: (menu: KingMenu) => b
     range.hidden = true;
     el.setAttribute('aria-busy', 'true');
     pending = { move, started: performance.now() };
+    onMenuStart?.(move.menu);
     if (reduce.matches) finishMove();
     else frame = requestAnimationFrame(animate);
   }

@@ -5,27 +5,27 @@ import placeUrl from '../assets/sfx/place.mp3';
 import clickUrl from '../assets/sfx/btn_dry.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { buttonReleaseDelay, splitButtonSound, type ButtonPhase } from './buttonSound';
+import { buttonReleaseDelay, createButtonSound } from './buttonSound';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl } as const;
 type Sound = keyof typeof SOUNDS;
 
-let buttonBuffers: Record<ButtonPhase, AudioBuffer> | null = null;
+let buttonBuffer: AudioBuffer | null = null;
 let preparingButton: Promise<void> | null = null;
 function preloadButton(ctx: AudioContext) {
   return preparingButton ??= loadBuffer(ctx, clickUrl).then((buf) => {
-    if (buf) buttonBuffers = splitButtonSound(ctx, buf);
+    if (buf) buttonBuffer = createButtonSound(ctx, buf);
   });
 }
 
 /** 준비되지 않은 첫 입력을 나중에 뒤늦게 재생하지 않는다. */
-function playButton(phase: ButtonPhase, delayMs = 0) {
+function playButton(delayMs = 0) {
   const ctx = audioContext();
   if (!ctx) return;
   wakeAudio(ctx);
-  if (!buttonBuffers) { void preloadButton(ctx); return; }
+  if (!buttonBuffer) { void preloadButton(ctx); return; }
   const source = ctx.createBufferSource();
-  source.buffer = buttonBuffers[phase];
+  source.buffer = buttonBuffer;
   source.connect(ctx.destination);
   source.onended = () => source.disconnect();
   source.start(ctx.currentTime + delayMs / 1000);
@@ -43,7 +43,7 @@ export const sfx = {
     if (ctx) for (const url of Object.values(SOUNDS)) void loadBuffer(ctx, url);
   },
   play(name: Sound) {
-    if (name === 'click') { playButton('down'); playButton('up', 90); return; }
+    if (name === 'click') { playButton(90); return; }
     const ctx = audioContext();
     if (!ctx) return;
     wakeAudio(ctx);
@@ -66,20 +66,22 @@ export const sfx = {
       const b = pointers.get(id);
       if (!b) return;
       pointers.delete(id);
-      playButton('up', buttonReleaseDelay(b));
+      playButton(buttonReleaseDelay(b));
     };
     document.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
       const b = button(e);
       if (!b) return;
       pointers.set(e.pointerId, b);
-      playButton('down');
+      // 누를 때는 소리 없이, 첫 조작에서도 자동재생 제한만 미리 푼다.
+      const ctx = audioContext();
+      if (ctx) wakeAudio(ctx);
     }, true);
     window.addEventListener('pointerup', (e) => release(e.pointerId), true);
     window.addEventListener('pointercancel', (e) => release(e.pointerId), true);
     window.addEventListener('blur', () => { for (const id of pointers.keys()) release(id); });
     document.addEventListener('click', (e) => {
-      // 포인터는 down/up에서 이미 냈다. 키보드·보조기기·코드의 클릭만 한 쌍으로 낸다.
+      // 포인터는 up에서 이미 냈다. 키보드·보조기기·코드의 클릭도 복귀 소리만 낸다.
       if (e.detail === 0 && button(e)) sfx.play('click');
     }, true);
     // 첫 클릭부터 늦지 않게 미리 디코딩

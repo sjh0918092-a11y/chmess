@@ -66,18 +66,14 @@ function bridge(buffer: AudioBuffer, center: number, before: number, after: numb
   }
 }
 
-// 원본의 구절 시작은 4·16·28박이다. 32박에서 반복하면 마지막 간격만 8박이 된다.
-// 마지막 잔향을 추가한 4박에 옮겨 첫 재생은 조용히 시작하고, 다음 구절은 40박에 들어온다.
+// 최초 원본의 첫 음은 0초에 있다. 앞에 4박을 비워 4·16·28박에 구절이 시작되게 한다.
+// 세 구절과 마지막 잔향을 그대로 복사하고 36박마다 반복한다.
 function melodyLoop(ctx: AudioContext, buffer: AudioBuffer) {
-  const tail = 1.6;
-  bridge(buffer, 4.8, 0.24, tail);
-  const frames = (seconds: number) => Math.round(seconds * buffer.sampleRate);
-  const result = ctx.createBuffer(buffer.numberOfChannels, frames(MELODY_SECONDS), buffer.sampleRate);
+  const length = Math.round(MELODY_SECONDS * buffer.sampleRate);
+  const intro = Math.round(4 * BEAT * buffer.sampleRate);
+  const result = ctx.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    const src = buffer.getChannelData(ch);
-    const dst = result.getChannelData(ch);
-    dst.set(src.subarray(frames(tail), frames(LOOP_SECONDS)), frames(tail));
-    dst.set(src.subarray(0, frames(tail)), frames(LOOP_SECONDS));
+    result.copyToChannel(buffer.getChannelData(ch).subarray(0, length - intro), ch, intro);
   }
   return result;
 }

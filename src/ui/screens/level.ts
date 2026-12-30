@@ -187,7 +187,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
-  const menuButton = h('button', { class: 'link menu-button', type: 'button', onclick: () => openMenu() }, h('span', {}, ui.menuButton));
+  const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
   const levelTitle = h('header', { class: 'level-title' },
     h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
 
@@ -356,7 +356,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     tabs.style.visibility = '';
     renderSoul();
     renderTabs();
-    footer.replaceChildren(h('button', { class: 'btn primary wide', onclick: showAnswerSheet }, ui.submit));
+    footer.replaceChildren(h('button', { class: 'btn primary wide', 'data-popup-sound': true, onclick: showAnswerSheet }, ui.submit));
     if (mode === 'solo') {
       match = null;
       lead.textContent = ui.leadSolo;
@@ -621,7 +621,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   /** 왼쪽은 새 게임, 오른쪽 긴 구멍에는 연구로 가져가기 하나를 둔다 */
   function sparKeys(side: Player | null, over: (() => void) | null): HTMLElement[] {
     return [
-      h('button', { class: 'link', type: 'button', disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
+      h('button', { class: 'link', type: 'button', 'data-popup-sound': true, disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
       h('div', { class: 'key-slot' },
         h('button', { class: 'link', type: 'button', disabled: !over, onclick: () => over?.() }, h('span', {}, ui.importToStudy))),
     ];

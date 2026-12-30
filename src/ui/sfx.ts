@@ -66,9 +66,13 @@ export const sfx = {
   },
   /** 앱 전체의 버튼 클릭 소리. 한 번만 부른다. 화면을 다시 그려도 놓치지 않게 문서에서 캡처로 받는다. */
   installButtonClicks() {
+    const consoleWidth = matchMedia('(min-width: 1000px)');
     document.addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button') : null;
-      if (b && !b.disabled && !b.matches(NO_CLICK)) sfx.play('click');
+      if (!b || b.disabled || b.matches(NO_CLICK)) return;
+      // 자체 열림 효과음이 있는 콘솔의 여는 버튼은 중복 클릭음을 내지 않는다.
+      if (consoleWidth.matches && b.hasAttribute('data-popup-sound')) return;
+      sfx.play('click');
     }, true);
     // 첫 클릭부터 늦지 않게 미리 디코딩
     const ctx = audioContext();

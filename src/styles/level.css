@@ -102,7 +102,8 @@
   .shop-board > * { position: absolute; }
   .shop-art { image-rendering: pixelated; pointer-events: none; }
   .shop-sign { left: 30%; width: 40%; top: 4.5%; height: 11%; }
-  .shop-key { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: none; }
+  .shop-key { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: none; cursor: var(--cursor-pointer); }
+  .shop-key:disabled { cursor: var(--cursor-default); }
   .shop-key:is(:hover, :focus-visible, :active, :disabled) { background: none; outline: none; }
   .shop-reroll { left: 7%; width: 19%; top: 15.5%; height: 7.5%; }
   .shop-barrel { left: 4%; width: 92%; top: 27%; height: 33%; }

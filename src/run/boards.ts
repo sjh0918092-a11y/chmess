@@ -1,7 +1,12 @@
 // 런에 나올 수 있는 판의 목록. 판은 즉석에서 짓지 않고 여기 적힌 것 가운데서 뽑는다.
 // 정답은 적지 않는다. 난이도는 scripts/rate.ts가 계산해 ratings.ts에 적어 둔다. 판을 더하거나 고치면 npm run rate를 다시 돌린다.
 import type { Player } from '../core/types';
+import type { CarsParams } from '../families/cars';
 import type { HackenbushParams } from '../families/hackenbush';
+import type { PhotonsParams } from '../families/photons';
+import type { PinsParams } from '../families/pins';
+import type { RobotsParams } from '../families/robots';
+import type { StaircaseParams } from '../families/staircase';
 import type { TakeawayParams } from '../families/takeaway';
 import { levelById } from '../levels/levels';
 import { ratings, tweaks } from './ratings';
@@ -24,6 +29,21 @@ const take = (misere: boolean, ...sizes: [number, number][]): Board[] =>
   sizes.map(([n, maxTake]) => ({ family: 'takeaway', params: { n, maxTake, ...(misere && { misere }) } satisfies TakeawayParams }));
 const cuts = (...sizes: number[]): Board[] => sizes.map((n) => ({ family: 'polygon', params: { n } }));
 const leaps = (...rows: string[]): Board[] => rows.map((board) => ({ family: 'toads', params: { board } }));
+const stairs = (...sizes: number[][]): Board[] => sizes.map((steps) => ({ family: 'staircase', params: { steps } satisfies StaircaseParams }));
+/** 도로는 가장 오른쪽 차가 선 칸까지다 */
+const road = (...rows: number[][]): Board[] => rows.map((cars) => ({ family: 'cars', params: { length: cars[cars.length - 1] + 1, cars } satisfies CarsParams }));
+const robotRow = (...rows: number[][]): Board[] => rows.map((robots) => ({ family: 'robots', params: { zones: robots[robots.length - 1], robots } satisfies RobotsParams }));
+const pinRow = (...rows: string[]): Board[] => rows.map((row) => ({ family: 'pins', params: { row } satisfies PinsParams }));
+
+/** 회로 셋. 지점은 왼쪽부터 적고 맨 끝이 출구다 */
+type Circuit = Omit<PhotonsParams, 'photons'>;
+const small: Circuit = { nodes: [[0, 1], [1, 0], [1, 2], [2, 1]], edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] };
+const middle: Circuit = { nodes: [[0, 1], [1, 0], [1, 2], [2, 1], [3, 1]], edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] };
+const large: Circuit = {
+  nodes: [[0, 1], [1, 0], [1, 2], [2, 1], [3, 0], [3, 2], [4, 1]],
+  edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [1, 4], [2, 3], [2, 5], [3, 4], [3, 5], [3, 6], [4, 6], [5, 6]],
+};
+const lights = (c: Circuit, ...rows: number[][]): Board[] => rows.map((photons) => ({ family: 'photons', params: { ...c, photons } }));
 const book = (id: string): Board => { const { family, params } = levelById(id)!; return { family, params }; };
 
 /** 땅에서 솟은 뼈 한 군데. 첫 점이 땅이다 */
@@ -68,6 +88,14 @@ export const allBoards: Board[] = [
   ...grid('chomp', [2, 3], [2, 4], [2, 5], [3, 3], [3, 4], [3, 5], [4, 4], [4, 5]),
   // 도약
   ...leaps('TT.FF', 'TT..FF', 'TT...FF', 'TTT.FFF', 'TTT..FFF', 'TTT...FFF', 'TT..FFF', 'TTT..FF', 'TTTT..FFFF'),
+  // 계단, 간격, 볼링핀, 로봇, 회로. 화면은 임시다(views/draftView.ts)
+  ...stairs([1, 1], [2, 1], [1, 2], [2, 2], [1, 1, 1], [2, 1, 2], [1, 2, 3], [3, 1, 2], [2, 3, 1], [1, 2, 1, 1], [2, 1, 3, 2], [2, 2, 1, 3]),
+  ...road([1, 3], [2, 4], [1, 4], [0, 2, 5], [1, 3, 5], [2, 3, 6], [1, 4, 7], [1, 3, 6, 8], [2, 4, 5, 8], [1, 4, 6, 9], [2, 5, 7, 11], [2, 5, 7, 10]),
+  ...pinRow('III', 'II.I', 'II.II', 'IIII', 'IIIII', 'III.I', 'III.III', 'IIII.I', 'IIIIII', 'IIII.III', 'IIIII.II', 'IIIIIII', 'IIIII.IIII', 'IIIIIIII'),
+  ...robotRow([1, 2], [2, 3], [1, 2, 3], [1, 2, 4], [2, 4, 5], [1, 4, 5], [2, 4, 6], [2, 4, 7], [3, 5, 6], [1, 3, 5, 7], [2, 3, 5, 7], [2, 4, 6, 8]),
+  ...lights(small, [0, 1], [0, 2], [1, 2], [0, 1, 2]),
+  ...lights(middle, [0, 1], [0, 3], [0, 1, 2], [1, 2, 3], [0, 1, 2, 3]),
+  ...lights(large, [0, 1], [0, 1, 2], [0, 2, 3], [0, 1, 4], [1, 2, 3, 5], [0, 1, 2, 3], [0, 1, 2, 3, 4, 5]),
   // 골절. 뼈 그림이 열 가지라 열 개까지만 쓴다
   bones([line(1), line(2)]), bones([line(2), line(2)]), bones([fork, line(1)]), bones([fork, line(2)]), bones([line(1), line(2), line(3)]),
   bones([fork, line(3)]), bones([fork, line(2), line(2)]), bones([tall, line(2), fork]), book('hackenbush-1'),

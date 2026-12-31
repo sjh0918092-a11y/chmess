@@ -1,12 +1,17 @@
 // 런에 나오는 판의 이름과 규칙. 판마다 숫자가 달라서 글을 그때그때 만든다. 문장은 문제집(levels.ts)과 맞춘다.
 import type { BrusselsParams } from '../../families/brussels';
 import type { ChocoBreakParams } from '../../families/chocobreak';
+import type { CarsParams } from '../../families/cars';
 import type { ChompParams } from '../../families/chomp';
 import type { DomineeringParams } from '../../families/domineering';
 import type { HackenbushParams } from '../../families/hackenbush';
 import type { KeyholeParams } from '../../families/keyhole';
+import type { PhotonsParams } from '../../families/photons';
+import type { PinsParams } from '../../families/pins';
 import type { PolygonParams } from '../../families/polygon';
+import type { RobotsParams } from '../../families/robots';
 import type { SpacingParams } from '../../families/spacing';
+import type { StaircaseParams } from '../../families/staircase';
 import type { TakeawayParams } from '../../families/takeaway';
 import type { ToadsParams } from '../../families/toads';
 import type { TwoPilesParams } from '../../families/twopiles';
@@ -116,6 +121,51 @@ const writers: Record<string, (params: never) => LevelText> = {
       ],
     };
   },
+  // 여기부터 볼링핀까지는 임시 테마다. 그림을 정할 때 글도 함께 바꾼다
+  staircase: ({ steps }: StaircaseParams) => ({
+    name: '계단',
+    rules: [
+      `계단이 ${steps.length}단 있다. 1단부터 차례로 보석이 ${steps.join('개, ')}개 놓여 있다. 0단은 바닥이다.`,
+      '선공부터 번갈아 한 계단을 골라, 보석을 1개 이상 원하는 만큼 바로 아래 계단으로 내린다.',
+      '바닥에 닿은 보석은 더 움직이지 않는다.',
+      '자기 차례에 내릴 보석이 없으면 패배한다.',
+    ],
+  }),
+  cars: ({ length, cars }: CarsParams) => ({
+    name: '간격',
+    rules: [
+      `한 줄로 된 ${length}칸 도로에 자동차 ${cars.length}대가 있다.`,
+      '선공부터 번갈아 자동차 하나를 골라 왼쪽의 빈칸으로 원하는 만큼 옮긴다. 다른 자동차를 지나치거나 겹칠 수는 없다.',
+      '자기 차례에 옮길 수 있는 자동차가 없으면 패배한다.',
+    ],
+  }),
+  robots: ({ zones, robots }: RobotsParams) => ({
+    name: '충돌',
+    rules: [
+      `0번부터 ${zones}번까지 구역이 있고, 로봇이 ${robots.length}대 있다. 0번은 폐기장이다.`,
+      '선공부터 번갈아 로봇 하나를 골라 번호가 더 낮은 구역으로 원하는 만큼 옮긴다. 다른 로봇을 지나쳐도 된다.',
+      '옮긴 구역에 이미 로봇이 있으면 둘 다 사라진다. 폐기장에 들어간 로봇도 사라진다.',
+      '자기 차례에 옮길 로봇이 없으면 패배한다.',
+    ],
+  }),
+  photons: ({ nodes, photons }: PhotonsParams) => ({
+    name: '에너지 충돌',
+    rules: [
+      `지점 ${nodes.length}개가 화살표로 이어진 회로에 광자가 ${photons.length}개 있다. 맨 오른쪽의 어두운 지점은 출구다.`,
+      '선공부터 번갈아 광자 하나를 골라 화살표 하나를 따라 옮긴다.',
+      '옮긴 지점에 이미 광자가 있으면 둘 다 사라진다. 출구에 닿은 광자도 사라진다.',
+      '자기 차례에 옮길 광자가 없으면 패배한다.',
+    ],
+  }),
+  pins: ({ row }: PinsParams) => ({
+    name: '볼링핀',
+    rules: [
+      `볼링핀 ${row.split('I').length - 1}개가 한 줄로 서 있다.${row.includes('.') ? ' 중간에 빈자리가 있다.' : ''}`,
+      '선공부터 번갈아 핀 하나를 쓰러뜨리거나, 바로 옆에 붙어 선 핀 두 개를 한꺼번에 쓰러뜨린다. 핀을 누르면 하나, 두 핀 사이를 누르면 둘이 쓰러진다.',
+      '빈자리나 쓰러진 핀을 사이에 둔 두 핀은 한꺼번에 쓰러뜨릴 수 없다.',
+      '자기 차례에 쓰러뜨릴 핀이 없으면 패배한다.',
+    ],
+  }),
   hackenbush: ({ nodes, owners }: HackenbushParams) => {
     const source = levelTexts[owners ? 'hackenbush-owned' : 'hackenbush-1'], places = nodes.filter(([, y]) => y === 0).length;
     return { name: source.name, rules: [source.rules[0].replace('세 군데', `${places === 2 ? '두' : '세'} 군데`), ...source.rules.slice(1)] };

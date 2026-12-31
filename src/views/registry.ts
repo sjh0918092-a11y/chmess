@@ -27,6 +27,12 @@ import { createToadsView } from './toadsView';
 import type { ToadsParams } from '../families/toads';
 import { createFoxView } from './foxView';
 import type { FoxParams } from '../families/foxhounds';
+import type { StaircaseParams } from '../families/staircase';
+import type { CarsParams } from '../families/cars';
+import type { RobotsParams } from '../families/robots';
+import type { PhotonsParams } from '../families/photons';
+import type { PinsParams } from '../families/pins';
+import { createStaircaseView, createCarsView, createRobotsView, createPhotonsView, createPinsView } from './draftView';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -69,6 +75,16 @@ export function createView(familyId: string, params: unknown): BoardView {
       return createToadsView((params as ToadsParams).board.length);
     case 'foxhounds':
       return createFoxView((params as FoxParams).size);
+    case 'staircase':
+      return createStaircaseView(params as StaircaseParams);
+    case 'cars':
+      return createCarsView(params as CarsParams);
+    case 'robots':
+      return createRobotsView(params as RobotsParams);
+    case 'photons':
+      return createPhotonsView(params as PhotonsParams);
+    case 'pins':
+      return createPinsView(params as PinsParams);
     default:
       throw new Error(`판 화면이 없는 계열: ${familyId}`);
   }

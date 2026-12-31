@@ -1012,3 +1012,15 @@ body:has(.wake) {
 .floor-screen .level-row .num, h1.number-only, h2.number-only { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-weight: 400; }
 .floor-screen .level-row .num { color: inherit; font-size: 20px; line-height: 1.2; }
 .level-screen :is(.level-title, .level-head) h1.number-only, h2.number-only { font-size: 40px; line-height: 1.2; }
+
+/* ---------- 새 게임의 임시 화면(views/draftView.ts) ---------- */
+.draft-view { width: 100%; user-select: none; }
+.draft-board { display: block; width: 100%; }
+.draft-pieces :is(rect, path):not(.domino-preview) { fill: var(--ink); }
+.draft-pieces :is(rect, path).light:not(.domino-preview) { fill: var(--light); }
+.draft-pieces rect.fallen:not(.domino-preview) { fill: var(--rule); }
+.draft-pieces path.aimed:not(.domino-preview) { fill: var(--light); }
+.draft-stairs rect, .draft-nodes rect { fill: var(--rule); }
+.draft-out, .draft-nodes rect.draft-out { fill: var(--muted); }
+.draft-wires line { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.draft-wires path { fill: var(--ink); }

@@ -15,6 +15,11 @@ import { hackenbush } from './hackenbush';
 import { territory } from './territory';
 import { toads } from './toads';
 import { foxhounds } from './foxhounds';
+import { staircase } from './staircase';
+import { cars } from './cars';
+import { robots } from './robots';
+import { photons } from './photons';
+import { pins } from './pins';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -32,6 +37,11 @@ const families: Record<string, AnyFamily> = {
   [territory.id]: territory,
   [toads.id]: toads,
   [foxhounds.id]: foxhounds,
+  [staircase.id]: staircase,
+  [cars.id]: cars,
+  [robots.id]: robots,
+  [photons.id]: photons,
+  [pins.id]: pins,
 };
 
 export function getFamily(id: string): AnyFamily {

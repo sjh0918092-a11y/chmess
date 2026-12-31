@@ -103,7 +103,7 @@ interface Proof {
   answer: Answer;
 }
 
-const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering']);
+const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering', 'staircase', 'cars', 'robots', 'photons']);
 
 /** session을 주면 런의 판이다. 없으면 문제집의 레벨이다 */
 export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): Screen {

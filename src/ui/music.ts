@@ -18,7 +18,9 @@ const ATTACK_BLEND = 0.005;
 const TITLE_ATTACK_SHIFT = 5 / 44100;
 const GAME_ATTACK_SHIFT = -23 / 44100;
 const CROSSFADE = 1.5;
-const MELODY_GAIN = 10 ** (3 / 20);
+// 메인은 패드 없이 멜로디만 나와 게임보다 훨씬 작으므로 6dB 더 키운다.
+const TITLE_MELODY_GAIN = 10 ** (9 / 20);
+const GAME_MELODY_GAIN = 10 ** (3 / 20);
 const DRONE_GAIN = 10 ** (-2 / 20);
 let inGame = false;
 let droneOnly = false;
@@ -141,8 +143,8 @@ async function boot(ctx: AudioContext) {
   const start = ctx.currentTime + 0.05;
   // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, droneEQ, start);
-  loop(ctx, titleMelody, bus(ctx, title, MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
-  loop(ctx, gameMelody, bus(ctx, game, MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
+  loop(ctx, titleMelody, bus(ctx, title, TITLE_MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
+  loop(ctx, gameMelody, bus(ctx, game, GAME_MELODY_GAIN), start, MELODY_SECONDS, 0, ATTACK_LEAD);
   loop(ctx, pad, game, start, PAD_SECONDS, PAD_LOOP_START);
 
   engine = { ctx, title, game, music };

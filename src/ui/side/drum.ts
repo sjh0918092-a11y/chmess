@@ -11,11 +11,12 @@ function bayer(x: number, y: number): number {
   return sum;
 }
 
-/** 원통 한 개. 글자가 놓이는 중앙의 픽셀 행을 보존해 얇은 가로획이 빠지지 않게 하고, 양 끝에서만 곡면으로 누른다. */
-export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array) {
+/** 원통 한 개. 글자가 놓이는 중앙의 픽셀 행을 보존해 얇은 가로획이 빠지지 않게 하고, 양 끝에서만 곡면으로 누른다.
+ *  큰 그림은 그렇게 누르면 지나가는 동안 늘었다 줄었다 하므로, rigid면 모양 그대로 밀고 둥근 것은 밝기로만 나타낸다. */
+export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array, rigid = false) {
   const w = b.x1 - b.x0, high = b.y1 - b.y0, curve = high < 21 ? 6 : 2.4;
   for (let j = 0; j < high; j++) {
-    const t = (j + .5) / high * 2 - 1, arc = Math.asin(t * .93) / Math.asin(.93) * .56, bend = clamp((Math.abs(t) - .65) / .35);
+    const t = (j + .5) / high * 2 - 1, arc = Math.asin(t * .93) / Math.asin(.93) * .56, bend = rigid ? 0 : clamp((Math.abs(t) - .65) / .35);
     const row = value + t * .5 * (1 - bend) + arc * bend, n = Math.round(row), v = Math.min(high - 1, Math.max(0, Math.floor((row - n + .5) * high + 1e-9)));
     const glyph = mark(n), lit = (1.12 - Math.abs(t) ** curve + Math.min(0, t) * .12) * (Math.abs(row - n) > .47 ? .5 : 1);
     for (let i = 0; i < w; i++) {

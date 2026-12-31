@@ -111,7 +111,7 @@ export function paintKey(p: Painter, b: Box, look: Look, seed: number, price: nu
 }
 /** 드럼 하나. value가 소수면 도는 중이다. 창의 오른쪽 위 안쪽에는 틀의 그늘이 진다 */
 export function paintReel(p: Painter, b: Box, value: number, mark: (n: number) => Uint8Array) {
-  paintDrum(p, b, value, mark);
+  paintDrum(p, b, value, mark, true);
   for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.shade(x, b.y0 + k, .25 + k * .22);
   for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 3; k++) p.shade(b.x1 - 1 - k, y, .25 + k * .22);
 }

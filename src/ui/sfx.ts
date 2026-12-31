@@ -19,9 +19,9 @@ type Sound = keyof typeof SOUNDS;
 const CLICK_GAIN = 10 ** (-16 / 20);
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
 const FLIP_GAIN = 10 ** (-11 / 20);
-// 회전음의 마지막 타격(0.98초)만 6dB 낮춘다. 녹음 파일은 그대로 두고, 앞뒤 소리는 건드리지 않는다. [초, 배율]
-const FLIP_LAST_STRIKE = 10 ** (-6 / 20);
-const FLIP_SHAPE = [[0, 1], [.955, 1], [.975, FLIP_LAST_STRIKE], [1.06, FLIP_LAST_STRIKE], [1.14, 1]] as const;
+// 회전음의 마지막 타격(0.98초)만 9dB 낮춘다. 녹음 파일은 그대로 두고, 앞뒤 소리는 건드리지 않는다. [초, 배율]
+const FLIP_LAST_STRIKE = 10 ** (-9 / 20);
+const FLIP_SHAPE = [[0, 1], [.955, 1], [.975, FLIP_LAST_STRIKE], [1.06, FLIP_LAST_STRIKE], [1.17, 1]] as const;
 let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let flipRequest = 0;
 

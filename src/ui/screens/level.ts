@@ -198,7 +198,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
   // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 셋째 탭에 상점이 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
-  const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
+  const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(false); };
   const shop = session.run ? createShopBoard(() => boughtOrSold(), (): number => flip?.remaining() ?? 0) : null;
   const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
   const levelTitle = h('header', { class: 'level-title' },
@@ -653,9 +653,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
 
   /** 왼쪽은 새 게임, 오른쪽 긴 구멍에는 연구로 가져가기 하나를 둔다 */
-  function sparKeys(side: Player | null, over: (() => void) | null): HTMLElement[] {
+  function sparKeys(over: (() => void) | null): HTMLElement[] {
     return [
-      h('button', { class: 'link', type: 'button', 'data-popup-sound': true, disabled: side === null, onclick: newSpar }, h('span', {}, ui.sparNew)),
+      h('button', { class: 'link', type: 'button', 'data-popup-sound': true, onclick: newSpar }, h('span', {}, ui.sparNew)),
       h('div', { class: 'key-slot' },
         h('button', { class: 'link', type: 'button', disabled: !over, onclick: () => over?.() }, h('span', {}, ui.importToStudy))),
     ];
@@ -830,8 +830,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     bathroom = null;
   }
 
-  /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. */
-  function renderSparPicker() {
+  /** 연습 대국 진입: 선후공을 고르는 순간 영혼 1을 내고 시작한다. ask가 아니면 선후공을 묻지 않고 빈 판만 그린다 */
+  function renderSparPicker(ask = true) {
     spar = null;
     match = null;
     const can = session.canSpar();
@@ -845,17 +845,17 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const none = () => {};
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
-    if (asks) controls.replaceChildren(...sparKeys(null, null));
+    if (asks) controls.replaceChildren(...sparKeys(null));
     renderMoves([], null);
-    // 고르지 않고 닫으면 연구로 돌아간다
-    if (asks) askSparSide(() => switchMode('solo'));
+    // 고르지 않고 닫으면 빈 판이 남고, 새 게임을 누르면 다시 묻는다
+    if (asks && ask) askSparSide();
   }
 
   /** 새 게임: 두던 판은 고르는 순간에야 지운다 */
   function newSpar() { if (wide()) askSparSide(); else renderSparPicker(); }
-  function askSparSide(cancel?: () => void) {
+  function askSparSide() {
     askSide({
-      label: ui.modeSpar, name: ui.sparStart, cancel,
+      label: ui.modeSpar, name: ui.sparStart,
       cost: session.freeSpar ? undefined : { value: session.sparCost(), label: ui.sparCost(session.sparCost()), short: session.canSpar() ? null : session.noSoulToSpar },
       pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
     });
@@ -949,7 +949,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     });
     if (!proof && wide()) {
       lead.textContent = ''; actions.replaceChildren();
-      controls.replaceChildren(...sparKeys(g.side, g.over ? () => importToStudy(g) : null));
+      controls.replaceChildren(...sparKeys(g.over ? () => importToStudy(g) : null));
     } else if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, h('span', {}, ui.importToStudy)) : null,

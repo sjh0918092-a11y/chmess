@@ -11,12 +11,12 @@ import { h } from '../ui/dom';
 import { fitText, svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
-const CELL = 40, PAD = 24;
-const box = (x: number, y: number, width: number, height: number, cls = '') => svg('rect', { x, y, width, height, class: cls });
-const text = (x: number, y: number, s: string) => { const t = svg('text', { x, y }); t.textContent = s; return t; };
-const gem = (x: number, y: number, r: number, cls = '') => svg('path', { d: `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`, class: cls });
+export const CELL = 40, PAD = 24;
+export const box = (x: number, y: number, width: number, height: number, cls = '') => svg('rect', { x, y, width, height, class: cls });
+export const text = (x: number, y: number, s: string) => { const t = svg('text', { x, y }); t.textContent = s; return t; };
+export const gem = (x: number, y: number, r: number, cls = '') => svg('path', { d: `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`, class: cls });
 
-function frame(width: number, height: number, label: string) {
+export function frame(width: number, height: number, label: string) {
   const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'draft-board', role: 'img', 'aria-label': label });
   fitText(root);
   const layer = (cls = '') => { const g = svg('g', { class: cls }); root.append(g); return g; };
@@ -24,12 +24,12 @@ function frame(width: number, height: number, label: string) {
 }
 
 /** 자리마다 하나씩 놓인 말을 옮기는 판. 말을 누르고 갈 자리를 누른다. 빈자리에 갈 수 있는 말이 하나뿐이면 자리만 눌러도 된다 */
-function createTokenView(family: GameFamily<any, TokenMove, any>, f: ReturnType<typeof frame>, spots: [number, number][], piece: (x: number, y: number) => SVGElement[]): BoardView {
+export function createTokenView(family: GameFamily<any, TokenMove, any>, f: ReturnType<typeof frame>, spots: [number, number][], piece: (x: number, y: number, count: number) => SVGElement[]): BoardView {
   const pieces = f.layer('draft-pieces'), marks = f.layer('draft-pieces'), hits = f.layer('piece-hits');
   let state: TokenState | null = null, options: ViewOptions = { interactive: false }, legal: TokenMove[] = [], selected = -1;
   const paint = () => {
     marks.replaceChildren(...legal.filter((m) => m.from === selected).map(({ to }) => {
-      const [x, y] = spots[to], taken = state!.at.includes(to);
+      const [x, y] = spots[to], taken = state!.at.includes(to) || selected === to;
       return taken ? box(x - 17, y - 17, 34, 34, 'domino-preview visible') : box(x - 3, y - 3, 6, 6);
     }));
     if (selected >= 0) marks.append(box(spots[selected][0] - 17, spots[selected][1] - 17, 34, 34, 'domino-preview visible'));
@@ -56,7 +56,7 @@ function createTokenView(family: GameFamily<any, TokenMove, any>, f: ReturnType<
       options = opts;
       legal = opts.interactive && !family.outcome(state) ? family.moves(state) : [];
       selected = -1;
-      pieces.replaceChildren(...state.at.flatMap((i) => piece(...spots[i])));
+      pieces.replaceChildren(...[...new Set(state.at)].flatMap((i) => piece(...spots[i], state!.at.filter((x) => x === i).length)));
       // 방금 옮긴 자리. 말이 사라졌으면 빈자리에 네모만 남는다
       if (state.last >= 0) {
         const [x, y] = spots[state.last];
@@ -67,7 +67,7 @@ function createTokenView(family: GameFamily<any, TokenMove, any>, f: ReturnType<
   };
 }
 
-function strip(length: number, first: number, label: string, dark = false) {
+export function strip(length: number, first: number, label: string, dark = false) {
   const f = frame(length * CELL + 4, CELL + PAD + 4, label), grid = f.layer('domino-grid'), coords = f.layer('domino-coords');
   if (dark) grid.append(box(2, 2, CELL, CELL, 'draft-out'));
   grid.append(box(2, 2, length * CELL, CELL, 'domino-frame'));
@@ -104,7 +104,7 @@ export function createPhotonsView(p: PhotonsParams): BoardView {
     nodes.append(box(x - 15, y - 15, 30, 30, i === spots.length - 1 ? 'draft-out' : ''));
     coords.append(text(x, p.nodes[i][1] > high / 2 ? y + 27 : y - 27, String.fromCharCode(65 + i)));
   });
-  return createTokenView(photons, f, spots, (x, y) => [gem(x, y, 12)]);
+  return createTokenView(photons, f, spots, (x, y, n) => (n === 1 ? [gem(x, y, 12)] : Array.from({ length: n }, (_, k) => gem(x + (k % 2 ? 7 : -7), y + (n < 3 ? 0 : k < 2 ? -7 : 7), 6))));
 }
 
 /** 볼링핀. 핀을 누르면 하나, 붙어 선 두 핀의 사이를 누르면 둘이 쓰러진다 */

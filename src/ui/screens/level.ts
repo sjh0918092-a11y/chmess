@@ -103,7 +103,7 @@ interface Proof {
   answer: Answer;
 }
 
-const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering', 'staircase', 'cars', 'robots', 'photons']);
+const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering', 'staircase', 'cars', 'robots', 'photons', 'welter', 'branches', 'flips']);
 
 /** session을 주면 런의 판이다. 없으면 문제집의 레벨이다 */
 export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): Screen {
@@ -660,8 +660,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
   function startButton(side: Player, enabled: boolean): HTMLElement {
-    const cost = soulBadge(1, { label: ui.sparCost });
-    cost.classList.add('btn-cost');
+    const cost = session.freeSpar ? null : soulBadge(1, { label: ui.sparCost });
+    cost?.classList.add('btn-cost');
     return h('button', { class: 'btn', type: 'button', disabled: !enabled, onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
   }
 
@@ -824,7 +824,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function askSparSide(cancel?: () => void) {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
-      cost: { value: 1, label: ui.sparCost, short: session.canSpar() ? null : session.noSoulToSpar },
+      cost: session.freeSpar ? undefined : { value: 1, label: ui.sparCost, short: session.canSpar() ? null : session.noSoulToSpar },
       pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
     });
   }

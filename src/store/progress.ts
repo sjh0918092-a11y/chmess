@@ -101,6 +101,8 @@ export const progress = {
     save();
     return data.soul - before;
   },
+  /** 영혼을 주지 않고 깬 것으로만 적는다(시험 장) */
+  markCleared(id: string) { data.levels[id] = { cleared: true }; save(); },
   hasSeenTalk(id: string): boolean { return !!data.talksSeen[id]; },
   markTalkSeen(id: string) { data.talksSeen[id] = true; save(); },
   markPrologueSeen() { data.prologueSeen = true; save(); },

@@ -15,6 +15,12 @@ import type { DomineeringParams } from '../families/domineering';
 import type { HackenbushParams } from '../families/hackenbush';
 import type { ToadsParams } from '../families/toads';
 import type { FoxParams } from '../families/foxhounds';
+import type { BranchesParams } from '../families/branches';
+import type { ChocobarParams } from '../families/chocobar';
+import type { FlipsParams } from '../families/flips';
+import type { HeapsParams } from '../families/heaps';
+import type { PhotonsParams } from '../families/photons';
+import type { WelterParams } from '../families/welter';
 
 
 export interface LevelDef {
@@ -35,6 +41,8 @@ export interface ChapterDef {
   id: string;
   /** 이 장이 열리는 진리(처음의 하나 + 처음 깬 레벨 수). 없으면 처음부터 열려 있다. */
   truth?: number;
+  /** 런에 넣을지 풀어 보고 정할 게임을 모은 장. 모든 레벨이 처음부터 열려 있고, 진리와 영혼에 영향을 주지 않는다 */
+  trial?: boolean;
 }
 
 // 입문을 모두 깨면(진리 4) 대칭·N/P 국면·불변량이 한꺼번에 열린다.
@@ -46,6 +54,7 @@ export const chapters: ChapterDef[] = [
   { id: 'invariant', truth: 4 },
   { id: 'sum', truth: 13 },
   { id: 'asymmetry', truth: 16 },
+  { id: 'trial', trial: true },
 ];
 
 const tactic: NmokParams = { rows: 3, cols: 3, k: 3, capture: true, captureDiagonal: true };
@@ -106,6 +115,29 @@ export const allLevels: LevelDef[] = [
     owners: [1, 1, 0, 0, 0, 1, 0, 1, 1, 0],
   } satisfies HackenbushParams },
 
+  // ---------- 7장 시험 ----------
+  // 화면은 임시다(views/trialView.ts). 런에 넣기로 하면 run/boards.ts로 옮기고, 아니면 지운다.
+  { id: 'trial-lasker', number: 28, chapter: 'trial', family: 'heaps', params: { heaps: [2, 5, 7] } satisfies HeapsParams },
+  { id: 'trial-welter', number: 29, chapter: 'trial', family: 'welter', params: { length: 10, pieces: [1, 4, 6, 9] } satisfies WelterParams },
+  { id: 'trial-grundy', number: 30, chapter: 'trial', family: 'heaps', params: { heaps: [5, 8], unequal: true } satisfies HeapsParams },
+  { id: 'trial-triple', number: 31, chapter: 'trial', family: 'flips', params: { rule: 'triple', rows: 1, cols: 8, on: [1, 2, 5, 7] } satisfies FlipsParams },
+  { id: 'trial-corners', number: 32, chapter: 'trial', family: 'flips', params: { rule: 'corners', rows: 4, cols: 5, on: [7, 14, 18] } satisfies FlipsParams },
+  { id: 'trial-run', number: 33, chapter: 'trial', family: 'flips', params: { rule: 'run', rows: 1, cols: 8, on: [3, 5, 7] } satisfies FlipsParams },
+  { id: 'trial-pair', number: 34, chapter: 'trial', family: 'flips', params: { rule: 'pair', rows: 1, cols: 8, on: [2, 4, 6] } satisfies FlipsParams },
+  { id: 'trial-branches', number: 35, chapter: 'trial', family: 'branches', params: {
+    nodes: [[1.5, 0], [0.5, 1], [2.5, 1], [0, 2], [1, 2], [2.5, 2], [0, 3]], parent: [-1, 0, 0, 1, 1, 2, 3], gems: [0, 3, 2, 1, 2, 2, 1],
+  } satisfies BranchesParams },
+  { id: 'trial-souls', number: 36, chapter: 'trial', family: 'photons', params: {
+    nodes: [[0, 1], [1, 0], [1, 2], [2, 1], [3, 0], [3, 2], [4, 1]],
+    edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [1, 4], [2, 3], [2, 5], [3, 4], [3, 5], [3, 6], [4, 6], [5, 6]],
+    photons: [1, 2, 3, 4], overlap: true,
+  } satisfies PhotonsParams },
+  { id: 'trial-loops', number: 37, chapter: 'trial', family: 'hackenbush', params: {
+    nodes: [[0, 0], [0, 1], [-0.6, 2], [0.6, 2], [2, 0], [2, 1], [3.4, 1], [3.4, 0], [4, 2], [5.4, 0], [5.4, 1], [5.4, 2]],
+    edges: [[0, 1], [1, 2], [1, 3], [2, 3], [4, 5], [5, 6], [6, 7], [6, 8], [9, 10], [10, 11]],
+  } satisfies HackenbushParams },
+  { id: 'trial-chocobar', number: 38, chapter: 'trial', family: 'chocobar', params: { rows: 5, cols: 7, mark: [2, 2] } satisfies ChocobarParams },
+
   // ---------- 숨김 ----------
   // 중반 장에 넣을 예정이라 숨겨 둔다. ID·문구·진행 기록은 그대로 유지한다.
   { id: 'stone-throw', number: 3, chapter: 'intro', family: 'stonethrow', params: { ground: 30, take: 3, hp: 10 } satisfies StoneThrowParams, hidden: true },
@@ -119,6 +151,9 @@ export const allLevels: LevelDef[] = [
 
 /** 플레이어에게 보이는 레벨 */
 export const levels: LevelDef[] = allLevels.filter((l) => !l.hidden);
+
+/** 진리를 주는 레벨. 시험 장은 세지 않는다 */
+export const countedLevels: LevelDef[] = levels.filter((l) => !chapters.find((c) => c.id === l.chapter)!.trial);
 
 export const levelById = (id: string) => levels.find((l) => l.id === id);
 export const chapterLevels = (id: string) => levels.filter((l) => l.chapter === id);

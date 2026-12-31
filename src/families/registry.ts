@@ -20,6 +20,11 @@ import { cars } from './cars';
 import { robots } from './robots';
 import { photons } from './photons';
 import { pins } from './pins';
+import { heaps } from './heaps';
+import { welter } from './welter';
+import { flips } from './flips';
+import { branches } from './branches';
+import { chocobar } from './chocobar';
 
 const families: Record<string, AnyFamily> = {
   [nmok.id]: nmok,
@@ -42,6 +47,11 @@ const families: Record<string, AnyFamily> = {
   [robots.id]: robots,
   [photons.id]: photons,
   [pins.id]: pins,
+  [heaps.id]: heaps,
+  [welter.id]: welter,
+  [flips.id]: flips,
+  [branches.id]: branches,
+  [chocobar.id]: chocobar,
 };
 
 export function getFamily(id: string): AnyFamily {

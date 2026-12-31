@@ -1024,3 +1024,4 @@ body:has(.wake) {
 .draft-out, .draft-nodes rect.draft-out { fill: var(--muted); }
 .draft-wires line { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .draft-wires path { fill: var(--ink); }
+.draft-flip { display: block; margin: 16px auto 0; }

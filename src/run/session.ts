@@ -28,6 +28,8 @@ export interface Session {
   rulesId: string;
   intro: { id: string; lines: TalkLine[] };
   noSoulToSpar: string;
+  /** 연습 대국에 영혼을 내지 않는다(시험 장) */
+  freeSpar?: boolean;
   soul(): number;
   /** 문제집의 진리. 런에서는 이번 런에서 이긴 판의 수에 하나를 더한 것이다(거울에는 눈이 적어도 하나 있다) */
   truth(): number;
@@ -40,7 +42,7 @@ export interface Session {
 
 export function bookSession(lv: LevelDef): Session {
   const inChapter = levels.filter((l) => l.chapter === lv.chapter);
-  return {
+  const book: Session = {
     text: levelTexts[lv.id],
     number: ui.levelLabel(chapters.findIndex((c) => c.id === lv.chapter) + 1, inChapter.indexOf(lv) + 1),
     count: inChapter.length,
@@ -55,6 +57,9 @@ export function bookSession(lv: LevelDef): Session {
     fail: () => progress.fail(lv.id),
     win: () => progress.clear(lv.id),
   };
+  if (!chapters.find((c) => c.id === lv.chapter)?.trial) return book;
+  // 시험 장: 영혼을 내지도 잃지도 얻지도 않는다. 이긴 것만 적는다
+  return { ...book, freeSpar: true, canSpar: () => true, paySpar: () => true, failEnds: () => false, fail: () => 0, win: () => { progress.markCleared(lv.id); return 0; } };
 }
 
 /** 주소의 이름 → 자리. run-1-2는 첫 세트의 둘째 판, run-gate는 관문이다 */

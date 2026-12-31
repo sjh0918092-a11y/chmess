@@ -41,8 +41,8 @@ function write(page: Page, pen: Writing) {
   page.rows.forEach((row, i) => {
     const lv = entries[i], open = isUnlocked(lv), readable = isChapterUnlocked(book[row.chapter].chapter) || open;
     const base = row.y + 21;
-    pen.text(levelCode(lv), left + 4, base, 'number', { heavy: open || !readable });
-    const x = pen.text(nameOf(lv.id), left + 47, base, 'name', { heavy: open || !readable, strange: !readable });
+    const code = pen.text(levelCode(lv), left + 4, base, 'number', { heavy: open || !readable });
+    const x = pen.text(nameOf(lv.id), Math.max(left + 47, code + 7), base, 'name', { heavy: open || !readable, strange: !readable });
     const tag = progress.level(lv.id).cleared ? ui.cleared : readable && !open ? ui.locked : '';
     if (tag) pen.text(tag, right - 4, base, 'name', { align: 'right' });
     for (let dot = x + 8; dot < right - 42; dot += 4) pen.rect(dot, base - 3, 1, 1);

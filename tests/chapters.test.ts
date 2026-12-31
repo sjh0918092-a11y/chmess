@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chapters, chapterLevels, levelById, levelCode, nextLevel } from '../src/levels/levels';
 import { FIRST_TRUTH, chaptersOpenedBetween, isChapterComplete, isChapterUnlocked, isUnlocked, truth } from '../src/levels/progression';
+import { bookSession } from '../src/run/session';
 import { progress } from '../src/store/progress';
 
 const chapter = (id: string) => chapters.find((ch) => ch.id === id)!;
@@ -60,10 +61,29 @@ test('합 장은 진리 13에 열리고, 어느 장에서 모았는지는 상관
 test('모든 장은 먼저 열리는 장만 깨서 열 수 있고, 입문 다음 묶음부터는 두 문제 이상 남기고도 열린다', () => {
   for (const ch of chapters) {
     if (!ch.truth) continue;
-    const reachable = chapters.filter((c) => (c.truth ?? 0) < ch.truth!).flatMap((c) => chapterLevels(c.id)).length + FIRST_TRUTH;
+    const reachable = chapters.filter((c) => !c.trial && (c.truth ?? 0) < ch.truth!).flatMap((c) => chapterLevels(c.id)).length + FIRST_TRUTH;
     const introOnly = ch.truth === chapterLevels('intro').length + FIRST_TRUTH;
     assert.ok(reachable - ch.truth >= (introOnly ? 0 : 2), `${ch.id}: 최대 ${reachable}, 조건 ${ch.truth}`);
   }
+});
+
+test('시험 장은 처음부터 모두 열려 있고, 이겨도 져도 진리와 영혼이 그대로다', () => {
+  progress.reset();
+  const trial = chapterLevels('trial');
+  assert.equal(trial.length, 11);
+  for (const lv of trial) {
+    assert.equal(isUnlocked(lv), true);
+    const s = bookSession(lv), soul = s.soul();
+    assert.equal(s.paySpar(), true);
+    assert.equal(s.failEnds(), false);
+    assert.equal(s.fail(), 0);
+    assert.equal(s.win(), 0);
+    assert.equal(progress.level(lv.id).cleared, true);
+    assert.equal(s.soul(), soul);
+  }
+  assert.equal(truth(), 1);
+  assert.equal(isUnlocked(chapterLevels('intro')[1]), false);
+  progress.reset();
 });
 
 test('레벨 번호는 장마다 시작하고 다음 레벨이 다른 장으로 넘어가지 않는다', () => {

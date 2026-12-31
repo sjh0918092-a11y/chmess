@@ -1,4 +1,4 @@
-import { levels } from './levels';
+import { countedLevels } from './levels';
 import { FIRST_TRUTH, truth } from './progression';
 
 /**
@@ -8,7 +8,7 @@ import { FIRST_TRUTH, truth } from './progression';
 export const ENDING_READY = false;
 
 /** 모든 레벨을 다 깼을 때의 진리 */
-const allTruths = () => FIRST_TRUTH + levels.length;
+const allTruths = () => FIRST_TRUTH + countedLevels.length;
 /** 이번 승리로 모든 레벨을 다 깼는가 */
 export const finishedAll = (truthBefore: number, truthNow: number, total: number) => truthBefore < total && truthNow >= total;
 /** 이번 승리 뒤에 엔딩을 보여 줄 차례인가 */

@@ -4,7 +4,7 @@ import { boardKey, type Board } from './boards';
 import { drawFloors, type Floor } from './floors';
 import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD } from './rules';
 
-const STORAGE_KEY = 'chmess.run.v2';
+const STORAGE_KEY = 'chmess.run.v3';
 
 /** 층 안의 자리. 세트의 몇 번째 판이거나 관문이다 */
 export type Place = { set: number; room: number } | 'gate';

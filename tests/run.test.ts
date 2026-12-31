@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
-import { boards, kindOf } from '../src/run/boards';
+import { boards, groupOf, kindOf } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
-import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
+import { RUN_FAIL_COST, RUN_KINDS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -25,9 +25,9 @@ test('런의 판: 모두 승부가 나고 규칙 글이 있으며, 겹치는 판
 });
 
 test('런의 판: 이기는 쪽을 먼저 정하고, 난이도가 가까운 것 가운데서 뽑는다', () => {
-  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0)), 0);
-  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0.99)), 1);
-  for (let i = 0; i < 50; i++) assert.ok(Math.abs(drawBoard(boards, 5).difficulty - 5) <= 1);
+  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0)!), 0);
+  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0.99)!), 1);
+  for (let i = 0; i < 50; i++) assert.ok(Math.abs(drawBoard(boards, 5)!.difficulty - 5) <= 1);
 });
 
 test('런의 판: 층마다 정한 수만큼 나오고, 한 런에 같은 판이 없고, 한 세트에 같은 게임이 없고, 관문이 가장 어렵다', () => {
@@ -47,12 +47,26 @@ test('런의 판: 층마다 정한 수만큼 나오고, 한 런에 같은 판이
   }
 });
 
-test('런의 판: 게임이 고르게 나온다. 한 런에 어느 게임도 다섯 번을 넘지 않는다', () => {
+test('런의 판: 열 가지 게임만 나오고, 모두 2층까지 쉬운 판으로 처음 나오며, 아래층에서는 더 어려운 판으로만 나온다', () => {
+  assert.equal(floorPlans.slice(0, 2).reduce((n, p) => n + p.setCount * p.set.length, 1), RUN_KINDS);
+  const rating = new Map(boards.map((b) => [boardKey(b), b.difficulty])), ever = new Set<string>();
   for (let i = 0; i < 200; i++) {
-    const times = new Map<string, number>();
-    for (const f of drawFloors()) for (const b of [...f.sets.flat(), f.gate]) times.set(kindOf(b), (times.get(kindOf(b)) ?? 0) + 1);
-    assert.ok(times.size >= 8 && Math.max(...times.values()) <= 5, JSON.stringify([...times]));
+    const floors = drawFloors(), seen = new Map<string, number>(), times = new Map<string, number>();
+    floors.forEach((f, n) => {
+      const here = [...f.sets.flat(), f.gate].map((b) => ({ kind: kindOf(b), d: rating.get(boardKey(b))! }));
+      for (const { kind, d } of here) {
+        assert.ok(n < 2 || seen.has(kind), `${kind}: ${n + 1}층에서 처음 나왔다`);
+        if (seen.has(kind)) assert.ok(d > seen.get(kind)!);
+        else assert.ok(d <= 5.5, `${kind}: 처음부터 ${d}`);
+      }
+      for (const { kind, d } of here) { seen.set(kind, Math.max(seen.get(kind) ?? 0, d)); times.set(kind, (times.get(kind) ?? 0) + 1); }
+    });
+    assert.equal(times.size, RUN_KINDS);
+    assert.equal(new Set([...times.keys()].map(groupOf)).size, RUN_KINDS);
+    assert.ok(Math.max(...times.values()) <= 6, JSON.stringify([...times]));
+    for (const kind of times.keys()) ever.add(kind);
   }
+  assert.deepEqual(ever, new Set(boards.map(kindOf)));
 });
 
 test('런: 세트의 판은 차례로 열리고, 세트 하나를 끝내면 관문이 열리며, 관문을 이기면 아래층으로 간다', () => {

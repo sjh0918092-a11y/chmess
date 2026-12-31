@@ -8,6 +8,9 @@ export const RUN_FAIL_COST = 3;
 /** 세트든 관문이든, 어느 층이든 같다 */
 export const RUN_WIN_REWARD = 2;
 
+/** 한 런에 나오는 게임의 종류. 1층의 판과 2층 세트의 판을 더한 수와 같아야 한다 */
+export const RUN_KINDS = 10;
+
 export interface FloorPlan {
   /** 세트의 수 */
   setCount: number;

@@ -116,7 +116,7 @@ export const allLevels: LevelDef[] = [
   } satisfies HackenbushParams },
 
   // ---------- 7장 시험 ----------
-  // 화면은 임시다(views/trialView.ts). 런에 넣기로 하면 run/boards.ts로 옮기고, 아니면 지운다.
+  // 화면은 임시다(views/trialView.ts). 같은 게임이 런에도 있다(run/boards.ts). 뺄 게임을 정하면 함께 지운다.
   { id: 'trial-lasker', number: 28, chapter: 'trial', family: 'heaps', params: { heaps: [2, 5, 7] } satisfies HeapsParams },
   { id: 'trial-welter', number: 29, chapter: 'trial', family: 'welter', params: { length: 10, pieces: [1, 4, 6, 9] } satisfies WelterParams },
   { id: 'trial-grundy', number: 30, chapter: 'trial', family: 'heaps', params: { heaps: [5, 8], unequal: true } satisfies HeapsParams },

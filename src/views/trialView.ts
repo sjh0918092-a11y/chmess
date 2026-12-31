@@ -1,4 +1,4 @@
-// 문제집의 시험 장에 있는 게임들의 임시 화면. 도형만으로 그렸다. 런에 넣기로 한 게임만 전용 화면을 만든다.
+// 문제집의 시험 장에 있는 게임들의 임시 화면. 도형만으로 그렸다. 런에 남기기로 한 게임만 전용 화면을 만든다.
 import { branches, type BranchesParams, type BranchesState } from '../families/branches';
 import { chocobar, type ChocobarMove, type ChocobarParams, type ChocobarState } from '../families/chocobar';
 import { flips, type FlipsMove, type FlipsParams, type FlipsState } from '../families/flips';
@@ -12,6 +12,9 @@ import type { BoardView, ViewOptions } from './types';
 /** 추월: 한 줄의 말 */
 export function createWelterView(p: WelterParams): BoardView {
   const { f, spots } = strip(p.length, 1, '한 줄로 된 판. 말을 누르고 갈 칸을 누릅니다.');
+  // 짧은 판이 너무 커지지 않게 여섯 칸 폭으로 본다
+  const short = Math.max(0, 6 - p.length) * CELL;
+  f.root.setAttribute('viewBox', `${-short / 2} 0 ${p.length * CELL + 4 + short} ${CELL + PAD + 4}`);
   return createTokenView(welter, f, spots, (x, y) => [box(x - 5, y - 13, 10, 10), box(x - 8, y - 3, 16, 9), box(x - 12, y + 6, 24, 6)]);
 }
 
@@ -131,9 +134,11 @@ export function createFlipsView(p: FlipsParams): BoardView {
 /** 나뭇가지: 자리마다 보석이 놓인 나무. 보석을 누르면 그 보석부터 오른쪽 것까지 내려간다 */
 export function createBranchesView(p: BranchesParams): BoardView {
   const GX = 96, GY = 76, EDGE = 48, GEM = 15, high = Math.max(...p.nodes.map(([, y]) => y)), wide = Math.max(...p.nodes.map(([x]) => x));
-  const f = frame(wide * GX + 2 * EDGE, high * GY + 88, '보석이 놓인 나무. 보석을 누르면 바로 아래 자리로 내려갑니다.');
+  // 작은 나무가 너무 커지지 않게 폭의 아래 끝을 정한다
+  const W = Math.max(384, wide * GX + 2 * EDGE), left = (W - wide * GX) / 2;
+  const f = frame(W, high * GY + 88, '보석이 놓인 나무. 보석을 누르면 바로 아래 자리로 내려갑니다.');
   const wires = f.layer('draft-wires'), nodes = f.layer('draft-nodes'), pieces = f.layer('draft-pieces'), coords = f.layer('domino-coords'), hits = f.layer('piece-hits');
-  const spot = (i: number): [number, number] => [EDGE + p.nodes[i][0] * GX, 40 + (high - p.nodes[i][1]) * GY];
+  const spot = (i: number): [number, number] => [left + p.nodes[i][0] * GX, 40 + (high - p.nodes[i][1]) * GY];
   p.nodes.forEach((_, i) => {
     const [x, y] = spot(i);
     if (i) { const [a, b] = spot(p.parent[i]); wires.append(svg('line', { x1: x, y1: y + 6, x2: a + Math.sign(x - a) * 30, y2: b + 4 })); }
@@ -171,18 +176,18 @@ export function createBranchesView(p: BranchesParams): BoardView {
 
 /** 초콜릿 자르기: 홈을 누르면 표시한 조각이 없는 쪽이 떨어진다 */
 export function createChocobarView(p: ChocobarParams): BoardView {
-  const W = p.cols * CELL + 2 * PAD, H = p.rows * CELL + PAD + 8;
+  const W = Math.max(p.cols, 6) * CELL + 2 * PAD, left = (W - p.cols * CELL) / 2, H = p.rows * CELL + PAD + 8;
   const f = frame(W, H, '초콜릿. 홈을 누르면 그 자리에서 자릅니다.');
   const pieces = f.layer('draft-pieces'), coords = f.layer('domino-coords'), hits = f.layer('piece-hits');
-  for (let c = 0; c < p.cols; c++) coords.append(text(PAD + (c + 0.5) * CELL, H - PAD / 2, String.fromCharCode(97 + c)));
-  for (let r = 0; r < p.rows; r++) coords.append(text(PAD / 2, 4 + (r + 0.5) * CELL, String(p.rows - r)));
+  for (let c = 0; c < p.cols; c++) coords.append(text(left + (c + 0.5) * CELL, H - PAD / 2, String.fromCharCode(97 + c)));
+  for (let r = 0; r < p.rows; r++) coords.append(text(left - PAD / 2, 4 + (r + 0.5) * CELL, String(p.rows - r)));
   let state: ChocobarState | null = null, over: ChocobarMove | null = null;
   const inside = (s: ChocobarState, r: number, c: number) => r >= s.top && r <= s.bottom && c >= s.left && c <= s.right;
   const paint = () => {
     if (!state) return;
     const s = state, after = over ? chocobar.play(s, over) : s, out: SVGElement[] = [];
     for (let r = s.top; r <= s.bottom; r++) for (let c = s.left; c <= s.right; c++) {
-      const x = PAD + c * CELL, y = 4 + r * CELL;
+      const x = left + c * CELL, y = 4 + r * CELL;
       out.push(box(x + 1.5, y + 1.5, CELL - 3, CELL - 3, inside(after, r, c) ? '' : 'fallen'));
       if (r === p.mark[0] && c === p.mark[1]) out.push(gem(x + CELL / 2, y + CELL / 2, 11, 'light'));
     }
@@ -196,8 +201,8 @@ export function createChocobarView(p: ChocobarParams): BoardView {
       const s = state;
       hits.replaceChildren(...(opts.interactive ? chocobar.moves(s).map((m) => {
         const r = m.axis === 'row'
-          ? box(PAD + s.left * CELL, 4 + (m.at + 1) * CELL - 7, (s.right - s.left + 1) * CELL, 14, 'live')
-          : box(PAD + (m.at + 1) * CELL - 7, 4 + s.top * CELL, 14, (s.bottom - s.top + 1) * CELL, 'live');
+          ? box(left + s.left * CELL, 4 + (m.at + 1) * CELL - 7, (s.right - s.left + 1) * CELL, 14, 'live')
+          : box(left + (m.at + 1) * CELL - 7, 4 + s.top * CELL, 14, (s.bottom - s.top + 1) * CELL, 'live');
         r.addEventListener('pointerenter', () => { over = m; paint(); });
         r.addEventListener('pointerleave', () => { over = null; paint(); });
         r.addEventListener('click', () => opts.onMove?.(m));

@@ -1,10 +1,14 @@
 // 런에 나오는 판의 이름과 규칙. 판마다 숫자가 달라서 글을 그때그때 만든다. 문장은 문제집(levels.ts)과 맞춘다.
+import type { BranchesParams } from '../../families/branches';
 import type { BrusselsParams } from '../../families/brussels';
+import type { ChocobarParams } from '../../families/chocobar';
 import type { ChocoBreakParams } from '../../families/chocobreak';
 import type { CarsParams } from '../../families/cars';
 import type { ChompParams } from '../../families/chomp';
 import type { DomineeringParams } from '../../families/domineering';
+import type { FlipsParams } from '../../families/flips';
 import type { HackenbushParams } from '../../families/hackenbush';
+import type { HeapsParams } from '../../families/heaps';
 import type { KeyholeParams } from '../../families/keyhole';
 import type { PhotonsParams } from '../../families/photons';
 import type { PinsParams } from '../../families/pins';
@@ -15,10 +19,15 @@ import type { StaircaseParams } from '../../families/staircase';
 import type { TakeawayParams } from '../../families/takeaway';
 import type { ToadsParams } from '../../families/toads';
 import type { TwoPilesParams } from '../../families/twopiles';
+import type { WelterParams } from '../../families/welter';
 import type { Board } from '../../run/boards';
 import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_WIN_REWARD } from '../../run/rules';
 import { levelTexts, type LevelText } from './levels';
 import { intro, type TalkLine } from './talks';
+
+const native = ['', '한', '두', '세', '네', '다섯', '여섯'];
+/** 첫 줄만 판에 맞추고 나머지는 시험 장의 글을 쓴다 */
+const like = (id: string, first: string): LevelText => ({ name: levelTexts[id].name, rules: [first, ...levelTexts[id].rules.slice(1)] });
 
 /** 어느 게임이든 끝나는 조건은 "할 수 있는 행동이 없으면"으로 적는다 */
 const writers: Record<string, (params: never) => LevelText> = {
@@ -148,7 +157,7 @@ const writers: Record<string, (params: never) => LevelText> = {
       '자기 차례에 옮길 로봇이 없으면 패배한다.',
     ],
   }),
-  photons: ({ nodes, photons }: PhotonsParams) => ({
+  photons: ({ nodes, photons, overlap }: PhotonsParams) => (overlap ? like('trial-souls', `지점 ${nodes.length}개가 화살표로 이어진 길에 영혼이 ${photons.length}개 있다. 맨 오른쪽의 어두운 지점은 끝이다.`) : {
     name: '에너지 충돌',
     rules: [
       `지점 ${nodes.length}개가 화살표로 이어진 회로에 광자가 ${photons.length}개 있다. 맨 오른쪽의 어두운 지점은 출구다.`,
@@ -166,7 +175,16 @@ const writers: Record<string, (params: never) => LevelText> = {
       '자기 차례에 쓰러뜨릴 핀이 없으면 패배한다.',
     ],
   }),
-  hackenbush: ({ nodes, owners }: HackenbushParams) => {
+  heaps: ({ heaps, unequal }: HeapsParams) => like(unequal ? 'trial-grundy' : 'trial-lasker',
+    heaps.length > 1 ? `크기가 ${heaps.join(', ')}인 덩어리 ${native[heaps.length]} 개가 있다.` : `크기가 ${heaps[0]}인 덩어리가 있다.`),
+  welter: ({ length, pieces }: WelterParams) => like('trial-welter', `한 줄로 된 ${length}칸 판에 말이 ${native[pieces.length]} 개 있다.`),
+  flips: ({ rule, rows, cols, on }: FlipsParams) => like(`trial-${rule}`,
+    rows > 1 ? `가로 ${cols}칸, 세로 ${rows}칸의 판에 ${native[on.length]} 칸이 켜져 있다.` : `한 줄로 된 ${cols}칸 가운데 ${native[on.length]} 칸이 켜져 있다.`),
+  branches: (_: BranchesParams) => levelTexts['trial-branches'],
+  chocobar: ({ rows, cols }: ChocobarParams) => like('trial-chocobar', `가로 ${cols}칸, 세로 ${rows}칸의 초콜릿이 있다. 조각 하나에 표시가 있다.`),
+  hackenbush: ({ nodes, edges, owners }: HackenbushParams) => {
+    // 땅을 한 점으로 보면, 나무는 뼈의 수가 땅 위 점의 수와 같고 고리가 있으면 더 많다
+    if (edges.length > nodes.filter(([, y]) => y > 0).length) return levelTexts['trial-loops'];
     const source = levelTexts[owners ? 'hackenbush-owned' : 'hackenbush-1'], places = nodes.filter(([, y]) => y === 0).length;
     return { name: source.name, rules: [source.rules[0].replace('세 군데', `${places === 2 ? '두' : '세'} 군데`), ...source.rules.slice(1)] };
   },

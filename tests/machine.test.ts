@@ -78,5 +78,8 @@ test('탭의 막대 — 한 칸이든 두 칸이든 한 장면(1/60초)에 이�
   ok(fastest(tabEase, 1) < .35); ok(fastest(farEase, 2) < .35, String(fastest(farEase, 2)));
   ok(fastest(tabEase, 2) > .45);
   equal(farEase(0), 0); equal(farEase(TAB_MS), 1);
-  for (let t = 0; t < TAB_MS; t += 5) ok(farEase(t + 5) >= farEase(t));
+  // 물러나는 거리는 한 탭 때와 같고, 끝에서는 지나쳤다 돌아온다
+  const all = (ease: (ms: number) => number) => Array.from({ length: Math.ceil(TAB_MS) }, (_, t) => ease(t));
+  ok(Math.abs(Math.min(...all(farEase)) * 2 - Math.min(...all(tabEase))) < .001);
+  ok(Math.abs((Math.max(...all(farEase)) - 1) * 2 - (Math.max(...all(tabEase)) - 1)) < .001);
 });

@@ -190,9 +190,9 @@ export function createPainter(width: number, height: number, left: number, top: 
       });
       for (let x = b.x0 + 6; x < b.x1 - 6; x++) this.set(x, b.y0 + 1, INK);
     },
-    /** 유물 칸의 쇠 상자. 얼룩과 이음새는 USB 포트 사진(art-source/side/port.py)이고, 다른 쇠판과 같은 녹을 섞는다. (cx, cy)가 가운데, wide가 폭이다 */
-    port(cx: number, cy: number, wide: number) {
-      const { width: w, height: h, value } = m.port, k = w / wide, high = Math.round(h / k), x0 = Math.round(cx - wide / 2), y0 = Math.round(cy - high / 2), x1 = x0 + wide, y1 = y0 + high, R = 5;
+    /** 유물 칸의 쇠 상자. 얼룩과 이음새는 USB 포트 사진(art-source/side/port.py)이고, 다른 쇠판과 같은 녹을 섞는다. b를 꽉 채운다 */
+    port(b: Box) {
+      const { width: w, height: h, value } = m.port, { x0, y0, x1, y1 } = b, k = w / (x1 - x0), R = 5;
       /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다. 고른 면이 0이다 */
       const read = (x: number, y: number) => {
         let sum = 0, n = 0;
@@ -204,7 +204,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       const inside = (x: number, y: number) => within({ x0, y0, x1, y1 })(x, y) && Math.hypot(Math.max(0, R - .5 - Math.min(x - x0, x1 - 1 - x)), Math.max(0, R - .5 - Math.min(y - y0, y1 - 1 - y))) <= R;
       piece({ x0, y0, x1, y1 }, 12, inside, (x, y, a) => {
         const up = bend(y - y0), right = bend(x1 - 1 - x), down = bend(y1 - 1 - y), left = bend(x - x0);
-        const v = .40 + 1.15 * read(x, y) + 1.7 * relief('rust', x + 77, y + 31) + glow(up) + .75 * glow(right) * (1 - up);
+        const v = .30 + .9 * read(x, y) + 1.4 * relief('rust', x + 77, y + 31) + .2 * (glow(up) + .75 * glow(right) * (1 - up));
         return clamp(v * (1 - .85 * Math.max(down, left * .8))) * a;
       });
     },

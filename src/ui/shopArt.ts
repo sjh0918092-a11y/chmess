@@ -56,13 +56,13 @@ export function faceMark({ id, name }: Face, width: number, height: number): Uin
     ICONS[id](p);
   });
 }
-/** 지닌 유물 한 칸. 그림은 ITEM_SIZE점이고, 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
-const ITEM_SIZE = 28;
+/** 지닌 유물 한 칸. 그림은 칸의 열에 여덟이고, 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
 export function itemMark(id: RelicId | null, count: string, width: number, height: number): Uint8Array {
+  const size = Math.round(width * .8);
   return pixels(width, height, (p) => {
     if (!id) return;
     p.fillStyle = p.strokeStyle = '#000';
-    p.save(); p.translate(Math.round((width - ITEM_SIZE) / 2) - (count ? 4 : 0), Math.round((height - ITEM_SIZE) / 2)); p.scale(ITEM_SIZE / 40, ITEM_SIZE / 40); ICONS[id](p); p.restore();
+    p.save(); p.translate(Math.round((width - size) / 2) - (count ? 4 : 0), Math.round((height - size) / 2)); p.scale(size / 40, size / 40); ICONS[id](p); p.restore();
     if (!count) return;
     p.font = '700 12px Galmuri11';
     const w = Math.ceil(p.measureText(count).width), x = width - w - 2, y = height - 5;

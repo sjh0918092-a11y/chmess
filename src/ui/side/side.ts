@@ -37,8 +37,8 @@ const HEAD_KEYS = 'button';
 const LIP = 7, HEAD = 11;
 /** 새 테이프가 앞 테이프 위로 나오며 제자리를 지나치는 길이(점) */
 const PAST = 4;
-/** 유물 칸의 쇠 상자의 폭(점)과, 산 것이 굴러 들어오거나 쓴 것이 굴러 나가는 시간(ms) */
-const CASE_WIDE = 160, ROLL_MS = 420;
+/** 유물 칸의 쇠 상자의 가로세로 비율(사진 그대로)과, 산 것이 굴러 들어오거나 쓴 것이 굴러 나가는 시간(ms) */
+const CASE_RATIO = 362 / 272, ROLL_MS = 420;
 /** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
 const PRESS_MS = 90;
 
@@ -173,7 +173,17 @@ export function createSides(parts: SideParts): Sides {
     canvas.parentElement!.style.setProperty('--dot', `${dot}px`);
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
-    const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer), below = parts.slots ? box(parts.slots.el) : menu;
+    const title = box(parts.title), plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 };
+    // 유물 상자는 왼쪽 철판의 아래를 모서리까지 채운다. 칸은 상자의 크기를 따른다
+    const chest: Box = { ...plate, y0: plate.y1 - Math.round((plate.x1 - plate.x0) / CASE_RATIO) };
+    if (parts.slots) {
+      const el = parts.slots.el, wide = chest.x1 - chest.x0, set = (name: string, value: number) => el.style.setProperty(name, `${value}`);
+      set('--cell', Math.round(wide * .2125)); set('--gap-x', Math.round(wide * .056)); set('--gap-y', Math.round(wide * .069)); set('--high', chest.y1 - chest.y0);
+      const r = el.getBoundingClientRect(), style = getComputedStyle(el), now = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
+      const down = Math.round(top / dot + chest.y1 - r.bottom / dot + now('--down')), side = Math.round((chest.x0 + chest.x1) / 2 + left / dot - (r.left + r.right) / 2 / dot + now('--side'));
+      set('--down', down); set('--side', side);
+    }
+    const rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer), below = parts.slots ? chest : menu;
     // 양쪽 위의 쇠판. 낮은 화면에서는 위가 판 끝에 걸려 짧아지므로, 안에 든 글과 단추를 실제 쇠판의 가운데로 옮긴다
     const EDGE_TOP = 13, plateOf = (b: Box) => ({ y0: Math.max(EDGE_TOP, b.y0 - 10), y1: b.y1 + 2 }), titlePlate = plateOf(title), headPlate = plateOf(head);
     for (const [node, { y0, y1 }] of [[parts.title, titlePlate], [parts.head, headPlate]] as const) {
@@ -188,12 +198,12 @@ export function createSides(parts: SideParts): Sides {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
       // ---------- 왼쪽 ----------
-      const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: titlePlate.y0, x1: plate.x1 - 4, y1: titlePlate.y1 };
+      const name = { x0: plate.x0 + 4, y0: titlePlate.y0, x1: plate.x1 - 4, y1: titlePlate.y1 };
       p.drop(plate); p.tread(plate, 1);
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       if (parts.slots) {
-        p.port((below.x0 + below.x1) / 2, (below.y0 + below.y1) / 2, CASE_WIDE);
+        p.port(chest);
         for (const v of parts.slots.keys.map(box)) p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
       }
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);

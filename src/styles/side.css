@@ -36,8 +36,9 @@
   /* 런: 제목 쇠판에 제목 대신 Menu가, 유물 칸은 왼쪽 아래에 있다. 빈칸은 눌린 채로 있다 */
   .on-machine .level-title:has(.menu-button) { display: flex; align-items: center; min-height: 48px; }
   .on-machine .level-title .menu-button { position: relative; top: var(--shift, 0px); margin: 0; padding: 6px 16px; align-self: center; }
-  .on-machine .relic-slots { --d: var(--dot, 2px); flex: none; display: grid; grid-template-columns: repeat(3, calc(34 * var(--d))); justify-content: center; gap: calc(11 * var(--d)) calc(9 * var(--d)); padding: calc(21 * var(--d)) 0; margin: auto -6px -4px; }
-  .on-machine .relic-slot { min-height: 0; height: calc(34 * var(--d)); padding: 0; }
+  /* 칸과 상자의 크기(점)와 자리는 side.ts가 철판을 보고 정한다 */
+  .on-machine .relic-slots { --d: var(--dot, 2px); --w: calc(var(--cell, 34) * var(--d)); position: relative; left: calc(var(--side, 0) * var(--d)); flex: none; display: grid; grid-template: repeat(2, var(--w)) / repeat(3, var(--w)); place-content: center; gap: calc(var(--gap-y, 11) * var(--d)) calc(var(--gap-x, 9) * var(--d)); height: calc(var(--high, 120) * var(--d)); margin: auto -6px calc(var(--down, 0) * -1 * var(--d)); }
+  .on-machine .relic-slot { min-height: 0; padding: 0; }
   .on-machine .relic-slot > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* 이름은 읽어 주기만 한다 */
   .on-machine .menu-button > span { display: inline-block; }
   .on-machine .moves-head .link { display: grid; place-items: center; min-height: 40px; padding: 0 12px; }

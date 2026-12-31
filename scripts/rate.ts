@@ -12,16 +12,7 @@ let seed = 1;
 const rng = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
 const pick = <T>(xs: T[]) => xs[Math.floor(rng() * xs.length)];
 
-/** 편만 맞으면 어떻게 둬도 결과가 같고 수가 너무 많아 다 읽을 수 없는 계열: 끝까지 걸리는 수 */
-const fixedLength = (b: Board): number | null => {
-  if (b.family === 'polygon') return (b.params as { n: number }).n - 3;
-  if (b.family === 'brussels') return 5 * (b.params as { crosses: number }).crosses - 2;
-  return null;
-};
-
 function winRate(b: Board): number {
-  const total = fixedLength(b);
-  if (total !== null) return DEPTHS.reduce((sum, d) => sum + (d >= total ? 1 : 0.5), 0) / DEPTHS.length;
   const p = b.params as { n?: number; maxTake?: number };
   // 아주 많은 돌은 같은 비율로 줄여서 잰다
   const params = p.n! > 256 ? { ...p, n: p.n! / 1000, maxTake: p.maxTake! / 1000 } : b.params;

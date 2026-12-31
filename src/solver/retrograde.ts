@@ -18,7 +18,7 @@ export function solve(family: AnyFamily, start: unknown): Solution {
   // 큰 초콜릿은 조각 크기 묶음만 해도 국면이 너무 많다. 결과는 남은 쪼개기 횟수의 홀짝으로 정해진다.
   if (family === chocobreak) {
     const p = (start as ChocoBreakState).p;
-    if (p.rows * p.cols > 48) return solveChocoBreak(start as ChocoBreakState);
+    if (p.rows * p.cols > 24) return solveChocoBreak(start as ChocoBreakState);
   }
   // 브뤼셀 새싹은 선을 어디로 긋느냐에 따라 국면이 끝없이 많다. 결과는 남은 수의 홀짝으로 정해진다.
   if (family === brussels) return solveBrussels(start as BrusselsState);

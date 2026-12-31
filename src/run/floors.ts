@@ -2,11 +2,11 @@
 // 한 세트에 같은 게임이 겹치지 않는다. 이기는 쪽은 솔버로 계산해 선공과 후공이 반반 나오게 한다.
 //
 // 작은 판에서 알아 가게 한다: 런마다 정한 수의 게임만 쓰고, 1층과 2층 세트에서 모두 쉬운 판으로 한 번씩 처음 나온다.
-// 그 뒤로는 나온 게임만, 위층에서 나온 것보다 어려운 판으로 나온다.
+// 그 뒤로는 나온 게임만, 위층에서 나온 것보다 어려운 판으로 나온다. 숨은 보너스는 이 규칙 밖에서 섞인다.
 import { getFamily } from '../families/registry';
 import { solve } from '../solver/retrograde';
-import { boards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
-import { RUN_KINDS, floorPlans } from './rules';
+import { boards, bonusBoards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
+import { BONUS_ODDS, RUN_KINDS, floorPlans } from './rules';
 
 export type { Board } from './boards';
 export interface Floor { sets: Board[][]; gate: Board }
@@ -60,8 +60,25 @@ function drawKinds(rng: Rng): Set<string> {
   return new Set(shuffled([...groups.values()], rng).slice(0, RUN_KINDS).map((kinds) => shuffled([...kinds], rng)[0]));
 }
 
+/** 숨은 보너스를 끼울 자리 '층/세트/차례'와 판. 서로 다른 층, 서로 다른 게임이고, 이기는 쪽도 반반 정한다 */
+function drawBonus(rng: Rng): Map<string, Board> {
+  let roll = rng(), count = 0;
+  while (count < BONUS_ODDS.length - 1 && roll >= BONUS_ODDS[count]) roll -= BONUS_ODDS[count++];
+  const out = new Map<string, Board>(), taken = new Set<string>();
+  for (const i of shuffled([...floorPlans.keys()].filter((i) => floorPlans[i].bonus), rng).slice(0, count)) {
+    const plan = floorPlans[i], winner = rng() < 0.5 ? 0 : 1;
+    // 판이 많은 게임이 자주 나오지 않게 게임부터 섞는다
+    const pool = shuffled([...new Set(bonusBoards.map((b) => b.family))].filter((f) => !taken.has(f)), rng)
+      .flatMap((f) => shuffled(bonusBoards.filter((b) => b.family === f), rng));
+    const board = pool.find((b) => winnerOf(b) === winner)!;
+    taken.add(board.family);
+    out.set(`${i}/${Math.floor(rng() * plan.setCount)}/${Math.floor(rng() * plan.set.length)}`, board);
+  }
+  return out;
+}
+
 /** 뽑은 게임들로 한 런을 채워 본다. 쉬운 판이나 어려운 판이 모자라 채우지 못하면 null */
-function tryFloors(rng: Rng): Floor[] | null {
+function tryFloors(bonus: ReadonlyMap<string, Board>, rng: Rng): Floor[] | null {
   const cast = drawKinds(rng), pool = boards.filter((b) => cast.has(kindOf(b)));
   const used = new Set<RatedBoard>(), times = new Map<string, number>();
   /** 위층까지 나온 게임마다 가장 어려웠던 난이도 */
@@ -83,12 +100,18 @@ function tryFloors(rng: Rng): Floor[] | null {
     const sets: Board[][] = [];
     for (let n = 0; n < plan.setCount; n++) {
       const set: RatedBoard[] = [];
-      for (const difficulty of [...plan.set].reverse()) {
-        const b = draw(difficulty, (x, kind) => x.difficulty <= gate.difficulty && (i < 2 ? fresh(kind) : harder(x, kind) && !set.some((y) => kindOf(y) === kind)));
+      for (let k = plan.set.length - 1; k >= 0; k--) {
+        if (bonus.has(`${i}/${n}/${k}`)) continue;
+        const b = draw(plan.set[k], (x, kind) => x.difficulty <= gate.difficulty && (i < 2 ? fresh(kind) : harder(x, kind) && !set.some((y) => kindOf(y) === kind)));
         if (!b) return null;
         set.push(b);
       }
-      sets.push(set.sort((a, b) => a.difficulty - b.difficulty).map(strip));
+      const rooms = set.sort((a, b) => a.difficulty - b.difficulty).map(strip);
+      for (let k = 0; k < plan.set.length; k++) {
+        const b = bonus.get(`${i}/${n}/${k}`);
+        if (b) rooms.splice(k, 0, b);
+      }
+      sets.push(rooms);
     }
     floors.push({ sets, gate: strip(gate) });
     seen = new Map(seen);
@@ -99,8 +122,9 @@ function tryFloors(rng: Rng): Floor[] | null {
 
 /** 한 런의 판을 모두 뽑는다. 뽑은 게임으로 채워지지 않으면 게임부터 다시 뽑는다 */
 export function drawFloors(rng: Rng = Math.random): Floor[] {
+  const bonus = drawBonus(rng);
   for (;;) {
-    const floors = tryFloors(rng);
+    const floors = tryFloors(bonus, rng);
     if (floors) return floors;
   }
 }

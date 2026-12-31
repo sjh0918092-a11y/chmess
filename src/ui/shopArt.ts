@@ -6,7 +6,9 @@ import { grain } from './contents/drawing';
 import { relicPhoto, stampPhoto } from './relicPhotos';
 import type { Grid } from './side/grid';
 import { paintDrum } from './side/drum';
-import { LIGHT, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter } from './side/paint';
+import { threshold } from './photoBoard';
+import { INK, LIGHT, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter } from './side/paint';
+import { sideGear } from './sideGear';
 import type { Sprite } from './sprite';
 
 export const NUMERALS = '20px "Kodus Pixel"', SIGN_FONT = '30px "Kodus Pixel"', SMALL_SIGN = '20px "Kodus Pixel"', NAME_FONTS = ['12px Galmuri11', '10px Galmuri9'] as const;
@@ -42,17 +44,17 @@ const ICONS: Record<RelicId, (p: Pen) => void> = {
   fuse(p) { p.fillRect(2, 14, 9, 12); p.fillRect(29, 14, 9, 12); p.fillRect(11, 15, 18, 1.8); p.fillRect(11, 23.2, 18, 1.8); line(p, 1.8, 11, 20, 16, 20, 19, 17.6, 22, 22.4, 25, 20, 29, 20); },
 };
 
-export interface ShopLayout { board: Box; barrel: Box; windows: Box[]; prices: Box[]; reroll: Box; sign: { x: number; y: number } }
+export interface ShopLayout { board: Box; barrel: Box; paper: Box; windows: Box[]; prices: Box[]; reroll: Box; sign: { x: number; y: number } }
 export type Face = { id: RelicId | null; name: string };
 
-/** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다 */
-export function faceMark({ id, name }: Face, width: number, height: number): Uint8Array {
+/** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다. room은 양옆의 톱니까지 넣은 창의 폭이고, 그림의 크기는 이것으로 정한다 */
+export function faceMark({ id, name }: Face, width: number, height: number, room = width): Uint8Array {
   const photo = relicPhoto(id); let left = 0, top = 0, icon = 0;
   const marks = pixels(width, height, (p) => {
     p.fillStyle = p.strokeStyle = '#000'; p.textAlign = 'left';
-    p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - 8; }) ?? NAME_FONTS[1];
+    p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - (room > width ? 4 : 8); }) ?? NAME_FONTS[1];
     const wide = p.measureText(name).width, gap = id ? 5 : 0;
-    icon = id ? Math.round(Math.min(height * .5, width * .56)) : 0; top = Math.round((height - icon - gap - 11) / 2); left = Math.round((width - icon) / 2);
+    icon = id ? Math.round(Math.min(height * .5, room * .56)) : 0; top = Math.round((height - icon - gap - 11) / 2); left = Math.round((width - icon) / 2);
     p.fillText(name, Math.round((width - wide) / 2), top + icon + gap + 10);
     if (!id || photo) return;
     p.translate(left, top); p.scale(icon / 40, icon / 40);
@@ -108,6 +110,11 @@ export function paintShop(grid: Grid, at: ShopLayout, m: Materials, sign: string
   for (const v of windows) {
     p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
   }
+  // 설명이 적히는 종이. 양옆과 아래를 두른 쇠 꽂이에 위에서 끼웠다
+  const s = at.paper, rail = { face: .5, gain: 1.5, depth: 2 };
+  p.paper({ x0: s.x0 + 1, y0: s.y0 - 3, x1: s.x1 - 1, y1: s.y1 + 2 }, { x0: s.x0 + 8, y0: s.y0 + 3, x1: s.x1 - 8, y1: s.y1 - 5 });
+  p.rust({ x0: s.x0 - 3, y0: s.y0 + 3, x1: s.x0 + 5, y1: s.y1 + 4 }, 71, rail); p.rust({ x0: s.x1 - 5, y0: s.y0 + 3, x1: s.x1 + 3, y1: s.y1 + 4 }, 72, rail);
+  p.rust({ x0: s.x0 - 3, y0: s.y1 - 4, x1: s.x1 + 3, y1: s.y1 + 4 }, 73, rail);
   return p;
 }
 
@@ -133,8 +140,31 @@ export function paintKey(p: Painter, b: Box, look: Look, seed: number, price: nu
   digits.forEach((on, i) => { if (on) p.set(x + i % 40 - x0, top + Math.floor(i / 40) - y0, kind, tone); });
 }
 /** 드럼 하나. value가 소수면 도는 중이다. 창의 오른쪽 위 안쪽에는 틀의 그늘이 진다 */
+/** 드럼 양옆에서 함께 도는 톱니바퀴의 두께(점) */
+export const gearWidth = (window: number) => (window < 80 ? 5 : 9);
+/** 드럼은 세 칸이 한 바퀴다. 한 칸에 이가 정수 개라 멎을 때마다 같은 자리에 온다 */
+const FACES = 3, STEP_TEETH = 7;
+/** 톱니는 드럼보다 지름이 작아 창틀의 위아래에 닿지 않는다. 그 바깥은 어두운 속이다 */
+const GEAR_SIZE = .8;
+/** 톱니는 드럼과 축이 같고 지름이 작으니, 반지름의 차이만큼 드럼 면보다 안쪽에 있다. 빛이 오른쪽 위에서 오므로 왼쪽 톱니에는 드럼이, 오른쪽 톱니에는 창틀이
+ *  그림자를 드리운다. 다른 부품처럼 물건에 닿은 곳이 가장 짙고, 깊은 자리일수록 멀리까지 간다. SLOPE는 한 점 깊이에 그림자가 옆과 아래로 가는 거리다 */
+const SLOPE = { x: .747 / .579, y: .336 / .579 } as const, SHADOW = .8;
+
+function paintGear(p: Painter, b: Box, value: number, seed: number) {
+  const w = b.x1 - b.x0, high = b.y1 - b.y0, gap = Math.round(high * (1 - GEAR_SIZE) / 2), tones = sideGear(w, high - gap * 2, STEP_TEETH * FACES, value * 2 * Math.PI / FACES, STEP_TEETH, seed);
+  const drum = high / 2, gear = drum - gap, cast = (far: number, reach: number) => 1 - SHADOW * Math.max(0, 1 - far / reach);
+  for (let y = b.y0; y < b.y1; y++) {
+    const up = y + .5 - b.y0 - drum, z = Math.sqrt(Math.max(0, gear * gear - up * up)), over = cast(y + .5 - b.y0, (drum - z) * SLOPE.y);
+    for (let x = b.x0; x < b.x1; x++) {
+      const v = (tones[(y - b.y0 - gap) * w + x - b.x0] ?? 0) * over * cast(b.x1 - x - .5, (drum - z) * SLOPE.x);
+      p.set(x, y, v > threshold(x & 3, y & 3) ? STEEL : INK, Math.max(.01, v));
+    }
+  }
+}
 export function paintReel(p: Painter, b: Box, value: number, mark: (n: number) => Uint8Array) {
-  paintDrum(p, b, value, mark, true);
+  const GEAR = gearWidth(b.x1 - b.x0);
+  paintDrum(p, { ...b, x0: b.x0 + GEAR, x1: b.x1 - GEAR }, value, mark, true);
+  for (const x0 of [b.x0, b.x1 - GEAR]) paintGear(p, { ...b, x0, x1: x0 + GEAR }, value, 420 + (x0 & 7));
   for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.shade(x, b.y0 + k, .25 + k * .22);
   for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 3; k++) p.shade(b.x1 - 1 - k, y, .25 + k * .22);
 }

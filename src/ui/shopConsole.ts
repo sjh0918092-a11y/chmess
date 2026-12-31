@@ -7,7 +7,7 @@ import { SHOP_STOCK } from '../run/rules';
 import { run } from '../run/run';
 import { MENU_DIM, createConsole, type Console } from './console/console';
 import { h } from './dom';
-import { NAME_FONTS, NUMERALS, SIGN_FONT, faceMark, paintKey, paintReel, paintShop, type Face, type ShopLayout } from './shopArt';
+import { gearWidth, NAME_FONTS, NUMERALS, SIGN_FONT, faceMark, paintKey, paintReel, paintShop, type Face, type ShopLayout } from './shopArt';
 import { NOTCH_MS, notchAt } from './side/counter';
 import { dotGrid } from './side/grid';
 import { RIM } from './side/plate';
@@ -37,8 +37,9 @@ export function createShopBoard(changed: () => void, wait: () => number) {
     } }),
   }));
   const barrel = h('div', { class: 'shop-barrel' }, ...slots.map((s) => s.window)), sign = h('div', { class: 'shop-sign', role: 'heading', 'aria-label': runUi.shop });
+  const paper = h('div', { class: 'shop-paper' });
   const keys = [...slots.map((s) => s.button), reroll];
-  const el = h('div', { class: 'shop-board' }, canvas, sign, reroll, barrel, h('div', { class: 'shop-prices' }, ...slots.map((s) => s.button)), h('div', { class: 'shop-effects' }, ...slots.map((s) => s.effect)));
+  const el = h('div', { class: 'shop-board' }, canvas, sign, reroll, barrel, paper, h('div', { class: 'shop-prices' }, ...slots.map((s) => s.button)), h('div', { class: 'shop-effects' }, ...slots.map((s) => s.effect)));
   type Reel = { strip: Face[]; at: number; ms: number };
   const reels: (Reel | null)[] = slots.map(() => null), marks = new Map<string, Uint8Array>();
   let m: Materials | null = null, frame = 0, timer = 0, disposed = false, hidden = false, pressed: Element | null = null, base: { key: string; p: Painter; at: ShopLayout; dots: Uint8Array; tones: Uint8Array } | null = null;
@@ -81,7 +82,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
     if (disposed || !m || !el.getClientRects().length) return;
     const grid = dotGrid(), sheet = grid.box(el.parentElement!.querySelector('.sheet-area')!), board = { x0: sheet.x0 - RIM.x, y0: sheet.y0 - RIM.top, x1: sheet.x1 + RIM.x, y1: sheet.y1 + RIM.bottom }, key = JSON.stringify([board, grid.width, grid.height, grid.device]);
     if (base?.key !== key) {
-      const plate = grid.box(sign), at: ShopLayout = { board, barrel: grid.box(barrel), windows: slots.map((s) => grid.box(s.window)), prices: slots.map((s) => grid.box(s.button)), reroll: grid.box(reroll), sign: { x: Math.round((plate.x0 + plate.x1) / 2), y: Math.round((plate.y0 + plate.y1) / 2) } };
+      const plate = grid.box(sign), at: ShopLayout = { board, barrel: grid.box(barrel), paper: grid.box(paper), windows: slots.map((s) => grid.box(s.window)), prices: slots.map((s) => grid.box(s.button)), reroll: grid.box(reroll), sign: { x: Math.round((plate.x0 + plate.x1) / 2), y: Math.round((plate.y0 + plate.y1) / 2) } };
       const p = paintShop(grid, at, m, runUi.shopBoard);
       base = { key, p, at, dots: p.dots.slice(), tones: p.tones.slice() }; marks.clear();
       const r = el.getBoundingClientRect();
@@ -94,7 +95,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
       if (reels[i] && now - reels[i]!.at >= reels[i]!.ms) { reels[i] = null; ended = true; }
       const reel = reels[i], w = b.x1 - b.x0, high = b.y1 - b.y0, strip = reel?.strip ?? [hidden ? BLANK : faceOf(stock[i])];
       if (reel) rolling = true; else shown[i] = strip[0];
-      const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w, high)); return made; };
+      const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w - gearWidth(w) * 2, high, w)); return made; };
       // 위에서 아래로 돈다: 다음 칸은 위에 있다
       paintReel(p, b, reel ? -(reel.ms === STEP_MS ? soldAt((now - reel.at) / STEP_MS) : notchAt(now - reel.at)) : 0, (n) => mark(strip[-n] ?? (n > 0 ? BLANK : strip[strip.length - 1])));
     });

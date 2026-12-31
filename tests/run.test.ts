@@ -4,7 +4,8 @@ import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
 import { boards, bonusBoards, groupOf, kindOf } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
-import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
+import { relicOf, type RelicId } from '../src/run/relics';
+import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -131,13 +132,13 @@ test('런: 영혼은 10에서 시작해 지면 3을 잃고, 네 번 지면 새 �
   assert.equal(run.soul(), 10);
   const board = run.board({ set: 0, room: 0 });
   for (const left of [7, 4, 1]) {
-    assert.equal(run.failEnds(), false);
-    assert.equal(run.fail(), RUN_FAIL_COST);
+    assert.equal(run.failEnds('gate'), false);
+    assert.equal(run.fail('gate'), RUN_FAIL_COST);
     assert.equal(run.soul(), left);
   }
   assert.equal(run.board({ set: 0, room: 0 }), board);
-  assert.equal(run.failEnds(), true);
-  assert.equal(run.fail(), 1);
+  assert.equal(run.failEnds('gate'), true);
+  assert.equal(run.fail('gate'), 1);
   assert.equal(run.active(), false);
   assert.deepEqual([run.current().floor, run.soul()], [0, RUN_SOUL_START]);
 });
@@ -146,9 +147,9 @@ test('런: 세트든 관문이든 이기면 같은 보상을 받고 10을 넘지
   run.reset(); run.current();
   assert.equal(run.win({ set: 0, room: 0 }), 0);
   assert.equal(run.soul(), RUN_SOUL_MAX);
-  while (run.canSpar()) run.paySpar();
+  while (run.canSpar('gate')) run.paySpar('gate');
   assert.equal(run.soul(), 1);
-  assert.equal(run.paySpar(), false);
+  assert.equal(run.paySpar('gate'), false);
   for (const at of [{ set: 0, room: 1 }, { set: 0, room: 2 }, 'gate', { set: 1, room: 0 }] as Place[]) assert.equal(run.win(at), RUN_WIN_REWARD);
   assert.equal(run.soul(), 1 + 4 * RUN_WIN_REWARD);
 });
@@ -177,4 +178,63 @@ test('런의 깊이: 가장 많이 나아간 세트를 따라 판마다 고르�
     if (run.active()) seen.push(run.depth());
   }
   assert.deepEqual(seen.map((d) => Math.round(d * 15)), Array.from({ length: 16 }, (_, i) => i));
+});
+
+/** 유물을 지닌 새 런 */
+const withRelics = (...ids: RelicId[]) => { run.reset(); const r = run.current(); r.items = ids.map((id) => ({ id, left: relicOf(id).uses })); return r; };
+const first: Place = { set: 0, room: 0 }, second: Place = { set: 0, room: 1 };
+
+test('가게: 부품 둘과 유물 하나를 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 다섯 칸까지만 판다', () => {
+  const r = withRelics();
+  assert.deepEqual(r.shop.stock.map((id) => relicOf(id!).kind), ['part', 'part', 'rare']);
+  assert.notEqual(r.shop.stock[0], r.shop.stock[1]);
+  const id = r.shop.stock[2]!;
+  assert.equal(run.buy(2), true);
+  assert.equal(run.soul(), RUN_SOUL_START - relicOf(id).price);
+  assert.equal(run.cannotBuy(2), 'sold');
+  r.soul = 1; assert.equal(run.cannotBuy(0), 'poor'); assert.equal(run.buy(0), false);
+  r.soul = 2; assert.equal(run.buy(0), true); assert.equal(run.soul(), 1);
+  r.soul = 9; r.items = Array.from({ length: RUN_SLOTS }, () => ({ id: 'fuse' as const, left: 1 }));
+  assert.equal(run.cannotBuy(1), 'full');
+});
+
+test('가게: 리롤은 할 때마다 비싸지고 다음 층에서 돌아오며, 지닌 유물은 나오지 않는다', () => {
+  const r = withRelics('spareTank', 'redBulb');
+  for (const cost of [1, 2, 3]) { const before = run.soul(), shown = r.shop.stock[2]; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); assert.notEqual(r.shop.stock[2], shown); assert.ok(!['spareTank', 'redBulb'].includes(r.shop.stock[2]!)); }
+  assert.equal(run.canReroll(), false);
+  winSet(0); run.win('gate');
+  assert.equal(run.rerollCost(), 1);
+  withRelics('idleLever'); assert.equal(run.rerollCost(), 0); run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.rerollCost(), 1);
+});
+
+test('유물: 되팔면 절반을 받고, 부품은 버리기만 하며, 탱크를 팔면 넘친 영혼은 사라진다', () => {
+  const r = withRelics('looseScrew', 'fuse', 'spareTank');
+  r.soul = 4; run.drop(0); assert.equal(run.soul(), 6); run.drop(0); assert.equal(run.soul(), 6);
+  r.soul = 13; run.drop(0); assert.equal(run.soul(), RUN_SOUL_MAX); assert.equal(run.items().length, 0);
+});
+
+test('유물: 연습을 공짜로 하는 것은 톱니, 나사, 전표 차례로 쓴다', () => {
+  withRelics('practiceSlip', 'idleGear', 'looseScrew');
+  run.paySpar(first); run.wonSpar(first); run.paySpar(first); assert.equal(run.items()[0].left, 2);
+  run.paySpar(first); assert.equal(run.items()[0].left, 1);
+  run.paySpar(second); assert.equal(run.items()[0].left, 1); // 판마다 첫 연습
+  run.paySpar(first); assert.equal(run.items().length, 2);
+  assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.sparCost(first), 1);
+  run.paySpar(first); assert.equal(run.soul(), RUN_SOUL_START - 1);
+  const r = withRelics('idleGear'); r.soul = 1; assert.equal(run.canSpar(first), true); run.paySpar(first); assert.equal(run.canSpar(first), false);
+});
+
+test('유물: 안전핀은 연습하지 않은 판에서 한 번, 퓨즈는 그다음에 영혼을 지킨다', () => {
+  const r = withRelics('fuse', 'safetyPin');
+  r.soul = 1; assert.equal(run.failEnds(first), false); assert.equal(run.fail(first), 0); assert.equal(run.items().length, 2);
+  r.soul = 8; assert.equal(run.fail(first), 1); assert.equal(run.items().length, 1);
+  assert.equal(run.fail(first), RUN_FAIL_COST);
+  run.paySpar(second); assert.equal(run.fail(second), RUN_FAIL_COST);
+});
+
+test('유물: 빨간 전구, 보조 탱크, 깔때기', () => {
+  let r = withRelics('redBulb'); r.soul = 3; assert.equal(run.win(first), RUN_WIN_REWARD * 2); assert.equal(run.win(second), RUN_WIN_REWARD);
+  r = withRelics('spareTank'); r.soul = 12; assert.equal(run.win(first), 1); assert.equal(run.soul(), 13);
+  r = withRelics('funnel'); r.soul = 9; assert.equal(run.win(first), 1); assert.equal(run.spill(), 1);
+  r.shop.stock[0] = 'fuse'; r.soul = 1; assert.equal(run.buy(0), true); assert.equal(run.soul(), 1); assert.equal(run.spill(), 0);
 });

@@ -1033,6 +1033,20 @@ body:has(.wake) {
 .floor-screen .level-row .num { color: inherit; font-size: 20px; line-height: 1.2; }
 .level-screen :is(.level-title, .level-head) h1.number-only, h2.number-only { font-size: 40px; line-height: 1.2; }
 
+/* ---------- 층 화면의 가게(임시) ---------- */
+.floor-shop { margin-top: 32px; }
+.floor-shop h2 { display: flex; justify-content: space-between; align-items: baseline; }
+.floor-shop h2 .link { min-height: 0; }
+.relic-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; min-height: 58px; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+.relic-row .name .fine { margin-left: 12px; }
+.relic-row.blank { min-height: 40px; color: var(--faint); }
+.relic-row .btn { min-width: 116px; min-height: 40px; padding: 0 12px; }
+@media (min-width: 1000px) {
+  .screen.page.floor-screen { width: 100%; max-width: 1120px; }
+  .floor-columns { display: grid; grid-template-columns: 2fr 3fr; gap: 56px; align-items: start; }
+  .floor-shop { margin-top: 0; }
+}
+
 /* ---------- 새 게임의 임시 화면(views/draftView.ts) ---------- */
 .draft-view { width: 100%; user-select: none; }
 .draft-board { display: block; width: 100%; }

@@ -670,7 +670,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
   function startButton(side: Player, enabled: boolean): HTMLElement {
-    const cost = session.freeSpar ? null : soulBadge(1, { label: ui.sparCost });
+    const cost = session.freeSpar ? null : soulBadge(session.sparCost(), { label: ui.sparCost(session.sparCost()) });
     cost?.classList.add('btn-cost');
     return h('button', { class: 'btn', type: 'button', disabled: !enabled, onclick: () => startSpar(side) }, ui.sparStart(sideWord(side)), cost);
   }
@@ -834,7 +834,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function askSparSide(cancel?: () => void) {
     askSide({
       label: ui.modeSpar, name: ui.sparStart, cancel,
-      cost: session.freeSpar ? undefined : { value: 1, label: ui.sparCost, short: session.canSpar() ? null : session.noSoulToSpar },
+      cost: session.freeSpar ? undefined : { value: session.sparCost(), label: ui.sparCost(session.sparCost()), short: session.canSpar() ? null : session.noSoulToSpar },
       pick: (side, leave) => { swapTape(() => startSpar(side)); leave(); },
     });
   }
@@ -842,7 +842,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function startSpar(side: Player) {
     if (!session.paySpar()) { renderSparPicker(); return; }
     // 끝나면 다시 그려서 '연구로 가져가기'를 띄운다
-    spar = newMatch(side, () => { if (match === spar) renderMatch(false); });
+    spar = newMatch(side, (o) => {
+      if ('winner' in o && o.winner === side) session.wonSpar?.();
+      if (match === spar) renderMatch(false);
+    });
     match = spar;
     renderMatch(false);
     maybeAi();

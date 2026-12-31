@@ -8,6 +8,17 @@ export const RUN_FAIL_COST = 3;
 /** 세트든 관문이든, 어느 층이든 같다 */
 export const RUN_WIN_REWARD = 2;
 
+// ---------- 가게와 유물 ----------
+/** 비싼 유물과 싼 부품을 합쳐 지닐 수 있는 수 */
+export const RUN_SLOTS = 5;
+/** 가게에 놓는 싼 부품의 수. 비싼 유물은 하나다 */
+export const SHOP_PARTS = 2;
+/** 층마다 첫 리롤의 값. 할 때마다 1씩 오르고 다음 층에서 돌아온다 */
+export const REROLL_COST = 1;
+export const TANK_SOUL = 3;
+export const RED_BULB_SOUL = 3;
+export const FUSE_COST = 1;
+
 /** 한 런에 나오는 게임의 종류. 1층의 판과 2층 세트의 판을 더한 수와 같아야 한다 */
 export const RUN_KINDS = 10;
 

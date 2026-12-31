@@ -30,6 +30,10 @@ export interface Session {
   noSoulToSpar: string;
   /** 연습 대국에 영혼을 내지 않는다(시험 장) */
   freeSpar?: boolean;
+  /** 지금 연습 한 판의 값. 유물이 있으면 0일 수 있다 */
+  sparCost(): number;
+  /** 연습에서 이겼을 때 */
+  wonSpar?(): void;
   soul(): number;
   /** 문제집의 진리. 런에서는 이번 런에서 이긴 판의 수에 하나를 더한 것이다(거울에는 눈이 적어도 하나 있다) */
   truth(): number;
@@ -51,6 +55,7 @@ export function bookSession(lv: LevelDef): Session {
     noSoulToSpar: ui.noSoulToSpar,
     soul: () => progress.soul(),
     truth,
+    sparCost: () => 1,
     canSpar: () => progress.canSpar(),
     paySpar: () => progress.paySpar(),
     failEnds: () => progress.failEndsGame(lv.id),
@@ -97,10 +102,12 @@ export function runLevel(at: Place): { level: LevelDef; session: Session } | nul
       noSoulToSpar: runUi.lastSoul,
       soul: () => run.soul(),
       truth: () => 1 + run.wins(),
-      canSpar: () => run.canSpar(),
-      paySpar: () => run.paySpar(),
-      failEnds: () => run.failEnds(),
-      fail: () => run.fail(),
+      sparCost: () => run.sparCost(at),
+      wonSpar: () => run.wonSpar(at),
+      canSpar: () => run.canSpar(at),
+      paySpar: () => run.paySpar(at),
+      failEnds: () => run.failEnds(at),
+      fail: () => run.fail(at),
       win: () => run.win(at),
     },
   };

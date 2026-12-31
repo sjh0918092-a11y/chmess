@@ -10,13 +10,23 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, type PopupPhase } from './popupSound';
+import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, sendRoom, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
-// 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
-const CLICK_GAIN = 10 ** (-16 / 20);
+// 음색을 다듬은 뒤에도 체감 음량이 예전 클릭음과 같게 맞춘다.
+const CLICK_GAIN = 10 ** (-10 / 20);
+// 클릭음은 팝업·회전음보다 고음이 훨씬 세서 튄다. 고음을 누르고 몸통을 조금 채운 뒤, 같은 공간의 잔향을 얇게 섞는다.
+const CLICK_ROOM_SEND = .5;
+function clickTone(ctx: BaseAudioContext, input: AudioNode): AudioNode {
+  const filter = (type: BiquadFilterType, hz: number, db: number, q = 1) => {
+    const node = ctx.createBiquadFilter();
+    node.type = type; node.frequency.value = hz; node.gain.value = db; node.Q.value = q;
+    return node;
+  };
+  return input.connect(filter('peaking', 320, 3, .8)).connect(filter('peaking', 3600, -5, .8)).connect(filter('highshelf', 3000, -9));
+}
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
 const FLIP_GAIN = 10 ** (-11 / 20);
 // 회전음의 첫 타격(0.36초)과 마지막 타격(0.98초)만 낮춰 둘을 같은 크기로 맞춘다. 녹음 파일은 그대로 둔다. [초, 배율]
@@ -57,9 +67,9 @@ export const sfx = {
       const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
       const shape = name === 'flip' ? ctx.createGain() : null;
-      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
+      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : name === 'click' ? clickTone(ctx, s) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
       else s.connect(audioOutput(ctx, 'effects'));
-      const roomSend = name === 'popup' && gain ? sendPopupReverb(ctx, gain) : null;
+      const roomSend = gain && name === 'popup' ? sendPopupReverb(ctx, gain) : gain && name === 'click' ? sendRoom(ctx, gain, CLICK_ROOM_SEND) : null;
       if (name === 'flip' && gain) {
         gain.connect(flipReverb(ctx));
         if (flipVoice) {
@@ -91,6 +101,6 @@ export const sfx = {
     }, true);
     // 첫 클릭부터 늦지 않게 미리 디코딩
     const ctx = audioContext();
-    if (ctx) void loadBuffer(ctx, SOUNDS.click);
+    if (ctx) { void loadBuffer(ctx, SOUNDS.click); flipReverb(ctx); }
   },
 };

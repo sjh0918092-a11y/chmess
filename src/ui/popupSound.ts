@@ -18,8 +18,13 @@ const strikes = new WeakMap<AudioBuffer, AudioBuffer>();
 
 /** 직접음 경로는 유지하고, 열림·닫힘에 같은 공간 잔향을 보낸다. */
 export function sendPopupReverb(ctx: BaseAudioContext, input: AudioNode): GainNode {
+  return sendRoom(ctx, input, POPUP_ROOM_SEND);
+}
+
+/** 공유 공간 버스로 amount만큼 보낸다. */
+export function sendRoom(ctx: BaseAudioContext, input: AudioNode, amount: number): GainNode {
   const send = ctx.createGain();
-  send.gain.value = POPUP_ROOM_SEND;
+  send.gain.value = amount;
   input.connect(send).connect(flipReverb(ctx));
   return send;
 }

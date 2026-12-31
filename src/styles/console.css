@@ -35,5 +35,5 @@
   .console .shop-keys button { width: calc(76 * var(--dot, 2px)); height: calc(24 * var(--dot, 2px)); }
   .shop-keys .shop-foot { padding: 0; display: flex; justify-content: space-between; }
   .shop-keys .shop-foot button:first-child { width: calc(110 * var(--dot, 2px)) !important; }
-  .shop-keys .goods-effect { color: var(--tone-ash); }
+  .shop-keys .goods-effect { color: var(--tone-ash); white-space: pre-line; }
 }

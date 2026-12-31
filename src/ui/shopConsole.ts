@@ -1,5 +1,5 @@
 // 런의 판 화면에서 여는 가게와, 지닌 유물을 눌렀을 때의 팝업. 메뉴와 같은 쇠 콘솔이다.
-import { relicTexts } from '../content/ko/relics';
+import { effectText, relicTexts } from '../content/ko/relics';
 import { runUi } from '../content/ko/run';
 import { ui } from '../content/ko/ui';
 import { relicOf, resale, type RelicId } from '../run/relics';
@@ -67,7 +67,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
   function draw() {
     const { stock } = run.current().shop, still = !busy();
     slots.forEach(({ button, effect }, slot) => {
-      const id = stock[slot], no = run.cannotBuy(slot), stopped = !hidden && (!reels[slot] || reels[slot].ms === STEP_MS), { name, effect: text } = id ? relicTexts[id] : { name: runUi.sold, effect: '' };
+      const id = stock[slot], no = run.cannotBuy(slot), stopped = !hidden && (!reels[slot] || reels[slot].ms === STEP_MS), name = id ? relicTexts[id].name : runUi.sold, text = id ? effectText(id) : '';
       effect.textContent = stopped ? text : ''; button.disabled = !still || !!no;
       button.dataset.price = stopped && id ? String(relicOf(id).price) : '';
       button.setAttribute('aria-label', !stopped || !id ? runUi.sold : `${name}. ${text} ${no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price)}`);
@@ -131,7 +131,7 @@ export function createRelicSlots(count: number, canOpen: () => boolean, changed:
   const slots = Array.from({ length: count }, (_, i) => h('button', { class: 'link relic-slot', type: 'button', 'data-popup-sound': true, onclick: () => {
     if (!canOpen()) return;
     const { id } = run.items()[i]; chosen = i;
-    text.name.textContent = relicTexts[id].name; text.effect.textContent = relicTexts[id].effect;
+    text.name.textContent = relicTexts[id].name; text.effect.textContent = effectText(id);
     drop.textContent = relicOf(id).kind === 'rare' ? runUi.sell(resale(id)) : runUi.discard;
     box.open();
   } }, h('span', {})));

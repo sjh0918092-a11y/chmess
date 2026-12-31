@@ -3,7 +3,7 @@ import { effectText, relicTexts } from '../content/ko/relics';
 import { runUi } from '../content/ko/run';
 import { ui } from '../content/ko/ui';
 import { relicOf, resale, type RelicId } from '../run/relics';
-import { SHOP_PARTS } from '../run/rules';
+import { SHOP_STOCK } from '../run/rules';
 import { run } from '../run/run';
 import { MENU_DIM, createConsole, type Console } from './console/console';
 import { h } from './dom';
@@ -26,7 +26,7 @@ const reelAt = (t: number) => { const k = Math.min(1, Math.max(0, t)), over = 1.
 export function createShopBoard(changed: () => void, wait: () => number) {
   const canvas = h('canvas', { class: 'shop-art', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const reroll = h('button', { class: 'shop-key shop-reroll', type: 'button', onclick: () => { if (busy() || !run.reroll()) return; spin(performance.now()); draw(); changed(); } });
-  const slots = Array.from({ length: SHOP_PARTS + 1 }, (_, slot) => ({
+  const slots = Array.from({ length: SHOP_STOCK }, (_, slot) => ({
     window: h('div', { class: 'shop-window' }), effect: h('p', { class: 'shop-effect' }),
     button: h('button', { class: 'shop-key', type: 'button', onclick: () => {
       if (busy()) return;

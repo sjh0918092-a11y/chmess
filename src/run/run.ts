@@ -3,7 +3,7 @@
 import { boardKey, type Board } from './boards';
 import { drawFloors, type Floor } from './floors';
 import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_PARTS, TANK_SOUL } from './rules';
+import { FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, TANK_SOUL } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -34,7 +34,7 @@ export interface Run {
 
 export { boardKey };
 
-const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_PARTS, items.map((i) => i.id), before?.stock), rerolls: 0, freeUsed: false });
+const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_STOCK, items.map((i) => i.id), before?.stock), rerolls: 0, freeUsed: false });
 
 const start = (): Run => {
   const floors = drawFloors();

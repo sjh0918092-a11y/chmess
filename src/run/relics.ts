@@ -25,7 +25,7 @@ export const relicIds = Object.keys(relics) as RelicId[];
 export const resale = (id: RelicId) => (relicOf(id).kind === 'rare' ? Math.floor(relicOf(id).price / 2) : 0);
 
 export interface Shop {
-  /** 진열한 것. 팔린 자리는 null이다. 앞의 것들이 싼 부품이고 마지막이 비싼 유물이다 */
+  /** 진열한 것. 팔린 자리는 null이다 */
   stock: (RelicId | null)[];
   /** 이 층에서 값을 내고 리롤한 횟수 */
   rerolls: number;
@@ -35,12 +35,12 @@ export interface Shop {
   seen?: boolean;
 }
 
-/** 싼 부품 parts개와 비싼 유물 하나를 뽑는다. 지닌 유물은 빼고, 방금 진열했던 유물은 다른 것이 있으면 피한다 */
-export function drawStock(parts: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random): (RelicId | null)[] {
-  const pick = (from: RelicId[]) => from[Math.floor(random() * from.length)] ?? null;
-  const cheap = relicIds.filter((id) => relicOf(id).kind === 'part'), rare = relicIds.filter((id) => relicOf(id).kind === 'rare' && !owned.includes(id));
-  const stock: (RelicId | null)[] = [];
-  for (let i = 0; i < parts; i++) stock.push(pick(cheap.filter((id) => !stock.includes(id))));
-  const fresh = rare.filter((id) => !before.includes(id));
-  return [...stock, pick(fresh.length ? fresh : rare)];
+/** 싼 부품과 비싼 유물을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 유물은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다 */
+export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random): (RelicId | null)[] {
+  const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => relicOf(id).kind === 'part' || !owned.includes(id));
+  for (let i = 0; i < count; i++) {
+    const left = pool.filter((id) => !stock.includes(id)), fresh = left.filter((id) => !before.includes(id)), from = fresh.length ? fresh : left;
+    stock.push(from[Math.floor(random() * from.length)] ?? null);
+  }
+  return stock;
 }

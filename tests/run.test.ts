@@ -4,7 +4,7 @@ import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
 import { boards, bonusBoards, groupOf, kindOf } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
-import { relicOf, type RelicId } from '../src/run/relics';
+import { relicIds, drawStock, relicOf, type RelicId } from '../src/run/relics';
 import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
@@ -184,10 +184,10 @@ test('런의 깊이: 가장 많이 나아간 세트를 따라 판마다 고르�
 const withRelics = (...ids: RelicId[]) => { run.reset(); const r = run.current(); r.items = ids.map((id) => ({ id, left: relicOf(id).uses })); return r; };
 const first: Place = { set: 0, room: 0 }, second: Place = { set: 0, room: 1 };
 
-test('가게: 부품 둘과 유물 하나를 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 다섯 칸까지만 판다', () => {
+test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 다섯 칸까지만 판다', () => {
   const r = withRelics();
-  assert.deepEqual(r.shop.stock.map((id) => relicOf(id!).kind), ['part', 'part', 'rare']);
-  assert.notEqual(r.shop.stock[0], r.shop.stock[1]);
+  assert.equal(new Set(r.shop.stock.filter(Boolean)).size, 3);
+  r.shop.stock = ['fuse', 'practiceSlip', 'looseScrew'];
   const id = r.shop.stock[2]!;
   assert.equal(run.buy(2), true);
   assert.equal(run.soul(), RUN_SOUL_START - relicOf(id).price);
@@ -200,7 +200,7 @@ test('가게: 부품 둘과 유물 하나를 놓고, 값을 받고, 마지막 �
 
 test('가게: 리롤은 할 때마다 비싸지고 다음 층에서 돌아오며, 지닌 유물은 나오지 않는다', () => {
   const r = withRelics('spareTank', 'redBulb');
-  for (const cost of [1, 2, 3]) { const before = run.soul(), shown = r.shop.stock[2]; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); assert.notEqual(r.shop.stock[2], shown); assert.ok(!['spareTank', 'redBulb'].includes(r.shop.stock[2]!)); }
+  for (const cost of [1, 2, 3]) { const before = run.soul(), shown = r.shop.stock; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); for (const id of r.shop.stock) assert.ok(id && !shown.includes(id) && id !== 'spareTank' && id !== 'redBulb'); }
   assert.equal(run.canReroll(), false);
   winSet(0); run.win('gate');
   assert.equal(run.rerollCost(), 1);
@@ -254,4 +254,13 @@ test('유물: 저항은 질 때 영혼을 1 덜 잃게 하고, 퓨즈와 겹쳐�
   r.soul = 3; assert.equal(run.failEnds(first), false); r.soul = 2; assert.equal(run.failEnds(first), true);
   r = withRelics('resistor', 'fuse'); assert.equal(run.fail(first), 1); assert.equal(run.items().length, 1);
   withRelics('resistor', 'safetyPin'); assert.equal(run.fail(first), 0);
+});
+
+test('가게: 싼 부품과 비싼 유물을 가리지 않고, 어느 자리에든 고르게 나온다', () => {
+  const seen = [0, 1, 2].map(() => new Map<RelicId, number>()), times = 6000;
+  for (let i = 0; i < times; i++) { const stock = drawStock(3, []); assert.equal(new Set(stock).size, 3); stock.forEach((id, slot) => seen[slot].set(id!, (seen[slot].get(id!) ?? 0) + 1)); }
+  for (const slot of seen) for (const id of relicIds) assert.ok(Math.abs((slot.get(id) ?? 0) / times - 1 / relicIds.length) < .025, id);
+  // 비싼 유물을 다섯 칸 가득 지녀도 셋이 나온다
+  const owned = relicIds.filter((id) => relicOf(id).kind === 'rare').slice(0, RUN_SLOTS), stock = drawStock(3, owned, drawStock(3, owned));
+  assert.ok(stock.every((id) => id && !owned.includes(id)));
 });

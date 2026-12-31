@@ -101,6 +101,20 @@ export async function prepareBoard(node: HTMLElement, area: SnapshotArea, pixel:
   return { html: canvas };
 }
 
+/** 줄이 바뀐 글은 화면에서 끊긴 자리마다 나눈다 */
+function linesOf(node: Text, whole: string, rect: DOMRect): { text: string; rect: DOMRect }[] {
+  const range = document.createRange(), raw = node.data, lines: { from: number; to: number; rect: DOMRect }[] = [];
+  range.selectNodeContents(node);
+  if (range.getClientRects().length < 2) return [{ text: whole, rect }];
+  for (let i = 0; i < raw.length; i++) {
+    range.setStart(node, i); range.setEnd(node, i + 1);
+    const r = range.getBoundingClientRect(), last = lines[lines.length - 1];
+    if (!r.width) continue;
+    if (last && Math.abs(last.rect.top - r.top) < r.height / 2) last.to = i + 1; else lines.push({ from: i, to: i + 1, rect: r });
+  }
+  return lines.map(({ from, to, rect: at }) => ({ text: raw.slice(from, to).replace(/\s+/g, ' ').trimEnd(), rect: at }));
+}
+
 /** 준비된 장식 위에 현재 캔버스·SVG·글자만 합친다. PNG 인코딩이나 전체 CSS 복사는 하지 않는다. */
 export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel: number, plan: BoardPlan): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
@@ -147,7 +161,7 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
     const vector = parent instanceof SVGGraphicsElement, scale = vector ? parent.getScreenCTM()?.a ?? 1 : 1;
     range.selectNodeContents(text); const r = range.getBoundingClientRect();
     if (!r.width || !r.height) continue;
-    texts.push({ text: value, x: (r.left - area.left) / pixel, top: (r.top - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * scale / pixel}px ${style.fontFamily}`, color: vector ? style.fill : style.color, alpha: opacity(parent), halo: vector ? undefined : style.textShadow });
+    for (const line of vector ? [{ text: value, rect: r }] : linesOf(text as Text, value, r)) texts.push({ text: line.text, x: (line.rect.left - area.left) / pixel, top: (line.rect.top - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * scale / pixel}px ${style.fontFamily}`, color: vector ? style.fill : style.color, alpha: opacity(parent), halo: vector ? undefined : style.textShadow });
   }
   for (const input of node.querySelectorAll('input')) {
     if (!input.value || input.closest('.status')) continue;

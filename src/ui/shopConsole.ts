@@ -10,29 +10,27 @@ import { h } from './dom';
 
 const goods = () => { const name = h('p', { class: 'goods-name' }), effect = h('p', { class: 'goods-effect' }); return { el: h('div', { class: 'goods' }, name, effect), name, effect }; };
 
-/** changed는 영혼이나 유물이 바뀔 때마다 부른다 */
-export function createShopConsole(changed: () => void): Console {
-  const soul = h('p', { class: 'goods-name' }), reroll = h('button', { type: 'button', onclick: () => act(() => run.reroll()) });
-  const rows = Array.from({ length: SHOP_PARTS + 1 }, (_, slot) => ({ ...goods(), button: h('button', { type: 'button', onclick: () => act(() => run.buy(slot)) }) }));
-  const box: Console = createConsole({
-    from: 'top', label: runUi.shop, dim: MENU_DIM, onCancel: () => box.close(),
-    keys: h('div', { class: 'shop-keys' },
-      h('div', { class: 'shop-head' }, h('p', { class: 'goods-name' }, runUi.shop), soul),
-      ...rows.map((r) => h('div', { class: 'shop-row' }, r.el, r.button)),
-      h('div', { class: 'shop-foot' }, reroll, h('button', { type: 'button', onclick: () => box.close() }, ui.close))),
+/** 상점 탭의 판과, 기록지 위에 놓을 리롤 단추. changed는 영혼이나 유물이 바뀔 때마다 부른다 */
+export function createShopBoard(changed: () => void) {
+  const act = (does: () => unknown) => () => { does(); draw(); changed(); };
+  const reroll = h('button', { class: 'link', type: 'button', onclick: act(() => run.reroll()) }, h('span', {}));
+  const rows = Array.from({ length: SHOP_PARTS + 1 }, (_, slot) => {
+    const text = goods(), button = h('button', { class: 'btn', type: 'button', onclick: act(() => run.buy(slot)) });
+    return { ...text, button, row: h('div', { class: 'shop-row' }, text.el, button) };
   });
-  function act(does: () => unknown) { does(); draw(); changed(); }
+  const el = h('div', { class: 'shop-board' },
+    h('div', { class: 'shop-head' }, h('span', {}, runUi.shop)), ...rows.map((r) => r.row));
   function draw() {
-    soul.textContent = ui.soul(String(run.soul())) + (run.spill() ? ` + ${run.spill()}` : '');
     rows.forEach((r, slot) => {
       const id = run.current().shop.stock[slot], no = run.cannotBuy(slot);
-      r.name.textContent = id ? relicTexts[id].name : ''; r.effect.textContent = id ? relicTexts[id].effect : '';
-      r.button.disabled = !!no;
-      r.button.textContent = !id ? runUi.sold : no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price);
+      r.name.textContent = id ? relicTexts[id].name : runUi.sold; r.effect.textContent = id ? relicTexts[id].effect : '';
+      r.row.classList.toggle('sold', !id); r.button.hidden = !id; r.button.disabled = !!no;
+      if (id) r.button.textContent = no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price);
     });
-    reroll.textContent = `${runUi.reroll} ${runUi.price(run.rerollCost())}`; reroll.disabled = !run.canReroll();
+    reroll.firstElementChild!.textContent = `${runUi.reroll} ${runUi.price(run.rerollCost())}`; reroll.disabled = !run.canReroll();
   }
-  return { ...box, get isOpen() { return box.isOpen; }, open() { draw(); box.open(); } };
+  draw();
+  return { el, reroll, draw };
 }
 
 /** 왼쪽 아래의 유물 칸들. 누르면 그 유물의 효과와 되팔기가 나온다 */

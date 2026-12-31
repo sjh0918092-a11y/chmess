@@ -28,7 +28,7 @@ import { run } from '../../run/run';
 import { bookSession, type RunPlace, type Session } from '../../run/session';
 import { createQuit } from '../quitRun';
 import { RUN_SLOTS } from '../../run/rules';
-import { createRelicSlots, createShopConsole } from '../shopConsole';
+import { createRelicSlots, createShopBoard } from '../shopConsole';
 import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -84,7 +84,9 @@ function outcomeText(o: Outcome & { repetition?: boolean }): string {
   return o.repetition ? ui.repetitionDraw : ui.draw;
 }
 
-type Mode = 'solo' | 'spar';
+type Mode = 'solo' | 'spar' | 'shop';
+/** 탭의 차례 */
+const TAB_AT = { solo: 0, spar: 1, shop: 2 } as const;
 
 /** AI와 두는 한 판 (연습이든 증명이든) */
 interface Match {
@@ -196,10 +198,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
   // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 숫자창 옆에 가게가 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
-  const boughtOrSold = () => { relicSlots?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
-  const shop = session.run ? createShopConsole(boughtOrSold) : null;
+  const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
+  const shop = session.run ? createShopBoard(() => boughtOrSold()) : null;
   const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
-  const shopButton = shop ? h('button', { class: 'shop-button', type: 'button', 'data-popup-sound': true, onclick: () => { if (canOpenMenu()) { closeTreeMenu(); shop.open(); } } }, runUi.shop) : null;
   const levelTitle = h('header', { class: 'level-title' },
     heading(), session.run ? menuButton : null);
 
@@ -222,7 +223,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
           tabs,
           h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
             sheet,
-            h('div', { class: 'board-wrap' }, view.el), status,
+            h('div', { class: 'board-wrap' }, view.el), shop?.el ?? null, status,
             lv.calculator ? createCalculator() : null),
         ),
       ),
@@ -233,7 +234,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     ),
     overlay,
     menu.el,
-    quit?.el ?? null, shop?.el ?? null, relicSlots?.box.el ?? null,
+    quit?.el ?? null, relicSlots?.box.el ?? null,
   );
 
   // ---------- 배경의 기계 ----------
@@ -257,13 +258,21 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // 모든 판은 철판에 올라앉아 있다. 그림이 따로 없는 판은 철판에 밝은 칠을 한다
   const figure = el.querySelector<HTMLElement>('.board-fig')!;
   const plate = machine ? createPlate(sheet, !view.photo) : null;
-  if (plate) sheet.after(plate.el);
+  // 철판이 드러난 게임에서도 상점은 밝은 칠 위에 연다
+  const shopPlate = machine && shop && view.photo ? createPlate(sheet, true) : null;
+  if (plate) sheet.after(plate.el, ...(shopPlate ? [shopPlate.el] : []));
+  shopPlate?.el.classList.add('shop-plate');
   const flip = plate ? createFlip(figure, plate, () => sfx.play('flip')) : null;
   /** 연구와 연습 대국을 오간다. 탭의 톱니가 돌고, 테이프가 갈리고, 철판이 뒤집혀 뒷면의 판이 나온다 */
+  let crank: 0 | 1 = 0; // 지금 보이는 철판의 면
   function switchMode(next: Mode) {
+    // 뒤집히는 중에 셋째 탭을 누르면 다 뒤집힌 다음에 넘어간다
+    const wait = flip?.remaining() ?? 0;
+    if (session.run && wait > 0) { later(() => { if (!proof && mode !== next) switchMode(next); }, wait + 60); return; }
+    if (next !== mode) crank = crank ? 0 : 1;
     mode = next;
-    const side = next === 'solo' ? 0 : 1;
-    machine?.setTab(side, true); header?.tab(side);
+    const side = crank;
+    machine?.setTab(side, true, TAB_AT[mode]); header?.tab(TAB_AT[mode]);
     const change = () => swapTape(enterStudy);
     const both = () => { if (flip) flip.turn(change, side); else change(); };
     if (sides) sides.exchange(both); else both();
@@ -295,7 +304,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     window.addEventListener('resize', relight);
   }
 
-  const canOpenMenu = (): boolean => !(proof || menu.isOpen || quit?.isOpen || shop?.isOpen || relicSlots?.box.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
+  const canOpenMenu = (): boolean => !(proof || menu.isOpen || quit?.isOpen || relicSlots?.box.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
   function openMenu() {
     if (!canOpenMenu()) return;
     closeTreeMenu();
@@ -358,7 +367,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { if (mode === m) enterStudy(); else switchMode(m); },
     }, label);
-    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar), ...(shopButton ? [shopButton] : []));
+    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar), ...(shop ? [tab('shop', runUi.shop)] : []));
   }
 
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
@@ -366,7 +375,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     proof = null;
     el.classList.remove('proving');
     header?.hide(false);
-    machine?.setTab(mode === 'solo' ? 0 : 1, false); header?.tab(mode === 'solo' ? 0 : 1);
+    machine?.setTab(crank, false, TAB_AT[mode]); header?.tab(TAB_AT[mode]);
+    figure.classList.toggle('shopping', mode === 'shop');
     relight();
     backBtn.style.visibility = '';
     tabs.style.visibility = '';
@@ -377,6 +387,14 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       match = null;
       lead.textContent = ui.leadSolo;
       renderSolo();
+    } else if (mode === 'shop') {
+      match = null; lead.textContent = '';
+      setStatus(h('span', {}), runUi.shopSign);
+      const none = () => {};
+      renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
+      controls.replaceChildren(h('button', { class: 'link', type: 'button', disabled: true, 'aria-hidden': 'true' }, h('span', {})), h('div', { class: 'key-slot' }, shop!.reroll)); // 단추 구멍은 늘 둘이라 앞의 것은 빈 단추로 막아 둔다
+      actions.replaceChildren(); renderMoves([], null);
+      shop!.draw();
     } else {
       match = spar;
       if (!spar) { renderSparPicker(); return; }
@@ -1079,6 +1097,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function startProof(answer: Answer) {
     flip?.settle();
     proof = { answer };
+    if (mode === 'shop') mode = 'solo';
+    figure.classList.remove('shopping');
     el.classList.add('proving');
     header?.hide(true);
     relight();
@@ -1228,11 +1248,12 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
     if (menu.isOpen) { if (e.key === 'Escape') closeMenu(); return; }
-    for (const box of [quit, shop, relicSlots?.box]) if (box?.isOpen) { if (e.key === 'Escape') box.close(); return; }
+    for (const box of [quit, relicSlots?.box]) if (box?.isOpen) { if (e.key === 'Escape') box.close(); return; }
     if (chooser) { if (e.key === 'Escape') chooser.cancel(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === 'Escape') { openMenu(); return; }
+    if (mode === 'shop' && !proof) return;
     if (proof || mode === 'spar') {
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
       const g = match;
@@ -1281,8 +1302,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       header?.dispose(); machine?.dispose();
-      sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose();
-      menu.dispose(); quit?.dispose(); shop?.dispose(); relicSlots?.box.dispose(); chooser?.dispose();
+      sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose(); shopPlate?.dispose();
+      menu.dispose(); quit?.dispose(); relicSlots?.box.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

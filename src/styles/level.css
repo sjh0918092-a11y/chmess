@@ -71,7 +71,7 @@
   .level-screen.on-machine .tabs button { width: calc(1.46 * var(--u) * var(--fit, 1)); top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px); }
   .level-screen.on-machine .tabs button:nth-child(1) { left: calc(3.94 * var(--u) - 2.806 * var(--u) * var(--fit, 1)); }
   .level-screen.on-machine .tabs button:nth-child(2) { left: calc(3.94 * var(--u) - 1.11 * var(--u) * var(--fit, 1)); }
-  .level-screen.on-machine .tabs button.shop-button { width: calc(1.12 * var(--u) * var(--fit, 1)); left: calc(3.94 * var(--u) + (2.02 - 2 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); }
+  .level-screen.on-machine .tabs button:nth-child(3) { left: calc(3.94 * var(--u) + .586 * var(--u) * var(--fit, 1)); }
   .level-screen.on-machine .tabs button:nth-child(n) { color: transparent; }
   .level-screen.on-machine .soul-line {
     --ink: transparent; color: transparent; right: calc(3.94 * var(--u) - (4.24 - 3.4 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); width: calc(2.86 * var(--u) * var(--fit, 1));
@@ -92,7 +92,19 @@
   /* 판이 올라앉은 철판(ui/side/plate.ts) */
   .board-plate { position: absolute; z-index: -1; image-rendering: pixelated; pointer-events: none; }
   /* 뒤집히는 동안: 베낀 판이 돌고 진짜 판은 감춘다(ui/flip.ts). 차례 표시판은 돌지 않는다 */
-  .board-fig.flipped > :is(.board-plate, .board-wrap, .calculator) { visibility: hidden; }
+  /* 상점 탭: 뒤집힌 판의 자리에 물건을 늘어놓는다 */
+  .shop-board { display: none; --bg: var(--tone-paper); --ink: var(--tone-ink); --muted: var(--tone-pine); --faint: var(--tone-lichen); --rule: var(--tone-moss); color: var(--ink); }
+  /* 판은 자리를 지킨 채 보이지만 않는다. 밑의 표시판이 판을 따라 놓이기 때문이다 */
+  .board-fig.shopping > :is(.board-wrap, .calculator), .board-fig.shopping > :is(.board-wrap, .calculator) * { visibility: hidden !important; pointer-events: none; }
+  .board-fig.shopping > .shop-board { z-index: 1; position: absolute; left: calc(50% - var(--sheet) / 2); top: 0; width: var(--sheet); height: var(--sheet); display: grid; grid-template-rows: auto repeat(3, 1fr); box-sizing: border-box; padding: calc(var(--sheet) * .075) calc(var(--sheet) * .085); font-size: 24px; line-height: 1.4; word-break: keep-all; }
+  .board-fig:not(.shopping) > .shop-plate { visibility: hidden; }
+  .shop-head { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+  .shop-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; border-bottom: 2px dotted var(--rule); }
+  .shop-row:last-child { border-bottom: 0; }
+  .shop-row.sold { color: var(--faint); }
+  .goods-effect { color: var(--muted); }
+  .shop-board .btn { min-width: 132px; min-height: 0; height: 48px; padding: 0 12px; font-size: 24px; }
+  .board-fig.flipped > :is(.board-plate, .board-wrap, .calculator, .shop-board) { visibility: hidden; }
   .level-screen .board-fig.flipping { z-index: 0; pointer-events: none; will-change: transform, filter; }
   .plate-edge { position: absolute; z-index: 0; image-rendering: pixelated; pointer-events: none; }
   .flip-raster { position: fixed; z-index: 0; image-rendering: pixelated; pointer-events: none; }

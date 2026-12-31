@@ -218,6 +218,7 @@ export const runUi = {
   quitDo: '런 포기',
   deeper: '더 깊이 잠든다',
   shop: '상점',
+  shopSign: ['영업', '중'] as const,
   reroll: '리롤',
   sold: '팔림',
   price: (n: number) => (n ? `영혼 ${n}` : '공짜'),

@@ -65,7 +65,8 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
   let prepared: { plan: BoardPlan; key: string }[] = [];
   const keyOf = (node: HTMLElement) => {
     const { left, top, right, bottom } = place(), buttons = [...node.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')];
-    return [right - left, bottom - top, pixelSize(), ...buttons.map((n) => n.className + (n.disabled && !n.matches('.cell') ? '-' : ''))].join();
+    const shop = node.classList.contains('shopping') ? node.querySelector('.shop-board')?.textContent : ''; // 상점은 같은 단추라도 물건에 따라 줄과 폭이 다르다
+    return [right - left, bottom - top, pixelSize(), shop, ...buttons.map((n) => n.className + (n.disabled && !n.matches('.cell') ? '-' : ''))].join();
   };
   const remember = (key: string, plan: BoardPlan) => { prepared = [{ key, plan }, ...prepared.filter((p) => p.key !== key)].slice(0, PLANS); };
   /** 돌고 있는 면과, 그것이 앞면(0)인지 뒷면(1)인지, 가는 쪽 */

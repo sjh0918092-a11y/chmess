@@ -15,7 +15,7 @@ import {
   anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
   rodOutline, tabEase, tickEase, type Outline, type Point,
 } from './shapes';
-import { TRAIN, cogAngle } from './train';
+import { LONG_TRAIN, cogAngle, type Cog } from './train';
 
 /** 화면에서 1단위(시안의 100픽셀)가 차지하는 CSS 픽셀. 고리가 화면 높이에 맞고, 좁은 화면에서는 폭에 맞춘다 */
 export const unitSize = (width: number, height: number) => Math.min(height / 10.8, width / 17.2);
@@ -57,6 +57,8 @@ export const TRAIN_FOOT = 3.5;
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 interface Dots { x0: number; y0: number; x1: number; y1: number }
 export interface Train {
+  /** 막대를 미는 톱니들 */
+  cogs: readonly Cog[];
   /** 줄이는 비율. 화면 가운데의 세로줄과 높이 TRAIN_FOOT을 붙들고 줄인다 */
   fit(): number;
   /** 화면에서 받아 갈 자리 */
@@ -70,7 +72,8 @@ export interface Machine {
   shade: HTMLElement;
   light(next: Lighting): void;
   /** 탭 틀을 왼쪽(0)이나 오른쪽(1)으로 옮긴다 */
-  setTab(side: 0 | 1, animate: boolean): void;
+  /** side는 판의 앞뒤, at은 막대가 서는 탭의 차례다. 탭이 셋이어도 판은 한 번에 한 번만 뒤집힌다 */
+  setTab(side: 0 | 1, animate: boolean, at?: number): void;
   /** 탭의 톱니와 막대는 판 위의 쇠판(side/header.ts) 앞에 놓이므로 배경에 그리지 않고 건넨다. null이면 그리지 않는다 */
   train(next: Train | null): void;
   /** 도전: 빛이 넓어지고 기계가 돌기 시작한다 */
@@ -298,7 +301,7 @@ export function createMachine(): Machine | null {
     };
     return {
       cover: program(VERTEX, COVER), shade: program(VERTEX, SHADE), axle: program(VERTEX, ROD), gaps: program(FLAT_VERTEX, GAPS), dots: program(FLAT_VERTEX, DOTS),
-      ring: kinds([...RING, ...TRAIN.map((cog) => [cog.teeth])], true), crowns: { [-1]: crowned(WHEEL_TEETH[-1]), 1: crowned(WHEEL_TEETH[1]) }, bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
+      ring: kinds([...RING, ...LONG_TRAIN.map((cog) => [cog.teeth])], true), crowns: { [-1]: crowned(WHEEL_TEETH[-1]), 1: crowned(WHEEL_TEETH[1]) }, bearing: part(bearingOutline()), wheels: kinds([...MIDDLE, ...BACK], false),
       rack: part(rackOutline()), frame: part(frameOutline()), rod: part(rodOutline()), piston: part(pistonOutline()),
       guides: [part(guideOutline(1)), part(guideOutline(-1))], escape: part(escapeOutline()), anchor: part(anchorOutline()),
       covered: target(), front: target(), toned: target(), ahead: target(), gapped: target(),
@@ -309,10 +312,10 @@ export function createMachine(): Machine | null {
   // ---------- 상태 ----------
   let width = 1, height = 1, dot = 1, unit = 100, dpr = 1;
   let light: Lighting | null = null;
-  let tab = 0, clock = 0, spread: number = REACH.study;
+  let tab = 0, rack = 0, clock = 0, spread: number = REACH.study;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
   let nextFrame = 0;
-  let sliding: { from: number; to: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
+  let sliding: { from: number; to: number; rackFrom: number; rackTo: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
   let covers: readonly Point[] | null = null;
   let train: Train | null = null;
   let waking = 0, tickFrom = 0, tickAt = 0, running = false;
@@ -444,10 +447,10 @@ export function createMachine(): Machine | null {
       shade(made.ahead);
       gl!.clear(gl!.COLOR_BUFFER_BIT); gl!.uniform3f(p.at('above'), 0, 0, 0); gl!.uniform1f(p.at('within'), 0);
       gl!.uniform1f(p.at('albedo'), look.even[0]); gl!.colorMask(true, false, false, true);
-      TRAIN.forEach((cog, i) => { grain(710 + i, cog.teeth * .06); place(made.ring.get(cog.teeth)!, cog.x, cog.y, cogAngle(cog, tab)); });
+      train!.cogs.forEach((cog, i) => { grain(710 + i, cog.teeth * .06); place(made.ring.get(cog.teeth)!, cog.x, cog.y, cogAngle(cog, rack)); });
       gl!.uniform1f(p.at('albedo'), .8); gl!.colorMask(false, true, false, true);
-      grain(700, 3.8, 11); place(made.rack, TRAVEL * tab, 0, 0);
-      grain(701, 1.8, 11); place(made.frame, TRAVEL * tab, 0, 0);
+      grain(700, 3.8, 11); place(made.rack, TRAVEL * rack, 0, 0);
+      grain(701, 1.8, 11); place(made.frame, TRAVEL * rack, 0, 0);
       gl!.colorMask(true, true, true, true);
       gl!.readPixels(x0, height - y1, x1 - x0, y1 - y0, gl!.RGBA, gl!.UNSIGNED_BYTE, pixels);
       train.paint(pixels, { x0, y0, x1, y1 });
@@ -495,7 +498,8 @@ export function createMachine(): Machine | null {
       sliding.at ||= now; // 판을 바꾸느라 늦어진 만큼 앞을 건너뛰지 않게 첫 장면부터 잰다
       const t = now - sliding.at;
       tab = sliding.from + (sliding.to - sliding.from) * tabEase(t);
-      if (t >= TAB_MS) { tab = sliding.to; sliding = null; }
+      rack = sliding.rackFrom + (sliding.rackTo - sliding.rackFrom) * tabEase(t);
+      if (t >= TAB_MS) { tab = sliding.to; rack = sliding.rackTo; sliding = null; }
       shapesDirty = true;
     }
     if (waking) {
@@ -541,10 +545,10 @@ export function createMachine(): Machine | null {
       if (!a || a.left !== b.left || a.right !== b.right || a.top !== b.top || a.bottom !== b.bottom) shapesDirty = true; // 장치가 철판을 따라간다
       light = next; lightDirty = true; schedule();
     },
-    setTab(side, animate) {
-      if ((sliding ? sliding.to : tab) === side) return;
-      if (animate && !reduce.matches) sliding = { from: tab, to: side, at: 0 };
-      else { sliding = null; tab = side; }
+    setTab(side, animate, at = side) {
+      if ((sliding ? sliding.to : tab) === side && (sliding ? sliding.rackTo : rack) === at) return;
+      if (animate && !reduce.matches) sliding = { from: tab, to: side, rackFrom: rack, rackTo: at, at: 0 };
+      else { sliding = null; tab = side; rack = at; }
       shapesDirty = true; schedule();
     },
     train(next) { train = next; shapesDirty = true; schedule(); },

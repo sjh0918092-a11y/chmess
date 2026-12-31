@@ -33,8 +33,7 @@
   .console.from-top .shop-keys { --body: 410; justify-items: stretch; gap: calc(8 * var(--dot, 2px)); padding: calc(20 * var(--dot, 2px)) calc(58 * var(--dot, 2px)); color: var(--tone-bone); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; }
   .console.compact.from-top .shop-keys { --body: 384; }
   .console .shop-keys button { width: calc(76 * var(--dot, 2px)); height: calc(24 * var(--dot, 2px)); }
-  .shop-head, .shop-foot { display: flex; justify-content: space-between; }
-  .shop-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(14 * var(--dot, 2px)); min-height: calc(44 * var(--dot, 2px)); }
-  .shop-foot button:first-child { width: calc(110 * var(--dot, 2px)) !important; }
-  .goods-effect { color: var(--tone-ash); }
+  .shop-keys .shop-foot { padding: 0; display: flex; justify-content: space-between; }
+  .shop-keys .shop-foot button:first-child { width: calc(110 * var(--dot, 2px)) !important; }
+  .shop-keys .goods-effect { color: var(--tone-ash); }
 }

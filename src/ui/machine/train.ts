@@ -16,9 +16,11 @@ function meshed(a: Cog, teeth: number, x: number, y: number): number {
 
 /** 첫 톱니의 자리와, [중간 톱니의 잇수, 막대 위의 높이, 다음 톱니의 잇수] */
 const FIRST = [15, 1.39] as const, NEXT = [[13, .56, 11], [12, .53, 14]] as const;
+/** 탭이 셋이면 막대가 더 멀리 가므로 톱니도 그 끝까지 이어 놓는다 */
+const FURTHER = [[13, .55, 12], [11, .5, 15]] as const;
 
 /** 중간 톱니의 높이를 조금씩 바꿔 가며, 양쪽 톱니와 이가 함께 맞는 자리를 푼다 */
-export const TRAIN: readonly Cog[] = NEXT.reduce<Cog[]>((made, [teeth, height, next]) => {
+const mesh = (from: readonly Cog[], more: readonly (readonly [number, number, number])[]): readonly Cog[] => more.reduce<readonly Cog[]>((made, [teeth, height, next]) => {
   const a = made[made.length - 1], near = radius(a.teeth) + radius(teeth), far = radius(teeth) + radius(next);
   const place = (h: number) => {
     const y = PITCH_LINE + h, x = a.x + sqrt(near ** 2 - (y - a.y) ** 2), b = onRack(next, x + sqrt(far ** 2 - (y - PITCH_LINE - radius(next)) ** 2));
@@ -35,7 +37,9 @@ export const TRAIN: readonly Cog[] = NEXT.reduce<Cog[]>((made, [teeth, height, n
     return [...made, idler, b];
   }
   throw new Error('탭의 톱니가 맞물리는 자리가 없다');
-}, [onRack(FIRST[0], FIRST[1])]);
+}, from);
+export const TRAIN = mesh([onRack(FIRST[0], FIRST[1])], NEXT);
+export const LONG_TRAIN = mesh(TRAIN, FURTHER);
 
 /** 탭 값 tab(0=왼쪽, 1=오른쪽)에서 톱니가 돌아가 있는 각도 */
 export const cogAngle = ({ teeth, phase, way }: Cog, tab: number) => phase + way * TRAVEL * tab / radius(teeth);

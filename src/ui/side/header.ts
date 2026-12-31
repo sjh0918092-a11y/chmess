@@ -8,7 +8,7 @@ import { fill, grain, iron } from '../contents/drawing';
 import { h } from '../dom';
 import { TRAIN_FOOT, type Machine, type Train } from '../machine/machine';
 import { CALM, ring, shadeAt } from '../machine/shade';
-import { TRAIN } from '../machine/train';
+import { LONG_TRAIN, TRAIN } from '../machine/train';
 import type { Sprite } from '../sprite';
 import { ROLL_MS, rollAt, wheels } from './counter';
 import { paintDrum } from './drum';
@@ -17,7 +17,7 @@ import { INK, LIGHT, PAPER, createPainter, type Box, type Materials, type Painte
 import { materials, show } from './side';
 
 type Pt = [number, number];
-type Side = 0 | 1;
+type Side = 0 | 1 | 2;
 
 export interface Header {
   el: HTMLElement;
@@ -35,8 +35,8 @@ const TABS = [339.7, 424.5] as const, KEY = { width: 73, y0: 59.5, y1: 81.5 } as
 /** 좁은 화면에서는 숫자 창을 양옆 판의 그림자 밖으로 당긴다(줄어든 비율에 곱하는 점) */
 const PULL = [100, 170] as const;
 /** 숫자 한 칸의 크기 */
-/** 런에서 진리의 숫자 창 대신 다는 가게 단추의 가운데와 폭 */
-const SHOP = { x: 581, width: 56 } as const;
+/** 런에서 진리의 숫자 창 대신 놓는 상점 탭의 가운데와, 그만큼 길어진 홈의 끝과 그 옆 나사의 자리. 탭의 간격은 셋이 같다 */
+const SHOP = { x: 509.3, slot: 608, screw: 617 } as const;
 const DIGIT = { width: 15, height: 26 } as const;
 /** 숫자의 글꼴. 폭 10점, 높이 14점이다 */
 const NUMERALS = '20px "Kodus Pixel"';
@@ -59,6 +59,7 @@ const circle = (x: number, y: number, r: number): Pt[] => Array.from({ length: 2
 export function createHeader(machine: Machine, tabs: HTMLElement, labels: readonly [string, string], shop?: string): Header {
   const canvas = h('canvas', { class: 'header-plate', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const sheet = document.createElement('canvas'), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const cogs = shop ? LONG_TRAIN : TRAIN;
   let m: Materials | null = null, request = 0, disposed = false, hidden = true, side: Side = 0, pressed: Element | null = null;
   let front: { pixels: Uint8Array; area: Box } | null = null;
   const shown: [number, number] = [-1, -1], rolls: ({ from: number; at: number } | null)[] = [null, null];
@@ -81,8 +82,8 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     const panel = box(PANEL), w = Math.max(9, Math.round(DIGIT.width * k)), high = Math.max(16, Math.round(DIGIT.height * k)), top = Math.round((Y(KEY.y0) + Y(KEY.y1) - high) / 2);
     return {
       k, X, Y, panel, area: { x0: Math.max(0, panel.x0 - 66), y0: 0, x1: Math.min(grid.width, panel.x1 + 46), y1: panel.y1 + 33 } as Box,
-      wires: WIRES.map(X), slot: box(SLOT),
-      keys: [...TABS.map((x) => [x, KEY.width]), ...(shop ? [[SHOP.x - PULL[0] * (1 - fit()), SHOP.width]] : [])].map(([x, w]): Box => ({ x0: X(x - w / 2), y0: Y(KEY.y0), x1: X(x + w / 2), y1: Y(KEY.y1) })),
+      wires: WIRES.map(X), slot: box(shop ? { ...SLOT, x1: SHOP.slot } : SLOT),
+      keys: [...TABS, ...(shop ? [SHOP.x] : [])].map((x): Box => ({ x0: X(x - KEY.width / 2), y0: Y(KEY.y0), x1: X(x + KEY.width / 2), y1: Y(KEY.y1) })),
       windows: WINDOWS.map((x, i) => X(x - PULL[i] * (1 - fit()))).map((x): Box => ({ x0: x, y0: top, x1: x + w * 2 + 1, y1: top + high })), digit: { w, high },
     };
   }
@@ -123,7 +124,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     const at = layout(grid), { panel, area, k, X, Y } = at, p = createPainter(area.x1 - area.x0, area.y1 - area.y0, area.x0, area.y0, grid.screen, m!);
     p.drop(panel);
     // 톱니의 축을 붙드는 귀
-    for (const { x, y } of TRAIN) {
+    for (const { x, y } of cogs) {
       const cx = X(480 + (x + ORIGIN[0]) * 50), cy = Y(270 + (ORIGIN[1] - y) * 50);
       plate(p, [[[cx - 6 * k, panel.y0 + 4], [cx - 5 * k, cy - 5 * k], [cx - 2 * k, cy - 8 * k], [cx + 2 * k, cy - 8 * k], [cx + 5 * k, cy - 5 * k], [cx + 6 * k, panel.y0 + 4]]], .16, 9, 3, 1.2);
     }
@@ -140,9 +141,9 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
       icon(p, sprite, b.x0 - sprite.width - Math.round(6 * k), Math.round((b.y0 + b.y1 - sprite.height) / 2));
       p.hole({ x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 });
     });
-    const low = panel.y1 - 10, middle = X(532);
+    const low = panel.y1 - 10, middle = X(shop ? SHOP.screw : 532);
     p.screw(panel.x0 + 9, low, 2); p.screw(panel.x1 - 9, low, 3);
-    if (middle + 8 < at.windows[0].x0 - truthSprite.width - Math.round(6 * k)) { p.screw(middle, low, 3); p.screw(middle, Y(49), 2); }
+    if (middle + 8 < at.windows[shop ? 1 : 0].x0 - truthSprite.width - Math.round(6 * k)) { p.screw(middle, low, 3); p.screw(middle, Y(49), 2); }
     // 명판에 들어가는 가장 큰 글꼴을 쓴다
     const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => [...labels, ...(shop ? [shop] : [])].map((text) => print(text, font, tight))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
     const words = fits.map((w, i) => { const b = at.keys[i], x0 = Math.round((b.x0 + b.x1 - w.width) / 2), y0 = Math.round((b.y0 + b.y1 - w.height) / 2); return w.dots.map(([x, y]): Pt => [x0 + x, y0 + y]); });
@@ -220,8 +221,8 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
   }
   const ask = () => { if (!request && !disposed) request = requestAnimationFrame(paint); };
   const train: Train = {
-    fit,
-    area() { const { X, panel, area } = layout(dotGrid()); return { x0: Math.max(area.x0, panel.x0 - 8), y0: 0, x1: Math.min(area.x1, X(532)), y1: panel.y1 }; },
+    fit, cogs,
+    area() { const { X, panel, area } = layout(dotGrid()); return { x0: Math.max(area.x0, panel.x0 - 8), y0: 0, x1: Math.min(area.x1, X(shop ? SHOP.screw - 5 : 532)), y1: panel.y1 }; },
     // 기계와 같은 장면에 그린다
     paint(pixels, area) { front = { pixels, area }; if (request) cancelAnimationFrame(request); paint(performance.now()); },
   };

@@ -4,6 +4,9 @@ import { INK, PAPER, type Box, type Painter } from './paint';
 
 export const DRUM_FONTS = { large: '15px Galmuri14', small: '700 12px Galmuri11' } as const;
 
+/** 드럼에 찍는 자국의 값: 0은 바탕, 1은 먹, 그 위는 사진의 밝기다 */
+export const toneMark = (tone: number) => 2 + Math.round(tone * 253);
+const markTone = (mark: number) => (mark - 2) / 253;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 function bayer(x: number, y: number): number {
   let sum = 0;
@@ -22,6 +25,11 @@ export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: 
     for (let i = 0; i < w; i++) {
       const ink = glyph[v * w + i], x = b.x0 + i, y = b.y0 + j;
       const face = clamp(lit * (i === 0 ? .3 : i === w - 1 ? .12 : 1)), dot = face > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
+      if (ink > 1) { // 사진에서 딴 그림. 드럼의 바탕처럼 중간톤을 섞고, 드럼이 굽은 만큼 함께 어두워진다
+        const tone = markTone(ink), on = tone > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
+        p.set(x, y, PAPER, Math.max(.01, .9 * clamp(lit) * (on + CALM * tone)));
+        continue;
+      }
       p.set(x, y, ink ? INK : PAPER, ink ? 0 : Math.max(.01, .9 * (dot + CALM * face)));
     }
   }

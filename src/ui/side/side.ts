@@ -21,6 +21,7 @@ import { ui } from '../../content/ko/ui';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
 import type { RelicId } from '../../run/relics';
+import { loadRelicPhotos } from '../relicPhotos';
 import { itemMark } from '../shopArt';
 import { paintDrum } from './drum';
 import { dotGrid } from './grid';
@@ -58,8 +59,8 @@ export interface Sides {
 }
 
 let stock: Promise<Materials> | null = null;
-/** 양옆과 같은 쇠와 종이의 재료 */
-export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, portUrl].map(async (url) => readGray(await loadImage(url))))
+/** 양옆과 같은 쇠와 종이의 재료. 유물 사진도 함께 읽어 둔다 */
+export const materials = () => (stock ??= loadRelicPhotos().then(() => Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, portUrl].map(async (url) => readGray(await loadImage(url)))))
   .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */

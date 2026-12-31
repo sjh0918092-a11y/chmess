@@ -3,6 +3,7 @@ import rerollSprite from '../assets/reroll.svg?sprite';
 import soulSprite from '../assets/soul.svg?sprite';
 import type { RelicId } from '../run/relics';
 import { grain } from './contents/drawing';
+import { relicPhoto, stampPhoto } from './relicPhotos';
 import type { Grid } from './side/grid';
 import { paintDrum } from './side/drum';
 import { LIGHT, STEEL, createPainter, type Box, type Look, type Mark, type Materials, type Painter } from './side/paint';
@@ -26,7 +27,7 @@ const disc = (p: Pen, x: number, y: number, r: number) => { p.beginPath(); p.arc
 const shape = (p: Pen, ...points: number[]) => { p.beginPath(); for (let i = 0; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]); p.closePath(); p.fill(); };
 const line = (p: Pen, wide: number, ...points: number[]) => { p.lineWidth = wide; p.beginPath(); for (let i = 0; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]); p.stroke(); };
 const cut = (p: Pen, draw: () => void) => { p.globalCompositeOperation = 'destination-out'; draw(); p.globalCompositeOperation = 'source-over'; };
-/** 40×40 칸에 그린 유물의 실루엣. 제 그림이 생길 때까지 쓴다 */
+/** 40×40 칸에 그린 유물의 실루엣. 사진(relicPhotos.ts)이 생길 때까지 쓴다 */
 const ICONS: Record<RelicId, (p: Pen) => void> = {
   idleGear(p) { for (let i = 0; i < 10; i++) { p.save(); p.translate(20, 20); p.rotate(i * Math.PI / 5); p.fillRect(-3, -18, 6, 8); p.restore(); } disc(p, 20, 20, 13); cut(p, () => disc(p, 20, 20, 5)); },
   looseScrew(p) { p.translate(20, 20); p.rotate(.5); p.translate(-20, -20); p.fillRect(10, 3, 20, 7); shape(p, 15, 10, 25, 10, 25, 32, 20, 38, 15, 32); cut(p, () => { p.fillRect(18, 3, 4, 3); for (let y = 14; y < 32; y += 5) line(p, 1.6, 14, y + 2, 26, y - 1); }); },
@@ -46,28 +47,36 @@ export type Face = { id: RelicId | null; name: string };
 
 /** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다 */
 export function faceMark({ id, name }: Face, width: number, height: number): Uint8Array {
-  return pixels(width, height, (p) => {
+  const photo = relicPhoto(id); let left = 0, top = 0, icon = 0;
+  const marks = pixels(width, height, (p) => {
     p.fillStyle = p.strokeStyle = '#000'; p.textAlign = 'left';
     p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - 8; }) ?? NAME_FONTS[1];
-    const wide = p.measureText(name).width, icon = id ? Math.round(Math.min(height * .5, width * .56)) : 0, gap = id ? 5 : 0, top = Math.round((height - icon - gap - 11) / 2);
+    const wide = p.measureText(name).width, gap = id ? 5 : 0;
+    icon = id ? Math.round(Math.min(height * .5, width * .56)) : 0; top = Math.round((height - icon - gap - 11) / 2); left = Math.round((width - icon) / 2);
     p.fillText(name, Math.round((width - wide) / 2), top + icon + gap + 10);
-    if (!id) return;
-    p.translate(Math.round((width - icon) / 2), top); p.scale(icon / 40, icon / 40);
+    if (!id || photo) return;
+    p.translate(left, top); p.scale(icon / 40, icon / 40);
     ICONS[id](p);
   });
+  return photo ? stampPhoto(marks, width, photo, left, top, icon) : marks;
 }
+/** 볼트는 뭉툭해서 다른 유물만큼 키우면 좁은 칸에서 혼자 커 보인다 */
+const SLOT_SCALE: Partial<Record<RelicId, number>> = { looseScrew: .82 };
 /** 지닌 유물 한 칸. 그림은 칸의 열에 여덟이고, 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
 export function itemMark(id: RelicId | null, count: string, width: number, height: number): Uint8Array {
-  const size = Math.round(width * .8);
-  return pixels(width, height, (p) => {
+  const size = Math.round(Math.round(width * .8) * (id && SLOT_SCALE[id] || 1)), left = Math.round((width - size) / 2) - (count ? 4 : 0), top = Math.round((height - size) / 2), photo = relicPhoto(id);
+  let skip: Box | undefined;
+  const marks = pixels(width, height, (p) => {
     if (!id) return;
     p.fillStyle = p.strokeStyle = '#000';
-    p.save(); p.translate(Math.round((width - size) / 2) - (count ? 4 : 0), Math.round((height - size) / 2)); p.scale(size / 40, size / 40); ICONS[id](p); p.restore();
+    if (!photo) { p.save(); p.translate(left, top); p.scale(size / 40, size / 40); ICONS[id](p); p.restore(); }
     if (!count) return;
     p.font = '700 12px Galmuri11';
     const w = Math.ceil(p.measureText(count).width), x = width - w - 2, y = height - 5;
+    skip = { x0: x - 2, y0: y - 12, x1: x + w + 2, y1: y + 3 };
     cut(p, () => p.fillRect(x - 2, y - 12, w + 4, 15)); p.fillText(count, x, y);
   });
+  return photo ? stampPhoto(marks, width, photo, left, top, size, skip) : marks;
 }
 /** 글을 물감이 묻은 자국으로 바꾼다 */
 function signMark(text: string, font: string): Mark {

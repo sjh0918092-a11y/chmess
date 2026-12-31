@@ -2,8 +2,9 @@
 import type { DomineeringParams } from '../../families/domineering';
 import type { SpacingParams } from '../../families/spacing';
 import type { TwoPilesParams } from '../../families/twopiles';
-import type { Board } from '../../run/floors';
-import type { LevelText } from './levels';
+import type { Board } from '../../run/boards';
+import { RUN_FAIL_COST, RUN_SOUL_MAX } from '../../run/rules';
+import { levelTexts, type LevelText } from './levels';
 import { intro, type TalkLine } from './talks';
 
 const writers: Record<string, (params: never) => LevelText> = {
@@ -33,16 +34,25 @@ const writers: Record<string, (params: never) => LevelText> = {
   }),
 };
 
-export const boardText = (b: Board): LevelText => writers[b.family](b.params as never);
+export const boardText = (b: Board): LevelText => (b.level ? levelTexts[b.level] : writers[b.family](b.params as never));
 
-/** 첫 런에서 한 번 나오는 안내. 문제집의 안내에 런이 끝나는 조건만 덧붙인다 */
+/** 첫 런에서 한 번 나오는 안내. 문제집의 안내에서 영혼 값이 적힌 마지막 줄만 런의 것으로 바꾼다 */
 export const runIntro: TalkLine[] = [
-  ...intro,
+  ...intro.slice(0, -1),
+  { text: `이기면 영혼을 돌려받고, 지면 ${RUN_FAIL_COST}을 빼앗긴다. 영혼은 ${RUN_SOUL_MAX}을 넘지 않는다.` },
   { text: '영혼이 다하면 처음부터 다시 내려와야 한다. 그때는 판도 바뀌어 있다.', target: 'soul' },
 ];
 
 export const runUi = {
-  next: '다음 판',
+  floor: (n: number) => `${n}층`,
+  set: (n: number) => `세트 ${n}`,
+  gate: '관문',
+  gateLocked: '세트 하나를 끝내면 열린다.',
+  gateOpened: '관문이 열렸다.',
+  reward: (n: number) => `영혼 +${n}`,
+  won: '승리',
+  locked: '잠김',
+  toFloor: '층으로',
   deeper: '더 깊이 잠든다',
   bottom: '아직은 여기가 바닥입니다.',
   lastSoul: '마지막 영혼은 연습에 낼 수 없습니다.',

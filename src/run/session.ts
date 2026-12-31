@@ -1,15 +1,23 @@
-// 레벨 화면이 문제집에서 열렸는지 런에서 열렸는지에 따라 달라지는 것: 영혼·진리를 어디에 적는가, 머리글, 처음 보는 안내.
+// 레벨 화면이 문제집에서 열렸는지 런에서 열렸는지에 따라 달라지는 것: 영혼을 어디에 적는가, 머리글, 처음 보는 안내.
 import { levelTexts, type LevelText } from '../content/ko/levels';
 import { boardText, runIntro, runUi } from '../content/ko/run';
 import { intro, type TalkLine } from '../content/ko/talks';
 import { ui } from '../content/ko/ui';
-import { chapters, levels, type LevelDef } from '../levels/levels';
+import { chapters, levelById, levels, type LevelDef } from '../levels/levels';
 import { truth } from '../levels/progression';
 import { progress } from '../store/progress';
-import { boardKey, run } from './run';
+import { boardKey, run, type Place } from './run';
+
+/** 런의 판에만 있는 것 */
+export interface RunPlace {
+  gate: boolean;
+  /** 방금 이겨서 이 층의 관문이 처음 열렸는가 */
+  openedGate(): boolean;
+}
 
 export interface Session {
-  isRun: boolean;
+  /** 문제집이면 없다 */
+  run?: RunPlace;
   text: LevelText;
   /** 장-레벨 또는 층-판 */
   number: string;
@@ -20,6 +28,7 @@ export interface Session {
   intro: { id: string; lines: TalkLine[] };
   noSoulToSpar: string;
   soul(): number;
+  /** 문제집의 진리. 런에서는 이번 런에서 이긴 판의 수에 하나를 더한 것이다(거울에는 눈이 적어도 하나 있다) */
   truth(): number;
   canSpar(): boolean;
   paySpar(): boolean;
@@ -31,7 +40,6 @@ export interface Session {
 export function bookSession(lv: LevelDef): Session {
   const inChapter = levels.filter((l) => l.chapter === lv.chapter);
   return {
-    isRun: false,
     text: levelTexts[lv.id],
     number: ui.levelLabel(chapters.findIndex((c) => c.id === lv.chapter) + 1, inChapter.indexOf(lv) + 1),
     count: inChapter.length,
@@ -48,26 +56,47 @@ export function bookSession(lv: LevelDef): Session {
   };
 }
 
-/** 런의 지금 판을 레벨 화면에 넘길 모양으로 만든다. ID에 판의 숫자가 들어 있어 풀이와 기보가 판마다 따로 남는다 */
-export function runLevel(): { level: LevelDef; session: Session } {
-  const { floor, room, floors } = run.current(), board = run.board();
+/** 주소의 이름 → 자리. run-1-2는 첫 세트의 둘째 판, run-gate는 관문이다 */
+export function parsePlace(hash: string): Place | null {
+  if (hash === 'run-gate') return 'gate';
+  const m = /^run-(\d+)-(\d+)$/.exec(hash);
+  return m ? { set: Number(m[1]) - 1, room: Number(m[2]) - 1 } : null;
+}
+export const placeHash = (at: Place) => (at === 'gate' ? 'run-gate' : `run-${at.set + 1}-${at.room + 1}`);
+
+/** 층 안에서 매긴 차례. 세트 순서대로 이어 세고 관문이 마지막이다 */
+export function placeNumber(at: Place): { index: number; count: number } {
+  const { floors, floor } = run.current(), { sets } = floors[floor], sizes = sets.map((s) => s.length);
+  const count = sizes.reduce((a, b) => a + b, 0) + 1;
+  return { index: at === 'gate' ? count : sizes.slice(0, at.set).reduce((a, b) => a + b, 0) + at.room + 1, count };
+}
+
+/** 지금 층의 열린 판을 레벨 화면에 넘길 모양으로 만든다. 잠겼거나 이긴 판이면 없다. ID에 판의 숫자가 들어 있어 기보가 판마다 따로 남는다 */
+export function runLevel(at: Place): { level: LevelDef; session: Session } | null {
+  const board = run.board(at);
+  if (!board || run.state(at) !== 'open') return null;
+  const { floor } = run.current(), { index, count } = placeNumber(at), wasOpen = run.gateOpen();
+  const source = board.level ? levelById(board.level) : undefined;
   return {
-    level: { id: boardKey(board), number: 0, chapter: '', family: board.family, params: board.params },
+    level: {
+      id: boardKey(board), number: 0, chapter: '', family: board.family, params: board.params,
+      calculator: source?.calculator, quickReply: source?.quickReply,
+    },
     session: {
-      isRun: true,
+      run: { gate: at === 'gate', openedGate: () => at !== 'gate' && !wasOpen && run.gateOpen() },
       text: boardText(board),
-      number: ui.levelLabel(floor + 1, room + 1),
-      count: floors[floor].length,
-      rulesId: `run:${board.family}`,
-      intro: { id: 'run-intro', lines: runIntro },
+      number: ui.levelLabel(floor + 1, index),
+      count,
+      rulesId: `run:${board.level ?? board.family}`,
+      intro: { id: 'run-intro-2', lines: runIntro },
       noSoulToSpar: runUi.lastSoul,
       soul: () => run.soul(),
-      truth: () => run.truth(),
+      truth: () => 1 + run.wins(),
       canSpar: () => run.canSpar(),
       paySpar: () => run.paySpar(),
       failEnds: () => run.failEnds(),
       fail: () => run.fail(),
-      win: () => run.win(),
+      win: () => run.win(at),
     },
   };
 }

@@ -135,8 +135,8 @@ p { margin: 0; }
 .chapter + .chapter { margin-top: 32px; }
 .chapter-unlocked { font-weight: 700; text-align: center; }
 .chapter h2 { font-size: 18px; margin: 0 0 6px; }
-/* 목차의 진리: 제목 줄 오른쪽 끝. 아이콘이 커도 줄 높이가 달라지지 않게 위아래로 넘치게 둔다 */
-.chapter h2 .truth, .page-title .truth { float: right; font-weight: 400; height: 1lh; }
+/* 목차의 진리와 층 화면의 영혼(진리도 .soul이다): 제목 줄 오른쪽 끝. 아이콘이 커도 줄 높이가 달라지지 않게 위아래로 넘치게 둔다 */
+.chapter h2 .truth, .page-title .soul { float: right; font-weight: 400; height: 1lh; }
 .level-row {
   display: grid; grid-template-columns: 44px auto 1fr auto; align-items: baseline; gap: 8px;
   min-height: 52px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; cursor: var(--cursor-pointer);

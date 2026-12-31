@@ -1,37 +1,12 @@
-// 층마다 나올 수 있는 판의 목록. 판은 즉석에서 짓지 않고 여기 적힌 것 가운데서 뽑는다.
-// 정답은 적지 않는다. 뽑을 때 솔버가 계산해 선공이 이기는 판과 후공이 이기는 판이 반반 나오게 한다.
-import type { DomineeringParams } from '../families/domineering';
+// 런의 판을 뽑는다. 자리마다 정해진 난이도에 가까운 판을 고르되, 한 런에 같은 판은 두 번 나오지 않고
+// 한 세트에 같은 게임이 겹치지 않는다. 이기는 쪽은 솔버로 계산해 선공과 후공이 반반 나오게 한다.
 import { getFamily } from '../families/registry';
-import type { SpacingParams } from '../families/spacing';
-import type { TwoPilesParams } from '../families/twopiles';
 import { solve } from '../solver/retrograde';
+import { boards, type Board, type RatedBoard } from './boards';
+import { floorPlans } from './rules';
 
-export interface Board { family: string; params: unknown }
-
-const teeth = (...piles: [number, number][]): Board[] =>
-  piles.map((p) => ({ family: 'twopiles', params: { piles: p } satisfies TwoPilesParams }));
-/** [세로, 가로] */
-const eyes = (...sizes: [number, number][]): Board[] =>
-  sizes.map(([rows, cols]) => ({ family: 'spacing', params: { rows, cols } satisfies SpacingParams }));
-/** [세로, 가로]. 선공이 가로로 묻으므로 3×4와 4×3은 다른 게임이다 */
-const graves = (...sizes: [number, number][]): Board[] =>
-  sizes.map(([rows, cols]) => ({ family: 'domineering', params: { rows, cols } satisfies DomineeringParams }));
-
-/** 한 층은 게임 종류의 묶음이다. 묶음마다 판이 하나씩 나오고, 나오는 차례는 섞는다. */
-export const floors: Board[][][] = [
-  [
-    teeth([2, 2], [3, 3], [4, 4], [2, 3], [3, 2], [2, 4], [4, 2], [3, 4], [4, 3]),
-    eyes([3, 3], [2, 5], [3, 4], [4, 3]),
-    // 3×4는 선공이 어디에 묻어도 거의 이겨서 넣지 않는다
-    graves([3, 3], [2, 4], [4, 3], [2, 5]),
-  ],
-  [
-    teeth([3, 3], [4, 4], [5, 5], [6, 6], [3, 5], [5, 3], [4, 6], [6, 4], [3, 6], [6, 3], [5, 6], [6, 5]),
-    // 4×4는 후공이 아무렇게나 둬도 거의 이겨서 넣지 않는다
-    eyes([3, 5], [5, 3], [3, 6], [4, 5], [5, 4]),
-    graves([4, 4], [5, 4], [4, 5], [5, 3]),
-  ],
-];
+export type { Board } from './boards';
+export interface Floor { sets: Board[][]; gate: Board }
 
 type Rng = () => number;
 
@@ -44,14 +19,45 @@ export function shuffled<T>(xs: readonly T[], rng: Rng = Math.random): T[] {
   return out;
 }
 
-/** 이기는 쪽을 먼저 반반으로 정하고, 그쪽이 이기는 판을 고른다 */
-export function drawBoard(pool: readonly Board[], rng: Rng = Math.random): Board {
-  const winner = rng() < 0.5 ? 0 : 1, boards = shuffled(pool, rng);
-  return boards.find((b) => {
+const winners = new Map<Board, 0 | 1>();
+function winnerOf(b: Board): 0 | 1 {
+  let w = winners.get(b);
+  if (w === undefined) {
     const family = getFamily(b.family), start = family.init(b.params);
-    return solve(family, start).value(start).winner === winner;
-  }) ?? boards[0];
+    w = solve(family, start).value(start).winner as 0 | 1;
+    winners.set(b, w);
+  }
+  return w;
 }
 
-export const drawFloor = (floor: number, rng: Rng = Math.random): Board[] =>
-  shuffled(floors[floor], rng).map((pool) => drawBoard(pool, rng));
+/** 고를 수 있는 판이 이만큼 모일 때까지 난이도의 폭을 넓힌다. 하나뿐이면 늘 같은 판이 나온다 */
+const CHOICES = 3;
+
+/** 난이도가 가장 가까운 것부터 CHOICES개 이상을 놓고, 이기는 쪽을 먼저 반반으로 정한 뒤 고른다 */
+export function drawBoard(pool: readonly RatedBoard[], difficulty: number, rng: Rng = Math.random): RatedBoard {
+  const far = (b: RatedBoard) => Math.abs(b.difficulty - difficulty);
+  let near: RatedBoard[] = [];
+  for (let d = 0; near.length < Math.min(CHOICES, pool.length); d++) near = pool.filter((b) => far(b) <= d);
+  const winner = rng() < 0.5 ? 0 : 1, order = shuffled(near, rng);
+  return order.find((b) => winnerOf(b) === winner) ?? order[0];
+}
+
+/** 한 런의 판을 모두 뽑는다. 어려운 판이 적으므로 아래층부터 채운다 */
+export function drawFloors(rng: Rng = Math.random): Floor[] {
+  const used = new Set<RatedBoard>();
+  const draw = (difficulty: number, taken: string[], max = Infinity) => {
+    const b = drawBoard(boards.filter((x) => !used.has(x) && !taken.includes(x.family) && x.difficulty <= max), difficulty, rng);
+    used.add(b);
+    return b;
+  };
+  const strip = ({ difficulty: _, ...b }: RatedBoard): Board => b;
+  return [...floorPlans].reverse().map((plan) => {
+    const gate = draw(plan.gate.difficulty, []); // 이 층에서 가장 어려운 판이다
+    const sets = Array.from({ length: plan.setCount }, () => {
+      const set: RatedBoard[] = [];
+      for (const s of [...plan.set].reverse()) set.push(draw(s.difficulty, set.map((b) => b.family), gate.difficulty));
+      return set.sort((a, b) => a.difficulty - b.difficulty).map(strip);
+    });
+    return { sets, gate: strip(gate) };
+  }).reverse();
+}

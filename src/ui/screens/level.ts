@@ -25,7 +25,7 @@ import { chapters, nextLevel } from '../../levels/levels';
 import { endingDue } from '../../levels/ending';
 import { chaptersOpenedBetween } from '../../levels/progression';
 import { run } from '../../run/run';
-import { bookSession, type Session } from '../../run/session';
+import { bookSession, type RunPlace, type Session } from '../../run/session';
 import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -107,7 +107,7 @@ const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 
 
 /** session을 주면 런의 판이다. 없으면 문제집의 레벨이다 */
 export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): Screen {
-  if (!session.isRun) progress.setLast(lv.id);
+  if (!session.run) progress.setLast(lv.id);
   sfx.preload();
   // 돌을 놓거나 판 위의 말을 옮기는 계열만 착수 소리를 낸다. 돌을 덜어 내는 계열(돌 줍기·두 무더기·돌 던지기)은 내지 않는다.
   // 수순 이동(혼자 두기·대국 기보 넘기기)으로 국면이 바뀔 때도 같은 소리를 낸다.
@@ -141,8 +141,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const runhead = h('div', { class: 'runhead' },
     h('span', { class: 'it' }, ui.title),
     h('span', {}, `${levelNumber} / ${session.count}`));
-  /** 레벨에서 나가는 곳. 런에는 목차가 없어 메인으로 간다 */
-  const exit = session.isRun ? { hash: '', label: ui.home } : { hash: 'contents', label: ui.contents };
+  /** 레벨에서 나가는 곳. 런이면 판을 고르는 층 화면으로 간다 */
+  const exit = session.run ? { hash: 'run', label: runUi.toFloor } : { hash: 'contents', label: ui.contents };
   const backBtn = h('button', { class: 'link', onclick: () => go(exit.hash) }, '← ' + exit.label);
   const rulesBtn = h('button', { class: 'link', onclick: () => showRules(false) }, ui.rules);
   const lead = h('p', { class: 'lead' });
@@ -183,7 +183,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     from: 'top', label: ui.menu, dim: MENU_DIM, onCancel: () => closeMenu(),
     keys: h('nav', { class: 'topbar-nav' },
       h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume),
-      session.isRun ? null : h('button', { type: 'button', onclick: () => go('contents') }, ui.contents),
+      h('button', { type: 'button', onclick: () => go(exit.hash) }, exit.label),
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
@@ -721,7 +721,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       ambience?.setAwake(false);
       music.setDroneOnly(false);
       // 런이 끝났다. 다시 잠들면 새 판으로 첫 층부터 시작한다
-      if (session.isRun) go('run'); else enterStudy();
+      if (session.run) go('run'); else enterStudy();
     };
     again.addEventListener('click', () => { freeze(); throughDark(fallAsleep, backToDream); });
     toBathroom.addEventListener('click', () => {
@@ -1150,11 +1150,11 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     proof = null;
   }
 
-  /** 런에서 이겼다. 같은 층이면 다음 판으로, 층이 끝났으면 눈을 감고 더 깊은 꿈으로 내려간다. run.win이 이미 다음 판을 가리킨다 */
-  function wonInRun(verdict: Answer, gained: number, truthBefore: number) {
+  /** 런에서 이겼다. 층 화면으로 돌아가고, 관문이었으면 눈을 감고 더 깊은 꿈으로 내려간다 */
+  function wonInRun(place: RunPlace, verdict: Answer, gained: number) {
     proof = null;
     sfx.play('result');
-    const bottom = !run.active(), deeper = !bottom && run.current().room === 0;
+    const bottom = !run.active(), deeper = !bottom && place.gate;
     const leave = () => {
       close();
       if (bottom) leaveDark(() => go(''));
@@ -1164,16 +1164,16 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const close = openModal(h('div', { class: 'result-card success' },
       h('h2', { class: 'result-title' }, ui.successTitle),
       soulResult(gained),
-      truthResult(truthBefore),
       h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
+      place.openedGate() ? h('p', { class: 'chapter-unlocked' }, runUi.gateOpened) : null,
       bottom ? h('p', { class: 'center fine' }, runUi.bottom) : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: leave }, bottom ? ui.home : deeper ? runUi.deeper : runUi.next)),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: leave }, bottom ? ui.home : deeper ? runUi.deeper : runUi.toFloor)),
     ));
   }
 
   function solved(verdict: Answer, gained: number, truthBefore: number) {
     actions.replaceChildren();
-    if (session.isRun) { wonInRun(verdict, gained, truthBefore); return; }
+    if (session.run) { wonInRun(session.run, verdict, gained); return; }
     const nl = nextLevel(lv.id);
     // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
     const opened = chaptersOpenedBetween(truthBefore, session.truth());

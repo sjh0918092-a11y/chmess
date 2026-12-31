@@ -2,72 +2,120 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
-import { drawBoard, drawFloor, floors } from '../src/run/floors';
-import { boardKey, run } from '../src/run/run';
+import { boards } from '../src/run/boards';
+import { drawBoard, drawFloors } from '../src/run/floors';
+import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, floorPlans } from '../src/run/rules';
+import { boardKey, run, type Place } from '../src/run/run';
+import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
-import { SOUL_MAX, SOUL_START } from '../src/store/progress';
 
 const winner = (b: { family: string; params: unknown }) => {
   const family = getFamily(b.family), start = family.init(b.params);
   return solve(family, start).value(start).winner;
 };
+const winSet = (set: number) => { for (let room = 0; room < 3; room++) run.win({ set, room }); };
 
-test('런의 판: 모두 승부가 나고, 묶음마다 선공이 이기는 판과 후공이 이기는 판이 다 있다', () => {
-  for (const pool of floors.flat()) {
-    assert.deepEqual([...new Set(pool.map(winner))].sort(), [0, 1]);
-    assert.equal(new Set(pool.map((b) => b.family)).size, 1);
-    assert.equal(new Set(pool.map(boardKey)).size, pool.length);
-    for (const b of pool) assert.ok(boardText(b).rules.length > 0);
+test('런의 판: 모두 승부가 나고 규칙 글이 있으며, 겹치는 판이 없다', () => {
+  assert.equal(new Set(boards.map(boardKey)).size, boards.length);
+  for (const b of boards) {
+    assert.ok([0, 1].includes(winner(b) as number), boardKey(b));
+    assert.ok(boardText(b).rules.length > 0);
+    assert.ok(b.difficulty >= 1 && b.difficulty <= 10);
   }
 });
 
-test('런의 판: 이기는 쪽을 먼저 정하고 뽑으며, 층마다 모든 묶음에서 하나씩 나온다', () => {
-  for (const pool of floors.flat()) {
-    assert.equal(winner(drawBoard(pool, () => 0)), 0);
-    assert.equal(winner(drawBoard(pool, () => 0.99)), 1);
-  }
-  floors.forEach((pools, i) => {
-    const drawn = drawFloor(i);
-    assert.deepEqual(drawn.map((b) => b.family).sort(), pools.map(([b]) => b.family).sort());
-  });
+test('런의 판: 이기는 쪽을 먼저 정하고, 난이도가 가까운 것 가운데서 뽑는다', () => {
+  assert.equal(winner(drawBoard(boards, 1, () => 0)), 0);
+  assert.equal(winner(drawBoard(boards, 1, () => 0.99)), 1);
+  for (let i = 0; i < 50; i++) assert.equal(drawBoard(boards, 1).difficulty, 1);
 });
 
-test('런: 지면 같은 판에 남고, 영혼이 다하면 새 런이 첫 층에서 시작한다', () => {
+test('런의 판: 층마다 정한 수만큼 나오고, 한 런에 같은 판이 없고, 한 세트에 같은 게임이 없고, 관문이 가장 어렵다', () => {
+  const rating = new Map(boards.map((b) => [boardKey(b), b.difficulty]));
+  for (let i = 0; i < 200; i++) {
+    const floors = drawFloors();
+    assert.deepEqual(floors.map((f) => f.sets.length), floorPlans.map((p) => p.setCount));
+    const all = floors.flatMap((f) => [...f.sets.flat(), f.gate]);
+    assert.equal(new Set(all.map(boardKey)).size, 25);
+    for (const f of floors) for (const b of f.sets.flat()) assert.ok(rating.get(boardKey(b))! <= rating.get(boardKey(f.gate))!);
+    for (const set of floors.flatMap((f) => f.sets)) {
+      assert.equal(set.length, 3);
+      assert.equal(new Set(set.map((b) => b.family)).size, 3);
+      const d = set.map((b) => rating.get(boardKey(b))!);
+      assert.ok(d[0] <= d[1] && d[1] <= d[2]);
+    }
+  }
+});
+
+test('런: 세트의 판은 차례로 열리고, 세트 하나를 끝내면 관문이 열리며, 관문을 이기면 아래층으로 간다', () => {
+  run.reset(); run.current();
+  const at = (set: number, room: number): Place => ({ set, room });
+  assert.deepEqual([0, 1, 2].map((r) => run.state(at(0, r))), ['open', 'locked', 'locked']);
+  assert.equal(run.state('gate'), 'locked');
+  assert.equal(run.win('gate'), 0);
+  assert.equal(run.current().floor, 0);
+  run.win(at(0, 0));
+  assert.deepEqual([0, 1, 2].map((r) => run.state(at(0, r))), ['won', 'open', 'locked']);
+  run.win(at(0, 0)); // 이긴 판은 다시 세지 않는다
+  assert.equal(run.wins(), 1);
+  run.win(at(0, 1)); run.win(at(0, 2));
+  assert.equal(run.state('gate'), 'open');
+  run.win('gate');
+  assert.equal(run.current().floor, 1);
+  assert.deepEqual(run.current().done, [0, 0]);
+  assert.equal(run.state('gate'), 'locked');
+  winSet(1); // 어느 세트든 하나면 된다
+  assert.equal(run.state('gate'), 'open');
+  assert.equal(run.state(at(0, 0)), 'open'); // 남은 세트도 계속 풀 수 있다
+});
+
+test('런: 층마다 세트 하나와 관문만 이기면 16판에 끝난다', () => {
+  run.reset(); run.current();
+  while (run.active()) { winSet(0); run.win('gate'); }
+  assert.equal(run.wins(), 16);
+  assert.equal(run.current().floor, 0);
+  assert.equal(run.wins(), 0);
+});
+
+test('런: 영혼은 10에서 시작해 지면 3을 잃고, 네 번 지면 새 런이 첫 층에서 시작한다', () => {
   run.reset();
   assert.equal(run.active(), false);
   run.current();
-  const board = run.board();
-  run.fail();
-  assert.equal(run.soul(), SOUL_START - 2);
-  assert.equal(run.board(), board);
-  while (!run.failEnds()) run.fail();
-  assert.equal(run.active(), true);
-  run.fail();
-  assert.equal(run.soul(), 0);
+  assert.equal(run.soul(), 10);
+  const board = run.board({ set: 0, room: 0 });
+  for (const left of [7, 4, 1]) {
+    assert.equal(run.failEnds(), false);
+    assert.equal(run.fail(), RUN_FAIL_COST);
+    assert.equal(run.soul(), left);
+  }
+  assert.equal(run.board({ set: 0, room: 0 }), board);
+  assert.equal(run.failEnds(), true);
+  assert.equal(run.fail(), 1);
   assert.equal(run.active(), false);
-  assert.deepEqual([run.current().floor, run.current().room, run.soul()], [0, 0, SOUL_START]);
+  assert.deepEqual([run.current().floor, run.soul()], [0, RUN_SOUL_START]);
 });
 
-test('런: 마지막 영혼은 연습에 낼 수 없다', () => {
+test('런: 자리마다 정한 보상을 받고 10을 넘지 않는다. 마지막 영혼은 연습에 낼 수 없다', () => {
   run.reset(); run.current();
+  assert.equal(run.win({ set: 0, room: 0 }), 0);
+  assert.equal(run.soul(), RUN_SOUL_MAX);
   while (run.canSpar()) run.paySpar();
   assert.equal(run.soul(), 1);
   assert.equal(run.paySpar(), false);
-  assert.equal(run.active(), true);
+  assert.equal(run.win({ set: 0, room: 1 }), 1);
+  run.win({ set: 0, room: 2 });
+  assert.equal(run.win('gate'), 2);
+  assert.equal(run.soul(), 5);
 });
 
-test('런: 이기면 아래로 내려가고, 바닥까지 이기면 끝난다. 이겨 본 판은 다음 런에도 남는다', () => {
+test('런의 주소와 번호: 열린 판만 열리고, 세트 순서대로 이어 세어 관문이 마지막이다', () => {
   run.reset(); run.current();
-  const seen: number[][] = [], keys = new Set<string>();
-  while (run.active()) {
-    seen.push([run.current().floor, run.current().room]);
-    keys.add(boardKey(run.board()));
-    run.win();
-  }
-  assert.deepEqual(seen, floors.flatMap((pools, f) => pools.map((_, r) => [f, r])));
-  assert.equal(run.soul(), SOUL_MAX);
-  assert.equal(run.truth(), 1 + keys.size);
-  run.current();
-  assert.equal(run.soul(), SOUL_START);
-  assert.equal(run.truth(), 1 + keys.size);
+  for (const at of ['gate', { set: 1, room: 2 }] as Place[]) assert.deepEqual(parsePlace(placeHash(at)), at);
+  assert.equal(parsePlace('run'), null);
+  assert.ok(runLevel({ set: 0, room: 0 }));
+  for (const at of [{ set: 0, room: 1 }, { set: 5, room: 0 }, 'gate'] as Place[]) assert.equal(runLevel(at), null);
+  winSet(0); run.win('gate');
+  assert.deepEqual(placeNumber({ set: 1, room: 0 }), { index: 4, count: 7 });
+  assert.equal(runLevel({ set: 1, room: 0 })!.session.number, '2-4');
+  assert.deepEqual(placeNumber('gate'), { index: 7, count: 7 });
 });

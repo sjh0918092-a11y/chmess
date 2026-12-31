@@ -1,4 +1,5 @@
 // 상점 기계의 그림: 쇠판, SHOP 간판, 판에서 불룩 튀어나온 원통 틀과 그 안에서 도는 드럼 셋, 값과 리롤의 쇠 단추.
+import rerollSprite from '../assets/reroll.svg?sprite';
 import soulSprite from '../assets/soul.svg?sprite';
 import type { RelicId } from '../run/relics';
 import { grain } from './contents/drawing';
@@ -98,12 +99,10 @@ export function paintKey(p: Painter, b: Box, look: Look, seed: number, price: nu
   const N = 24, digits = pixels(40, N, (pen) => { pen.font = NUMERALS; pen.fillText(text, 1, 19); });
   let x0 = 40, x1 = 0, y0 = N, y1 = 0;
   digits.forEach((on, i) => { if (on) { x0 = Math.min(x0, i % 40); x1 = Math.max(x1, i % 40 + 1); y0 = Math.min(y0, Math.floor(i / 40)); y1 = Math.max(y1, Math.floor(i / 40) + 1); } });
-  const arrow = 15, gap = 4, wide = (turn ? arrow + 6 : 0) + soulSprite.width + gap + x1 - x0, cy = (b.y0 + b.y1) / 2 + sink;
+  const gap = 4, wide = (turn ? rerollSprite.width + gap : 0) + soulSprite.width + gap + x1 - x0, cy = (b.y0 + b.y1) / 2 + sink;
   let x = Math.round((b.x0 + b.x1 - wide) / 2) - sink;
   if (turn) {
-    const mark = pixels(arrow, arrow, (pen) => { pen.lineWidth = 2.2; pen.beginPath(); pen.arc(7.5, 7.5, 5.2, -.35, Math.PI * 1.55); pen.stroke(); pen.beginPath(); pen.moveTo(7, -1); pen.lineTo(13.5, 2.6); pen.lineTo(7.2, 6.4); pen.fill(); }), top = Math.round(cy - arrow / 2);
-    mark.forEach((on, i) => { if (on) p.set(x + i % arrow, top + Math.floor(i / arrow), kind, tone); });
-    x += arrow + 6;
+    sprite(p, rerollSprite, x, Math.round(cy - rerollSprite.height / 2), kind, tone); x += rerollSprite.width + gap;
   }
   sprite(p, soulSprite, x, Math.round(cy - soulSprite.height / 2), kind, tone); x += soulSprite.width + gap;
   const top = Math.round(cy - (y1 - y0) / 2);

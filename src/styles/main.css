@@ -160,6 +160,21 @@ p { margin: 0; }
 .segmented button { min-height: 44px; border: 0; background: transparent; cursor: var(--cursor-pointer); color: var(--muted); padding: 0; }
 .segmented button.on { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .reset { display: grid; gap: 10px; justify-items: start; }
+.volume { display: grid; gap: 6px; }
+.volume-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.volume-row .btn { width: 44px; min-height: 44px; padding: 0; flex: none; }
+.volume-name { width: 4.5em; font-size: 16px; }
+.volume-pips { display: flex; gap: 4px; }
+.volume-pips i { width: 14px; height: 20px; border: 2px solid var(--ink); }
+.volume-pips i.on { background: var(--ink); }
+.volume-row output { width: 2em; font-size: 15px; text-align: right; }
+@media (max-width: 480px) {
+  .volume-row { gap: 8px; }
+  .volume-name { width: 3.2em; }
+  .volume-pips { gap: 2px; }
+  .volume-pips i { width: 10px; }
+  .volume-row output { width: 1.4em; }
+}
 
 /* ---------- 레벨 ---------- */
 .level-screen { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }

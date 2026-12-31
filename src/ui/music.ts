@@ -1,4 +1,4 @@
-import { audioContext, loadBuffer, wakeAudio } from './audio';
+import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
 import droneUrl from '../assets/music/background drone.wav';
 import titleUrl from '../assets/music/main melody 1.wav';
 import gameUrl from '../assets/music/main melody 2.wav';
@@ -131,7 +131,7 @@ async function boot(ctx: AudioContext) {
   preparePad(pad);
   bridge(drone, 9.6, 0.5, 0.5);
 
-  const music = bus(ctx, ctx.destination, droneOnly ? 0 : 1);
+  const music = bus(ctx, audioOutput(ctx, 'music'), droneOnly ? 0 : 1);
   // 게임 화면에서 바로 시작하면 멜로디 2와 패드를 첫 샘플부터 함께 낸다.
   const title = bus(ctx, music, inGame ? 0 : 1);
   const game = bus(ctx, music, inGame ? 1 : 0);
@@ -139,7 +139,7 @@ async function boot(ctx: AudioContext) {
   droneEQ.type = 'lowshelf';
   droneEQ.frequency.value = 120;
   droneEQ.gain.value = -3;
-  droneEQ.connect(bus(ctx, ctx.destination, DRONE_GAIN));
+  droneEQ.connect(bus(ctx, audioOutput(ctx, 'music'), DRONE_GAIN));
   const start = ctx.currentTime + 0.05;
   // 드론은 32박, 패드는 24박, 두 멜로디는 36박 주기로 같은 시각에 시작한다.
   loop(ctx, drone, droneEQ, start);

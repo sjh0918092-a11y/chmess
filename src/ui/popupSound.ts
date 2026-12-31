@@ -1,3 +1,4 @@
+import { audioOutput } from './audio';
 import { flipReverb } from './flipReverb';
 
 export type PopupPhase = 'open' | 'close';
@@ -47,7 +48,7 @@ export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, pha
   output.gain.setValueAtTime(1, now);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
   level.gain.value = POPUP_GAIN[phase];
-  source.connect(output).connect(level).connect(ctx.destination);
+  source.connect(output).connect(level).connect(audioOutput(ctx, 'effects'));
   const roomSend = closing ? null : sendPopupReverb(ctx, level);
   // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
   source.onended = () => { source.disconnect(); output.disconnect(); level.disconnect(); roomSend?.disconnect(); };

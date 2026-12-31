@@ -9,7 +9,7 @@ import popupUrl from '../assets/sfx/btn_dry.wav';
 import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
-import { audioContext, loadBuffer, wakeAudio } from './audio';
+import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
 import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
@@ -49,8 +49,8 @@ export const sfx = {
       s.buffer = buf;
       const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
-      if (gain && level !== null) { gain.gain.value = level; s.connect(gain).connect(ctx.destination); }
-      else s.connect(ctx.destination);
+      if (gain && level !== null) { gain.gain.value = level; s.connect(gain).connect(audioOutput(ctx, 'effects')); }
+      else s.connect(audioOutput(ctx, 'effects'));
       const roomSend = name === 'popup' && gain ? sendPopupReverb(ctx, gain) : null;
       if (name === 'flip' && gain) {
         gain.connect(flipReverb(ctx));

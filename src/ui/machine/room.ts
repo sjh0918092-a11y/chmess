@@ -1,3 +1,5 @@
+import { audioOutput } from '../audio';
+
 // 기계음은 원본 PCM 구간을 그대로 재생하고 효과는 출력할 때만 적용한다.
 const levels = [-6.8, -8.1, -7.6, -4.1, -7.9, -15.2];
 
@@ -42,7 +44,7 @@ export function machineRoom(ctx: BaseAudioContext, effects = true) {
   wet.gain.value = .22;
   dry.connect(output);
   dry.connect(reverb).connect(wet).connect(output);
-  output.connect(ctx.destination);
+  output.connect(audioOutput(ctx, 'effects'));
 
   return {
     play(buffer: AudioBuffer, index: number, at = ctx.currentTime) {

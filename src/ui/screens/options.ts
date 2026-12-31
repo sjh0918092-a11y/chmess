@@ -3,7 +3,27 @@ import { go } from '../../app';
 import { ui } from '../../content/ko/ui';
 import { run } from '../../run/run';
 import { progress } from '../../store/progress';
+import { volume, VOLUME_MAX, type Channel } from '../../store/volume';
+import { setVolume } from '../audio';
 import { h } from '../dom';
+
+function volumeRow(channel: Channel, name: string) {
+  const pips = Array.from({ length: VOLUME_MAX }, () => h('i'));
+  const value = h('output', { 'aria-live': 'polite' });
+  const step = (by: number) => { setVolume(channel, volume.get(channel) + by); render(); };
+  const down = h('button', { class: 'btn', type: 'button', 'aria-label': `${name} ${ui.volumeDown}`, onclick: () => step(-1) }, '−');
+  const up = h('button', { class: 'btn', type: 'button', 'aria-label': `${name} ${ui.volumeUp}`, onclick: () => step(1) }, '+');
+  function render() {
+    const level = volume.get(channel);
+    pips.forEach((pip, i) => pip.classList.toggle('on', i < level));
+    value.textContent = String(level);
+    down.disabled = level === 0;
+    up.disabled = level === VOLUME_MAX;
+  }
+  render();
+  return h('div', { class: 'volume-row', role: 'group', 'aria-label': name },
+    h('span', { class: 'volume-name' }, name), down, h('span', { class: 'volume-pips', 'aria-hidden': 'true' }, ...pips), up, value);
+}
 
 export function optionsScreen(): Screen {
   const resetArea = h('div', { class: 'reset' });
@@ -23,6 +43,9 @@ export function optionsScreen(): Screen {
     h('div', { class: 'runhead' }, h('span', { class: 'it' }, ui.title), h('span', {}, '')),
     h('nav', { class: 'topnav' }, h('button', { class: 'link', onclick: () => go('') }, '← ' + ui.back), h('span', {})),
     h('h1', { class: 'page-title' }, ui.options),
+    h('section', { class: 'card' },
+      h('h2', { class: 'panel-title' }, ui.sound),
+      h('div', { class: 'volume' }, volumeRow('music', ui.volumeMusic), volumeRow('effects', ui.volumeEffects))),
     h('section', { class: 'card' }, resetArea),
     h('section', { class: 'card fine' },
       h('h2', { class: 'panel-title' }, '소재 출처'),

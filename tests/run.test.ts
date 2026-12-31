@@ -213,7 +213,7 @@ test('유물: 되팔면 절반을 받고, 부품은 버리기만 하며, 탱크�
   r.soul = 13; run.drop(0); assert.equal(run.soul(), RUN_SOUL_MAX); assert.equal(run.items().length, 0);
 });
 
-test('유물: 연습을 공짜로 하는 것은 톱니, 나사, 전표 차례로 쓴다', () => {
+test('유물: 연습을 공짜로 하는 것은 톱니, 볼트, 전표 차례로 쓴다', () => {
   withRelics('practiceSlip', 'idleGear', 'looseScrew');
   run.paySpar(first); run.wonSpar(first); run.paySpar(first); assert.equal(run.items()[0].left, 2);
   run.paySpar(first); assert.equal(run.items()[0].left, 1);

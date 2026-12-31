@@ -4,7 +4,7 @@ import { FUSE_COST, RED_BULB_SOUL, RESISTOR_CUT, TANK_SOUL } from '../../run/rul
 
 export const relicTexts: Record<RelicId, { name: string; effect: string }> = {
   idleGear: { name: '공회전 톱니', effect: '게임마다 첫 연습 무료' },
-  looseScrew: { name: '헐거운 나사', effect: '연습에서 승리시 같은 게임의 다음 연습 무료' },
+  looseScrew: { name: 'M6 볼트', effect: '연습에서 승리시 같은 게임의 다음 연습 무료' },
   safetyPin: { name: '안전핀', effect: '게임마다 1회, 연습 없이 도전해 패배시 영혼 감소량 0' },
   resistor: { name: '저항', effect: `패배시 영혼 감소량 -${RESISTOR_CUT} (최소\u00a01)` },
   redBulb: { name: '빨간 전구', effect: `영혼 ${RED_BULB_SOUL} 이하에서 도전 승리시 영혼 획득량 2배` },

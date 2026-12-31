@@ -13,7 +13,7 @@ export type Place = { set: number; room: number } | 'gate';
 /** 지닌 유물 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
 export interface Item { id: RelicId; left?: number }
 /** 유물이 판마다 기억하는 것 */
-interface Memory { /** 연습한 횟수 */ spars: number; /** 헐거운 나사: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean }
+interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean }
 
 export interface Run {
   /** 네 층의 판. 새로고침해도 같은 판이 나오도록 시작할 때 모두 뽑아 둔다 */

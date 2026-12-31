@@ -38,7 +38,6 @@ const PRESS_MS = 90;
 
 export interface SideParts {
   title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
-  /** Menu 옆의 단추. 런에만 있다 */
   /** 왼쪽 아래의 유물 칸들. 런에만 있다. 이때 Menu는 제목 쇠판에 있다 */
   slots?: { el: HTMLElement; keys: HTMLElement[] };
   head: HTMLElement; tape: HTMLElement; list: HTMLElement; nav: HTMLElement; footer: HTMLElement;
@@ -154,7 +153,7 @@ export function createSides(parts: SideParts): Sides {
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);
-      if (!parts.slots && titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
+      if (titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
       p.drop(housing); p.tread(housing, 4);

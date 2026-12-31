@@ -196,13 +196,13 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
-  // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 숫자창 옆에 가게가 있다. 포기는 Menu 안에 있다
+  // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 셋째 탭에 상점이 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
   const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
   const shop = session.run ? createShopBoard(() => boughtOrSold()) : null;
   const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
   const levelTitle = h('header', { class: 'level-title' },
-    heading(), session.run ? menuButton : null);
+    session.run ? menuButton : heading()); // 런에서는 레벨 번호를 적지 않는다
 
   // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다
   const sheet = h('div', { class: 'sheet-area', 'aria-hidden': 'true' });

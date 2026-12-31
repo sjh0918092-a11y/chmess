@@ -33,8 +33,8 @@
   .on-machine .arrow-btn { width: 62px; height: 46px; padding: 0; }
   .on-machine .arrow-btn .arrow-icon { filter: none; }
   .on-machine .menu-button { padding: 10px 20px; margin: auto 0 -10px -16px; }
-  /* 런: Menu는 제목 쇠판의 오른쪽에, 유물 칸은 왼쪽 아래에 있다. 빈칸은 눌린 채로 있다 */
-  .on-machine .level-title { display: flex; justify-content: space-between; align-items: center; }
+  /* 런: 제목 쇠판에 제목 대신 Menu가, 유물 칸은 왼쪽 아래에 있다. 빈칸은 눌린 채로 있다 */
+  .on-machine .level-title:has(.menu-button) { display: flex; align-items: center; min-height: 48px; }
   .on-machine .level-title .menu-button { position: relative; top: var(--shift, 0px); margin: 0; padding: 6px 16px; align-self: center; }
   .on-machine .relic-slots { flex: none; display: grid; gap: calc(5 * var(--dot, 2px)); margin: auto -6px -4px; }
   .on-machine .relic-slot { min-height: 0; height: calc(20 * var(--dot, 2px)); padding: 0; font-size: calc(12 * var(--dot, 2px)); text-align: center; }

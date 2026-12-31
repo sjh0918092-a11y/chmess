@@ -138,6 +138,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   // ---------- 뼈대 ----------
   const levelNumber = session.number;
+  /** 런의 판은 이름 없이 번호만 제목 글꼴로 적는다 */
+  const heading = () => (session.run ? h('h1', { class: 'number-only' }, levelNumber) : h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
   const runhead = h('div', { class: 'runhead' },
     h('span', { class: 'it' }, ui.title),
     h('span', {}, `${levelNumber} / ${session.count}`));
@@ -189,7 +191,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
   const levelTitle = h('header', { class: 'level-title' },
-    h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name)));
+    heading());
 
   // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다
   const sheet = h('div', { class: 'sheet-area', 'aria-hidden': 'true' });
@@ -205,7 +207,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
           h('div', { class: 'level-head' },
-            h('h1', {}, levelNumber, '. ', h('span', { class: 'name' }, text.name))),
+            heading()),
           soulLine,
           tabs,
           h('figure', { class: `board-fig${lv.calculator ? ' with-calculator' : ''}` },
@@ -328,7 +330,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function showRules(first: boolean, onClose = () => {}) {
     let close = () => {};
     close = openModal(h('div', { class: 'rule-card' },
-      h('h2', {}, `${levelNumber}. ${text.name}`),
+      session.run ? h('h2', { class: 'number-only' }, levelNumber) : h('h2', {}, `${levelNumber}. ${text.name}`),
       h('ol', { class: 'rules' }, ...text.rules.map((r) => h('li', {}, r))),
       h('button', { class: 'btn primary wide', onclick: () => { close(); onClose(); } },
         first ? ui.startResearch : ui.ok),
@@ -421,7 +423,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function showSave() {
     let close = () => {};
     const saved = records.list(lv.id);
-    const fallback = `${text.name} ${stamp(Date.now())}`;
+    const fallback = `${session.run ? levelNumber : text.name} ${stamp(Date.now())}`;
     const input = h('input', {
       class: 'record-name', type: 'text', maxlength: RECORD_NAME_MAX, autocomplete: 'off',
       value: fallback, 'aria-label': ui.recordName,
@@ -1164,7 +1166,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const close = openModal(h('div', { class: 'result-card success' },
       h('h2', { class: 'result-title' }, ui.successTitle),
       soulResult(gained),
-      h('p', { class: 'center' }, `${text.name}: ${ui.verdict[verdict]}`),
+      h('p', { class: 'center' }, ui.verdict[verdict]),
       place.openedGate() ? h('p', { class: 'chapter-unlocked' }, runUi.gateOpened) : null,
       bottom ? h('p', { class: 'center fine' }, runUi.bottom) : null,
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: leave }, bottom ? ui.home : deeper ? runUi.deeper : runUi.toFloor)),

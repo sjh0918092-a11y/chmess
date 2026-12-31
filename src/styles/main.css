@@ -1005,3 +1005,10 @@ body:has(.wake) {
   :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(24px * var(--zoom, 1)); }
   .mlist.tree .chip.cur { font-weight: 400; }
 }
+
+/* ---------- 런의 번호 ---------- */
+/* 층 화면과 런의 판 제목은 이름 없이 번호만 제목의 명조로 적는다. Kodus Pixel은 20px의 배수에서만 선명하다 */
+.floor-screen .level-row { grid-template-columns: auto 1fr auto; }
+.floor-screen .level-row .num, h1.number-only, h2.number-only { font-family: 'Kodus Pixel', 'Galmuri11', serif; font-weight: 400; }
+.floor-screen .level-row .num { color: inherit; font-size: 20px; line-height: 1.2; }
+.level-screen :is(.level-title, .level-head) h1.number-only, h2.number-only { font-size: 40px; line-height: 1.2; }

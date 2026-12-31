@@ -1,7 +1,7 @@
 // 런의 층 화면: 세트와 관문을 늘어놓고 둘 판을 고른다. 아직 그림 없이 글자뿐이라 좁은 화면 목차의 모양을 빌린다.
 import type { Screen } from '../../app';
 import { go } from '../../app';
-import { boardText, runUi } from '../../content/ko/run';
+import { runUi } from '../../content/ko/run';
 import { ui } from '../../content/ko/ui';
 import { RUN_WIN_REWARD, floorPlans } from '../../run/rules';
 import { run, type Place } from '../../run/run';
@@ -16,7 +16,6 @@ function row(at: Place, floor: number): HTMLElement {
     class: `level-row${state === 'open' ? '' : ' locked'}`, type: 'button', disabled: state !== 'open', onclick: () => go(placeHash(at)),
   },
     h('span', { class: 'num' }, ui.levelLabel(floor + 1, placeNumber(at).index)),
-    h('span', { class: 'name' }, boardText(run.board(at)!).name),
     h('span', { class: 'leader', 'aria-hidden': 'true' }),
     h('span', { class: 'tag' }, tag));
 }

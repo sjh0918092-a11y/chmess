@@ -198,10 +198,10 @@ test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영�
   assert.equal(run.cannotBuy(1), 'full');
 });
 
-test('가게: 리롤은 할 때마다 비싸지고 다음 층에서 돌아오며, 지닌 유물은 나오지 않는다', () => {
+test('가게: 리롤의 값은 늘 같고 마지막 영혼은 낼 수 없으며, 지닌 유물은 나오지 않는다', () => {
   const r = withRelics('spareTank', 'redBulb');
-  for (const cost of [1, 2, 3]) { const before = run.soul(), shown = r.shop.stock; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); for (const id of r.shop.stock) assert.ok(id && !shown.includes(id) && id !== 'spareTank' && id !== 'redBulb'); }
-  assert.equal(run.canReroll(), false);
+  for (const cost of [1, 1, 1, 1]) { const before = run.soul(), shown = r.shop.stock; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); for (const id of r.shop.stock) assert.ok(id && !shown.includes(id) && id !== 'spareTank' && id !== 'redBulb'); }
+  r.soul = 1; assert.equal(run.canReroll(), false); assert.equal(run.reroll(), false); r.soul = 5;
   winSet(0); run.win('gate');
   assert.equal(run.rerollCost(), 1);
   withRelics('idleLever'); assert.equal(run.rerollCost(), 0); run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.rerollCost(), 1);

@@ -27,8 +27,6 @@ export const resale = (id: RelicId) => (relicOf(id).kind === 'rare' ? Math.floor
 export interface Shop {
   /** 진열한 것. 팔린 자리는 null이다 */
   stock: (RelicId | null)[];
-  /** 이 층에서 값을 내고 리롤한 횟수 */
-  rerolls: number;
   /** 헛도는 레버의 공짜 리롤을 이 층에서 썼는가 */
   freeUsed: boolean;
   /** 이 층에서 상점을 연 적이 있는가. 처음 열 때 드럼이 혼자 돈다 */

@@ -13,7 +13,7 @@ export const RUN_WIN_REWARD = 2;
 export const RUN_SLOTS = 5;
 /** 가게에 놓는 유물의 수. 싼 부품과 비싼 유물을 가리지 않고 뽑는다 */
 export const SHOP_STOCK = 3;
-/** 층마다 첫 리롤의 값. 할 때마다 1씩 오르고 다음 층에서 돌아온다 */
+/** 리롤의 값. 몇 번을 해도 같다 */
 export const REROLL_COST = 1;
 export const TANK_SOUL = 3;
 export const RED_BULB_SOUL = 3;

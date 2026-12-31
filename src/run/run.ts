@@ -34,7 +34,7 @@ export interface Run {
 
 export { boardKey };
 
-const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_STOCK, items.map((i) => i.id), before?.stock), rerolls: 0, freeUsed: false });
+const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_STOCK, items.map((i) => i.id), before?.stock), freeUsed: false });
 
 const start = (): Run => {
   const floors = drawFloors();
@@ -204,14 +204,14 @@ export const run = {
   seeShop() { this.current().shop.seen = true; save(); },
   rerollCost(): number {
     const { shop } = this.current();
-    return has('idleLever') && !shop.freeUsed ? 0 : REROLL_COST + shop.rerolls;
+    return has('idleLever') && !shop.freeUsed ? 0 : REROLL_COST;
   },
   canReroll(): boolean { const cost = this.rerollCost(); return !cost || data!.soul > cost; },
   reroll(): boolean {
     if (!this.canReroll()) return false;
     const r = data!, cost = this.rerollCost();
     r.soul -= cost;
-    if (cost) r.shop.rerolls++; else r.shop.freeUsed = true;
+    if (!cost) r.shop.freeUsed = true;
     r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;

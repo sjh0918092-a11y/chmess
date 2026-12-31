@@ -4,29 +4,25 @@
 // popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 close.wav 전체 재생. 둘 다 같은 공간 리버브를 더한다.
 // flip: 연구·연습 대국 사이에서 판이 실제로 회전하기 시작할 때 한 번.
 import placeUrl from '../assets/sfx/place.mp3';
-import clickUrl from '../assets/sfx/btn.wav';
+import clickUrl from '../assets/sfx/machine/turn-1.wav';
 import popupUrl from '../assets/sfx/btn_dry.wav';
 import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, sendRoom, type PopupPhase } from './popupSound';
+import { cosineFade, playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, sendRoom, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
-// 음색을 다듬은 뒤에도 체감 음량이 예전 클릭음과 같게 맞춘다.
-const CLICK_GAIN = 10 ** (-10 / 20);
-// 클릭음은 팝업·회전음보다 고음이 훨씬 세서 튄다. 고음을 누르고 몸통을 조금 채운 뒤, 같은 공간의 잔향을 얇게 섞는다.
+// 클릭음은 두터운 쇠를 때리는 소리다. 기계가 도는 녹음 하나에서 타격만 쓰고, 울림이 살도록 EQ는 걸지 않는다.
+// 체감 음량은 예전 클릭음과 같게 맞춘다.
+const CLICK_GAIN = 10 ** (2 / 20);
+// 앞의 무음을 건너뛰고(초), 울림을 CLICK_FADE부터 줄여 CLICK_LENGTH에서 끊는다.
+const CLICK_FROM = .036, CLICK_FADE = .12, CLICK_LENGTH = .36;
+const CLICK_CURVE = Float32Array.from({ length: 65 }, (_, i) => cosineFade(i / 64));
+// 팝업·회전음과 같은 공간의 잔향을 얇게 섞는다.
 const CLICK_ROOM_SEND = .5;
-function clickTone(ctx: BaseAudioContext, input: AudioNode): AudioNode {
-  const filter = (type: BiquadFilterType, hz: number, db: number, q = 1) => {
-    const node = ctx.createBiquadFilter();
-    node.type = type; node.frequency.value = hz; node.gain.value = db; node.Q.value = q;
-    return node;
-  };
-  return input.connect(filter('peaking', 320, 3, .8)).connect(filter('peaking', 3600, -5, .8)).connect(filter('highshelf', 3000, -9));
-}
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
 const FLIP_GAIN = 10 ** (-11 / 20);
 // 회전음의 첫 타격(0.36초)과 마지막 타격(0.98초)만 낮춰 둘을 같은 크기로 맞춘다. 녹음 파일은 그대로 둔다. [초, 배율]
@@ -66,8 +62,8 @@ export const sfx = {
       s.buffer = buf;
       const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
-      const shape = name === 'flip' ? ctx.createGain() : null;
-      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : name === 'click' ? clickTone(ctx, s) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
+      const shape = name === 'flip' || name === 'click' ? ctx.createGain() : null;
+      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
       else s.connect(audioOutput(ctx, 'effects'));
       const roomSend = gain && name === 'popup' ? sendPopupReverb(ctx, gain) : gain && name === 'click' ? sendRoom(ctx, gain, CLICK_ROOM_SEND) : null;
       if (name === 'flip' && gain) {
@@ -82,7 +78,12 @@ export const sfx = {
       }
       s.onended = () => { s.disconnect(); shape?.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
       if (name === 'popup') s.start(0, POPUP_ADVANCE);
-      else {
+      else if (name === 'click') {
+        const at = ctx.currentTime;
+        shape!.gain.setValueAtTime(1, at);
+        shape!.gain.setValueCurveAtTime(CLICK_CURVE, at + CLICK_FADE, CLICK_LENGTH - CLICK_FADE);
+        s.start(at, CLICK_FROM, CLICK_LENGTH);
+      } else {
         const at = ctx.currentTime;
         if (shape) for (const [t, v] of FLIP_SHAPE) { if (t) shape.gain.linearRampToValueAtTime(v, at + t); else shape.gain.setValueAtTime(v, at); }
         s.start(at);

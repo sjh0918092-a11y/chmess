@@ -184,7 +184,7 @@ test('런의 깊이: 가장 많이 나아간 세트를 따라 판마다 고르�
 const withRelics = (...ids: RelicId[]) => { run.reset(); const r = run.current(); r.items = ids.map((id) => ({ id, left: relicOf(id).uses })); return r; };
 const first: Place = { set: 0, room: 0 }, second: Place = { set: 0, room: 1 };
 
-test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 다섯 칸까지만 판다', () => {
+test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 여섯 칸까지만 판다', () => {
   const r = withRelics();
   assert.equal(new Set(r.shop.stock.filter(Boolean)).size, 3);
   r.shop.stock = ['fuse', 'practiceSlip', 'looseScrew'];
@@ -260,7 +260,16 @@ test('가게: 싼 부품과 비싼 유물을 가리지 않고, 어느 자리에�
   const seen = [0, 1, 2].map(() => new Map<RelicId, number>()), times = 6000;
   for (let i = 0; i < times; i++) { const stock = drawStock(3, []); assert.equal(new Set(stock).size, 3); stock.forEach((id, slot) => seen[slot].set(id!, (seen[slot].get(id!) ?? 0) + 1)); }
   for (const slot of seen) for (const id of relicIds) assert.ok(Math.abs((slot.get(id) ?? 0) / times - 1 / relicIds.length) < .025, id);
-  // 비싼 유물을 다섯 칸 가득 지녀도 셋이 나온다
+  // 비싼 유물을 여섯 칸 가득 지녀도 셋이 나온다
   const owned = relicIds.filter((id) => relicOf(id).kind === 'rare').slice(0, RUN_SLOTS), stock = drawStock(3, owned, drawStock(3, owned));
   assert.ok(stock.every((id) => id && !owned.includes(id)));
+});
+
+test('유물: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓고, 전표보다 먼저 쓰며, 팔면 사라진다', () => {
+  const r = withRelics('coinReturn', 'practiceSlip', 'idleLever');
+  run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.refund(), 1); // 공짜 새로고침에서도 나온다
+  run.reroll(); assert.equal(run.refund(), 2);
+  assert.equal(run.sparCost(first), 0); run.paySpar(first); assert.equal(run.refund(), 1); assert.equal(r.items[1].left, 2);
+  run.drop(0); assert.equal(run.refund(), 0); run.paySpar(first); assert.equal(run.items()[0].left, 1);
+  withRelics(); run.reroll(); assert.equal(run.refund(), 0);
 });

@@ -138,8 +138,9 @@ export function createRelicSlots(count: number, canOpen: () => boolean, changed:
   function draw() {
     slots.forEach((slot, i) => {
       const item = run.items()[i];
-      slot.disabled = !item;
-      slot.firstElementChild!.textContent = item ? relicTexts[item.id].name + (item.id === 'funnel' && run.spill() ? ` ${run.spill()}` : item.left && item.left > 1 ? ` ×${item.left}` : '') : '';
+      const kept = item?.id === 'funnel' ? run.spill() : item?.id === 'coinReturn' ? run.refund() : 0, count = kept ? `${kept}` : item?.left && item.left > 1 ? `×${item.left}` : '';
+      slot.disabled = !item; slot.dataset.relic = item?.id ?? ''; slot.dataset.count = count; // 그림은 side/side.ts가 그린다
+      slot.firstElementChild!.textContent = item ? `${relicTexts[item.id].name} ${count}`.trim() : '';
     });
   }
   draw();

@@ -28,6 +28,8 @@ export interface Run {
   shop: Shop;
   /** 깔때기에 모은 영혼 */
   spill: number;
+  /** 동전 반환구에 쌓인 공짜 연습 */
+  refund: number;
   /** 이 층의 판마다 유물이 기억하는 것. 층을 내려가면 비운다 */
   memory: Record<string, Memory>;
 }
@@ -38,7 +40,7 @@ const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP
 
 const start = (): Run => {
   const floors = drawFloors();
-  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, memory: {} };
+  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, memory: {} };
 };
 
 function load(): Run | null {
@@ -46,7 +48,7 @@ function load(): Run | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     const saved = raw ? JSON.parse(raw) as Run | null : null;
     // 가게가 생기기 전에 시작한 런은 빈손으로 이어 간다
-    if (saved) return { ...saved, items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, memory: saved.memory ?? {} };
+    if (saved) return { ...saved, items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, refund: saved.refund ?? 0, memory: saved.memory ?? {} };
   } catch { /* 저장소 사용 불가 */ }
   return null;
 }
@@ -78,6 +80,7 @@ function freeSparBy(r: Run, at: Place): RelicId | null {
   const m = memoryOf(r, at);
   if (has('idleGear') && !m.spars) return 'idleGear';
   if (has('looseScrew') && m.loose) return 'looseScrew';
+  if (has('coinReturn') && r.refund) return 'coinReturn';
   return has('practiceSlip') ? 'practiceSlip' : null;
 }
 /** 이 판에서 지면 영혼을 덜 잃게 하는 것 */
@@ -131,6 +134,7 @@ export const run = {
     const r = data!, by = freeSparBy(r, at), m = memoryOf(r, at);
     if (!by) r.soul -= RUN_SPAR_COST;
     else if (by === 'looseScrew') m.loose = false;
+    else if (by === 'coinReturn') r.refund--;
     else if (by === 'practiceSlip') useUp(r, by);
     m.spars++;
     save();
@@ -171,6 +175,7 @@ export const run = {
   // ---------- 가게 ----------
   items: () => data?.items ?? [],
   spill: () => data?.spill ?? 0,
+  refund: () => data?.refund ?? 0,
   /** 살 수 없는 까닭. 살 수 있으면 null. 마지막 영혼은 낼 수 없다 */
   cannotBuy(slot: number): 'sold' | 'full' | 'poor' | null {
     const r = this.current(), id = r.shop.stock[slot];
@@ -196,6 +201,7 @@ export const run = {
     if (!item) return;
     r.items.splice(index, 1);
     if (item.id === 'funnel') r.spill = 0;
+    if (item.id === 'coinReturn') r.refund = 0;
     r.soul = Math.min(r.soul, soulMax());
     gain(r, resale(item.id));
     save();
@@ -212,6 +218,7 @@ export const run = {
     const r = data!, cost = this.rerollCost();
     r.soul -= cost;
     if (!cost) r.shop.freeUsed = true;
+    if (has('coinReturn')) r.refund++;
     r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;

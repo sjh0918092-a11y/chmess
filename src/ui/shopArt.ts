@@ -36,6 +36,7 @@ const ICONS: Record<RelicId, (p: Pen) => void> = {
   spareTank(p) { p.beginPath(); p.roundRect(8, 9, 24, 28, 7); p.fill(); p.fillRect(16, 3, 8, 7); p.fillRect(12, 3, 16, 3); cut(p, () => { p.fillRect(8, 16, 24, 1.6); p.fillRect(8, 29, 24, 1.6); }); },
   funnel(p) { shape(p, 3, 6, 37, 6, 37, 11, 24, 25, 24, 34, 16, 38, 16, 25, 3, 11); cut(p, () => p.fillRect(6, 10, 28, 1.6)); },
   idleLever(p) { shape(p, 6, 30, 34, 30, 37, 37, 3, 37); p.beginPath(); p.arc(20, 30, 8, Math.PI, 0); p.fill(); line(p, 3.6, 20, 28, 30, 9); disc(p, 31, 7, 5.5); },
+  coinReturn(p) { p.beginPath(); p.roundRect(5, 2, 30, 24, 4); p.fill(); cut(p, () => { p.fillRect(18.5, 6, 3, 10); p.beginPath(); p.roundRect(10, 19, 20, 7, 2); p.fill(); }); p.fillRect(3, 24, 5, 14); p.fillRect(32, 24, 5, 14); p.fillRect(3, 36, 34, 2); disc(p, 20, 29, 6.5); cut(p, () => p.fillRect(19, 26, 2, 6)); },
   practiceSlip(p) { shape(p, 8, 3, 32, 3, 32, 37, 28, 34, 24, 37, 20, 34, 16, 37, 12, 34, 8, 37); cut(p, () => { for (const [y, w] of [[9, 16], [15, 16], [21, 10]]) p.fillRect(12, y, w, 2); }); },
   fuse(p) { p.fillRect(2, 14, 9, 12); p.fillRect(29, 14, 9, 12); p.fillRect(11, 15, 18, 1.8); p.fillRect(11, 23.2, 18, 1.8); line(p, 1.8, 11, 20, 16, 20, 19, 17.6, 22, 22.4, 25, 20, 29, 20); },
 };
@@ -53,6 +54,19 @@ export function faceMark({ id, name }: Face, width: number, height: number): Uin
     if (!id) return;
     p.translate(Math.round((width - icon) / 2), top); p.scale(icon / 40, icon / 40);
     ICONS[id](p);
+  });
+}
+/** 지닌 유물 한 칸. 그림은 ITEM_SIZE점이고, 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
+const ITEM_SIZE = 28;
+export function itemMark(id: RelicId | null, count: string, width: number, height: number): Uint8Array {
+  return pixels(width, height, (p) => {
+    if (!id) return;
+    p.fillStyle = p.strokeStyle = '#000';
+    p.save(); p.translate(Math.round((width - ITEM_SIZE) / 2) - (count ? 4 : 0), Math.round((height - ITEM_SIZE) / 2)); p.scale(ITEM_SIZE / 40, ITEM_SIZE / 40); ICONS[id](p); p.restore();
+    if (!count) return;
+    p.font = '700 12px Galmuri11';
+    const w = Math.ceil(p.measureText(count).width), x = width - w - 2, y = height - 5;
+    cut(p, () => p.fillRect(x - 2, y - 12, w + 4, 15)); p.fillText(count, x, y);
   });
 }
 /** 글을 물감이 묻은 자국으로 바꾼다 */

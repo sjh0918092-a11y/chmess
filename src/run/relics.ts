@@ -13,6 +13,7 @@ export const relics = {
   spareTank: { kind: 'rare', price: 3 },
   funnel: { kind: 'rare', price: 3 },
   idleLever: { kind: 'rare', price: 2 },
+  coinReturn: { kind: 'rare', price: 4 },
   practiceSlip: { kind: 'part', price: 1, uses: 2 },
   fuse: { kind: 'part', price: 1, uses: 1 },
 } as const satisfies Record<string, Relic>;

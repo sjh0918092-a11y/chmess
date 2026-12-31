@@ -10,7 +10,7 @@ const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >>
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray }
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray; port: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py, pebble.py) */
@@ -189,6 +189,24 @@ export function createPainter(width: number, height: number, left: number, top: 
         return (h - 1 - j < 2 ? .08 : j < 2 ? Math.max(.36 + 1.5 * q, .8 + q) : .36 + 1.5 * q) * a;
       });
       for (let x = b.x0 + 6; x < b.x1 - 6; x++) this.set(x, b.y0 + 1, INK);
+    },
+    /** 유물 칸의 쇠 상자. 얼룩과 이음새는 USB 포트 사진(art-source/side/port.py)이고, 다른 쇠판과 같은 녹을 섞는다. (cx, cy)가 가운데, wide가 폭이다 */
+    port(cx: number, cy: number, wide: number) {
+      const { width: w, height: h, value } = m.port, k = w / wide, high = Math.round(h / k), x0 = Math.round(cx - wide / 2), y0 = Math.round(cy - high / 2), x1 = x0 + wide, y1 = y0 + high, R = 5;
+      /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다. 고른 면이 0이다 */
+      const read = (x: number, y: number) => {
+        let sum = 0, n = 0;
+        for (let v = Math.floor((y - y0) * k); v < Math.min(h, (y - y0 + 1) * k); v++) for (let u = Math.floor((x - x0) * k); u < Math.min(w, (x - x0 + 1) * k); u++) { sum += value[v * w + u]; n++; }
+        return sum / n - .5;
+      };
+      // 귀는 둥글다. 모서리는 여섯 점에 걸쳐 말려 내려가며, 위와 오른쪽은 빛을 받고 아래와 왼쪽은 어둡다. 맨 끝은 넘어가며 조금 어둡다
+      const bend = (n: number) => clamp(1 - n / 6), glow = (n: number) => (n > .9 ? .55 : n > .35 ? 1 : n * 1.2);
+      const inside = (x: number, y: number) => within({ x0, y0, x1, y1 })(x, y) && Math.hypot(Math.max(0, R - .5 - Math.min(x - x0, x1 - 1 - x)), Math.max(0, R - .5 - Math.min(y - y0, y1 - 1 - y))) <= R;
+      piece({ x0, y0, x1, y1 }, 12, inside, (x, y, a) => {
+        const up = bend(y - y0), right = bend(x1 - 1 - x), down = bend(y1 - 1 - y), left = bend(x - x0);
+        const v = .40 + 1.15 * read(x, y) + 1.7 * relief('rust', x + 77, y + 31) + glow(up) + .75 * glow(right) * (1 - up);
+        return clamp(v * (1 - .85 * Math.max(down, left * .8))) * a;
+      });
     },
     /** 뚫린 자리: 오른쪽 위는 그늘, 왼쪽 아래 모서리에 빛이 걸린다 */
     hole(b: Box) {

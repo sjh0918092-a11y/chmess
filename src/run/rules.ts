@@ -10,7 +10,7 @@ export const RUN_WIN_REWARD = 2;
 
 // ---------- 가게와 유물 ----------
 /** 비싼 유물과 싼 부품을 합쳐 지닐 수 있는 수 */
-export const RUN_SLOTS = 5;
+export const RUN_SLOTS = 6;
 /** 가게에 놓는 유물의 수. 싼 부품과 비싼 유물을 가리지 않고 뽑는다 */
 export const SHOP_STOCK = 3;
 /** 리롤의 값. 몇 번을 해도 같다 */

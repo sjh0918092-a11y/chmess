@@ -11,6 +11,7 @@ import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
+import portUrl from '../../assets/side/port.webp';
 import bezelUrl from '../../assets/side/bezel.webp';
 import switchUrl from '../../assets/side/switch.webp';
 import challengeUrl from '../../assets/side/word-challenge.webp';
@@ -19,6 +20,9 @@ import secondUrl from '../../assets/side/word-second.webp';
 import { ui } from '../../content/ko/ui';
 import { h } from '../dom';
 import { loadImage, readGray } from '../grayImage';
+import type { RelicId } from '../../run/relics';
+import { itemMark } from '../shopArt';
+import { paintDrum } from './drum';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
 import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
@@ -33,6 +37,8 @@ const HEAD_KEYS = 'button';
 const LIP = 7, HEAD = 11;
 /** 새 테이프가 앞 테이프 위로 나오며 제자리를 지나치는 길이(점) */
 const PAST = 4;
+/** 유물 칸의 쇠 상자의 폭(점)과, 산 것이 굴러 들어오거나 쓴 것이 굴러 나가는 시간(ms) */
+const CASE_WIDE = 160, ROLL_MS = 420;
 /** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
 const PRESS_MS = 90;
 
@@ -53,8 +59,8 @@ export interface Sides {
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료 */
-export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl].map(async (url) => readGray(await loadImage(url))))
-  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel })));
+export const materials = () => (stock ??= Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, portUrl].map(async (url) => readGray(await loadImage(url))))
+  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
@@ -105,7 +111,7 @@ export function createSides(parts: SideParts): Sides {
   let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', keyBoxes: Box[] = [], held = '', heldUntil = 0, letGo = 0;
   const headKeys = () => [...parts.head.querySelectorAll<HTMLButtonElement>(HEAD_KEYS)];
   const lookOf = (n: HTMLButtonElement): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
-  const keyNodes = () => [parts.menu, ...(parts.slots?.keys ?? []), ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
+  const keyNodes = () => [parts.menu, ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
   /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
   const nameOf = (n: Element) => (n === parts.menu ? 'menu' : parts.slots?.el.contains(n) ? `slot${parts.slots.keys.indexOf(n as HTMLElement)}` : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
   /** 단추와 그 그림자가 닿는 자리와, 그 자리를 단추를 놓기 전의 그림으로 되돌리는 일 */
@@ -123,6 +129,40 @@ export function createSides(parts: SideParts): Sides {
     keyBoxes = boxes;
     clear(p, areas);
     boxes.forEach((b, i) => { p.key(b, looks[i], 20 + i * 4, parts.head.contains(nodes[i])); nodes[i].classList.toggle('sunk', looks[i] === 'press' || looks[i] === 'off'); });
+    return areas;
+  }
+
+  type Item = { id: RelicId | null; count: string };
+  /** 유물 칸마다 지금 보이는 것과, 구르기 전에 있던 것. at은 구르기 시작한 때다 */
+  const items: { now: Item; was: Item; at: number }[] = [], calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let slotState = '';
+  /** 유물 칸: 상자에 뚫은 창 안의 드럼. 든 것이 바뀌면 상점의 드럼처럼 위에서 굴러 내려온다. 바뀐 자리를 돌려준다 */
+  function paintSlots(p: Painter, box: (n: Element) => Box): Box[] {
+    const keys = (parts.slots?.keys ?? []) as HTMLButtonElement[], time = performance.now();
+    if (!keys.length || !keys[0].getClientRects().length) return [];
+    keys.forEach((n, i) => {
+      const now: Item = { id: (n.dataset.relic || null) as RelicId | null, count: n.dataset.count ?? '' }, item = items[i];
+      if (!item) { items[i] = { now, was: now, at: 0 }; return; }
+      if (item.now.id !== now.id) { item.was = item.now; item.at = calm.matches ? 0 : time; }
+      item.now = now;
+    });
+    const rolling = items.map(({ at }) => at > 0 && time - at < ROLL_MS), looks = keys.map(lookOf), state = JSON.stringify([looks, items.map((n) => n.now), rolling]);
+    if (state === slotState && !rolling.includes(true)) return [];
+    slotState = state;
+    const areas = keys.map((n) => { const b = box(n); return { x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }; });
+    clear(p, areas);
+    keys.forEach((n, i) => {
+      const b = box(n), w = b.x1 - b.x0, high = b.y1 - b.y0, { now, was, at } = items[i], t = rolling[i] ? (time - at) / ROLL_MS : 1;
+      const next = itemMark(now.id, now.count, w, high), last = rolling[i] ? itemMark(was.id, was.count, w, high) : next;
+      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true);
+      // 창의 위와 오른쪽 안쪽에는 상자의 두께가 그늘을 드리운다
+      for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.set(x, b.y0 + k, INK);
+      for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 2; k++) p.shade(b.x1 - 1 - k, y, .3 + k * .3);
+      if (looks[i] !== 'hot' && looks[i] !== 'press') return;
+      for (let x = b.x0 - 2; x < b.x1 + 2; x++) for (const y of [b.y0 - 2, b.y1 + 1]) p.set(x, y, PAPER, .8);
+      for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (const x of [b.x0 - 2, b.x1 + 1]) p.set(x, y, PAPER, .8);
+    });
+    if (rolling.includes(true)) repaint();
     return areas;
   }
 
@@ -152,6 +192,10 @@ export function createSides(parts: SideParts): Sides {
       p.drop(plate); p.tread(plate, 1);
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
+      if (parts.slots) {
+        p.port((below.x0 + below.x1) / 2, (below.y0 + below.y1) / 2, CASE_WIDE);
+        for (const v of parts.slots.keys.map(box)) p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
+      }
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);
       if (titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
       // ---------- 오른쪽 ----------
@@ -172,14 +216,15 @@ export function createSides(parts: SideParts): Sides {
       const saying = parts.footer.textContent?.trim();
       words = plateBox && saying ? mark(saying, labelSize(plateBox.y1 - plateBox.y0)) : undefined;
       if (plateBox) p.button(plateBox, pressed ? 1 : 0, hot, words);
-      bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = ''; keyBoxes = [];
-      paintKeys(p, nodes, keys);
+      bare = { dots: p.dots.slice(), tones: p.tones.slice() }; keyState = slotState = ''; keyBoxes = [];
+      paintKeys(p, nodes, keys); paintSlots(p, box);
       panel = p; buttonState = `${pressed} ${hot}`;
       show(canvas, p);
       Object.assign(canvas.style, { width: `${width * dot}px`, height: `${height * dot}px`, left: `${left}px`, top: `${top}px` });
     }
 
     if (panel) for (const area of paintKeys(panel, nodes, keys)) show(canvas, panel, area);
+    if (panel) for (const area of paintSlots(panel, box)) show(canvas, panel, area);
     if (panel) paintTrade(panel);
     if (panel && plateBox && buttonState !== `${pressed} ${hot}`) {
       buttonState = `${pressed} ${hot}`;
@@ -343,7 +388,7 @@ export function createSides(parts: SideParts): Sides {
   for (const node of [parts.menu, ...(parts.slots ? [parts.slots.el] : []), parts.head, parts.nav]) {
     node.addEventListener('pointerdown', hold);
     for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'click']) node.addEventListener(type, repaint);
-    others.observe(node, { subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['disabled', 'class'] });
+    others.observe(node, { subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['disabled', 'class', 'data-relic', 'data-count'] });
   }
   window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release); window.addEventListener('resize', repaint);
   void Promise.all([materials(), document.fonts.ready, loadWords()]).then(([ready]) => { m = ready; repaint(); });

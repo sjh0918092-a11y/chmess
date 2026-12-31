@@ -11,6 +11,7 @@ export const relicTexts: Record<RelicId, { name: string; effect: string }> = {
   spareTank: { name: '보조 탱크', effect: `영혼 최대치 +${TANK_SOUL}` },
   funnel: { name: '깔때기', effect: '넘친 영혼을 모아 유물 값으로 사용' },
   idleLever: { name: '헛도는 레버', effect: '층마다 첫 새로고침 무료' },
+  coinReturn: { name: '동전 반환구', effect: '새로고침시 연습 1회 무료' },
   practiceSlip: { name: '연습 전표', effect: `연습 ${relics.practiceSlip.uses}회 무료` },
   fuse: { name: '퓨즈', effect: `다음 패배시 영혼 감소량 ${FUSE_COST}` },
 };

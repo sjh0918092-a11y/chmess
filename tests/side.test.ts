@@ -11,7 +11,7 @@ for (let y = 0; y < 250; y++) for (let x = 0; x < 530; x++) {
   const u = Math.abs(x + .5 - TACT.x), v = Math.abs(y + .5 - TACT.y), half = TACT.size / 2;
   tact.alpha[y * 530 + x] = Math.max(u, v) < half || (u < half + 150 && Math.abs(v - 68) < 13) ? 1 : 0;
 }
-const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), crosses: flat(60, 15, .4), rules: flat(374, 608, .77), tape: flat(374, 608, .77), bezel: flat(312, 312, .6), tact };
+const materials: Materials = { tread: flat(220, 640, .45), rust: flat(220, 140, .5), button: flat(173, 130, .43), beam: flat(183, 14, .44), pebble: flat(215, 334, .5), nut: flat(33, 33, .6), screws: flat(60, 15, .6), crosses: flat(60, 15, .4), rules: flat(374, 608, .77), tape: flat(374, 608, .77), bezel: flat(312, 312, .6), tact, port: flat(362, 272, .5) };
 const paint = () => createPainter(960, 540, 0, 0, { width: 960, height: 540, unit: 50 }, materials);
 const count = (dots: Uint8Array, kind: number) => dots.reduce((n, d) => n + (d === kind ? 1 : 0), 0);
 

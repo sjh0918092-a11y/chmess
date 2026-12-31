@@ -11,6 +11,9 @@ export const RUN_WIN_REWARD = 2;
 /** 한 런에 나오는 게임의 종류. 1층의 판과 2층 세트의 판을 더한 수와 같아야 한다 */
 export const RUN_KINDS = 10;
 
+/** 이 층까지만 나오는 게임(boards.ts의 kindOf). 발치는 크게 해도 쉬워서 어려운 층에 내지 않는다 */
+export const LAST_FLOOR: Record<string, number> = { twopiles: 2 };
+
 /** 한 런에 숨은 보너스가 0, 1, 2개 나올 확률. 나올 수 있는 층은 bonus로 정하고, 한 층에 하나까지다 */
 export const BONUS_ODDS = [0.25, 0.5, 0.25];
 
@@ -25,8 +28,8 @@ export interface FloorPlan {
 }
 
 export const floorPlans: FloorPlan[] = [
-  { setCount: 1, set: [1, 1, 2], gate: 3 },
-  { setCount: 2, set: [3, 3, 4], gate: 5 },
-  { setCount: 3, set: [5, 6, 7], gate: 7, bonus: true },
-  { setCount: 1, set: [7, 8, 9], gate: 10, bonus: true },
+  { setCount: 1, set: [2, 3, 3], gate: 4 },
+  { setCount: 2, set: [4, 4, 5], gate: 6 },
+  { setCount: 3, set: [6, 7, 8], gate: 8, bonus: true },
+  { setCount: 1, set: [8, 9, 9], gate: 10, bonus: true },
 ];

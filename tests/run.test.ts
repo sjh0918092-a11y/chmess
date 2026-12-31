@@ -4,7 +4,7 @@ import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
 import { boards, bonusBoards, groupOf, kindOf } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
-import { BONUS_ODDS, RUN_FAIL_COST, RUN_KINDS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
+import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -60,9 +60,10 @@ test('런의 판: 열 가지 게임만 나오고, 모두 2층까지 쉬운 판�
     floors.forEach((f, n) => {
       const here = [...f.sets.flat(), f.gate].filter((b) => !hidden(b)).map((b) => ({ kind: kindOf(b), d: rating.get(boardKey(b))! }));
       for (const { kind, d } of here) {
+        assert.ok(n < (LAST_FLOOR[kind] ?? Infinity), `${kind}: ${n + 1}층에 나왔다`);
         assert.ok(n < 2 || seen.has(kind), `${kind}: ${n + 1}층에서 처음 나왔다`);
         if (seen.has(kind)) assert.ok(d > seen.get(kind)!);
-        else assert.ok(d <= 5.5, `${kind}: 처음부터 ${d}`);
+        else assert.ok(d <= 6.5, `${kind}: 처음부터 ${d}`);
       }
       for (const { kind, d } of here) { seen.set(kind, Math.max(seen.get(kind) ?? 0, d)); times.set(kind, (times.get(kind) ?? 0) + 1); }
     });

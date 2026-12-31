@@ -6,7 +6,7 @@
 import { getFamily } from '../families/registry';
 import { solve } from '../solver/retrograde';
 import { boards, bonusBoards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
-import { BONUS_ODDS, RUN_KINDS, floorPlans } from './rules';
+import { BONUS_ODDS, LAST_FLOOR, RUN_KINDS, floorPlans } from './rules';
 
 export type { Board } from './boards';
 export interface Floor { sets: Board[][]; gate: Board }
@@ -83,15 +83,15 @@ function tryFloors(bonus: ReadonlyMap<string, Board>, rng: Rng): Floor[] | null 
   const used = new Set<RatedBoard>(), times = new Map<string, number>();
   /** 위층까지 나온 게임마다 가장 어려웠던 난이도 */
   let seen = new Map<string, number>();
+  const floors: Floor[] = [];
   const strip = ({ difficulty: _, ...b }: RatedBoard): Board => b;
   const draw = (difficulty: number, fits: (b: RatedBoard, kind: string) => boolean) => {
-    const b = drawBoard(pool.filter((x) => !used.has(x) && fits(x, kindOf(x))), difficulty, times, rng);
+    const b = drawBoard(pool.filter((x) => !used.has(x) && floors.length < (LAST_FLOOR[kindOf(x)] ?? Infinity) && fits(x, kindOf(x))), difficulty, times, rng);
     if (!b) return null;
     used.add(b);
     times.set(kindOf(b), (times.get(kindOf(b)) ?? 0) + 1);
     return b;
   };
-  const floors: Floor[] = [];
   for (const [i, plan] of floorPlans.entries()) {
     const fresh = (kind: string) => !times.has(kind), harder = (b: RatedBoard, kind: string) => b.difficulty > (seen.get(kind) ?? Infinity);
     // 관문이 층에서 가장 어려운 판이라 먼저 뽑는다. 처음 나오는 게임이 관문이 되는 것은 1층뿐이다

@@ -199,13 +199,11 @@ export function createPainter(width: number, height: number, left: number, top: 
         for (let v = Math.floor((y - y0) * k); v < Math.min(h, (y - y0 + 1) * k); v++) for (let u = Math.floor((x - x0) * k); u < Math.min(w, (x - x0 + 1) * k); u++) { sum += value[v * w + u]; n++; }
         return sum / n - .5;
       };
-      // 귀는 둥글다. 모서리는 여섯 점에 걸쳐 말려 내려가며, 위와 오른쪽은 빛을 받고 아래와 왼쪽은 어둡다. 맨 끝은 넘어가며 조금 어둡다
-      const bend = (n: number) => clamp(1 - n / 6), glow = (n: number) => (n > .9 ? .55 : n > .35 ? 1 : n * 1.2);
-      const inside = (x: number, y: number) => within({ x0, y0, x1, y1 })(x, y) && Math.hypot(Math.max(0, R - .5 - Math.min(x - x0, x1 - 1 - x)), Math.max(0, R - .5 - Math.min(y - y0, y1 - 1 - y))) <= R;
-      piece({ x0, y0, x1, y1 }, 12, inside, (x, y, a) => {
-        const up = bend(y - y0), right = bend(x1 - 1 - x), down = bend(y1 - 1 - y), left = bend(x - x0);
-        const v = .30 + .9 * read(x, y) + 1.4 * relief('rust', x + 77, y + 31) + .2 * (glow(up) + .75 * glow(right) * (1 - up));
-        return clamp(v * (1 - .85 * Math.max(down, left * .8))) * a;
+      // 귀는 둥글다. 녹의 세기와 두 점짜리 모서리는 옆의 쇠판(rust)과 같다
+      const inside = (x: number, y: number) => within(b)(x, y) && Math.hypot(Math.max(0, R - .5 - Math.min(x - x0, x1 - 1 - x)), Math.max(0, R - .5 - Math.min(y - y0, y1 - 1 - y))) <= R;
+      piece(b, 12, inside, (x, y, a) => {
+        const q = relief('rust', x + 77, y + 31), v = .28 + .9 * read(x, y) + 2.2 * q;
+        return clamp(y - y0 < 2 || x1 - 1 - x < 2 ? Math.max(v, .6 + 1.3 * q) : y1 - 1 - y < 2 || x - x0 < 2 ? v * .25 : v) * a;
       });
     },
     /** 뚫린 자리: 오른쪽 위는 그늘, 왼쪽 아래 모서리에 빛이 걸린다 */

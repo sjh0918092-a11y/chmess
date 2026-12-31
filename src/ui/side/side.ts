@@ -155,7 +155,7 @@ export function createSides(parts: SideParts): Sides {
     keys.forEach((n, i) => {
       const b = box(n), w = b.x1 - b.x0, high = b.y1 - b.y0, { now, was, at } = items[i], t = rolling[i] ? (time - at) / ROLL_MS : 1;
       const next = itemMark(now.id, now.count, w, high), last = rolling[i] ? itemMark(was.id, was.count, w, high) : next;
-      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true);
+      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true, true);
       // 창의 위와 오른쪽 안쪽에는 상자의 두께가 그늘을 드리운다
       for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.set(x, b.y0 + k, INK);
       for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 2; k++) p.shade(b.x1 - 1 - k, y, .3 + k * .3);

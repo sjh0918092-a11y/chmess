@@ -18,6 +18,8 @@ export const REROLL_COST = 1;
 export const TANK_SOUL = 3;
 export const RED_BULB_SOUL = 3;
 export const FUSE_COST = 1;
+/** 저항이 줄이는 양. 다른 유물과 겹쳐도 1은 잃는다 */
+export const RESISTOR_CUT = 1;
 
 /** 한 런에 나오는 게임의 종류. 1층의 판과 2층 세트의 판을 더한 수와 같아야 한다 */
 export const RUN_KINDS = 10;

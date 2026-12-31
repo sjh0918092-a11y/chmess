@@ -3,7 +3,7 @@
 import { boardKey, type Board } from './boards';
 import { drawFloors, type Floor } from './floors';
 import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { FUSE_COST, RED_BULB_SOUL, REROLL_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_PARTS, TANK_SOUL } from './rules';
+import { FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_PARTS, TANK_SOUL } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -86,7 +86,10 @@ function guardBy(r: Run, at: Place): RelicId | null {
   if (has('safetyPin') && !m.spars && !m.pinned) return 'safetyPin';
   return has('fuse') ? 'fuse' : null;
 }
-const failCost = (r: Run, at: Place) => { const by = guardBy(r, at); return by === 'safetyPin' ? 0 : by === 'fuse' ? FUSE_COST : RUN_FAIL_COST; };
+const failCost = (r: Run, at: Place) => {
+  const by = guardBy(r, at), cost = by === 'fuse' ? FUSE_COST : RUN_FAIL_COST;
+  return by === 'safetyPin' ? 0 : has('resistor') ? Math.max(1, cost - RESISTOR_CUT) : cost;
+};
 
 const alive = (r: Run | null): r is Run => !!r && r.soul > 0 && !!r.floors[r.floor];
 

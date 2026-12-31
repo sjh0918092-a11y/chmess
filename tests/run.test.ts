@@ -248,3 +248,10 @@ test('상점의 드럼: 층마다 처음 열 때만 혼자 돌고, 리롤한 뒤
   run.win('gate');
   assert.equal(run.shopIsNew(), true);
 });
+
+test('유물: 저항은 질 때 영혼을 1 덜 잃게 하고, 퓨즈와 겹쳐도 1은 잃는다', () => {
+  let r = withRelics('resistor'); assert.equal(run.fail(first), RUN_FAIL_COST - 1); assert.equal(run.fail(first), RUN_FAIL_COST - 1); assert.equal(run.items().length, 1);
+  r.soul = 3; assert.equal(run.failEnds(first), false); r.soul = 2; assert.equal(run.failEnds(first), true);
+  r = withRelics('resistor', 'fuse'); assert.equal(run.fail(first), 1); assert.equal(run.items().length, 1);
+  withRelics('resistor', 'safetyPin'); assert.equal(run.fail(first), 0);
+});

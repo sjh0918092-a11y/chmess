@@ -8,6 +8,7 @@ export const relics = {
   idleGear: { kind: 'rare', price: 4 },
   looseScrew: { kind: 'rare', price: 5 },
   safetyPin: { kind: 'rare', price: 5 },
+  resistor: { kind: 'rare', price: 4 },
   redBulb: { kind: 'rare', price: 3 },
   spareTank: { kind: 'rare', price: 3 },
   funnel: { kind: 'rare', price: 3 },

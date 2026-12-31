@@ -3,15 +3,15 @@ import type { Screen } from '../../app';
 import { go } from '../../app';
 import { boardText, runUi } from '../../content/ko/run';
 import { ui } from '../../content/ko/ui';
-import { floorPlans } from '../../run/rules';
+import { RUN_WIN_REWARD, floorPlans } from '../../run/rules';
 import { run, type Place } from '../../run/run';
 import { placeHash, placeNumber } from '../../run/session';
 import { h } from '../dom';
 import { soulBadge, soulNumber } from '../soul';
 
 function row(at: Place, floor: number): HTMLElement {
-  const state = run.state(at), reward = run.reward(at);
-  const tag = state === 'won' ? runUi.won : state === 'locked' ? runUi.locked : reward ? runUi.reward(reward) : '';
+  const state = run.state(at);
+  const tag = state === 'won' ? runUi.won : state === 'locked' ? runUi.locked : runUi.reward(RUN_WIN_REWARD);
   return h('button', {
     class: `level-row${state === 'open' ? '' : ' locked'}`, type: 'button', disabled: state !== 'open', onclick: () => go(placeHash(at)),
   },

@@ -52,10 +52,10 @@ export function drawFloors(rng: Rng = Math.random): Floor[] {
   };
   const strip = ({ difficulty: _, ...b }: RatedBoard): Board => b;
   return [...floorPlans].reverse().map((plan) => {
-    const gate = draw(plan.gate.difficulty, []); // 이 층에서 가장 어려운 판이다
+    const gate = draw(plan.gate, []); // 이 층에서 가장 어려운 판이다
     const sets = Array.from({ length: plan.setCount }, () => {
       const set: RatedBoard[] = [];
-      for (const s of [...plan.set].reverse()) set.push(draw(s.difficulty, set.map((b) => b.family), gate.difficulty));
+      for (const difficulty of [...plan.set].reverse()) set.push(draw(difficulty, set.map((b) => b.family), gate.difficulty));
       return set.sort((a, b) => a.difficulty - b.difficulty).map(strip);
     });
     return { sets, gate: strip(gate) };

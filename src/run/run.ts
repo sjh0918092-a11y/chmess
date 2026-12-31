@@ -1,7 +1,7 @@
 // 런: 네 층을 내려가며 기계를 이긴다. 층마다 세트를 하나 끝내면 관문이 열리고, 관문을 이기면 아래층으로 간다.
 // 영혼이 다하면 끝나고, 다음 런은 새 판으로 첫 층부터 시작한다. 문제집(목차)의 진행 기록과는 따로 저장한다.
 import { drawFloors, type Board, type Floor } from './floors';
-import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, floorPlans, type Slot } from './rules';
+import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v2';
 
@@ -41,7 +41,6 @@ function save() {
 }
 
 const alive = (r: Run | null): r is Run => !!r && r.soul > 0 && !!r.floors[r.floor];
-const slotAt = (floor: number, at: Place): Slot => (at === 'gate' ? floorPlans[floor].gate : floorPlans[floor].set[at.room]);
 
 export const run = {
   /** 이어서 할 런이 있는가 */
@@ -65,7 +64,6 @@ export const run = {
     const n = this.current().done[at.set];
     return at.room < n ? 'won' : at.room === n ? 'open' : 'locked';
   },
-  reward(at: Place): number { return slotAt(this.current().floor, at).reward; },
   soul: () => data?.soul ?? RUN_SOUL_START,
   /** 마지막 영혼은 연습에 낼 수 없다. 연습만 하다가 도전도 못 하고 런이 끝나지 않게 한다 */
   canSpar: () => (data?.soul ?? 0) > RUN_SPAR_COST,
@@ -88,7 +86,7 @@ export const run = {
   win(at: Place): number {
     if (this.state(at) !== 'open') return 0;
     const r = data!, before = r.soul;
-    r.soul = Math.min(RUN_SOUL_MAX, before + slotAt(r.floor, at).reward);
+    r.soul = Math.min(RUN_SOUL_MAX, before + RUN_WIN_REWARD);
     r.wins++;
     if (at === 'gate') {
       r.floor++;

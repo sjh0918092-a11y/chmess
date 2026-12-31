@@ -5,21 +5,20 @@ export const RUN_SOUL_START = 10;
 export const RUN_SOUL_MAX = 10;
 export const RUN_SPAR_COST = 1;
 export const RUN_FAIL_COST = 3;
+/** 세트든 관문이든, 어느 층이든 같다 */
+export const RUN_WIN_REWARD = 2;
 
-/** 한 자리에 나올 판의 난이도(1~10)와 처음 이겼을 때 받는 영혼 */
-export interface Slot { difficulty: number; reward: number }
 export interface FloorPlan {
-  /** 세트의 수. 세트는 모두 sets의 자리대로 채운다 */
+  /** 세트의 수 */
   setCount: number;
-  set: Slot[];
-  gate: Slot;
+  /** 세트마다 차례로 나올 판의 난이도(1~10) */
+  set: number[];
+  gate: number;
 }
 
-const slot = (difficulty: number, reward: number): Slot => ({ difficulty, reward });
-
 export const floorPlans: FloorPlan[] = [
-  { setCount: 1, set: [slot(1, 1), slot(1, 1), slot(2, 1)], gate: slot(3, 2) },
-  { setCount: 2, set: [slot(3, 1), slot(3, 1), slot(4, 2)], gate: slot(5, 2) },
-  { setCount: 3, set: [slot(5, 1), slot(6, 2), slot(7, 2)], gate: slot(7, 3) },
-  { setCount: 1, set: [slot(7, 2), slot(8, 3), slot(9, 3)], gate: slot(10, 0) },
+  { setCount: 1, set: [1, 1, 2], gate: 3 },
+  { setCount: 2, set: [3, 3, 4], gate: 5 },
+  { setCount: 3, set: [5, 6, 7], gate: 7 },
+  { setCount: 1, set: [7, 8, 9], gate: 10 },
 ];

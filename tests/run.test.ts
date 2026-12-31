@@ -4,7 +4,7 @@ import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
 import { boards } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
-import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, floorPlans } from '../src/run/rules';
+import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -95,17 +95,15 @@ test('런: 영혼은 10에서 시작해 지면 3을 잃고, 네 번 지면 새 �
   assert.deepEqual([run.current().floor, run.soul()], [0, RUN_SOUL_START]);
 });
 
-test('런: 자리마다 정한 보상을 받고 10을 넘지 않는다. 마지막 영혼은 연습에 낼 수 없다', () => {
+test('런: 세트든 관문이든 이기면 같은 보상을 받고 10을 넘지 않는다. 마지막 영혼은 연습에 낼 수 없다', () => {
   run.reset(); run.current();
   assert.equal(run.win({ set: 0, room: 0 }), 0);
   assert.equal(run.soul(), RUN_SOUL_MAX);
   while (run.canSpar()) run.paySpar();
   assert.equal(run.soul(), 1);
   assert.equal(run.paySpar(), false);
-  assert.equal(run.win({ set: 0, room: 1 }), 1);
-  run.win({ set: 0, room: 2 });
-  assert.equal(run.win('gate'), 2);
-  assert.equal(run.soul(), 5);
+  for (const at of [{ set: 0, room: 1 }, { set: 0, room: 2 }, 'gate', { set: 1, room: 0 }] as Place[]) assert.equal(run.win(at), RUN_WIN_REWARD);
+  assert.equal(run.soul(), 1 + 4 * RUN_WIN_REWARD);
 });
 
 test('런의 주소와 번호: 열린 판만 열리고, 세트 순서대로 이어 세어 관문이 마지막이다', () => {

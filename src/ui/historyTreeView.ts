@@ -1,6 +1,7 @@
 // 혼자 두기 수순 트리. 주 수순(첫째 자식)을 한 줄에 두 수(선공, 후공)씩 쓴다.
 // 그 수 바로 아래에 주석, 그다음 그 수 대신 둘 수 있었던 분기(한 칸 들여 씀)를 쓴다 (Lichess와 같은 순서).
 // 아래에 주석이나 분기가 붙는 선공 수는 그 뒤에서 줄을 끊고, 후공 수는 다음 줄에서 "1…"로 잇는다.
+// 승부가 난 수순은 그 수순의 맨 끝(마지막 수의 주석과 분기 다음)에 결과를 한 줄 쓴다.
 // 주석이 달린 후공 수도 선공 수와 같은 줄에 두지 않는다 (어느 수의 주석인지 헷갈리지 않게).
 import type { AnyFamily, Outcome } from '../core/types';
 import type { HistoryNode, HistoryTree } from '../core/historyTree';
@@ -19,6 +20,17 @@ export function moveNumber(fam: AnyFamily, n: HistoryNode): number {
 /** 판을 끝낸 수 뒤에 붙는 표시: 승패가 났으면 #, 비겼으면 = */
 export function endMark(o: Outcome | null): string {
   return !o ? '' : 'draw' in o ? '=' : '#';
+}
+
+/** 승부가 난 수순의 끝에 적는 결과: 선공이 이겼으면 1-0, 후공이 이겼으면 0-1. 안 끝났거나 비겼으면 비운다 */
+export function resultText(o: Outcome | null): string {
+  return !o || 'draw' in o ? '' : o.winner === 0 ? '1-0' : '0-1';
+}
+
+/** 결과 줄. 적을 결과가 없으면 null */
+export function resultRow(o: Outcome | null, ghost = false): HTMLElement | null {
+  const text = resultText(o);
+  return text ? h('div', { class: `mpair mresult${ghost ? ' ghost' : ''}` }, h('span', { class: 'mnum' }), h('span', {}, text)) : null;
 }
 
 /** 수 표기. 이 수로 판이 끝났으면 표시를 붙인다. */
@@ -94,7 +106,9 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
     };
     // 수 번호는 시작에서 한 번만 세고 줄을 따라 올린다 (긴 수순에서 매번 처음부터 세지 않게)
     let no = moveNumber(fam, start);
+    let last = start;
     for (let n: HistoryNode | undefined = start; n; n = n.children[0]) {
+      last = n;
       const byFirst = fam.toMove(n.parent!.state) === 0;
       const under = edit?.node === n ? edit.el : n.comment ? note(n) : null;
       // 이 수 대신 둘 수 있었던 분기. 분기 줄의 첫 수라면 그 형제는 바깥 줄이 이미 쓴다
@@ -114,5 +128,7 @@ export function renderHistoryTree(fam: AnyFamily, tree: HistoryTree, onPick: (n:
         row = null;
       } else if (!byFirst) row = null;
     }
+    const result = resultRow(tree.outcome(last), !onPath.has(last));
+    if (result) container.push(result);
   }
 }

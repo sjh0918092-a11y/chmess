@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COMMENT_MAX, HistoryTree } from '../src/core/historyTree';
 import { takeaway } from '../src/families/takeaway';
-import { endMark, moveName, nodeLabel } from '../src/ui/historyTreeView';
+import { endMark, moveName, nodeLabel, resultText } from '../src/ui/historyTreeView';
 
 test('초기화는 되돌려 본 수순과 다른 분기까지 지우고 새 판을 시작한다', () => {
   const start = takeaway.init({ n: 12, maxTake: 3 });
@@ -126,6 +126,20 @@ test('판을 끝낸 수에는 #를 붙인다 (마지막 수를 둔 쪽이 지는
   }
   assert.equal(endMark({ draw: true }), '=');
   assert.equal(endMark(null), '');
+});
+
+test('승부가 나면 이긴 쪽에 따라 1-0(선공) 또는 0-1(후공)을 적는다', () => {
+  const result = (misere: boolean, moves: number[]) => {
+    const tree = new HistoryTree(takeaway, takeaway.init({ n: 4, maxTake: 3, misere }));
+    return resultText(tree.outcome(line(tree, moves)));
+  };
+  assert.equal(result(false, [1, 2, 1]), '1-0');
+  assert.equal(result(false, [1, 3]), '0-1');
+  // 마지막 수를 둔 쪽이 지는 규칙에서는 뒤집힌다
+  assert.equal(result(true, [1, 2, 1]), '0-1');
+  assert.equal(result(true, [1, 3]), '1-0');
+  assert.equal(result(false, [1, 2]), '');
+  assert.equal(resultText({ draw: true }), '');
 });
 
 test('기보로 바꿨다가 되살리면 분기 순서, 다시하기 대상, 커서가 그대로다', () => {

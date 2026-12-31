@@ -364,6 +364,9 @@ p { margin: 0; }
 /* 수 아래 주석: 수 칸에 맞춰 들여 쓰고 줄바꿈을 살린다 */
 .mlist { --mnum-w: max(36px, calc(var(--mnum-ch, 3) * 1ch + 10px)); }
 .mnote { padding: 0 0 6px var(--mnum-w); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: var(--cursor-pointer); }
+/* 승부가 난 수순의 끝에 적는 결과(1-0, 0-1): 번호 칸을 비우고 수 칸에 맞춘다 */
+.mresult { font-variant-numeric: tabular-nums; }
+.mresult.ghost { color: var(--faint); }
 .mvar .mpair { border-bottom: 0 !important; min-height: 30px !important; }
 /* 수 우클릭 칸 */
 .tree-menu { position: fixed; z-index: 20; display: grid; background: var(--bg); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
@@ -1000,7 +1003,7 @@ body:has(.wake) {
    판 그림(SVG) 안의 글은 views/svg.ts가 화면에서의 크기를 --zoom으로 맞춘다 */
 @media (min-width: 1000px) {
   :root { --text: 'Galmuri11', monospace; --serif: 'X11 Century', 'Galmuri11', monospace; }
-  :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
+  :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .mresult span, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
   :is(.calculator-keys, .take-keypad) .btn, .menu-button, .skull-buttons .btn, .runhead .it, .english { font-family: var(--serif); font-weight: 400; }
   :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(24px * var(--zoom, 1)); }
   .mlist.tree .chip.cur { font-weight: 400; }

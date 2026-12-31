@@ -9,7 +9,7 @@ import { chooseMove } from '../../ai/tenacious';
 import { sfx } from '../sfx';
 import { music } from '../music';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
-import { endMark, renderHistoryTree } from '../historyTreeView';
+import { endMark, renderHistoryTree, resultRow } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
 import { roman } from '../contents/layout';
 import { MENU_DIM, createConsole } from '../console/console';
@@ -304,8 +304,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     movesList.style.setProperty('--mnum-ch', String(n));
   }
 
-  /** 수순을 한 줄에 두 수씩 (선공, 후공) 적는다 */
-  function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[]) {
+  /** 수순을 한 줄에 두 수씩 (선공, 후공) 적고, 승부가 났으면 끝에 결과를 적는다 */
+  function renderMoves(items: { label: string; cur: boolean; ghost?: boolean; onclick?: () => void }[], o: Outcome | null) {
     const rows: HTMLElement[] = [];
     for (let i = 0; i < items.length; i += 2) {
       const cell = (it?: typeof items[number]) => !it ? h('span', { class: 'chip empty' })
@@ -314,6 +314,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
           : h('span', { class: `chip static${it.cur ? ' cur' : ''}` }, it.label);
       rows.push(h('span', { class: 'mpair' }, h('span', { class: 'mnum' }, `${i / 2 + 1}.`), cell(items[i]), cell(items[i + 1])));
     }
+    const result = resultRow(o);
+    if (result) rows.push(result);
     movesList.classList.remove('tree');
     closeTreeMenu();
     movesList.replaceChildren(...rows);
@@ -520,7 +522,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     // 현재 수가 보이게: 오른쪽 칸 목록 안에서만 스크롤한다 (모바일은 페이지를 움직이지 않음)
     const cur = movesList.querySelector<HTMLElement>('.chip.cur');
     if (cur && movesList.scrollHeight > movesList.clientHeight) {
-      const r = cur.getBoundingClientRect();
+      // 바로 아래에 결과 줄이 있으면 그 줄까지 보이게
+      const below = cur.closest('.mpair')?.nextElementSibling;
+      const r = (below?.matches('.mresult') ? below : cur).getBoundingClientRect();
       const box = movesList.getBoundingClientRect();
       if (r.top < box.top) movesList.scrollTop -= box.top - r.top + 8;
       else if (r.bottom > box.bottom) movesList.scrollTop += r.bottom - box.bottom + 8;
@@ -820,7 +824,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
     actions.replaceChildren();
     if (asks) controls.replaceChildren(...sparKeys(null, null));
-    renderMoves([]);
+    renderMoves([], null);
     // 고르지 않고 닫으면 연구로 돌아간다
     if (asks) askSparSide(() => switchMode('solo'));
   }
@@ -929,7 +933,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     renderMoves(g.moves.map((m, i) => ({
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
-    })));
+    })), o);
     if (proof && !g.over && !o) watch(g.busy ? 'thinking' : 'waiting');
   }
 

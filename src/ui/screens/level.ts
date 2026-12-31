@@ -26,6 +26,7 @@ import { endingDue } from '../../levels/ending';
 import { chaptersOpenedBetween } from '../../levels/progression';
 import { run } from '../../run/run';
 import { bookSession, type RunPlace, type Session } from '../../run/session';
+import { createQuit } from '../quitRun';
 import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -190,6 +191,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
+  // 런에서는 Menu 옆에 포기가 있다
+  const quit = session.run ? createQuit() : null;
+  const quitButton = quit ? h('button', { class: 'link menu-button quit-button', type: 'button', 'data-popup-sound': true, onclick: () => { if (canOpenMenu()) { closeTreeMenu(); quit.open(); } } }, h('span', {}, runUi.quit)) : null;
   const levelTitle = h('header', { class: 'level-title' },
     heading());
 
@@ -202,7 +206,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('aside', { class: 'col-left' },
         levelTitle,
         rulesPanel,
-        menuButton,
+        quitButton ? h('div', { class: 'left-keys' }, menuButton, quitButton) : menuButton,
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
@@ -223,6 +227,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     ),
     overlay,
     menu.el,
+    quit?.el ?? null,
   );
 
   // ---------- 배경의 기계 ----------
@@ -233,7 +238,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar]); soulLine.before(header.el); }
   // 양옆의 종이와 쇠. 판보다 위, 글보다 아래에 놓인다
   const sides = machine ? createSides({
-    title: levelTitle, rules: rulesPanel, menu: menuButton,
+    title: levelTitle, rules: rulesPanel, menu: menuButton, quit: quitButton ?? undefined,
     head: movesEl.querySelector<HTMLElement>('.moves-head')!, tape: movesEl.querySelector<HTMLElement>('.tape')!, list: movesList, nav: moveNav, footer,
   }) : null;
   if (sides) el.querySelector('.layout')!.after(sides.el);
@@ -284,8 +289,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     window.addEventListener('resize', relight);
   }
 
+  const canOpenMenu = () => !(proof || menu.isOpen || quit?.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
   function openMenu() {
-    if (proof || menu.isOpen || modalOpen || wakeEl || closingEyes || !matchMedia('(min-width: 1000px)').matches) return;
+    if (!canOpenMenu()) return;
     closeTreeMenu();
     menu.open();
   }
@@ -1209,6 +1215,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
     if (menu.isOpen) { if (e.key === 'Escape') closeMenu(); return; }
+    if (quit?.isOpen) { if (e.key === 'Escape') quit.close(); return; }
     if (chooser) { if (e.key === 'Escape') chooser.cancel(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -1262,7 +1269,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       cancelAnimationFrame(relightRequest);
       header?.dispose(); machine?.dispose();
       sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose();
-      menu.dispose(); chooser?.dispose();
+      menu.dispose(); quit?.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

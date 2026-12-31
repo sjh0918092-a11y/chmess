@@ -1,6 +1,7 @@
 // 런: 네 층을 내려가며 기계를 이긴다. 층마다 세트를 하나 끝내면 관문이 열리고, 관문을 이기면 아래층으로 간다.
 // 영혼이 다하면 끝나고, 다음 런은 새 판으로 첫 층부터 시작한다. 문제집(목차)의 진행 기록과는 따로 저장한다.
-import { drawFloors, type Board, type Floor } from './floors';
+import { boardKey, type Board } from './boards';
+import { drawFloors, type Floor } from './floors';
 import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v2';
@@ -19,7 +20,7 @@ export interface Run {
   soul: number;
 }
 
-export const boardKey = (b: Board) => `run:${b.family}:${JSON.stringify(b.params)}`;
+export { boardKey };
 
 const start = (): Run => {
   const floors = drawFloors();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
-import { boards } from '../src/run/boards';
+import { boards, kindOf } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
 import { RUN_FAIL_COST, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
@@ -25,9 +25,9 @@ test('런의 판: 모두 승부가 나고 규칙 글이 있으며, 겹치는 판
 });
 
 test('런의 판: 이기는 쪽을 먼저 정하고, 난이도가 가까운 것 가운데서 뽑는다', () => {
-  assert.equal(winner(drawBoard(boards, 1, () => 0)), 0);
-  assert.equal(winner(drawBoard(boards, 1, () => 0.99)), 1);
-  for (let i = 0; i < 50; i++) assert.equal(drawBoard(boards, 1).difficulty, 1);
+  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0)), 0);
+  assert.equal(winner(drawBoard(boards, 5, undefined, () => 0.99)), 1);
+  for (let i = 0; i < 50; i++) assert.ok(Math.abs(drawBoard(boards, 5).difficulty - 5) <= 1);
 });
 
 test('런의 판: 층마다 정한 수만큼 나오고, 한 런에 같은 판이 없고, 한 세트에 같은 게임이 없고, 관문이 가장 어렵다', () => {
@@ -40,10 +40,18 @@ test('런의 판: 층마다 정한 수만큼 나오고, 한 런에 같은 판이
     for (const f of floors) for (const b of f.sets.flat()) assert.ok(rating.get(boardKey(b))! <= rating.get(boardKey(f.gate))!);
     for (const set of floors.flatMap((f) => f.sets)) {
       assert.equal(set.length, 3);
-      assert.equal(new Set(set.map((b) => b.family)).size, 3);
+      assert.equal(new Set(set.map(kindOf)).size, 3);
       const d = set.map((b) => rating.get(boardKey(b))!);
       assert.ok(d[0] <= d[1] && d[1] <= d[2]);
     }
+  }
+});
+
+test('런의 판: 게임이 고르게 나온다. 한 런에 어느 게임도 다섯 번을 넘지 않는다', () => {
+  for (let i = 0; i < 200; i++) {
+    const times = new Map<string, number>();
+    for (const f of drawFloors()) for (const b of [...f.sets.flat(), f.gate]) times.set(kindOf(b), (times.get(kindOf(b)) ?? 0) + 1);
+    assert.ok(times.size >= 8 && Math.max(...times.values()) <= 5, JSON.stringify([...times]));
   }
 });
 

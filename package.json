@@ -6,6 +6,7 @@
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "solve": "tsx scripts/solve.ts",
+    "rate": "tsx scripts/rate.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build"
   },

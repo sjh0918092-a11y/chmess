@@ -1,42 +1,84 @@
 // 런에 나올 수 있는 판의 목록. 판은 즉석에서 짓지 않고 여기 적힌 것 가운데서 뽑는다.
-// 정답은 적지 않는다. 난이도는 임시로 손으로 매겼고, 계산한 값으로 바꿀 예정이다.
-import type { DomineeringParams } from '../families/domineering';
-import type { SpacingParams } from '../families/spacing';
-import type { TwoPilesParams } from '../families/twopiles';
+// 정답은 적지 않는다. 난이도는 scripts/rate.ts가 계산해 ratings.ts에 적어 둔다. 판을 더하거나 고치면 npm run rate를 다시 돌린다.
+import type { Player } from '../core/types';
+import type { HackenbushParams } from '../families/hackenbush';
+import type { TakeawayParams } from '../families/takeaway';
 import { levelById } from '../levels/levels';
+import { ratings, tweaks } from './ratings';
 
-export interface Board {
-  family: string;
-  params: unknown;
-  /** 문제집에서 가져온 판이면 그 레벨의 ID. 이름과 규칙을 거기서 읽는다 */
-  level?: string;
-}
+export interface Board { family: string; params: unknown }
 export interface RatedBoard extends Board { difficulty: number }
 
-const teeth = (difficulty: number, ...piles: [number, number][]): RatedBoard[] =>
-  piles.map((p) => ({ family: 'twopiles', params: { piles: p } satisfies TwoPilesParams, difficulty }));
+/** 판을 가리키는 이름. 기보와 난이도를 이 이름으로 찾는다 */
+export const boardKey = (b: Board) => `run:${b.family}:${JSON.stringify(b.params)}`;
+
+/** 고르게 나오게 하고 한 세트에 겹치지 않게 할 때 같은 게임으로 치는 단위. 세 무더기는 발치와 화면이 달라 따로 센다 */
+export const kindOf = (b: Board): string =>
+  b.family === 'twopiles' && (b.params as { piles: number[] }).piles.length === 3 ? 'threepiles' : b.family;
+
+const teeth = (...sizes: number[][]): Board[] => sizes.map((piles) => ({ family: 'twopiles', params: { piles } }));
 /** [세로, 가로] */
-const eyes = (difficulty: number, ...sizes: [number, number][]): RatedBoard[] =>
-  sizes.map(([rows, cols]) => ({ family: 'spacing', params: { rows, cols } satisfies SpacingParams, difficulty }));
-/** [세로, 가로]. 선공이 가로로 묻으므로 3×4와 4×3은 다른 게임이다 */
-const graves = (difficulty: number, ...sizes: [number, number][]): RatedBoard[] =>
-  sizes.map(([rows, cols]) => ({ family: 'domineering', params: { rows, cols } satisfies DomineeringParams, difficulty }));
-const book = (difficulty: number, id: string): RatedBoard => {
-  const { family, params } = levelById(id)!;
-  return { family, params, level: id, difficulty };
+const grid = (family: string, ...sizes: [number, number][]): Board[] => sizes.map(([rows, cols]) => ({ family, params: { rows, cols } }));
+/** [처음 개수, 한 번에 가져갈 수 있는 최대]. 열두 개면 손가락으로 나온다 */
+const take = (misere: boolean, ...sizes: [number, number][]): Board[] =>
+  sizes.map(([n, maxTake]) => ({ family: 'takeaway', params: { n, maxTake, ...(misere && { misere }) } satisfies TakeawayParams }));
+const cuts = (...sizes: number[]): Board[] => sizes.map((n) => ({ family: 'polygon', params: { n } }));
+const leaps = (...rows: string[]): Board[] => rows.map((board) => ({ family: 'toads', params: { board } }));
+const book = (id: string): Board => { const { family, params } = levelById(id)!; return { family, params }; };
+
+/** 땅에서 솟은 뼈 한 군데. 첫 점이 땅이다 */
+type Stalk = { nodes: [number, number][]; edges: [number, number][] };
+const line = (n: number): Stalk => ({
+  nodes: Array.from({ length: n + 1 }, (_, i) => [0, i]), edges: Array.from({ length: n }, (_, i) => [i, i + 1]),
+});
+const fork: Stalk = { nodes: [[0, 0], [0, 1], [-0.7, 2], [0.7, 2]], edges: [[0, 1], [1, 2], [1, 3]] };
+const tall: Stalk = { nodes: [[0, 0], [0, 1], [0, 2], [-0.7, 3], [0.7, 3]], edges: [[0, 1], [1, 2], [2, 3], [2, 4]] };
+/** owners는 뼈 번호 차례대로 주인을 적은 것이다. B가 선공, W가 후공 */
+const bones = (stalks: Stalk[], owners?: string): Board => {
+  const nodes: [number, number][] = [], edges: [number, number][] = [];
+  stalks.forEach((s, i) => {
+    const base = nodes.length;
+    nodes.push(...s.nodes.map(([x, y]): [number, number] => [Math.round((x + 1 + i * 3) * 10) / 10, y]));
+    edges.push(...s.edges.map(([a, b]): [number, number] => [a + base, b + base]));
+  });
+  return { family: 'hackenbush', params: {
+    nodes, edges, ...(owners && { owners: [...owners].map((c): Player => (c === 'B' ? 0 : 1)) }),
+  } satisfies HackenbushParams };
 };
 
-export const boards: RatedBoard[] = [
-  ...teeth(1, [2, 2], [3, 3], [2, 3], [3, 2], [2, 4], [4, 2]),
-  ...teeth(2, [4, 4], [3, 4], [4, 3], [3, 5], [5, 3]),
-  ...teeth(3, [5, 5], [6, 6], [4, 6], [6, 4], [3, 6], [6, 3], [5, 6], [6, 5]),
-  ...eyes(1, [3, 3]), ...eyes(2, [2, 5], [3, 4], [4, 3]),
-  ...eyes(4, [3, 5], [5, 3]), ...eyes(5, [3, 6]), ...eyes(6, [4, 5], [5, 4]), ...eyes(7, [4, 6]),
-  ...graves(1, [3, 3], [2, 4]), ...graves(2, [4, 3], [2, 5]),
-  ...graves(3, [4, 4]), ...graves(4, [5, 3]), ...graves(6, [5, 4], [4, 5]),
-  book(2, 'take-12'), book(3, 'chocobreak-4x6'), book(4, 'take-12-misere'), book(4, 'keyhole-5x5'),
-  book(5, 'take-30000'), book(5, 'polygon-20'), book(5, 'three-piles-123'),
-  book(6, 'chomp-4x6'), book(6, 'brussels-2'),
-  book(7, 'keyhole-omni-4x4'), book(7, 'toads-3-3'),
-  book(8, 'three-piles-345'), book(8, 'hackenbush-1'), book(9, 'hackenbush-owned'),
+export const allBoards: Board[] = [
+  // 발치
+  ...teeth([2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [2, 3], [3, 2], [2, 4], [4, 2], [3, 4], [4, 3], [3, 5], [5, 3], [4, 6], [6, 4], [3, 6], [6, 3], [5, 6], [6, 5]),
+  // 세 무더기
+  ...teeth([1, 1, 2], [1, 2, 2], [1, 2, 3], [2, 2, 3], [1, 3, 4], [2, 3, 4], [1, 4, 5], [2, 4, 6], [3, 4, 5], [3, 5, 6]),
+  // 개안, 매장
+  ...grid('spacing', [2, 3], [3, 3], [2, 5], [3, 4], [4, 3], [3, 5], [5, 3], [3, 6], [4, 5], [5, 4], [4, 6], [5, 5]),
+  ...grid('domineering', [3, 3], [2, 4], [4, 3], [2, 5], [4, 4], [5, 3], [3, 5], [5, 4], [4, 5], [6, 3], [3, 6]),
+  // 절단과 돌 줍기. 뒤의 줄은 마지막 것을 가져가면 진다
+  ...take(false, [12, 2], [12, 3], [12, 4], [12, 5], [5, 2], [6, 2], [7, 3], [9, 3], [10, 3], [10, 4], [15, 4], [20, 3], [21, 4], [24, 5]),
+  ...take(true, [12, 2], [12, 3], [12, 4], [6, 2], [7, 3], [9, 3], [15, 3], [18, 4]),
+  book('take-30000'),
+  // 해체, 자르기, 새싹
+  ...grid('chocobreak', [2, 2], [2, 3], [3, 3], [2, 5], [3, 4], [3, 5], [4, 4], [4, 5], [4, 6]),
+  ...cuts(6, 7, 8, 9, 11, 14, 20),
+  { family: 'brussels', params: { crosses: 1 } }, { family: 'brussels', params: { crosses: 2 } },
+  // 수정, 착상. 판 그림이 4×4와 5×5뿐이다
+  ...grid('keyhole', [4, 4], [5, 5]), { family: 'keyhole', params: { rows: 4, cols: 4, omni: true } },
+  // 중독
+  ...grid('chomp', [2, 3], [2, 4], [2, 5], [3, 3], [3, 4], [3, 5], [4, 4], [4, 5]),
+  // 도약
+  ...leaps('TT.FF', 'TT..FF', 'TT...FF', 'TTT.FFF', 'TTT..FFF', 'TTT...FFF', 'TT..FFF', 'TTT..FF', 'TTTT..FFFF'),
+  // 골절. 뼈 그림이 열 가지라 열 개까지만 쓴다
+  bones([line(1), line(2)]), bones([line(2), line(2)]), bones([fork, line(1)]), bones([fork, line(2)]), bones([line(1), line(2), line(3)]),
+  bones([fork, line(3)]), bones([fork, line(2), line(2)]), bones([tall, line(2), fork]), book('hackenbush-1'),
+  // 골절 2: 뼈마다 주인이 있다
+  bones([line(2), line(2)], 'BWWB'), bones([line(3), line(2)], 'BWWWB'), bones([fork, line(2)], 'BWWWB'), bones([fork, line(3)], 'WBBBWW'),
+  bones([fork, fork, line(1)], 'BWBWBWB'), bones([tall, line(2), fork], 'WBBWBWWBB'), book('hackenbush-owned'),
 ];
+
+/** 난이도(1~10)를 붙인다. 계산한 값에 손으로 적은 보정을 더한다 */
+const rated = (b: Board): RatedBoard => {
+  const key = boardKey(b);
+  return { ...b, difficulty: Math.max(1, Math.min(10, (ratings[key] ?? NaN) + (tweaks[key] ?? 0) + (tweaks[kindOf(b)] ?? 0))) };
+};
+export const boards: RatedBoard[] = allBoards.map(rated);

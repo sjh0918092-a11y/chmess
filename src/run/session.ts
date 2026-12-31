@@ -1,9 +1,10 @@
 // 레벨 화면이 문제집에서 열렸는지 런에서 열렸는지에 따라 달라지는 것: 영혼을 어디에 적는가, 머리글, 처음 보는 안내.
 import { levelTexts, type LevelText } from '../content/ko/levels';
-import { boardText, runIntro, runUi } from '../content/ko/run';
+import { boardText, rulesKey, runIntro, runUi } from '../content/ko/run';
 import { intro, type TalkLine } from '../content/ko/talks';
 import { ui } from '../content/ko/ui';
-import { chapters, levelById, levels, type LevelDef } from '../levels/levels';
+import type { TakeawayParams } from '../families/takeaway';
+import { chapters, levels, type LevelDef } from '../levels/levels';
 import { truth } from '../levels/progression';
 import { progress } from '../store/progress';
 import { boardKey, run, type Place } from './run';
@@ -76,18 +77,17 @@ export function runLevel(at: Place): { level: LevelDef; session: Session } | nul
   const board = run.board(at);
   if (!board || run.state(at) !== 'open') return null;
   const { floor } = run.current(), { index, count } = placeNumber(at), wasOpen = run.gateOpen();
-  const source = board.level ? levelById(board.level) : undefined;
   return {
     level: {
       id: boardKey(board), number: 0, chapter: '', family: board.family, params: board.params,
-      calculator: source?.calculator, quickReply: source?.quickReply,
+      calculator: board.family === 'takeaway' && (board.params as TakeawayParams).n > 256,
     },
     session: {
       run: { gate: at === 'gate', openedGate: () => at !== 'gate' && !wasOpen && run.gateOpen() },
       text: boardText(board),
       number: ui.levelLabel(floor + 1, index),
       count,
-      rulesId: `run:${board.level ?? board.family}`,
+      rulesId: `run:${rulesKey(board)}`,
       intro: { id: 'run-intro-2', lines: runIntro },
       noSoulToSpar: runUi.lastSoul,
       soul: () => run.soul(),

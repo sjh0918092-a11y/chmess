@@ -8,6 +8,7 @@ import { run } from '../run/run';
 import { MENU_DIM, createConsole, type Console } from './console/console';
 import { h } from './dom';
 import { NAME_FONTS, NUMERALS, SIGN_FONT, faceMark, paintKey, paintReel, paintShop, type Face, type ShopLayout } from './shopArt';
+import { NOTCH_MS, notchAt } from './side/counter';
 import { dotGrid } from './side/grid';
 import { RIM } from './side/plate';
 import type { Look, Materials, Painter } from './side/paint';
@@ -15,12 +16,12 @@ import { materials, show } from './side/side';
 
 const goods = () => { const name = h('p', { class: 'goods-name' }), effect = h('p', { class: 'goods-effect' }); return { el: h('div', { class: 'goods' }, name, effect), name, effect }; };
 
-/** 드럼이 다 돌 때까지(ms)와 지나가는 칸의 수. 왼쪽부터 차례로 멎는다 */
-const SPINS = [{ ms: 900, steps: 7 }, { ms: 1300, steps: 10 }, { ms: 1750, steps: 13 }] as const;
+/** 새로고침하면 계수기의 올림처럼 오른쪽 드럼부터 이만큼(ms) 사이를 두고 한 칸씩 넘어간다 */
+const CARRY_MS = 400;
 /** 산 자리가 빈칸으로 넘어가는 시간(ms) */
 const STEP_MS = 420;
-/** 처음엔 빠르고, 멎을 자리를 살짝 지났다가 돌아온다 */
-const reelAt = (t: number) => { const k = Math.min(1, Math.max(0, t)), over = 1.008; return k < .88 ? over * (1 - (1 - k / .88) ** 2.2) : over - (over - 1) * (k - .88) / .12; };
+/** 산 자리: 처음엔 빠르고, 멎을 자리를 살짝 지났다가 돌아온다 */
+const soldAt = (t: number) => { const k = Math.min(1, Math.max(0, t)), over = 1.008; return k < .88 ? over * (1 - (1 - k / .88) ** 2.2) : over - (over - 1) * (k - .88) / .12; };
 
 /** 상점 탭의 판: 드럼 셋이 도는 기계. wait는 판이 다 뒤집힐 때까지 남은 시간이다. changed는 영혼이나 유물이 바뀔 때마다 부른다 */
 export function createShopBoard(changed: () => void, wait: () => number) {
@@ -41,16 +42,15 @@ export function createShopBoard(changed: () => void, wait: () => number) {
   type Reel = { strip: Face[]; at: number; ms: number };
   const reels: (Reel | null)[] = slots.map(() => null), marks = new Map<string, Uint8Array>();
   let m: Materials | null = null, frame = 0, timer = 0, disposed = false, hidden = false, pressed: Element | null = null, base: { key: string; p: Painter; at: ShopLayout; dots: Uint8Array; tones: Uint8Array } | null = null;
-  const BLANK: Face = { id: null, name: '' }, ids = Object.keys(relicTexts) as RelicId[];
+  const BLANK: Face = { id: null, name: '' };
   const faceOf = (id: RelicId | null): Face => (id ? { id, name: relicTexts[id].name } : { id: null, name: runUi.sold });
   const busy = () => hidden || reels.some((r) => r && r.ms !== STEP_MS);
 
-  /** 셋을 함께 돌리기 시작한다. 지나가는 칸에는 다른 유물들이 보인다 */
+  /** 셋을 한 칸씩 넘긴다. 여러 칸을 훑고 지나가면 슬롯머신처럼 보인다 */
   function spin(at: number) {
     if (reduce.matches) return;
     run.current().shop.stock.forEach((id, i) => {
-      const { ms, steps } = SPINS[i], from = Math.floor(Math.random() * ids.length), last = reels[i]?.strip.at(-1);
-      reels[i] = { strip: [hidden ? BLANK : last ?? shown[i], ...Array.from({ length: steps - 1 }, (_, n) => faceOf(ids[(from + n * 4) % ids.length])), faceOf(id)], at, ms };
+      reels[i] = { strip: [hidden ? BLANK : reels[i]?.strip.at(-1) ?? shown[i], faceOf(id)], at: at + (SHOP_STOCK - 1 - i) * CARRY_MS, ms: NOTCH_MS };
     });
   }
   let shown: Face[] = slots.map(() => BLANK);
@@ -96,7 +96,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
       if (reel) rolling = true; else shown[i] = strip[0];
       const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w, high)); return made; };
       // 위에서 아래로 돈다: 다음 칸은 위에 있다
-      paintReel(p, b, reel ? -reelAt((now - reel.at) / reel.ms) * (strip.length - 1) : 0, (n) => mark(strip[-n] ?? (n > 0 ? BLANK : strip[strip.length - 1])));
+      paintReel(p, b, reel ? -(reel.ms === STEP_MS ? soldAt((now - reel.at) / STEP_MS) : notchAt(now - reel.at)) : 0, (n) => mark(strip[-n] ?? (n > 0 ? BLANK : strip[strip.length - 1])));
     });
     if (ended) draw();
     keys.forEach((node, i) => {

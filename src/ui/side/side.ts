@@ -205,6 +205,7 @@ export function createSides(parts: SideParts): Sides {
       p.rust(name, 1, { face: .28 });
       if (parts.slots) {
         p.port(chest);
+        for (const [x, y, n] of [[chest.x0 + 11, chest.y0 + 11, 0], [chest.x1 - 11, chest.y0 + 11, 1], [chest.x1 - 11, chest.y1 - 11, 0], [chest.x0 + 11, chest.y1 - 11, 1]]) p.screw(x, y, n);
         for (const v of parts.slots.keys.map(box)) p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
       }
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);

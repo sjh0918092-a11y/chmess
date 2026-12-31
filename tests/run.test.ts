@@ -238,3 +238,13 @@ test('유물: 빨간 전구, 보조 탱크, 깔때기', () => {
   r = withRelics('funnel'); r.soul = 9; assert.equal(run.win(first), 1); assert.equal(run.spill(), 1);
   r.shop.stock[0] = 'fuse'; r.soul = 1; assert.equal(run.buy(0), true); assert.equal(run.soul(), 1); assert.equal(run.spill(), 0);
 });
+
+test('상점의 드럼: 층마다 처음 열 때만 혼자 돌고, 리롤한 뒤에는 새로 돌지 않는다', () => {
+  withRelics();
+  assert.equal(run.shopIsNew(), true);
+  run.seeShop(); assert.equal(run.shopIsNew(), false);
+  run.current().soul = 9; assert.equal(run.reroll(), true); assert.equal(run.shopIsNew(), false);
+  for (let room = 0; room < 3; room++) run.win({ set: 0, room });
+  run.win('gate');
+  assert.equal(run.shopIsNew(), true);
+});

@@ -2,35 +2,122 @@
 import { relicTexts } from '../content/ko/relics';
 import { runUi } from '../content/ko/run';
 import { ui } from '../content/ko/ui';
-import { relicOf, resale } from '../run/relics';
+import { relicOf, resale, type RelicId } from '../run/relics';
 import { SHOP_PARTS } from '../run/rules';
 import { run } from '../run/run';
 import { MENU_DIM, createConsole, type Console } from './console/console';
 import { h } from './dom';
+import { NAME_FONTS, NUMERALS, SIGN_FONT, faceMark, paintKey, paintReel, paintShop, type Face, type ShopLayout } from './shopArt';
+import { dotGrid } from './side/grid';
+import { RIM } from './side/plate';
+import type { Look, Materials, Painter } from './side/paint';
+import { materials, show } from './side/side';
 
 const goods = () => { const name = h('p', { class: 'goods-name' }), effect = h('p', { class: 'goods-effect' }); return { el: h('div', { class: 'goods' }, name, effect), name, effect }; };
 
-/** 상점 탭의 판과, 기록지 위에 놓을 리롤 단추. changed는 영혼이나 유물이 바뀔 때마다 부른다 */
-export function createShopBoard(changed: () => void) {
-  const act = (does: () => unknown) => () => { does(); draw(); changed(); };
-  const reroll = h('button', { class: 'link', type: 'button', onclick: act(() => run.reroll()) }, h('span', {}));
-  const rows = Array.from({ length: SHOP_PARTS + 1 }, (_, slot) => {
-    const text = goods(), button = h('button', { class: 'btn', type: 'button', onclick: act(() => run.buy(slot)) });
-    return { ...text, button, row: h('div', { class: 'shop-row' }, text.el, button) };
-  });
-  const el = h('div', { class: 'shop-board' },
-    h('div', { class: 'shop-head' }, h('span', {}, runUi.shop)), ...rows.map((r) => r.row));
-  function draw() {
-    rows.forEach((r, slot) => {
-      const id = run.current().shop.stock[slot], no = run.cannotBuy(slot);
-      r.name.textContent = id ? relicTexts[id].name : runUi.sold; r.effect.textContent = id ? relicTexts[id].effect : '';
-      r.row.classList.toggle('sold', !id); r.button.hidden = !id; r.button.disabled = !!no;
-      if (id) r.button.textContent = no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price);
+/** 드럼이 다 돌 때까지(ms)와 지나가는 칸의 수. 왼쪽부터 차례로 멎는다 */
+const SPINS = [{ ms: 900, steps: 7 }, { ms: 1300, steps: 10 }, { ms: 1750, steps: 13 }] as const;
+/** 산 자리가 빈칸으로 넘어가는 시간(ms) */
+const STEP_MS = 420;
+/** 처음엔 빠르고, 멎을 자리를 살짝 지났다가 돌아온다 */
+const reelAt = (t: number) => { const k = Math.min(1, Math.max(0, t)), over = 1.008; return k < .88 ? over * (1 - (1 - k / .88) ** 2.2) : over - (over - 1) * (k - .88) / .12; };
+
+/** 상점 탭의 판: 드럼 셋이 도는 기계. wait는 판이 다 뒤집힐 때까지 남은 시간이다. changed는 영혼이나 유물이 바뀔 때마다 부른다 */
+export function createShopBoard(changed: () => void, wait: () => number) {
+  const canvas = h('canvas', { class: 'shop-art', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const reroll = h('button', { class: 'shop-key shop-reroll', type: 'button', onclick: () => { if (busy() || !run.reroll()) return; spin(performance.now()); draw(); changed(); } });
+  const slots = Array.from({ length: SHOP_PARTS + 1 }, (_, slot) => ({
+    window: h('div', { class: 'shop-window' }), effect: h('p', { class: 'shop-effect' }),
+    button: h('button', { class: 'shop-key', type: 'button', onclick: () => {
+      if (busy()) return;
+      const id = run.current().shop.stock[slot]; if (!run.buy(slot)) return;
+      reels[slot] = { strip: [faceOf(id), faceOf(null)], at: performance.now(), ms: STEP_MS };
+      draw(); changed();
+    } }),
+  }));
+  const barrel = h('div', { class: 'shop-barrel' }, ...slots.map((s) => s.window)), sign = h('div', { class: 'shop-sign', role: 'heading', 'aria-label': runUi.shop });
+  const keys = [...slots.map((s) => s.button), reroll];
+  const el = h('div', { class: 'shop-board' }, canvas, sign, reroll, barrel, h('div', { class: 'shop-prices' }, ...slots.map((s) => s.button)), h('div', { class: 'shop-effects' }, ...slots.map((s) => s.effect)));
+  type Reel = { strip: Face[]; at: number; ms: number };
+  const reels: (Reel | null)[] = slots.map(() => null), marks = new Map<string, Uint8Array>();
+  let m: Materials | null = null, frame = 0, timer = 0, disposed = false, hidden = false, pressed: Element | null = null, base: { key: string; p: Painter; at: ShopLayout; dots: Uint8Array; tones: Uint8Array } | null = null;
+  const BLANK: Face = { id: null, name: '' }, ids = Object.keys(relicTexts) as RelicId[];
+  const faceOf = (id: RelicId | null): Face => (id ? { id, name: relicTexts[id].name } : { id: null, name: runUi.sold });
+  const busy = () => hidden || reels.some((r) => r && r.ms !== STEP_MS);
+
+  /** 셋을 함께 돌리기 시작한다. 지나가는 칸에는 다른 유물들이 보인다 */
+  function spin(at: number) {
+    if (reduce.matches) return;
+    run.current().shop.stock.forEach((id, i) => {
+      const { ms, steps } = SPINS[i], from = Math.floor(Math.random() * ids.length), last = reels[i]?.strip.at(-1);
+      reels[i] = { strip: [hidden ? BLANK : last ?? shown[i], ...Array.from({ length: steps - 1 }, (_, n) => faceOf(ids[(from + n * 4) % ids.length])), faceOf(id)], at, ms };
     });
-    reroll.firstElementChild!.textContent = `${runUi.reroll} ${runUi.price(run.rerollCost())}`; reroll.disabled = !run.canReroll();
   }
+  let shown: Face[] = slots.map(() => BLANK);
+  /** 상점 탭을 연다. 새로 들어온 물건이면 판이 다 뒤집힌 다음 드럼이 혼자 한 번 돈다 */
+  function open() {
+    clearTimeout(timer);
+    hidden = !reduce.matches && run.shopIsNew();
+    // 뒤집기는 이 화면을 다 바꾼 다음에 시작하므로, 남은 시간은 한 박자 뒤에 묻는다
+    if (hidden) timer = window.setTimeout(() => {
+      timer = window.setTimeout(() => { spin(performance.now()); hidden = false; run.seeShop(); draw(); }, wait() + 120);
+    }, 0);
+    draw();
+  }
+  function draw() {
+    const { stock } = run.current().shop, still = !busy();
+    slots.forEach(({ button, effect }, slot) => {
+      const id = stock[slot], no = run.cannotBuy(slot), stopped = !hidden && (!reels[slot] || reels[slot].ms === STEP_MS), { name, effect: text } = id ? relicTexts[id] : { name: runUi.sold, effect: '' };
+      effect.textContent = stopped ? text : ''; button.disabled = !still || !!no;
+      button.dataset.price = stopped && id ? String(relicOf(id).price) : '';
+      button.setAttribute('aria-label', !stopped || !id ? runUi.sold : `${name}. ${text} ${no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price)}`);
+    });
+    reroll.dataset.price = String(run.rerollCost()); reroll.disabled = !still || !run.canReroll();
+    reroll.setAttribute('aria-label', `${runUi.reroll} ${runUi.price(run.rerollCost())}`);
+    ask();
+  }
+  function paint(now: number) {
+    frame = 0;
+    if (disposed || !m || !el.getClientRects().length) return;
+    const grid = dotGrid(), sheet = grid.box(el.parentElement!.querySelector('.sheet-area')!), board = { x0: sheet.x0 - RIM.x, y0: sheet.y0 - RIM.top, x1: sheet.x1 + RIM.x, y1: sheet.y1 + RIM.bottom }, key = JSON.stringify([board, grid.width, grid.height, grid.device]);
+    if (base?.key !== key) {
+      const plate = grid.box(sign), at: ShopLayout = { board, barrel: grid.box(barrel), windows: slots.map((s) => grid.box(s.window)), prices: slots.map((s) => grid.box(s.button)), reroll: grid.box(reroll), sign: { x: Math.round((plate.x0 + plate.x1) / 2), y: Math.round((plate.y0 + plate.y1) / 2) } };
+      const p = paintShop(grid, at, m, runUi.shopBoard);
+      base = { key, p, at, dots: p.dots.slice(), tones: p.tones.slice() }; marks.clear();
+      const r = el.getBoundingClientRect();
+      Object.assign(canvas.style, { width: `${p.width * grid.dot}px`, height: `${p.height * grid.dot}px`, left: `${grid.left + board.x0 * grid.dot - r.left}px`, top: `${grid.top + board.y0 * grid.dot - r.top}px` });
+    }
+    const { p, at } = base, { stock } = run.current().shop;
+    p.dots.set(base.dots); p.tones.set(base.tones);
+    let rolling = false, ended = false;
+    at.windows.forEach((b, i) => {
+      if (reels[i] && now - reels[i]!.at >= reels[i]!.ms) { reels[i] = null; ended = true; }
+      const reel = reels[i], w = b.x1 - b.x0, high = b.y1 - b.y0, strip = reel?.strip ?? [hidden ? BLANK : faceOf(stock[i])];
+      if (reel) rolling = true; else shown[i] = strip[0];
+      const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w, high)); return made; };
+      // 위에서 아래로 돈다: 다음 칸은 위에 있다
+      paintReel(p, b, reel ? -reelAt((now - reel.at) / reel.ms) * (strip.length - 1) : 0, (n) => mark(strip[-n] ?? (n > 0 ? BLANK : strip[strip.length - 1])));
+    });
+    if (ended) draw();
+    keys.forEach((node, i) => {
+      const look: Look = node.disabled ? 'off' : node === pressed ? 'press' : node.matches(':hover, :focus-visible') ? 'hot' : 'on';
+      paintKey(p, i < slots.length ? at.prices[i] : at.reroll, look, 91 + i * 5, node.dataset.price ? Number(node.dataset.price) : null, node === reroll);
+    });
+    show(canvas, p);
+    if (rolling) ask();
+  }
+  const ask = () => { if (!frame && !disposed) frame = requestAnimationFrame(paint); };
+  const press = (e: Event) => { pressed = e.target instanceof Element ? e.target.closest('button') : null; ask(); }, release = () => { if (pressed) { pressed = null; ask(); } };
+  el.addEventListener('pointerdown', press);
+  for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) el.addEventListener(type, ask);
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, release);
+  const sizes = new ResizeObserver(ask); sizes.observe(el);
+  void Promise.all([materials(), ...NAME_FONTS.map((font) => document.fonts.load(font, '연')), document.fonts.load(NUMERALS, '0'), document.fonts.load(SIGN_FONT, 'S')]).then(([ready]) => { m = ready; base = null; ask(); });
   draw();
-  return { el, reroll, draw };
+  return {
+    el, open, draw,
+    dispose() { disposed = true; clearTimeout(timer); cancelAnimationFrame(frame); sizes.disconnect(); for (const type of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(type, release); },
+  };
 }
 
 /** 왼쪽 아래의 유물 칸들. 누르면 그 유물의 효과와 되팔기가 나온다 */

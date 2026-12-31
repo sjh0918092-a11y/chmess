@@ -197,6 +197,8 @@ export const run = {
     gain(r, resale(item.id));
     save();
   },
+  shopIsNew(): boolean { return !this.current().shop.seen; },
+  seeShop() { this.current().shop.seen = true; save(); },
   rerollCost(): number {
     const { shop } = this.current();
     return has('idleLever') && !shop.freeUsed ? 0 : REROLL_COST + shop.rerolls;
@@ -207,7 +209,7 @@ export const run = {
     const r = data!, cost = this.rerollCost();
     r.soul -= cost;
     if (cost) r.shop.rerolls++; else r.shop.freeUsed = true;
-    r.shop.stock = newShop(r.items, r.shop).stock;
+    r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;
   },

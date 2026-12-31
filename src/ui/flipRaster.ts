@@ -46,6 +46,24 @@ export function edgeMesh(tab: number, width: number, height: number, thick: numb
   return strip(1, (t) => { const z = (half - t * thick) * end; return { y: rim * c - z * s, near: d / (d + half - rim * s - z * c), light }; }, width);
 }
 
+/** 면에서 앞으로 불룩한 가로 원통의 자리(면의 폭과 높이에 대한 비율) */
+export interface Bulge { x0: number; x1: number; y0: number; y1: number }
+/** 튀어나온 높이. 원통 반지름에 대한 비율 */
+const RISE = .8, ROUND = 24;
+/** 원통의 겉면. 정면에서는 납작해져 진짜 판과 같고, 기울수록 제 높이로 선다. 보는 쪽을 등진 띠는 뺀다 */
+export function bulgeMesh(tab: number, width: number, height: number, thick: number, b: Bulge): Mesh {
+  const angle = flipAngle(tab), a = angle * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), half = thick / 2, d = height * DISTANCE;
+  const stand = clamp(Math.abs(s) * 4), radius = (b.y1 - b.y0) / 2, middle = (b.y0 + b.y1) / 2, rise = RISE * radius * height * stand;
+  const rows = Array.from({ length: ROUND + 1 }, (_, i) => {
+    const turn = (i / ROUND - .5) * Math.PI, t = middle + radius * Math.sin(turn), v = (t - .5) * height, z = half + rise * Math.cos(turn), near = d / (d + half - v * s - z * c);
+    // 빛은 위에서 온다. 정면에서는 면과 같은 빛이다
+    return { t, y: (v * c - z * s) * near, near, light: flipFaceLight(angle, t) * (1 - stand) + stand * clamp(.3 + .75 * Math.max(0, Math.cos(turn + a))) };
+  });
+  const seen = rows.filter((r, i) => (rows[i + 1] && rows[i + 1].y > r.y) || (i && r.y > rows[i - 1].y)), out = new Float32Array(seen.length * 2 * STRIDE);
+  seen.forEach((r, i) => [b.x0, b.x1].forEach((x, side) => out.set([(x - .5) * width * r.near, r.y, r.near, x, r.t, r.light], (i * 2 + side) * STRIDE)));
+  return out;
+}
+
 const VERTEX = `#version 300 es
 layout(location=0) in vec3 place; layout(location=1) in vec3 look;
 uniform vec4 frame; // 판의 가운데(캔버스의 왼쪽 위에서 잰 물리 픽셀), CSS 픽셀당 물리 픽셀, 0
@@ -87,7 +105,7 @@ export interface FlipRaster {
   load(picture: HTMLCanvasElement): FlipFace;
   drop(face: FlipFace): void;
   /** 그릴 수 없으면 false */
-  paint(face: FlipFace, edge: FlipFace, area: SnapshotArea, thick: number, grid: { dot: number; left: number; top: number }, tab: number): boolean;
+  paint(face: FlipFace, edge: FlipFace, area: SnapshotArea, thick: number, grid: { dot: number; left: number; top: number }, tab: number, bulge?: Bulge | null): boolean;
   dispose(): void;
 }
 
@@ -120,7 +138,7 @@ export function createFlipRaster(el: HTMLCanvasElement, ink: readonly number[]):
       return texture;
     },
     drop(face) { gl.deleteTexture(face); },
-    paint(face, edge, area, thick, grid, tab) {
+    paint(face, edge, area, thick, grid, tab, bulge) {
       if (gl.isContextLost()) return false;
       const dpr = window.devicePixelRatio || 1, width = area.right - area.left, height = area.bottom - area.top;
       // 가까운 쪽 모서리가 가장 넓어질 때까지 들어가는 크기로 한 번만 잡는다
@@ -133,7 +151,7 @@ export function createFlipRaster(el: HTMLCanvasElement, ink: readonly number[]):
       gl.uniform4f(uniforms.frame, padX + width * dpr / 2, padY + height * dpr / 2, dpr, 0);
       gl.uniform2f(uniforms.size, wide, high);
       gl.uniform3f(uniforms.grid, left - Math.round(grid.left * dpr), top - Math.round(grid.top * dpr), Math.round(grid.dot * dpr));
-      for (const [texture, mesh] of [[edge, edgeMesh(tab, width, height, thick)], [face, faceMesh(tab, width, height, thick)]] as const) {
+      for (const [texture, mesh] of [[edge, edgeMesh(tab, width, height, thick)], [face, faceMesh(tab, width, height, thick)], ...(bulge ? [[face, bulgeMesh(tab, width, height, thick, bulge)] as const] : [])] as const) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.DYNAMIC_DRAW);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, mesh.length / STRIDE);

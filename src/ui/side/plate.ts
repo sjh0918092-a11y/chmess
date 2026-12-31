@@ -7,7 +7,7 @@ import { createPainter, LIT, STEEL, type Box, type Materials } from './paint';
 import { materials, show } from './side';
 
 /** 철판이 판 밖으로 나오는 폭(점). 위아래는 탭의 틀과 차례 표시판에서 떨어져 보일 만큼만 나온다 */
-const RIM = { x: 12, top: 6, bottom: 6 } as const;
+export const RIM = { x: 12, top: 6, bottom: 6 } as const;
 /** 철판의 두께(점). 뒤집힐 때 옆면으로 보인다 */
 const THICK = 17;
 /** 칠이 닳은 가장자리의 폭(점) */

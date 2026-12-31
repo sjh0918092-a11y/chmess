@@ -30,6 +30,8 @@ export interface Shop {
   rerolls: number;
   /** 헛도는 레버의 공짜 리롤을 이 층에서 썼는가 */
   freeUsed: boolean;
+  /** 이 층에서 상점을 연 적이 있는가. 처음 열 때 드럼이 혼자 돈다 */
+  seen?: boolean;
 }
 
 /** 싼 부품 parts개와 비싼 유물 하나를 뽑는다. 지닌 유물은 빼고, 방금 진열했던 유물은 다른 것이 있으면 피한다 */

@@ -199,7 +199,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 셋째 탭에 상점이 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
   const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
-  const shop = session.run ? createShopBoard(() => boughtOrSold()) : null;
+  const shop = session.run ? createShopBoard(() => boughtOrSold(), (): number => flip?.remaining() ?? 0) : null;
   const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
   const levelTitle = h('header', { class: 'level-title' },
     session.run ? menuButton : heading()); // 런에서는 레벨 번호를 적지 않는다
@@ -258,10 +258,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // 모든 판은 철판에 올라앉아 있다. 그림이 따로 없는 판은 철판에 밝은 칠을 한다
   const figure = el.querySelector<HTMLElement>('.board-fig')!;
   const plate = machine ? createPlate(sheet, !view.photo) : null;
-  // 철판이 드러난 게임에서도 상점은 밝은 칠 위에 연다
-  const shopPlate = machine && shop && view.photo ? createPlate(sheet, true) : null;
-  if (plate) sheet.after(plate.el, ...(shopPlate ? [shopPlate.el] : []));
-  shopPlate?.el.classList.add('shop-plate');
+  if (plate) sheet.after(plate.el);
   const flip = plate ? createFlip(figure, plate, () => sfx.play('flip')) : null;
   /** 연구와 연습 대국을 오간다. 탭의 톱니가 돌고, 테이프가 갈리고, 철판이 뒤집혀 뒷면의 판이 나온다 */
   let crank: 0 | 1 = 0; // 지금 보이는 철판의 면
@@ -392,9 +389,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       setStatus(h('span', {}), runUi.shopSign);
       const none = () => {};
       renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
-      controls.replaceChildren(h('button', { class: 'link', type: 'button', disabled: true, 'aria-hidden': 'true' }, h('span', {})), h('div', { class: 'key-slot' }, shop!.reroll)); // 단추 구멍은 늘 둘이라 앞의 것은 빈 단추로 막아 둔다
+      const blank = () => h('button', { class: 'link', type: 'button', disabled: true, 'aria-hidden': 'true' }, h('span', {}));
+      controls.replaceChildren(blank(), h('div', { class: 'key-slot' }, blank())); // 단추 구멍 둘을 빈 단추로 막아 둔다
       actions.replaceChildren(); renderMoves([], null);
-      shop!.draw();
+      shop!.open();
     } else {
       match = spar;
       if (!spar) { renderSparPicker(); return; }
@@ -1302,7 +1300,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       window.removeEventListener('resize', relight);
       cancelAnimationFrame(relightRequest);
       header?.dispose(); machine?.dispose();
-      sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose(); shopPlate?.dispose();
+      sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose(); shop?.dispose();
       menu.dispose(); quit?.dispose(); relicSlots?.box.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);

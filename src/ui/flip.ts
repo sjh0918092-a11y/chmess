@@ -7,7 +7,7 @@ import { TAB_MS, type Point } from './machine/shapes';
 import { h } from './dom';
 import { dotGrid } from './side/grid';
 import { captureBoard, prepareBoard, type BoardPlan } from './flipSnapshot';
-import { createFlipRaster, type FlipFace } from './flipRaster';
+import { createFlipRaster, type Bulge, type FlipFace } from './flipRaster';
 import { DISTANCE, flipAngle, outline } from './flipGeometry';
 export { flipAngle, outline } from './flipGeometry';
 
@@ -55,6 +55,8 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
   const raster = h('canvas', { class: 'flip-raster', 'aria-hidden': 'true' });
   const colors = getComputedStyle(document.documentElement), rgb = (name: string) => { const n = parseInt(colors.getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
   const painter = createFlipRaster(raster, rgb('--machine-dark'));
+  /** 면에서 튀어나온 원통. 상점에만 있다 */
+  const bulges: [Bulge | null, Bulge | null] = [null, null];
   const faces: [FlipFace | null, FlipFace | null] = [null, null], stamps = [0, 0], waiting = new Set<HTMLElement>();
   let edges: FlipFace[] = [], generation = 0, idle = 0, planVersion = 0, disposed = false;
   /** 물리 픽셀 하나의 크기(CSS 픽셀). 화면에 보이는 그대로 베낀다 */
@@ -118,13 +120,15 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
       if (stale()) return;
       if (faces[side]) painter.drop(faces[side]!);
       faces[side] = painter.load(picture);
+      const barrel = source.classList.contains('shopping') ? (node ?? source).querySelector('.shop-barrel')?.getBoundingClientRect() : null, wide = area.right - area.left, high = area.bottom - area.top;
+      bulges[side] = barrel ? { x0: (barrel.left - area.left) / wide, x1: (barrel.right - area.left) / wide, y0: (barrel.top - area.top) / high, y1: (barrel.bottom - area.top) / high } : null;
     } catch (error) { console.warn('판 회전 그림을 만들지 못했습니다.', error); }
     finally { if (node) { node.remove(); waiting.delete(node); } }
   }
   function settle() {
     clearTimeout(guard); clearTimeout(later);
     for (const picture of [...faces, ...edges]) if (picture) painter?.drop(picture);
-    generation++; faces.fill(null); edges = []; raster.remove();
+    generation++; faces.fill(null); bulges.fill(null); edges = []; raster.remove();
     for (const node of waiting) node.remove(); waiting.clear();
     for (const edge of plate.edges) { edge.remove(); edge.style.transform = edge.style.filter = edge.style.visibility = ''; }
     twin?.remove(); twin = null; endsAt = 0; turnSound = false;
@@ -161,7 +165,7 @@ export function createFlip(figure: HTMLElement, plate: { area(): { left: number;
       if (side !== face && !faces[side]) show(copy(figure), side); // 그림이 아직 준비되지 않은 첫 장면만 기존 면을 쓴다
       const { left, top, right, bottom } = place(), high = bottom - top, thick = plate.edges[0].offsetHeight, half = thick / 2, angle = flipAngle(tab), lens = `perspective(${high * DISTANCE}px) translateZ(${-half}px)`;
       const picture = faces[side];
-      if (picture && edges.length === 2 && painter?.paint(picture, edges[Math.sin(Math.PI * tab) >= 0 ? 1 : 0], { left, top, right, bottom }, thick, dotGrid(), tab)) {
+      if (picture && edges.length === 2 && painter?.paint(picture, edges[Math.sin(Math.PI * tab) >= 0 ? 1 : 0], { left, top, right, bottom }, thick, dotGrid(), tab, bulges[side])) {
         raster.style.display = 'block'; twin.style.opacity = '0';
         for (const edge of plate.edges) edge.style.visibility = 'hidden';
         return outline(angle, right - left, high, thick).map(([x, y]) => [(left + right) / 2 + x, (top + bottom) / 2 + y]);

@@ -4,6 +4,8 @@ type Triple = [number, number, number];
 
 /** 가장 깊은 곳(1)에서의 색상각(도), 채도의 배율, 중간 밝기를 낮추는 양 */
 const DEEP = { hue: 276, chroma: 1.22, dim: .055 };
+/** 모든 색을 같은 색조로 돌리면 색유리를 댄 것처럼 보이므로, 깊이 by까지 채도를 to배로 줄여 잿빛에 가깝게 한다 */
+const MUTE = { to: .5, by: .3 };
 
 const toLinear = (v: number) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
 const fromLinear = (v: number) => { const c = Math.min(1, Math.max(0, v)); return c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055; };
@@ -25,8 +27,8 @@ const START = 124.9;
 /** 깊이 depth(0~1)에서의 색. 0이면 그대로다 */
 export function sink(hex: string, depth: number): string {
   if (!depth) return hex;
-  const [L, a, b] = toLab(hex), middle = clamp((L - .18) / .2) * clamp((.92 - L) / .2), pale = clamp((L - .68) / .12);
-  const chroma = Math.hypot(a, b) * (1 + (DEEP.chroma - 1) * depth * middle), angle = (START + (DEEP.hue - START) * depth) * Math.PI / 180;
+  const [L, a, b] = toLab(hex), middle = clamp((L - .18) / .2) * clamp((.92 - L) / .2), pale = clamp((L - .66) / .08);
+  const chroma = Math.hypot(a, b) * (1 + (DEEP.chroma - 1) * depth * middle) * (1 - (1 - MUTE.to) * clamp(depth / MUTE.by)), angle = (START + (DEEP.hue - START) * depth) * Math.PI / 180;
   const moved: Triple = [L - DEEP.dim * depth * middle, chroma * Math.cos(angle), chroma * Math.sin(angle)];
   return toHex(moved.map((v, i) => v * (1 - pale) + [L, a, b][i] * pale) as Triple);
 }

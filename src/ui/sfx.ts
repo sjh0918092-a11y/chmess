@@ -19,6 +19,9 @@ type Sound = keyof typeof SOUNDS;
 const CLICK_GAIN = 10 ** (-16 / 20);
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
 const FLIP_GAIN = 10 ** (-11 / 20);
+// 회전음의 마지막 타격(0.98초)만 6dB 낮춘다. 녹음 파일은 그대로 두고, 앞뒤 소리는 건드리지 않는다. [초, 배율]
+const FLIP_LAST_STRIKE = 10 ** (-6 / 20);
+const FLIP_SHAPE = [[0, 1], [.955, 1], [.975, FLIP_LAST_STRIKE], [1.06, FLIP_LAST_STRIKE], [1.14, 1]] as const;
 let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let flipRequest = 0;
 
@@ -49,7 +52,8 @@ export const sfx = {
       s.buffer = buf;
       const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
-      if (gain && level !== null) { gain.gain.value = level; s.connect(gain).connect(audioOutput(ctx, 'effects')); }
+      const shape = name === 'flip' ? ctx.createGain() : null;
+      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
       else s.connect(audioOutput(ctx, 'effects'));
       const roomSend = name === 'popup' && gain ? sendPopupReverb(ctx, gain) : null;
       if (name === 'flip' && gain) {
@@ -62,9 +66,13 @@ export const sfx = {
         }
         flipVoice = { source: s, gain };
       }
-      s.onended = () => { s.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
+      s.onended = () => { s.disconnect(); shape?.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
       if (name === 'popup') s.start(0, POPUP_ADVANCE);
-      else s.start();
+      else {
+        const at = ctx.currentTime;
+        if (shape) for (const [t, v] of FLIP_SHAPE) { if (t) shape.gain.linearRampToValueAtTime(v, at + t); else shape.gain.setValueAtTime(v, at); }
+        s.start(at);
+      }
     });
   },
   /** 앱 전체의 버튼 클릭 소리. 한 번만 부른다. 화면을 다시 그려도 놓치지 않게 문서에서 캡처로 받는다. */

@@ -50,14 +50,15 @@ export function edgeMesh(tab: number, width: number, height: number, thick: numb
 export interface Bulge { x0: number; x1: number; y0: number; y1: number }
 /** 튀어나온 높이. 원통 반지름에 대한 비율 */
 const RISE = .8, ROUND = 24;
-/** 원통의 겉면. 정면에서는 납작해져 진짜 판과 같고, 기울수록 제 높이로 선다. 보는 쪽을 등진 띠는 뺀다 */
+/** 원통의 겉면. 높이는 늘 그대로이고, 기운 만큼만 옆모습으로 드러난다. 앞으로 나온 만큼 커 보이는 것은 셈하지 않아,
+ *  멎는 순간 진짜 판의 그림과 저절로 겹친다. 원통을 눌러 맞추면 자리를 잡으며 불룩거린다. 보는 쪽을 등진 띠는 뺀다 */
 export function bulgeMesh(tab: number, width: number, height: number, thick: number, b: Bulge): Mesh {
   const angle = flipAngle(tab), a = angle * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), half = thick / 2, d = height * DISTANCE;
-  const stand = clamp(Math.abs(s) * 4), radius = (b.y1 - b.y0) / 2, middle = (b.y0 + b.y1) / 2, rise = RISE * radius * height * stand;
+  const shade = s * s, radius = (b.y1 - b.y0) / 2, middle = (b.y0 + b.y1) / 2, rise = RISE * radius * height;
   const rows = Array.from({ length: ROUND + 1 }, (_, i) => {
-    const turn = (i / ROUND - .5) * Math.PI, t = middle + radius * Math.sin(turn), v = (t - .5) * height, z = half + rise * Math.cos(turn), near = d / (d + half - v * s - z * c);
+    const turn = (i / ROUND - .5) * Math.PI, t = middle + radius * Math.sin(turn), v = (t - .5) * height, z = half + rise * Math.cos(turn), near = d / (d + half - v * s - half * c);
     // 빛은 위에서 온다. 정면에서는 면과 같은 빛이다
-    return { t, y: (v * c - z * s) * near, near, light: flipFaceLight(angle, t) * (1 - stand) + stand * clamp(.3 + .75 * Math.max(0, Math.cos(turn + a))) };
+    return { t, y: (v * c - z * s) * near, near, light: flipFaceLight(angle, t) * (1 - shade) + shade * clamp(.3 + .75 * Math.max(0, Math.cos(turn + a))) };
   });
   const seen = rows.filter((r, i) => (rows[i + 1] && rows[i + 1].y > r.y) || (i && r.y > rows[i - 1].y)), out = new Float32Array(seen.length * 2 * STRIDE);
   seen.forEach((r, i) => [b.x0, b.x1].forEach((x, side) => out.set([(x - .5) * width * r.near, r.y, r.near, x, r.t, r.light], (i * 2 + side) * STRIDE)));

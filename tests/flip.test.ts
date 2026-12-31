@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { flipAngle, outline } from '../src/ui/flip';
 import { shaftAngle } from '../src/ui/machine/drive';
 import { TAB_MS, tabEase } from '../src/ui/machine/shapes';
-import { edgeMesh, faceMesh, flipFaceLight, flipShade } from '../src/ui/flipRaster';
+import { bulgeMesh, edgeMesh, faceMesh, flipFaceLight, flipShade } from '../src/ui/flipRaster';
 
 test('판 회전 — 살짝 뒤로 당겼다가 목표를 조금 지나친 뒤 제자리에 걸린다', () => {
   const seen = Array.from({ length: Math.floor(TAB_MS) + 1 }, (_, t) => tabEase(t)), low = Math.min(...seen), high = Math.max(...seen);
@@ -71,4 +71,13 @@ test('철판이 가리는 모양은 정면에서 네모이고, 기울면 가까�
     const tilted = outline(50 * way, 700, 720, 34), high = tilted.filter((p) => p[1] < 0), low = tilted.filter((p) => p[1] > 0);
     assert.ok(way > 0 ? span(low, 0) > span(high, 0) + 50 : span(high, 0) > span(low, 0) + 50);
   }
+});
+
+test('튀어나온 원통: 판이 자리를 잡는 동안 부풀거나 꺼지지 않고, 멎으면 면과 똑같이 겹친다', () => {
+  const at = { x0: .05, x1: .95, y0: .27, y1: .6 }, rows = (tab: number) => { const m = bulgeMesh(tab, 700, 720, 34, at), out = []; for (let i = 0; i < m.length; i += 12) out.push({ left: m[i], y: m[i + 1], near: m[i + 2], t: m[i + 4], light: m[i + 5] }); return out; };
+  for (const r of rows(1)) { assert.ok(Math.abs(r.near - 1) < 1e-6 && Math.abs(r.y - (r.t - .5) * 720) < 1e-3 && Math.abs(r.light - 1) < 1e-6); }
+  // 원통의 꼭대기가 판에서 떠 보이는 거리는 기운 각의 사인만큼만 준다
+  const lift = (tab: number) => { const a = flipAngle(tab) * Math.PI / 180, r = rows(tab).reduce((p, q) => (Math.abs(q.t - .435) < Math.abs(p.t - .435) ? q : p)); return ((r.t - .5) * 720 * Math.cos(a) - 17 * Math.sin(a) - r.y / r.near) / Math.sin(a); };
+  const lifts = [.8, .9, .95, .98, .995].map(lift);
+  assert.ok(Math.max(...lifts) - Math.min(...lifts) < .01, lifts.join());
 });

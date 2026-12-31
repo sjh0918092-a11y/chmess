@@ -7,13 +7,13 @@
   .level-screen {
     --u: min(100vh / 10.8, 100vw / 17.2);
     /* 어둠 위의 글: 먹색과 밝은색을 맞바꾼다. 판은 아래에서 원래 색으로 되돌린다 */
-    --bg: #10150f; --ink: #d2d8bd; --soft: #d2d8bd; --muted: #a9b292; --faint: #8b9671; --rule: #4e5941; --edge: #333d29; --accent: #d2d8bd;
+    --bg: var(--tone-ink); --ink: var(--tone-bone); --soft: var(--tone-bone); --muted: var(--tone-ash); --faint: var(--tone-mist); --rule: var(--tone-lichen); --edge: var(--tone-pine); --accent: var(--tone-bone);
     --side: max(round(down, 3.2 * var(--u), 2px), 276px);
     --gap: max(round(down, .48 * var(--u), 2px), 12px);
-    position: fixed; inset: 0; display: block; background: #10150f; color: var(--ink);
+    position: fixed; inset: 0; display: block; background: var(--tone-ink); color: var(--ink);
   }
   .level-screen :is(.board-wrap, .calculator) {
-    --bg: #7d8a68; --ink: #10150f; --soft: #1c2118; --muted: #333d29; --faint: #4e5941; --rule: #5a674a; --edge: #5a674a; --accent: #10150f;
+    --bg: var(--tone-paper); --ink: var(--tone-ink); --soft: var(--tone-soot); --muted: var(--tone-pine); --faint: var(--tone-lichen); --rule: var(--tone-moss); --edge: var(--tone-moss); --accent: var(--tone-ink);
     color: var(--ink);
   }
   .machine { display: block; position: fixed; z-index: 0; image-rendering: pixelated; pointer-events: none; }
@@ -41,7 +41,7 @@
   .level-screen .move-nav { justify-content: space-between; gap: 0; }
   .level-screen .arrow-btn { min-width: 0; }
   .level-screen .arrow-btn:hover:not(:disabled) .arrow-icon { filter: none; }
-  .level-screen .arrow-btn:disabled { opacity: 1; color: #4e5941; }
+  .level-screen .arrow-btn:disabled { opacity: 1; color: var(--tone-lichen); }
   .level-screen .moves-head .actions { justify-content: flex-start; }
   .moves-head .lead { min-height: 0; color: var(--muted); }
   .moves-head .lead:empty { display: none; }
@@ -66,7 +66,7 @@
   .level-screen:not(.on-machine) .tabs button.on { text-decoration: underline 2px; text-underline-offset: 6px; }
   .level-screen .soul-line {
     position: absolute; right: calc(.52 * var(--u)); top: calc(.25 * var(--u) - 18px); height: 36px; margin: 0; align-items: center;
-    --ink: #8b9671;
+    --ink: var(--tone-mist);
   }
   .level-screen.on-machine .tabs button { width: calc(1.46 * var(--u) * var(--fit, 1)); top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px); }
   .level-screen.on-machine .tabs button:nth-child(1) { left: calc(3.94 * var(--u) - 2.806 * var(--u) * var(--fit, 1)); }
@@ -76,7 +76,7 @@
     --ink: transparent; color: transparent; right: calc(3.94 * var(--u) - (4.24 - 3.4 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); width: calc(2.86 * var(--u) * var(--fit, 1));
     top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px);
   }
-  .level-screen.on-machine .soul-line.talk-target { outline-color: #d2d8bd; }
+  .level-screen.on-machine .soul-line.talk-target { outline-color: var(--tone-bone); }
   /* 밝은 자리: 모든 레벨이 같은 곳, 같은 크기를 쓰고 판을 그 안에 채운다. 체스판 사진(수정·착상)은 이 자리와 딱 같다 */
   .level-screen { --sheet: round(down, 7.04 * var(--u), 4px); --inner: calc(var(--sheet) - 48px); --wide: round(down, 9.12 * var(--u), 4px); }
   .level-screen .board-fig {
@@ -106,7 +106,7 @@
   .level-screen .board-fig:has(.grave-view, .fox-view, .polygon-view, .bone-canvas) { --board: var(--inner); }
   .level-screen .skull-sizer { height: var(--inner); }
   /* 발치: 철판에 분사한 해골. 남은 수와 버튼은 쇠붙이다(ui/side/keys.ts) */
-  .level-screen .skull-view { --skull-gap: 20px; --skull-controls-width: 60px; --halo: #7d8a68; left: round(-.3 * var(--u), 2px); } /* 버튼 쇠판이 더 길어서 왼쪽으로 조금 당긴다 */
+  .level-screen .skull-view { --skull-gap: 20px; --skull-controls-width: 60px; --halo: var(--tone-paper); left: round(-.3 * var(--u), 2px); } /* 버튼 쇠판이 더 길어서 왼쪽으로 조금 당긴다 */
   @media (max-width: 1500px) { .level-screen .skull-view { --skull-gap: 12px; left: round(-.62 * var(--u), 2px); } }
   .level-screen .keys { display: block; }
   .level-screen .skull-controls { width: 0; }
@@ -116,9 +116,9 @@
   .level-screen .skull-counts .unit { display: none; }
   .level-screen .skull-counts .pile-count { width: round(.54 * var(--u), 2px); height: round(.62 * var(--u), 2px); line-height: round(.64 * var(--u), 2px); font-family: var(--serif); font-size: 48px; text-align: center; }
   .level-screen .skull-buttons { --key: min(round(down, .56 * var(--u), 4px), round(down, 2.35 * var(--u) / var(--n), 4px)); display: flex; width: max-content; gap: round(.12 * var(--u), 2px); padding: round(.15 * var(--u), 2px) round(.17 * var(--u), 2px); }
-  .level-screen .skull-buttons .btn { flex: none; width: var(--key); height: var(--key); min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; outline: none; background: none; color: #10150f; font-size: 36px; line-height: 1; opacity: 1; }
-  .level-screen .skull-buttons .btn:is(:hover, :focus-visible, .key):not(:disabled) { --halo: #d2d8bd; background: none; color: #10150f; }
-  .level-screen .skull-buttons .btn:disabled { --halo: #10150f; color: #606a50; }
+  .level-screen .skull-buttons .btn { flex: none; width: var(--key); height: var(--key); min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; outline: none; background: none; color: var(--tone-ink); font-size: 36px; line-height: 1; opacity: 1; }
+  .level-screen .skull-buttons .btn:is(:hover, :focus-visible, .key):not(:disabled) { --halo: var(--tone-bone); background: none; color: var(--tone-ink); }
+  .level-screen .skull-buttons .btn:disabled { --halo: var(--tone-ink); color: var(--tone-steel); }
   .level-screen .skull-buttons .btn:active:not(:disabled) { transform: translate(-2px, 2px); }
   .level-screen :is(.skull-buttons .btn, .skull-counts .pile-count) { text-shadow: 2px 0 var(--halo), -2px 0 var(--halo), 0 2px var(--halo), 0 -2px var(--halo), 2px 2px var(--halo), -2px 2px var(--halo), 2px -2px var(--halo), -2px -2px var(--halo); }
   @media (max-height: 950px) { .level-screen .skull-buttons .btn { font-size: 24px; } .level-screen .skull-counts .pile-count { font-size: 36px; } }

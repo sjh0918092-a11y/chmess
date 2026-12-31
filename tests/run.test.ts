@@ -164,3 +164,17 @@ test('런의 주소와 번호: 열린 판만 열리고, 세트 순서대로 이�
   assert.equal(runLevel({ set: 1, room: 0 })!.session.number, '2-4');
   assert.deepEqual(placeNumber('gate'), { index: 7, count: 7 });
 });
+
+test('런의 깊이: 가장 많이 나아간 세트를 따라 판마다 고르게 깊어지고, 다른 세트를 풀어도 얕아지지 않는다', () => {
+  run.reset(); run.current();
+  assert.equal(run.depth(), 0);
+  const seen = [run.depth()];
+  while (run.active()) {
+    for (let room = 0; room < 3; room++) { run.win({ set: 0, room }); seen.push(run.depth()); }
+    const deepest = run.depth();
+    if (run.state({ set: 1, room: 0 }) === 'open' && run.current().done.length > 1) { run.win({ set: 1, room: 0 }); assert.equal(run.depth(), deepest); }
+    run.win('gate');
+    if (run.active()) seen.push(run.depth());
+  }
+  assert.deepEqual(seen.map((d) => Math.round(d * 15)), Array.from({ length: 16 }, (_, i) => i));
+});

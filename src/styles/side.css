@@ -9,7 +9,7 @@
 
   /* 종이 위의 글: 먹색 글자. 종이에는 점을 찍지 않으므로 글자 둘레를 비우지 않는다 */
   .on-machine :is(.rules-panel, .mlist) {
-    --bg: #768262; --ink: #0b0f0a; --soft: #1c2118; --muted: #1c2118; --faint: #20271a; --rule: #5a674a; --edge: #5a674a; --accent: #10150f;
+    --bg: var(--tone-sheet); --ink: var(--tone-pitch); --soft: var(--tone-soot); --muted: var(--tone-soot); --faint: var(--tone-char); --rule: var(--tone-moss); --edge: var(--tone-moss); --accent: var(--tone-ink);
     color: var(--ink);
     text-shadow: none;
   }
@@ -17,7 +17,7 @@
   .on-machine .rules-panel { margin: calc(20 * var(--dot, 2px) - 18px) 0 20px; padding-top: 6px; }
 
   /* 가장 밝은 글은 판 위의 두 탭이다. 양옆의 제목과 메뉴는 한 단 낮춘다 */
-  .on-machine :is(.level-title, .moves-head) { --ink: #a9b292; color: var(--ink); }
+  .on-machine :is(.level-title, .moves-head) { --ink: var(--tone-ash); color: var(--ink); }
 
   /* 위쪽 쇠판의 세로 가운데로 옮긴다. --shift는 side.ts가 쇠판의 자리를 보고 정한다. 갈무리의 획은 줄 칸의 가운데보다 1.5px 위에 있어 그만큼 더 내린다 */
   .on-machine .level-title h1 { position: relative; top: calc(var(--shift, 0px) + 2px); }
@@ -25,9 +25,9 @@
 
   /* ---------- 쇠 단추: Menu, 수순 위의 버튼, 화살표 ----------
      화살표는 밝은 쇠에 어두운 그림을 새긴다. Menu와 수순 위의 단추는 밝은 글을 적는다. 요소의 크기가 곧 쇠의 크기라 쇠 어디를 눌러도 눌린다. 쇠는 side.ts가 그리고, 글과 그림은 쇠와 함께 SINK점만큼 들어간다 */
-  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: #0b0f0a; text-decoration: none; text-shadow: none; opacity: 1; outline: none; }
-  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible):not(:disabled) { background: none; color: #0b0f0a; }
-  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):disabled { color: #0b0f0a; }
+  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) { --bg: transparent; background: none; color: var(--tone-pitch); text-decoration: none; text-shadow: none; opacity: 1; outline: none; }
+  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(:hover, :focus-visible):not(:disabled) { background: none; color: var(--tone-pitch); }
+  .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):disabled { color: var(--tone-pitch); }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn) > * { translate: 0 0; }
   .on-machine :is(.menu-button, .moves-head .link, .arrow-btn):is(.sunk, :disabled) > * { translate: calc(-2 * var(--dot, 2px)) calc(2 * var(--dot, 2px)); }
   .on-machine .arrow-btn { width: 62px; height: 46px; padding: 0; }
@@ -41,15 +41,15 @@
   .on-machine .moves-head .link { display: grid; place-items: center; min-height: 40px; padding: 0 12px; }
 
   /* Menu와 활성 단추의 글은 같은 밝은색. 수순 위의 단추는 어두운 쇠(paint.ts의 DARK_KEYS)다 */
-  .on-machine :is(.menu-button, .moves-head .link), .on-machine :is(.menu-button, .moves-head .link):is(:hover, :focus-visible):not(:disabled) { color: #d2d8bd; }
-  .on-machine .moves-head .link:disabled { color: #7a8566; }
+  .on-machine :is(.menu-button, .moves-head .link), .on-machine :is(.menu-button, .moves-head .link):is(:hover, :focus-visible):not(:disabled) { color: var(--tone-bone); }
+  .on-machine .moves-head .link:disabled { color: var(--tone-dull); }
 
   /* ---------- 차례 표시판 ----------
      판 밑에 볼트로 박은 쇠판의 창 안에서 두 원통이 각각 돈다(ui/side/sign.ts). 쇠판의 폭은 글이 바뀌어도 그대로다.
      큰 화면에서는 창이 커지는 만큼 글자도 12의 배수로 키운다 */
   .on-machine .status .keys { display: block; }
   .sign { position: relative; top: round(.26 * var(--u), 2px); flex: none; padding: max(round(down, .08 * var(--u), 2px), 4px) calc(26 * var(--dot, 2px)); }
-  .sign-window { position: relative; display: grid; place-items: center; min-width: 7.4em; height: max(round(down, .44 * var(--u), 2px), 36px); padding: .2em .5em 0; overflow: hidden; color: #10150f; font-size: 24px; line-height: 1; text-shadow: 2px 0 #7d8a68, -2px 0 #7d8a68, 0 2px #7d8a68, 0 -2px #7d8a68; }
+  .sign-window { position: relative; display: grid; place-items: center; min-width: 7.4em; height: max(round(down, .44 * var(--u), 2px), 36px); padding: .2em .5em 0; overflow: hidden; color: var(--tone-ink); font-size: 24px; line-height: 1; text-shadow: 2px 0 var(--tone-paper), -2px 0 var(--tone-paper), 0 2px var(--tone-paper), 0 -2px var(--tone-paper); }
   .sign-window .result { padding: 0; background: none; color: inherit; font-size: inherit; }
   .sign-window.drums { min-width: 0; width: calc(73 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); padding: 0; text-shadow: none; }
   .sign-drums { position: absolute; display: block; image-rendering: pixelated; pointer-events: none; }

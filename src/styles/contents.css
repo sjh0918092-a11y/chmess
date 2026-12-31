@@ -1,8 +1,8 @@
 /* 넓은 화면의 목차: 톱니로 오르내리는 판(ui/contents). 글자까지 캔버스에 그리고, 그 위에 투명한 버튼을 겹친다. */
 .contents-screen {
   /* 어둠 위의 글자색. 판은 --dots-*를 쓴다 */
-  --dots-paper: #7d8a68; --dots-ink: #10150f; --dots-light: #d2d8bd;
-  --bg: var(--dots-ink); --ink: #8b9671;
+  --dots-paper: var(--tone-paper); --dots-ink: var(--tone-ink); --dots-light: var(--tone-bone);
+  --bg: var(--dots-ink); --ink: var(--tone-mist);
   position: fixed; inset: 0; display: block; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--ink);
 }
 .contents-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }

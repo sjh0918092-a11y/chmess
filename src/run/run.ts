@@ -65,6 +65,11 @@ export const run = {
     const n = this.current().done[at.set];
     return at.room < n ? 'won' : at.room === n ? 'open' : 'locked';
   },
+  /** 얼마나 깊이 내려왔는가(0~1). 층마다 가장 많이 나아간 세트를 센다. 다른 세트로 옮겨도 되돌아가지 않는다 */
+  depth(): number {
+    const { floors, floor, done } = this.current(), steps = 1 + floors[0].sets[0].length;
+    return (floor * steps + Math.max(...done)) / (floors.length * steps - 1);
+  },
   soul: () => data?.soul ?? RUN_SOUL_START,
   /** 마지막 영혼은 연습에 낼 수 없다. 연습만 하다가 도전도 못 하고 런이 끝나지 않게 한다 */
   canSpar: () => (data?.soul ?? 0) > RUN_SPAR_COST,

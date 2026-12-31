@@ -13,6 +13,8 @@ import { endingScreen } from './ui/screens/ending';
 import { createFullscreenControl } from './ui/fullscreen';
 import { music } from './ui/music';
 import { sfx } from './ui/sfx';
+import { setDepth } from './ui/tint';
+import { run } from './run/run';
 
 export interface Screen {
   el: HTMLElement;
@@ -33,6 +35,9 @@ function route() {
   const root = document.getElementById('app')!;
   const hash = location.hash.slice(1);
   let next: Screen;
+  // 런의 색은 깊이를 따른다. 런에서 연 설정은 그 색을 그대로 둔다
+  if (hash === 'run' || hash.startsWith('run-')) setDepth(run.depth());
+  else if (hash !== 'options') setDepth(0);
   if (hash === 'prologue') next = prologueScreen();
   else if (hash === 'contents') next = contentsScreen();
   else if (hash === 'options') next = optionsScreen();

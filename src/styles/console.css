@@ -2,7 +2,7 @@
 .console { display: none; }
 @media (min-width: 1000px) {
   .console:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 8; overflow: hidden; outline: none; }
-  .console-dim { position: absolute; inset: 0; background: #10150f; opacity: 0; }
+  .console-dim { position: absolute; inset: 0; background: var(--tone-ink); opacity: 0; }
   .console-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
   .console:not(.in) :is(.console-canvas, .console-keys) { opacity: 0; pointer-events: none; }
   .console .console-keys { position: absolute; display: grid; justify-items: center; align-content: start; box-sizing: border-box; --body: 292; --bar: 172; --disc: 78; width: calc(var(--body) * var(--dot, 2px)); margin: 0; gap: calc(6 * var(--dot, 2px)); }
@@ -16,7 +16,7 @@
   .console.from-top .console-keys { padding: calc(24 * var(--dot, 2px)) 0 calc(26 * var(--dot, 2px)); }
   .console-keys .pause-home { order: 1; }
   .console-keys .fullscreen-control { display: block; position: static; height: calc(30 * var(--dot, 2px)); }
-  .console-keys .fullscreen-message:not([hidden]) { left: 50%; right: auto; top: 100%; transform: translateX(-50%); width: max-content; max-width: 90vw; border: 0; background: #10150f; color: #d2d8bd; }
+  .console-keys .fullscreen-message:not([hidden]) { left: 50%; right: auto; top: 100%; transform: translateX(-50%); width: max-content; max-width: 90vw; border: 0; background: var(--tone-ink); color: var(--tone-bone); }
 
   /* 도전: 선공과 후공은 쇠테에 끼운 밝은 원판. --disc는 쇠테의 지름이고, 테 안의 원판(side/paint.ts의 bezelFace)만 눌린다. 판을 덜 가리게 취소는 아래 테두리에 걸친다 */
   .console.from-bottom .console-keys { grid-template-columns: repeat(2, calc(var(--disc) * var(--dot, 2px))); justify-content: center; gap: calc(10 * var(--dot, 2px)) calc(24 * var(--dot, 2px)); padding: calc(18 * var(--dot, 2px)) 0 calc(4 * var(--dot, 2px)); }

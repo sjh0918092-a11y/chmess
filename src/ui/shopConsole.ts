@@ -67,11 +67,12 @@ export function createShopBoard(changed: () => void, wait: () => number) {
   }
   function draw() {
     const { stock } = run.current().shop, still = !busy();
+    // 값과 설명은 드럼 셋이 모두 멎은 다음 한 번에 나온다
     slots.forEach(({ button, effect }, slot) => {
-      const id = stock[slot], no = run.cannotBuy(slot), stopped = !hidden && (!reels[slot] || reels[slot].ms === STEP_MS), name = id ? relicTexts[id].name : runUi.sold, text = id ? effectText(id) : '';
-      effect.textContent = stopped ? text : ''; button.disabled = !still || !!no;
-      button.dataset.price = stopped && id ? String(relicOf(id).price) : '';
-      button.setAttribute('aria-label', !stopped || !id ? runUi.sold : `${name}. ${text} ${no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price)}`);
+      const id = stock[slot], no = run.cannotBuy(slot), name = id ? relicTexts[id].name : runUi.sold, text = id ? effectText(id) : '';
+      effect.textContent = still ? text : ''; button.disabled = !still || !!no;
+      button.dataset.price = still && id ? String(relicOf(id).price) : '';
+      button.setAttribute('aria-label', !still || !id ? runUi.sold : `${name}. ${text} ${no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price)}`);
     });
     reroll.dataset.price = String(run.rerollCost()); reroll.disabled = !still || !run.canReroll();
     reroll.setAttribute('aria-label', `${runUi.reroll} ${runUi.price(run.rerollCost())}`);

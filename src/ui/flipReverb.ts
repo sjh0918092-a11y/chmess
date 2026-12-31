@@ -15,7 +15,7 @@ export function flipReverb(ctx: BaseAudioContext): GainNode {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       low += .25 * (seed / 2147483648 - 1 - low);
       const fade = Math.min(1, (data.length - 1 - i) / (.25 * rate));
-      data[i] = low * Math.min(1, t / .025) * Math.exp(-4 * t) * (1 - Math.cos(Math.PI * fade)) / 2;
+      data[i] = low * Math.min(1, t / .025) * Math.exp(-6 * t) * (1 - Math.cos(Math.PI * fade)) / 2;
       power += data[i] ** 2;
     }
     const scale = 1 / Math.sqrt(power);

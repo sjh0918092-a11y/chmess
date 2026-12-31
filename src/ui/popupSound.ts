@@ -3,6 +3,8 @@ import { flipReverb } from './flipReverb';
 export type PopupPhase = 'open' | 'close';
 // 팝업 소리를 10ms 당긴다. 원본 파일은 두고 재생 시작점만 옮긴다.
 export const POPUP_ADVANCE = .01;
+// 체감 음량이 착수음보다 조금 크고 결과음보다 작게 낮춘다. 리버브로 갈라지기 전에 걸어 잔향도 함께 줄인다.
+export const POPUP_GAIN: Record<PopupPhase, number> = { open: 10 ** (-3 / 20), close: 10 ** (-4.5 / 20) };
 
 /** 양 끝의 기울기가 0인 코사인 페이드. */
 export function cosineFade(t: number): number {
@@ -38,16 +40,17 @@ function secondStrike(ctx: BaseAudioContext, original: AudioBuffer): AudioBuffer
 
 /** 열기: 두 타격 뒤부터 일찍 페이드. 닫기: 뒤 타격 하나, 추가 리버브 없이 코사인 페이드. */
 export function playPopupSound(ctx: BaseAudioContext, original: AudioBuffer, phase: PopupPhase) {
-  const source = ctx.createBufferSource(), output = ctx.createGain();
+  const source = ctx.createBufferSource(), output = ctx.createGain(), level = ctx.createGain();
   const now = ctx.currentTime, closing = phase === 'close';
   source.buffer = closing ? secondStrike(ctx, original) : original;
   const end = Math.min(closing ? .9 : 1.4, source.buffer.duration) - POPUP_ADVANCE, fadeFrom = (closing ? .10 : .74) - POPUP_ADVANCE;
   output.gain.setValueAtTime(1, now);
   output.gain.setValueCurveAtTime(FADE, now + fadeFrom, end - fadeFrom);
-  source.connect(output).connect(ctx.destination);
-  const roomSend = closing ? null : sendPopupReverb(ctx, output);
+  level.gain.value = POPUP_GAIN[phase];
+  source.connect(output).connect(level).connect(ctx.destination);
+  const roomSend = closing ? null : sendPopupReverb(ctx, level);
   // 직접음이 끝나도 공유 공간 버스는 남아 있어 추가 잔향이 자연스럽게 이어진다.
-  source.onended = () => { source.disconnect(); output.disconnect(); roomSend?.disconnect(); };
+  source.onended = () => { source.disconnect(); output.disconnect(); level.disconnect(); roomSend?.disconnect(); };
   source.start(now, POPUP_ADVANCE);
   source.stop(now + end);
 }

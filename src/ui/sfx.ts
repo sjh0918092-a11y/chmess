@@ -10,15 +10,15 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, sendPopupReverb, type PopupPhase } from './popupSound';
+import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
 // 새 btn.wav의 체감 음량을 직전 클릭음과 맞춘다(약 16dB 감쇠).
 const CLICK_GAIN = 10 ** (-16 / 20);
-// 리버브를 포함한 팝업 열림·닫힘의 중간 음량에 맞춘다(기존 회전음보다 약 4dB 낮음).
-const FLIP_GAIN = 10 ** (-8 / 20);
+// 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
+const FLIP_GAIN = 10 ** (-11 / 20);
 let flipVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let flipRequest = 0;
 
@@ -47,10 +47,11 @@ export const sfx = {
       if (name === 'popup' && popupPhase === 'open') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
       s.buffer = buf;
-      const gain = name === 'click' || name === 'flip' ? ctx.createGain() : null;
-      if (gain) { gain.gain.value = name === 'click' ? CLICK_GAIN : FLIP_GAIN; s.connect(gain).connect(ctx.destination); }
+      const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
+      const gain = level === null ? null : ctx.createGain();
+      if (gain && level !== null) { gain.gain.value = level; s.connect(gain).connect(ctx.destination); }
       else s.connect(ctx.destination);
-      const roomSend = name === 'popup' && popupPhase === 'close' ? sendPopupReverb(ctx, s) : null;
+      const roomSend = name === 'popup' && gain ? sendPopupReverb(ctx, gain) : null;
       if (name === 'flip' && gain) {
         gain.connect(flipReverb(ctx));
         if (flipVoice) {

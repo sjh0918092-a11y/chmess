@@ -28,4 +28,13 @@
   /* 콘솔 위로 튀어나온 안내판의 글. 캔버스가 그리고, 이것은 읽어 주기용이다 */
   .console-keys .tag { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; opacity: 0; }
   .console-keys button.cancel { grid-column: 1 / -1; width: calc(68 * var(--dot, 2px)); height: calc(20 * var(--dot, 2px)); }
+
+  /* 가게와 유물. 이름과 효과는 쇠 위에 바로 적는다 */
+  .console.from-top .shop-keys { --body: 410; justify-items: stretch; gap: calc(8 * var(--dot, 2px)); padding: calc(20 * var(--dot, 2px)) calc(58 * var(--dot, 2px)); color: var(--tone-bone); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; }
+  .console.compact.from-top .shop-keys { --body: 384; }
+  .console .shop-keys button { width: calc(76 * var(--dot, 2px)); height: calc(24 * var(--dot, 2px)); }
+  .shop-head, .shop-foot { display: flex; justify-content: space-between; }
+  .shop-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(14 * var(--dot, 2px)); min-height: calc(44 * var(--dot, 2px)); }
+  .shop-foot button:first-child { width: calc(110 * var(--dot, 2px)) !important; }
+  .goods-effect { color: var(--tone-ash); }
 }

@@ -71,6 +71,7 @@
   .level-screen.on-machine .tabs button { width: calc(1.46 * var(--u) * var(--fit, 1)); top: calc(.74 * var(--u) - .49 * var(--u) * var(--fit, 1) - 18px); }
   .level-screen.on-machine .tabs button:nth-child(1) { left: calc(3.94 * var(--u) - 2.806 * var(--u) * var(--fit, 1)); }
   .level-screen.on-machine .tabs button:nth-child(2) { left: calc(3.94 * var(--u) - 1.11 * var(--u) * var(--fit, 1)); }
+  .level-screen.on-machine .tabs button.shop-button { width: calc(1.12 * var(--u) * var(--fit, 1)); left: calc(3.94 * var(--u) + (2.02 - 2 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); }
   .level-screen.on-machine .tabs button:nth-child(n) { color: transparent; }
   .level-screen.on-machine .soul-line {
     --ink: transparent; color: transparent; right: calc(3.94 * var(--u) - (4.24 - 3.4 * (1 - var(--fit, 1))) * var(--u) * var(--fit, 1)); width: calc(2.86 * var(--u) * var(--fit, 1));

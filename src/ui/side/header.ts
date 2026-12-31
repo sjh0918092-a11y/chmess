@@ -35,6 +35,8 @@ const TABS = [339.7, 424.5] as const, KEY = { width: 73, y0: 59.5, y1: 81.5 } as
 /** 좁은 화면에서는 숫자 창을 양옆 판의 그림자 밖으로 당긴다(줄어든 비율에 곱하는 점) */
 const PULL = [100, 170] as const;
 /** 숫자 한 칸의 크기 */
+/** 런에서 진리의 숫자 창 대신 다는 가게 단추의 가운데와 폭 */
+const SHOP = { x: 581, width: 56 } as const;
 const DIGIT = { width: 15, height: 26 } as const;
 /** 숫자의 글꼴. 폭 10점, 높이 14점이다 */
 const NUMERALS = '20px "Kodus Pixel"';
@@ -54,7 +56,7 @@ function bayer(x: number, y: number, n: number): number {
 }
 const circle = (x: number, y: number, r: number): Pt[] => Array.from({ length: 28 }, (_, i) => [x + r * Math.cos(i * Math.PI / 14), y + r * Math.sin(i * Math.PI / 14)]);
 
-export function createHeader(machine: Machine, tabs: HTMLElement, labels: readonly [string, string]): Header {
+export function createHeader(machine: Machine, tabs: HTMLElement, labels: readonly [string, string], shop?: string): Header {
   const canvas = h('canvas', { class: 'header-plate', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const sheet = document.createElement('canvas'), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   let m: Materials | null = null, request = 0, disposed = false, hidden = true, side: Side = 0, pressed: Element | null = null;
@@ -80,7 +82,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     return {
       k, X, Y, panel, area: { x0: Math.max(0, panel.x0 - 66), y0: 0, x1: Math.min(grid.width, panel.x1 + 46), y1: panel.y1 + 33 } as Box,
       wires: WIRES.map(X), slot: box(SLOT),
-      keys: TABS.map((x): Box => ({ x0: X(x - KEY.width / 2), y0: Y(KEY.y0), x1: X(x + KEY.width / 2), y1: Y(KEY.y1) })),
+      keys: [...TABS.map((x) => [x, KEY.width]), ...(shop ? [[SHOP.x - PULL[0] * (1 - fit()), SHOP.width]] : [])].map(([x, w]): Box => ({ x0: X(x - w / 2), y0: Y(KEY.y0), x1: X(x + w / 2), y1: Y(KEY.y1) })),
       windows: WINDOWS.map((x, i) => X(x - PULL[i] * (1 - fit()))).map((x): Box => ({ x0: x, y0: top, x1: x + w * 2 + 1, y1: top + high })), digit: { w, high },
     };
   }
@@ -133,6 +135,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     }
     p.hole(at.slot);
     at.windows.forEach((b, i) => {
+      if (shop && !i) return;
       const sprite = [truthSprite, soulSprite][i];
       icon(p, sprite, b.x0 - sprite.width - Math.round(6 * k), Math.round((b.y0 + b.y1 - sprite.height) / 2));
       p.hole({ x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 });
@@ -141,7 +144,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     p.screw(panel.x0 + 9, low, 2); p.screw(panel.x1 - 9, low, 3);
     if (middle + 8 < at.windows[0].x0 - truthSprite.width - Math.round(6 * k)) { p.screw(middle, low, 3); p.screw(middle, Y(49), 2); }
     // 명판에 들어가는 가장 큰 글꼴을 쓴다
-    const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => labels.map((text) => print(text, font, tight))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
+    const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => [...labels, ...(shop ? [shop] : [])].map((text) => print(text, font, tight))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
     const words = fits.map((w, i) => { const b = at.keys[i], x0 = Math.round((b.x0 + b.x1 - w.width) / 2), y0 = Math.round((b.y0 + b.y1 - w.height) / 2); return w.dots.map(([x, y]): Pt => [x0 + x, y0 + y]); });
     // 숫자는 제목과 같은 명조. 획이 두 점이라 바퀴의 점무늬 위에서도 읽힌다
     const { w, high } = at.digit, digits = Array.from({ length: 10 }, (_, n) => {
@@ -192,12 +195,13 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     const { p, at, words } = base;
     p.dots.set(base.dots); p.tones.set(base.tones);
     [...tabs.children].forEach((button, i) => {
-      if (i > 1) return;
+      if (!at.keys[i]) return;
       const hot = button.matches(':hover, :focus-visible');
       p.key(at.keys[i], button === pressed ? 'press' : hot ? 'hot' : 'on', 51 + i * 6, true);
     });
     let rolling = false;
     at.windows.forEach((b, i) => {
+      if (shop && !i) return;
       const roll = rolls[i], t = roll ? now - roll.at : 0;
       if (roll && t >= ROLL_MS) rolls[i] = null; else if (roll) rolling = true;
       wheels(rolls[i] ? rollAt(rolls[i]!.from, shown[i], Math.max(0, t)) : shown[i]).forEach((value, n) => wheel(p, b.x0 + n * (at.digit.w + 1), b.y0, value));
@@ -206,7 +210,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     if (fits) parts(p, fits, grid);
     // 글자는 틀의 그림자에 묻히지 않게 나중에 새긴다. 고른 탭은 틀이 알려 주므로 두 글자의 밝기는 같다. 틀 자체는 sheet에 있어 글자를 가리며 지나간다
     [...tabs.children].forEach((button, i) => {
-      if (i > 1) return;
+      if (!at.keys[i]) return;
       const sunk = button === pressed ? 2 : 0;
       for (const [x, y] of words[i]) p.set(x - sunk, y + sunk, LIGHT);
     });

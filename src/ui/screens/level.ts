@@ -27,6 +27,8 @@ import { chaptersOpenedBetween } from '../../levels/progression';
 import { run } from '../../run/run';
 import { bookSession, type RunPlace, type Session } from '../../run/session';
 import { createQuit } from '../quitRun';
+import { RUN_SLOTS } from '../../run/rules';
+import { createRelicSlots, createShopConsole } from '../shopConsole';
 import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -188,14 +190,18 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('button', { type: 'button', onclick: () => closeMenu() }, ui.resume),
       h('button', { type: 'button', onclick: () => go(exit.hash) }, exit.label),
       h('button', { type: 'button', onclick: () => go('options') }, ui.options),
+      session.run ? h('button', { type: 'button', onclick: () => menu.close(() => quit!.open()) }, runUi.quit) : null,
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
-  // 런에서는 Menu 옆에 포기가 있다
+  // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 숫자창 옆에 가게가 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
-  const quitButton = quit ? h('button', { class: 'link menu-button quit-button', type: 'button', 'data-popup-sound': true, onclick: () => { if (canOpenMenu()) { closeTreeMenu(); quit.open(); } } }, h('span', {}, runUi.quit)) : null;
+  const boughtOrSold = () => { relicSlots?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(); };
+  const shop = session.run ? createShopConsole(boughtOrSold) : null;
+  const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
+  const shopButton = shop ? h('button', { class: 'shop-button', type: 'button', 'data-popup-sound': true, onclick: () => { if (canOpenMenu()) { closeTreeMenu(); shop.open(); } } }, runUi.shop) : null;
   const levelTitle = h('header', { class: 'level-title' },
-    heading());
+    heading(), session.run ? menuButton : null);
 
   // 판이 놓이는 밝은 자리. 어느 레벨이든 같은 곳, 같은 크기다
   const sheet = h('div', { class: 'sheet-area', 'aria-hidden': 'true' });
@@ -206,7 +212,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('aside', { class: 'col-left' },
         levelTitle,
         rulesPanel,
-        quitButton ? h('div', { class: 'left-keys' }, menuButton, quitButton) : menuButton,
+        relicSlots ? relicSlots.el : menuButton,
       ),
       h('main', { class: 'stage' },
         h('div', { class: 'paper' },
@@ -227,7 +233,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     ),
     overlay,
     menu.el,
-    quit?.el ?? null,
+    quit?.el ?? null, shop?.el ?? null, relicSlots?.box.el ?? null,
   );
 
   // ---------- 배경의 기계 ----------
@@ -235,10 +241,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const ambience = machine ? machineAmbience() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
   // 탭과 진리·영혼은 판 위에 와이어로 매단 쇠판에 있다. 글과 버튼은 그대로 있고 그 자리에 그림이 보인다
-  if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar]); soulLine.before(header.el); }
+  if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar], shop ? runUi.shop : undefined); soulLine.before(header.el); }
   // 양옆의 종이와 쇠. 판보다 위, 글보다 아래에 놓인다
   const sides = machine ? createSides({
-    title: levelTitle, rules: rulesPanel, menu: menuButton, quit: quitButton ?? undefined,
+    title: levelTitle, rules: rulesPanel, menu: menuButton, slots: relicSlots ? { el: relicSlots.el, keys: relicSlots.slots } : undefined,
     head: movesEl.querySelector<HTMLElement>('.moves-head')!, tape: movesEl.querySelector<HTMLElement>('.tape')!, list: movesList, nav: moveNav, footer,
   }) : null;
   if (sides) el.querySelector('.layout')!.after(sides.el);
@@ -289,7 +295,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     window.addEventListener('resize', relight);
   }
 
-  const canOpenMenu = () => !(proof || menu.isOpen || quit?.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
+  const canOpenMenu = (): boolean => !(proof || menu.isOpen || quit?.isOpen || shop?.isOpen || relicSlots?.box.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
   function openMenu() {
     if (!canOpenMenu()) return;
     closeTreeMenu();
@@ -352,7 +358,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { if (mode === m) enterStudy(); else switchMode(m); },
     }, label);
-    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar));
+    tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar), ...(shopButton ? [shopButton] : []));
   }
 
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
@@ -1222,7 +1228,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const onKey = (e: KeyboardEvent) => {
     if (treeMenu) { if (e.key === 'Escape') closeTreeMenu(); return; }
     if (menu.isOpen) { if (e.key === 'Escape') closeMenu(); return; }
-    if (quit?.isOpen) { if (e.key === 'Escape') quit.close(); return; }
+    for (const box of [quit, shop, relicSlots?.box]) if (box?.isOpen) { if (e.key === 'Escape') box.close(); return; }
     if (chooser) { if (e.key === 'Escape') chooser.cancel(); return; }
     if (modalOpen || wakeEl || closingEyes) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -1276,7 +1282,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       cancelAnimationFrame(relightRequest);
       header?.dispose(); machine?.dispose();
       sides?.dispose(); sign?.dispose(); flip?.dispose(); plate?.dispose();
-      menu.dispose(); quit?.dispose(); chooser?.dispose();
+      menu.dispose(); quit?.dispose(); shop?.dispose(); relicSlots?.box.dispose(); chooser?.dispose();
       view.dispose?.();
       window.removeEventListener('keydown', onKey);
       timers.forEach(clearTimeout);

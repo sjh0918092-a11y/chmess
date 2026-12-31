@@ -39,7 +39,8 @@ const PRESS_MS = 90;
 export interface SideParts {
   title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
   /** Menu 옆의 단추. 런에만 있다 */
-  quit?: HTMLElement;
+  /** 왼쪽 아래의 유물 칸들. 런에만 있다. 이때 Menu는 제목 쇠판에 있다 */
+  slots?: { el: HTMLElement; keys: HTMLElement[] };
   head: HTMLElement; tape: HTMLElement; list: HTMLElement; nav: HTMLElement; footer: HTMLElement;
 }
 export interface Sides {
@@ -105,9 +106,9 @@ export function createSides(parts: SideParts): Sides {
   let bare: { dots: Uint8Array; tones: Uint8Array } | null = null, keyState = '', keyBoxes: Box[] = [], held = '', heldUntil = 0, letGo = 0;
   const headKeys = () => [...parts.head.querySelectorAll<HTMLButtonElement>(HEAD_KEYS)];
   const lookOf = (n: HTMLButtonElement): Look => n.disabled ? 'off' : nameOf(n) === held ? 'press' : n.matches(':hover, :focus-visible') ? 'hot' : 'on';
-  const keyNodes = () => [parts.menu, ...(parts.quit ? [parts.quit] : []), ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
+  const keyNodes = () => [parts.menu, ...(parts.slots?.keys ?? []), ...headKeys(), ...parts.nav.children].filter((n) => n.getClientRects().length) as HTMLButtonElement[];
   /** 누르는 동안 버튼 요소가 새로 만들어지기도 하므로 자리로 기억한다 */
-  const nameOf = (n: Element) => (n === parts.menu ? 'menu' : n === parts.quit ? 'quit' : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
+  const nameOf = (n: Element) => (n === parts.menu ? 'menu' : parts.slots?.el.contains(n) ? `slot${parts.slots.keys.indexOf(n as HTMLElement)}` : `${parts.head.contains(n) ? 'head' : 'nav'}${[...(parts.head.contains(n) ? parts.head.querySelectorAll('button') : parts.nav.children)].indexOf(n as HTMLElement)}`);
   /** 단추와 그 그림자가 닿는 자리와, 그 자리를 단추를 놓기 전의 그림으로 되돌리는 일 */
   const around = (p: Painter, b: Box): Box => ({ x0: Math.max(0, b.x0 - KEY_DEPTH - 3), y0: Math.max(0, b.y0 - 2), x1: Math.min(p.width, b.x1 + 2), y1: Math.min(p.height, b.y1 + KEY_DEPTH + 3) });
   function clear(p: Painter, areas: Box[]) {
@@ -133,7 +134,7 @@ export function createSides(parts: SideParts): Sides {
     canvas.parentElement!.style.setProperty('--dot', `${dot}px`);
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
-    const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer);
+    const title = box(parts.title), rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer), below = parts.slots ? box(parts.slots.el) : menu;
     // 양쪽 위의 쇠판. 낮은 화면에서는 위가 판 끝에 걸려 짧아지므로, 안에 든 글과 단추를 실제 쇠판의 가운데로 옮긴다
     const EDGE_TOP = 13, plateOf = (b: Box) => ({ y0: Math.max(EDGE_TOP, b.y0 - 10), y1: b.y1 + 2 }), titlePlate = plateOf(title), headPlate = plateOf(head);
     for (const [node, { y0, y1 }] of [[parts.title, titlePlate], [parts.head, headPlate]] as const) {
@@ -143,17 +144,17 @@ export function createSides(parts: SideParts): Sides {
     const nodes = keyNodes(), keys = nodes.map(box), slots = [...parts.head.querySelectorAll<HTMLElement>('.controls > *')].filter((n) => n.getClientRects().length).map((n) => keyHole(box(n))), text = document.createRange();
     text.selectNodeContents(parts.title.querySelector('h1') ?? parts.title);
     const titleEnd = Math.max(...[...text.getClientRects()].map((r) => (r.right - left) / dot));
-    const key = JSON.stringify([width, height, device, title, rules, menu, head, tape, footer, parts.footer.textContent, slots, titleEnd]);
+    const key = JSON.stringify([width, height, device, title, rules, menu, below, head, tape, footer, parts.footer.textContent, slots, titleEnd]);
     if (key !== drawn) {
       drawn = key;
       const p = createPainter(width, height, 0, 0, screen, m);
       // ---------- 왼쪽 ----------
       const plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 }, name = { x0: plate.x0 + 4, y0: titlePlate.y0, x1: plate.x1 - 4, y1: titlePlate.y1 };
       p.drop(plate); p.tread(plate, 1);
-      p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, menu.y0 - 5)) }, rules);
+      p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);
-      if (titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
+      if (!parts.slots && titleEnd < name.x1 - 35) p.bolt(name.x1 - 17, Math.min((name.y0 + name.y1) / 2, name.y0 + 18));
       // ---------- 오른쪽 ----------
       const housing: Box = { x0: head.x0 - 12, y0: 9, x1: Math.min(width - 1, head.x1 + 15), y1: height - 9 }, inner = { x0: housing.x0 + 5, x1: housing.x1 - 5 };
       p.drop(housing); p.tread(housing, 4);
@@ -332,7 +333,7 @@ export function createSides(parts: SideParts): Sides {
   };
   const hold = (e: Event) => { const b = button(e); if (b && !b.disabled) { clearTimeout(letGo); held = nameOf(b); heldUntil = performance.now() + PRESS_MS; repaint(); } };
   const over = () => { const now = !!parts.footer.querySelector('button:is(:hover, :focus-visible)'); if (now !== hot) { hot = now; repaint(); } };
-  for (const node of Object.values(parts)) if (node) sizes.observe(node);
+  for (const node of Object.values(parts)) if (node) sizes.observe(node instanceof HTMLElement ? node : node.el);
   lines.observe(parts.list, { childList: true, subtree: true, characterData: true });
   others.observe(parts.footer, { childList: true, subtree: true, characterData: true });
   parts.list.addEventListener('scroll', repaint, { passive: true });
@@ -340,7 +341,7 @@ export function createSides(parts: SideParts): Sides {
   parts.footer.addEventListener('pointerdown', press);
   for (const type of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) parts.footer.addEventListener(type, over);
   parts.footer.addEventListener('pointermove', over);
-  for (const node of [parts.menu, ...(parts.quit ? [parts.quit] : []), parts.head, parts.nav]) {
+  for (const node of [parts.menu, ...(parts.slots ? [parts.slots.el] : []), parts.head, parts.nav]) {
     node.addEventListener('pointerdown', hold);
     for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'click']) node.addEventListener(type, repaint);
     others.observe(node, { subtree: true, attributes: true, childList: true, characterData: true, attributeFilter: ['disabled', 'class'] });

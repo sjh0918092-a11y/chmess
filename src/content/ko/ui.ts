@@ -139,5 +139,6 @@ export const ui = {
   truthChange: (from: number, to: number) => `진리 ${from}에서 ${to}로`,
   sparCost: (n: number) => (n ? `한 판에 영혼 ${n}` : "이번 연습은 공짜"),
   noSoulToSpar: "영혼이 없어 연습할 수 없습니다.",
+  close: "닫기",
   skip: "건너뛰기",
 };

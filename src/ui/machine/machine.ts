@@ -13,7 +13,7 @@ import { CALM, createShade } from './shade';
 import {
   BACK_SCALE, CRANK_WHEEL, ESCAPE_WHEEL, M, TAB_MS, TICK_MS, TRAVEL,
   anchorOutline, bearingOutline, anchorTilt, crank, circle, escapeOutline, frameOutline, gear, guideOutline, pistonOutline, rackOutline, ringAngle,
-  rodOutline, tabEase, tickEase, type Outline, type Point,
+  rodOutline, farEase, tabEase, tickEase, type Outline, type Point,
 } from './shapes';
 import { LONG_TRAIN, cogAngle, type Cog } from './train';
 
@@ -498,7 +498,7 @@ export function createMachine(): Machine | null {
       sliding.at ||= now; // 판을 바꾸느라 늦어진 만큼 앞을 건너뛰지 않게 첫 장면부터 잰다
       const t = now - sliding.at;
       tab = sliding.from + (sliding.to - sliding.from) * tabEase(t);
-      rack = sliding.rackFrom + (sliding.rackTo - sliding.rackFrom) * tabEase(t);
+      rack = sliding.rackFrom + (sliding.rackTo - sliding.rackFrom) * (Math.abs(sliding.rackTo - sliding.rackFrom) > 1.5 ? farEase : tabEase)(t);
       if (t >= TAB_MS) { tab = sliding.to; rack = sliding.rackTo; sliding = null; }
       shapesDirty = true;
     }

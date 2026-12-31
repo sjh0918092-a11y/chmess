@@ -112,4 +112,11 @@ const TAB_KEYS = [0, -.003, -.011, -.019, -.027, -.03, -.026, -.014, .006, .032,
 const TICK_KEYS = [0, .177, .565, .953, 1.13, 1.096, 1.034, 1];
 export const TAB_MS = (TAB_KEYS.length - 1) / .03, TICK_MS = (TICK_KEYS.length - 1) / .03;
 export const tabEase = (ms: number) => play(TAB_KEYS, ms);
+/** 두 탭을 한 번에 건널 때의 막대. 같은 시간에 두 배를 가므로, 가운데에서 몰아 가면 한 장면에 이가 반 칸씩 밀려 멈춘 것처럼 보인다.
+ *  바로 출발해 고른 속도로 가고 천천히 선다. 출발과 정지에 쓰는 몫은 start와 stop이다 */
+const FAR = { ms: 1130, start: .16, stop: .2 } as const;
+export function farEase(ms: number): number {
+  const { start, stop } = FAR, u = Math.min(1, Math.max(0, ms / FAR.ms)), speed = 1 / (1 - (start + stop) / 2);
+  return u < start ? speed * u * u / (2 * start) : u > 1 - stop ? 1 - speed * (1 - u) ** 2 / (2 * stop) : speed * (u - start / 2);
+}
 export const tickEase = (ms: number) => play(TICK_KEYS, ms);

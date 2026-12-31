@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { equal, ok } from 'node:assert/strict';
 import { CONTACT, MIDDLE, RING } from '../src/ui/machine/layout';
-import { FRAME, M, PITCH, PITCH_LINE, RACK_X, TAB_MS, TICK_MS, TRAVEL, crank, rackOutline, ringAngle, tabEase, tickEase } from '../src/ui/machine/shapes';
+import { crank, farEase, FRAME, M, PITCH, PITCH_LINE, RACK_X, rackOutline, ringAngle, TAB_MS, tabEase, TICK_MS, tickEase, TRAVEL } from '../src/ui/machine/shapes';
 import { LONG_TRAIN, cogAngle } from '../src/ui/machine/train';
 import { ring, shadeAt } from '../src/ui/machine/shade';
 
@@ -71,4 +71,12 @@ test('탭의 톱니 — 이웃끼리, 그리고 막대와 이가 맞물리고 �
       ok(wrap((angle - toward) * radius / PITCH + (cogAngle(b, tab) - toward - Math.PI) * far / PITCH + .5) < .01, `${i}와 ${i + 1}`);
     });
   }
+});
+
+test('탭의 막대 — 한 칸이든 두 칸이든 한 장면(1/60초)에 이가 반 칸 가까이 밀리지 않는다', () => {
+  const fastest = (ease: (ms: number) => number, tabs: number) => { let most = 0; for (let t = 0; t <= TAB_MS; t += 2) most = Math.max(most, Math.abs(ease(t + 1000 / 60) - ease(t)) * tabs * TRAVEL / PITCH); return most; };
+  ok(fastest(tabEase, 1) < .35); ok(fastest(farEase, 2) < .35, String(fastest(farEase, 2)));
+  ok(fastest(tabEase, 2) > .45);
+  equal(farEase(0), 0); equal(farEase(TAB_MS), 1);
+  for (let t = 0; t < TAB_MS; t += 5) ok(farEase(t + 5) >= farEase(t));
 });

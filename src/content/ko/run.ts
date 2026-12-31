@@ -220,7 +220,7 @@ export const runUi = {
   shop: '상점',
   shopBoard: 'SHOP',
   shopSign: ['영업', '중'] as const,
-  reroll: '리롤',
+  reroll: '새로고침',
   sold: '팔림',
   price: (n: number) => (n ? `영혼 ${n}` : '공짜'),
   poor: '영혼 부족',

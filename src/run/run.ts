@@ -1,9 +1,9 @@
 // 런: 네 층을 내려가며 기계를 이긴다. 층마다 세트를 하나 끝내면 관문이 열리고, 관문을 이기면 아래층으로 간다.
 // 영혼이 다하면 끝나고, 다음 런은 새 판으로 첫 층부터 시작한다. 문제집(목차)의 진행 기록과는 따로 저장한다.
 import { boardKey, type Board } from './boards';
-import { drawFloors, type Floor } from './floors';
+import { drawFloors, spareBoard, type Floor } from './floors';
 import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, TANK_SOUL } from './rules';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT, floorPlans } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -13,7 +13,7 @@ export type Place = { set: number; room: number } | 'gate';
 /** 지닌 유물 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
 export interface Item { id: RelicId; left?: number }
 /** 유물이 판마다 기억하는 것 */
-interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean }
+interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean; /** 연습에서 이겼는가 */ beaten?: boolean; /** 도전한 적이 있는가 */ dared?: boolean }
 
 export interface Run {
   /** 네 층의 판. 새로고침해도 같은 판이 나오도록 시작할 때 모두 뽑아 둔다 */
@@ -30,6 +30,10 @@ export interface Run {
   spill: number;
   /** 동전 반환구에 쌓인 공짜 연습 */
   refund: number;
+  /** 계수기에 저장한 무르기 */
+  tally: number;
+  /** 층마다 몇 번씩 쓰는 유물을 이 층에서 쓴 횟수 */
+  used: Partial<Record<RelicId, number>>;
   /** 이 층의 판마다 유물이 기억하는 것. 층을 내려가면 비운다 */
   memory: Record<string, Memory>;
 }
@@ -40,7 +44,7 @@ const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP
 
 const start = (): Run => {
   const floors = drawFloors();
-  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, memory: {} };
+  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
 };
 
 function load(): Run | null {
@@ -48,7 +52,7 @@ function load(): Run | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     const saved = raw ? JSON.parse(raw) as Run | null : null;
     // 가게가 생기기 전에 시작한 런은 빈손으로 이어 간다
-    if (saved) return { ...saved, items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, refund: saved.refund ?? 0, memory: saved.memory ?? {} };
+    if (saved) return { ...saved, items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, refund: saved.refund ?? 0, tally: saved.tally ?? 0, used: saved.used ?? {}, memory: saved.memory ?? {} };
   } catch { /* 저장소 사용 불가 */ }
   return null;
 }
@@ -93,6 +97,27 @@ const failCost = (r: Run, at: Place) => {
   const by = guardBy(r, at), cost = by === 'fuse' ? FUSE_COST : RUN_FAIL_COST;
   return by === 'safetyPin' ? 0 : has('resistor') ? Math.max(1, cost - RESISTOR_CUT) : cost;
 };
+
+/** 도전이나 연습 한 판 동안 쓴 횟수와 무른 횟수. 판마다 새로 센다 */
+let round: { used: Partial<Record<RelicId, number>>; undos: number } = { used: {}, undos: 0 };
+const extra = () => (has('doubleSpring') ? DOUBLE_SPRING : 0);
+const COUNTED: readonly RelicId[] = ['mainspring', 'punchCard', 'tally', 'springBit'];
+/** 이 유물을 지금 몇 번 더 쓸 수 있는가. 쓸 자리인지는 화면이 본다 */
+function charges(r: Run, id: RelicId, at: Place): number {
+  if (!has(id)) return 0;
+  const once = 1 - (round.used[id] ?? 0), perFloor = (n: number) => Math.max(0, n - (r.used[id] ?? 0));
+  switch (id) {
+    case 'mainspring': return perFloor(SPRING_UNDOS + extra());
+    case 'mockCircuit': return perFloor(CIRCUIT_USES);
+    case 'spareParts': return memoryOf(r, at).dared ? 0 : perFloor(SPARE_USES);
+    case 'tally': return r.tally;
+    case 'punchCard': return memoryOf(r, at).beaten ? once : 0;
+    case 'reverseGear': return r.soul > REVERSE_COST && !COUNTED.some((other) => charges(r, other, at)) ? once : 0;
+    case 'coin': return at === 'gate' && r.floor === floorPlans.length - 1 ? 0 : 1;
+    case 'clutch': case 'bookmark': case 'forecast': return once;
+    default: return r.items.filter((i) => i.id === id).reduce((n, i) => n + (i.left ?? 1), 0);
+  }
+}
 
 const alive = (r: Run | null): r is Run => !!r && r.soul > 0 && !!r.floors[r.floor];
 
@@ -142,8 +167,9 @@ export const run = {
   },
   /** 연습에서 이겼다 */
   wonSpar(at: Place) {
-    if (!has('looseScrew')) return;
-    memoryOf(data!, at).loose = true;
+    const m = memoryOf(data!, at);
+    m.beaten = true;
+    if (has('looseScrew')) m.loose = true;
     save();
   },
   /** 이번 도전에 지면 런이 끝나는가 */
@@ -160,22 +186,56 @@ export const run = {
   /** 열려 있는 판을 이겼다. 관문이면 아래층으로 내려간다. 받은 양을 돌려준다 */
   win(at: Place): number {
     if (this.state(at) !== 'open') return 0;
-    const r = data!, got = gain(r, RUN_WIN_REWARD * (has('redBulb') && r.soul <= RED_BULB_SOUL ? 2 : 1));
+    const r = data!, m = memoryOf(r, at);
+    const got = gain(r, RUN_WIN_REWARD * (has('redBulb') && r.soul <= RED_BULB_SOUL ? 2 : 1) + (has('capacitor') && m.beaten ? CAPACITOR_SOUL : 0));
+    if (has('tally') && !m.spars) r.tally = Math.min(TALLY_MAX + extra(), r.tally + 1);
     r.wins++;
     if (at === 'gate') {
       r.floor++;
       r.done = r.floors[r.floor]?.sets.map(() => 0) ?? [];
-      r.memory = {};
+      r.memory = {}; r.used = {};
       r.shop = newShop(r.items, r.shop);
     } else r.done[at.set]++;
     save();
     return got;
   },
 
+  // ---------- 직접 쓰는 유물 ----------
+  /** 연습이나 도전을 새로 시작한다 */
+  startRound() { round = { used: {}, undos: 0 }; },
+  dare(at: Place) { this.startRound(); memoryOf(data!, at).dared = true; save(); },
+  owns: has,
+  dared: (at: Place) => !!memoryOf(data!, at).dared,
+  charges: (id: RelicId, at: Place) => charges(data!, id, at),
+  undosLeft: () => Math.max(0, UNDO_LIMIT + extra() - round.undos),
+  /** 유물을 한 번 쓴다 */
+  spend(id: RelicId, at: Place): boolean {
+    const r = data!, { act, uses } = relicOf(id);
+    if (!charges(r, id, at) || (act === 'undo' && !this.undosLeft())) return false;
+    if (act === 'undo') round.undos++;
+    if (uses) useUp(r, id);
+    else if (id === 'tally') r.tally--;
+    else if (id === 'mainspring' || id === 'mockCircuit' || id === 'spareParts') r.used[id] = (r.used[id] ?? 0) + 1;
+    else round.used[id] = (round.used[id] ?? 0) + 1;
+    if (id === 'reverseGear') r.soul -= REVERSE_COST;
+    save();
+    return true;
+  },
+  /** 교체 부품: 아직 도전하지 않은 판을 다른 게임으로 바꾼다 */
+  swapBoard(at: Place): boolean {
+    const r = data!, old = this.board(at), floor = r.floors[r.floor], next = old && charges(r, 'spareParts', at) ? spareBoard(r.floors, r.floor, old) : undefined;
+    if (!next || !this.spend('spareParts', at)) return false;
+    if (at === 'gate') floor.gate = next; else floor.sets[at.set][at.room] = next;
+    delete r.memory[at === 'gate' ? at : `${at.set}-${at.room}`];
+    save();
+    return true;
+  },
+
   // ---------- 가게 ----------
   items: () => data?.items ?? [],
   spill: () => data?.spill ?? 0,
   refund: () => data?.refund ?? 0,
+  tally: () => data?.tally ?? 0,
   /** 살 수 없는 까닭. 살 수 있으면 null. 마지막 영혼은 낼 수 없다 */
   cannotBuy(slot: number): 'sold' | 'full' | 'poor' | null {
     const r = this.current(), id = r.shop.stock[slot];
@@ -202,6 +262,8 @@ export const run = {
     r.items.splice(index, 1);
     if (item.id === 'funnel') r.spill = 0;
     if (item.id === 'coinReturn') r.refund = 0;
+    if (item.id === 'tally') r.tally = 0;
+    r.tally = Math.min(r.tally, TALLY_MAX + extra());
     r.soul = Math.min(r.soul, soulMax());
     gain(r, resale(item.id));
     save();

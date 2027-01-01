@@ -5,7 +5,7 @@ import { ui } from '../content/ko/ui';
 import { relicOf, resale, type RelicId } from '../run/relics';
 import { SHOP_STOCK } from '../run/rules';
 import { run } from '../run/run';
-import { MENU_DIM, createConsole, type Console } from './console/console';
+import { createConsole, type Console } from './console/console';
 import { h } from './dom';
 import { gearWidth, NAME_FONTS, NUMERALS, SIGN_FONT, faceMark, paintKey, paintReel, paintShop, type Face, type ShopLayout } from './shopArt';
 import { NOTCH_MS, notchAt } from './side/counter';
@@ -13,8 +13,6 @@ import { dotGrid } from './side/grid';
 import { RIM } from './side/plate';
 import type { Look, Materials, Painter } from './side/paint';
 import { materials, show } from './side/side';
-
-const goods = () => { const name = h('p', { class: 'goods-name' }), effect = h('p', { class: 'goods-effect' }); return { el: h('div', { class: 'goods' }, name, effect), name, effect }; };
 
 /** 새로고침하면 계수기의 올림처럼 오른쪽 드럼부터 이만큼(ms) 사이를 두고 한 칸씩 넘어간다 */
 const CARRY_MS = 400;
@@ -122,28 +120,40 @@ export function createShopBoard(changed: () => void, wait: () => number) {
   };
 }
 
-/** 왼쪽 아래의 유물 칸들. 누르면 그 유물의 효과와 되팔기가 나온다 */
-export function createRelicSlots(count: number, canOpen: () => boolean, changed: () => void) {
-  const text = goods(), drop = h('button', { type: 'button', onclick: () => box.close(() => { run.drop(chosen); draw(); changed(); }) });
+/** 눌러서 쓰는 유물이 지금 어떤지. ready가 아니면 단추가 꺼진다. note는 남은 횟수처럼 그때그때 달라지는 말이다 */
+export interface RelicUse { label: string; ready: boolean; note: string; go(): void }
+
+/** 왼쪽 아래의 유물 칸들. 누르면 아래에서 콘솔이 올라와 효과와 사용, 되팔기가 나온다. use는 눌러서 쓰는 유물이면 돌려주고, canDrop이 아니면(도전 중) 되팔지 못한다 */
+export function createRelicSlots(count: number, { canOpen, canDrop, use, changed }: { canOpen(): boolean; canDrop(): boolean; use(id: RelicId): RelicUse | null; changed(): void }) {
+  const name = h('p', { class: 'tag' }), effect = h('p', { class: 'goods-effect' }), note = h('p', { class: 'goods-note' });
+  const drop = h('button', { type: 'button', onclick: () => box.close(() => { run.drop(chosen); draw(); changed(); }) });
+  const apply = h('button', { type: 'button', onclick: () => { const { id } = run.items()[chosen]; box.close(() => { const now = use(id); if (now?.ready) now.go(); draw(); }); } });
   let chosen = 0;
   const box: Console = createConsole({
-    from: 'top', label: runUi.items(0, count), dim: MENU_DIM, onCancel: () => box.close(),
-    keys: h('div', { class: 'shop-keys relic-keys' }, text.el, h('div', { class: 'shop-foot' }, drop, h('button', { type: 'button', onclick: () => box.close() }, ui.close))),
+    from: 'bottom', label: runUi.items(0, count), onCancel: () => box.close(),
+    keys: h('div', { class: 'relic-keys' }, name, effect, note, h('div', { class: 'relic-foot' }, apply, drop, h('button', { type: 'button', onclick: () => box.close() }, ui.close))),
   });
   const slots = Array.from({ length: count }, (_, i) => h('button', { class: 'link relic-slot', type: 'button', 'data-popup-sound': true, onclick: () => {
     if (!canOpen()) return;
     const { id } = run.items()[i]; chosen = i;
-    text.name.textContent = relicTexts[id].name; text.effect.textContent = effectText(id);
-    drop.textContent = relicOf(id).kind === 'rare' ? runUi.sell(resale(id)) : runUi.discard;
+    name.textContent = relicTexts[id].name; effect.textContent = effectText(id);
+    drop.textContent = relicOf(id).kind === 'rare' ? runUi.sell(resale(id)) : runUi.discard; drop.hidden = !canDrop();
+    refresh();
     box.open();
   } }, h('span', {})));
+  /** 열어 둔 사이에 기계가 두면 쓸 수 있게 되기도 한다 */
+  function refresh() {
+    const item = run.items()[chosen], now = item ? use(item.id) : null;
+    apply.hidden = !now; apply.disabled = !now?.ready; apply.textContent = now?.label ?? ''; note.textContent = now?.note ?? '';
+  }
   function draw() {
     slots.forEach((slot, i) => {
-      const item = run.items()[i];
-      const kept = item?.id === 'funnel' ? run.spill() : item?.id === 'coinReturn' ? run.refund() : 0, count = kept ? `${kept}` : item?.left && item.left > 1 ? `×${item.left}` : '';
+      const item = run.items()[i], stored: Partial<Record<RelicId, number>> = { funnel: run.spill(), coinReturn: run.refund(), tally: run.tally() };
+      const kept = item ? stored[item.id] : 0, count = kept ? `${kept}` : item?.left && item.left > 1 ? `×${item.left}` : '';
       slot.disabled = !item; slot.dataset.relic = item?.id ?? ''; slot.dataset.count = count; // 그림은 side/side.ts가 그린다
       slot.firstElementChild!.textContent = item ? `${relicTexts[item.id].name} ${count}`.trim() : '';
     });
+    if (box.isOpen) refresh();
   }
   draw();
   return { el: h('div', { class: 'relic-slots' }, ...slots), slots, box, draw };

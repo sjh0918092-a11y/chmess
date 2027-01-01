@@ -159,7 +159,7 @@ export function createConsole({ from, label, keys, dim = 0, icon, onCancel }: Co
   const release = () => { if (pressed) { pressed = null; schedule(); } };
   const resize = () => { if (state !== 'shut') { if (state !== 'leaving') { rail = slide = speed = 0; state = 'open'; began = 0; } void build(); } };
   const words = new MutationObserver(schedule);
-  words.observe(keys, { subtree: true, childList: true, characterData: true });
+  words.observe(keys, { subtree: true, childList: true, characterData: true, attributeFilter: ['disabled'] });
   for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) keys.addEventListener(type, schedule);
   keys.addEventListener('pointerdown', press);
   el.addEventListener('pointermove', () => { if (byKey) { byKey = false; el.focus({ preventScroll: true }); schedule(); } });

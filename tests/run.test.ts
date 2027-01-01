@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
-import { boards, bonusBoards, groupOf, kindOf } from '../src/run/boards';
+import { boards, bonusBoards, groupOf, kindOf, type Board } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
 import { relicIds, drawStock, relicOf, type RelicId } from '../src/run/relics';
 import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
@@ -259,7 +259,8 @@ test('유물: 저항은 질 때 영혼을 1 덜 잃게 하고, 퓨즈와 겹쳐�
 test('가게: 싼 부품과 비싼 유물을 가리지 않고, 어느 자리에든 고르게 나온다', () => {
   const seen = [0, 1, 2].map(() => new Map<RelicId, number>()), times = 6000;
   for (let i = 0; i < times; i++) { const stock = drawStock(3, []); assert.equal(new Set(stock).size, 3); stock.forEach((id, slot) => seen[slot].set(id!, (seen[slot].get(id!) ?? 0) + 1)); }
-  for (const slot of seen) for (const id of relicIds) assert.ok(Math.abs((slot.get(id) ?? 0) / times - 1 / relicIds.length) < .025, id);
+  const alone = relicIds.filter((id) => !relicOf(id).needs);
+  for (const slot of seen) for (const id of relicIds) assert.ok(Math.abs((slot.get(id) ?? 0) / times - (alone.includes(id) ? 1 / alone.length : 0)) < .025, id);
   // 비싼 유물을 여섯 칸 가득 지녀도 셋이 나온다
   const owned = relicIds.filter((id) => relicOf(id).kind === 'rare').slice(0, RUN_SLOTS), stock = drawStock(3, owned, drawStock(3, owned));
   assert.ok(stock.every((id) => id && !owned.includes(id)));
@@ -272,4 +273,54 @@ test('유물: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓
   assert.equal(run.sparCost(first), 0); run.paySpar(first); assert.equal(run.refund(), 1); assert.equal(r.items[1].left, 2);
   run.drop(0); assert.equal(run.refund(), 0); run.paySpar(first); assert.equal(run.items()[0].left, 1);
   withRelics(); run.reroll(); assert.equal(run.refund(), 0);
+});
+
+test('유물: 짝이 있어야 쓸모 있는 것은 짝을 지녔을 때만 진열한다', () => {
+  const shown = (...owned: RelicId[]) => { const out = new Set<RelicId | null>(); for (let i = 0; i < 400; i++) for (const id of drawStock(3, owned)) out.add(id); return out; };
+  const bare = shown('fuse'), sprung = shown('mainspring'), punched = shown('punchCard');
+  for (const id of ['doubleSpring', 'longSpring', 'pilotLamp'] as RelicId[]) { assert.ok(!bare.has(id)); assert.ok(sprung.has(id)); assert.equal(punched.has(id), id !== 'doubleSpring'); }
+});
+
+test('무르기: 태엽은 층마다 한 번이고, 겹태엽이 하나를 더하며, 도전 한 번에 세 번까지다', () => {
+  const r = withRelics('mainspring', 'springBit', 'springBit', 'springBit');
+  run.dare(first); assert.equal(run.spend('mainspring', first), true); assert.equal(run.spend('mainspring', first), false);
+  assert.equal(run.spend('springBit', first), true); assert.equal(run.spend('springBit', first), true); assert.equal(run.undosLeft(), 0);
+  assert.equal(run.spend('springBit', first), false); assert.equal(run.items().length, 2);
+  run.dare(second); assert.equal(run.charges('mainspring', second), 0); assert.equal(run.spend('springBit', second), true);
+  r.items.push({ id: 'doubleSpring' }); assert.equal(run.charges('mainspring', second), 1); assert.equal(run.undosLeft(), 3);
+  winSet(0); run.win('gate'); assert.equal(run.charges('mainspring', first), 2);
+});
+
+test('무르기: 천공 카드, 계수기, 역회전 톱니', () => {
+  let r = withRelics('punchCard', 'reverseGear');
+  run.dare(first); assert.equal(run.charges('punchCard', first), 0); assert.equal(run.charges('reverseGear', first), 1);
+  run.wonSpar(first); run.dare(first); assert.equal(run.charges('reverseGear', first), 0); // 다른 무르기를 먼저 쓴다
+  assert.equal(run.spend('punchCard', first), true); assert.equal(run.charges('punchCard', first), 0);
+  assert.equal(run.spend('reverseGear', first), true); assert.equal(run.soul(), RUN_SOUL_START - 1); assert.equal(run.charges('reverseGear', first), 0);
+  run.dare(first); assert.equal(run.charges('punchCard', first), 1);
+  r.soul = 1; r.items.shift(); assert.equal(run.charges('reverseGear', first), 0);
+  r = withRelics('tally'); run.win(first); assert.equal(run.tally(), 1); run.paySpar(second); run.win(second); assert.equal(run.tally(), 1);
+  r.tally = 3; run.win({ set: 0, room: 2 }); assert.equal(run.tally(), 3);
+  assert.equal(run.spend('tally', 'gate'), true); assert.equal(run.tally(), 2); run.drop(0); assert.equal(run.tally(), 0);
+});
+
+test('직접 쓰는 유물: 층마다, 판마다, 한 번만', () => {
+  let r = withRelics('mockCircuit', 'bookmark', 'clutch', 'coin', 'crank', 'forecast');
+  assert.equal(run.spend('mockCircuit', first), true); assert.equal(run.spend('mockCircuit', second), true); assert.equal(run.spend('mockCircuit', first), false);
+  for (const id of ['bookmark', 'clutch', 'forecast'] as RelicId[]) { run.startRound(); assert.equal(run.spend(id, first), true); assert.equal(run.spend(id, first), false); run.startRound(); assert.equal(run.charges(id, first), 1); }
+  assert.equal(run.spend('coin', first), true); assert.equal(run.owns('coin'), false); assert.equal(run.spend('crank', first), true); assert.equal(run.items().length, 4);
+  r = withRelics('coin'); assert.equal(run.charges('coin', 'gate'), 1); r.floor = 3; assert.equal(run.charges('coin', 'gate'), 0);
+  r = withRelics('capacitor'); r.soul = 3; run.win(first); assert.equal(run.soul(), 3 + RUN_WIN_REWARD); run.wonSpar(second); run.win(second); assert.equal(run.soul(), 4 + RUN_WIN_REWARD * 2);
+});
+
+test('교체 부품: 도전하지 않은 판을 난이도가 비슷한 다른 게임으로 바꾸고, 층마다 한 번이다', () => {
+  for (let i = 0; i < 12; i++) {
+    const r = withRelics('spareParts'), at: Place = i % 3 === 2 ? 'gate' : { set: 0, room: i % 3 }, old = run.board(at)!;
+    assert.equal(run.swapBoard(at), true);
+    const now = run.board(at)!, rate = (b: Board) => boards.find((x) => boardKey(x) === boardKey(b))!.difficulty;
+    assert.notEqual(kindOf(now), kindOf(old)); assert.ok(Math.abs(rate(now) - rate(old)) <= 1.5);
+    assert.equal(r.floors.flatMap((f) => [...f.sets.flat(), f.gate]).filter((b) => boardKey(b) === boardKey(now)).length, 1);
+    assert.equal(run.swapBoard(at), false);
+  }
+  withRelics('spareParts'); run.dare(first); assert.equal(run.swapBoard(first), false); assert.equal(run.charges('spareParts', second), 1);
 });

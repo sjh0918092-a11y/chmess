@@ -5,7 +5,7 @@
 // 그 뒤로는 나온 게임만, 위층에서 나온 것보다 어려운 판으로 나온다. 숨은 보너스는 이 규칙 밖에서 섞인다.
 import { getFamily } from '../families/registry';
 import { solve } from '../solver/retrograde';
-import { boards, bonusBoards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
+import { boardKey, boards, bonusBoards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
 import { BONUS_ODDS, LAST_FLOOR, RUN_KINDS, floorPlans } from './rules';
 
 export type { Board } from './boards';
@@ -118,6 +118,16 @@ function tryFloors(bonus: ReadonlyMap<string, Board>, rng: Rng): Floor[] | null 
     for (const b of used) seen.set(kindOf(b), Math.max(seen.get(kindOf(b)) ?? 0, b.difficulty));
   }
   return floors;
+}
+
+/** 그 판 대신 놓을, 난이도가 비슷한 다른 게임의 판. 이번 런에 나오는 게임 가운데서 고르고, 같은 세트의 게임과 겹치지 않는다 */
+export function spareBoard(floors: readonly Floor[], floor: number, old: Board, rng: Rng = Math.random): Board | undefined {
+  const all = floors.flatMap((f) => [...f.sets.flat(), f.gate]), used = new Set(all.map(boardKey)), cast = new Set(all.map(kindOf));
+  const { sets, gate } = floors[floor], at = sets.find((s) => s.includes(old)), room = at ? at.indexOf(old) : -1;
+  const near = new Set([old, ...(at ?? [])].map(kindOf));
+  const difficulty = boards.find((b) => boardKey(b) === boardKey(old))?.difficulty ?? (old === gate ? floorPlans[floor].gate : floorPlans[floor].set[room]);
+  const found = drawBoard(boards.filter((b) => cast.has(kindOf(b)) && !near.has(kindOf(b)) && !used.has(boardKey(b)) && floor < (LAST_FLOOR[kindOf(b)] ?? Infinity)), difficulty, new Map(), rng);
+  return found && { family: found.family, params: found.params };
 }
 
 /** 한 런의 판을 모두 뽑는다. 뽑은 게임으로 채워지지 않으면 게임부터 다시 뽑는다 */

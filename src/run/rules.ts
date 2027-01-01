@@ -21,6 +21,18 @@ export const FUSE_COST = 1;
 /** 저항이 줄이는 양. 다른 유물과 겹쳐도 1은 잃는다 */
 export const RESISTOR_CUT = 1;
 
+// ---------- 무르기와 직접 쓰는 유물 ----------
+/** 태엽이 층마다 주는 무르기와, 겹태엽이 태엽, 계수기, 도전의 끝에 더하는 수 */
+export const SPRING_UNDOS = 1, DOUBLE_SPRING = 1;
+/** 도전 한 번에 무를 수 있는 횟수. 여러 유물을 모아도 지지 않게 되지는 않는다 */
+export const UNDO_LIMIT = 3;
+export const TALLY_MAX = 3;
+/** 역회전 톱니로 무르는 값 */
+export const REVERSE_COST = 1;
+export const CIRCUIT_USES = 2, SPARE_USES = 1;
+/** 축전지가 더하는 영혼 */
+export const CAPACITOR_SOUL = 1;
+
 /** 한 런에 나오는 게임의 종류. 1층의 판과 2층 세트의 판을 더한 수와 같아야 한다 */
 export const RUN_KINDS = 10;
 

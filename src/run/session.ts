@@ -12,6 +12,7 @@ import { boardKey, run, type Place } from './run';
 /** 런의 판에만 있는 것 */
 export interface RunPlace {
   gate: boolean;
+  at: Place;
   /** 방금 이겨서 이 층의 관문이 처음 열렸는가 */
   openedGate(): boolean;
 }
@@ -93,7 +94,7 @@ export function runLevel(at: Place): { level: LevelDef; session: Session } | nul
       calculator: board.family === 'takeaway' && (board.params as TakeawayParams).n > 256,
     },
     session: {
-      run: { gate: at === 'gate', openedGate: () => at !== 'gate' && !wasOpen && run.gateOpen() },
+      run: { gate: at === 'gate', at, openedGate: () => at !== 'gate' && !wasOpen && run.gateOpen() },
       text: boardText(board),
       number: ui.levelLabel(floor + 1, index),
       count,

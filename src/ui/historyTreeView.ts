@@ -4,6 +4,7 @@
 // 승부가 난 수순은 그 수순의 맨 끝(마지막 수의 주석과 분기 다음)에 결과를 한 줄 쓴다.
 // 주석이 달린 후공 수도 선공 수와 같은 줄에 두지 않는다 (어느 수의 주석인지 헷갈리지 않게).
 import type { AnyFamily, Outcome } from '../core/types';
+import { moveLabel } from '../core/pass';
 import type { HistoryNode, HistoryTree } from '../core/historyTree';
 import { h } from './dom';
 
@@ -36,7 +37,7 @@ export function resultRow(o: Outcome | null, ghost = false): HTMLElement | null 
 /** 수 표기. 이 수로 판이 끝났으면 표시를 붙인다. */
 export function nodeLabel(fam: AnyFamily, tree: HistoryTree, n: HistoryNode): string {
   const o = n.children.length ? null : tree.outcome(n);
-  return fam.label(n.parent!.state, n.move) + endMark(o);
+  return moveLabel(fam, n.parent!.state, n.move) + endMark(o);
 }
 
 /** "3. 2개" 또는 "2… 1개#" 꼴의 수 이름 */

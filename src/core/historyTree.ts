@@ -1,4 +1,5 @@
 // 연구 모드의 기록. 처음부터 트리로 저장해서, 나중에 분기 트리 UI와 국면 저장을 화면만 붙여 쓸 수 있게 한다.
+import { effectOf, isPass, playMove } from './pass';
 import type { AnyFamily, MoveEffect, Outcome } from './types';
 
 export const RECORD_VERSION = 1;
@@ -54,8 +55,8 @@ export class HistoryTree {
     const key = (m: unknown) => JSON.stringify(m);
     let child = cur.children.find((c) => key(c.move) === key(move));
     if (!child) {
-      const next = this.family.play(cur.state, move);
-      child = this.node(next, move, this.family.effect?.(cur.state, move, next) ?? null, cur);
+      const next = playMove(this.family, cur.state, move);
+      child = this.node(next, move, effectOf(this.family, cur.state, move, next), cur);
       cur.children.push(child);
     }
     cur.lastChild = child;
@@ -174,8 +175,8 @@ export class HistoryTree {
       if (parent && e.length >= 2) {
         const ended = family.repetitionLimit ? tree.outcome(parent) : family.outcome(parent.state);
         const k = key(e[1]);
-        const legal = !ended && (family.isLegal ? family.isLegal(parent.state, e[1])
-          : family.moves(parent.state).some((m) => key(m) === k));
+        const legal = !ended && (isPass(e[1]) || (family.isLegal ? family.isLegal(parent.state, e[1])
+          : family.moves(parent.state).some((m) => key(m) === k)));
         if (legal && !parent.children.some((c) => key(c.move) === k)) {
           tree.cursor = parent;
           child = tree.play(e[1]);

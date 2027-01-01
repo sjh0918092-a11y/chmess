@@ -8,6 +8,7 @@ import { go } from '../../app';
 import { chooseMove } from '../../ai/tenacious';
 import { sfx } from '../sfx';
 import { music } from '../music';
+import { PASS, effectOf, moveLabel, playMove } from '../../core/pass';
 import { COMMENT_MAX, outcomeWithRepetition, HistoryTree, type HistoryNode } from '../../core/historyTree';
 import { endMark, renderHistoryTree, resultRow } from '../historyTreeView';
 import type { MoveEffect, Outcome, Player, Verdict } from '../../core/types';
@@ -25,10 +26,11 @@ import { chapters, nextLevel } from '../../levels/levels';
 import { endingDue } from '../../levels/ending';
 import { chaptersOpenedBetween } from '../../levels/progression';
 import { run } from '../../run/run';
-import { bookSession, type RunPlace, type Session } from '../../run/session';
+import { relicOf, type RelicId } from '../../run/relics';
+import { bookSession, placeHash, type RunPlace, type Session } from '../../run/session';
 import { createQuit } from '../quitRun';
 import { RUN_SLOTS } from '../../run/rules';
-import { createRelicSlots, createShopBoard } from '../shopConsole';
+import { createRelicSlots, createShopBoard, type RelicUse } from '../shopConsole';
 import { runUi } from '../../content/ko/run';
 import type { Solution } from '../../solver/retrograde';
 import { solve } from '../../solver/retrograde';
@@ -97,13 +99,22 @@ interface Match {
   onEnd: (o: Outcome) => void;
   /** 기보에서 보고 있는 국면 번호 (line의 인덱스). 마지막이면 최신 국면 */
   view: number;
+  /** 책갈피를 꽂은 국면 번호 */
+  marks: Map<RelicId, number>;
+  /** 다음 수에 기계의 응수를 먼저 본다(예고등, 신호 조각) */
+  preview: boolean;
+  /** 지금 자리에서 이길 수 있는가. 표시등이나 깜박이 전구로 본 것이고, 수가 놓이면 사라진다 */
+  lamp: boolean | null;
 }
 
 /** 고를 수 있는 답 */
 type Answer = Exclude<Verdict, 'DRAW'>;
 
 interface Proof {
-  answer: Answer;
+  /** 크랭크로 첫 수를 먼저 두는 동안은 아직 없다 */
+  answer: Answer | null;
+  /** 크랭크나 동전을 써서, 이겨도 처음 자리에서 누가 이기는지는 알 수 없다 */
+  bent?: boolean;
 }
 
 const PLACE_SOUND_FAMILIES = new Set(['nmok', 'spacing', 'keyhole', 'brussels', 'polygon', 'domineering', 'staircase', 'cars', 'robots', 'photons', 'welter', 'branches', 'flips']);
@@ -121,6 +132,13 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   let sol = solutions.get(lv.id);
   if (!sol) { sol = solve(fam, start); solutions.set(lv.id, sol); }
   const solution = sol;
+  // 차례를 넘기면 처음에 푼 범위를 벗어날 수 있다. 그때는 그 자리에서 다시 푼다
+  const solutionsHere = [solution];
+  const solutionOf = (s: unknown): Solution => {
+    let found = solutionsHere.find((x) => x.knows(s));
+    if (!found) solutionsHere.push(found = solve(fam, s));
+    return found;
+  };
 
   let tree = new HistoryTree(fam, start);
   const view = createView(lv.family, lv.params);
@@ -197,7 +215,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const quit = session.run ? createQuit() : null;
   const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(false); };
   const shop = session.run ? createShopBoard(() => boughtOrSold(), (): number => flip?.remaining() ?? 0) : null;
-  const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, () => canOpenMenu(), boughtOrSold) : null;
+  const relicSlots = session.run ? createRelicSlots(RUN_SLOTS, { canOpen: () => canOpenMenu(!!proof && !!match && !match.over), canDrop: () => !proof, use: (id) => relicUse(id), changed: boughtOrSold }) : null;
   const levelTitle = h('header', { class: 'level-title' },
     session.run ? menuButton : heading()); // 런에서는 레벨 번호를 적지 않는다
 
@@ -298,7 +316,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     window.addEventListener('resize', relight);
   }
 
-  const canOpenMenu = (): boolean => !(proof || menu.isOpen || quit?.isOpen || relicSlots?.box.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
+  const canOpenMenu = (inProof = false): boolean => !((proof && !inProof) || menu.isOpen || quit?.isOpen || relicSlots?.box.isOpen || modalOpen || wakeEl || closingEyes) && matchMedia('(min-width: 1000px)').matches;
   function openMenu() {
     if (!canOpenMenu()) return;
     closeTreeMenu();
@@ -371,7 +389,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
   function enterStudy() {
-    proof = null;
+    proof = null; peek = null;
     menuButton.disabled = false;
     el.classList.remove('proving');
     header?.hide(false);
@@ -694,7 +712,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   // ---------- AI와 두는 한 판 (연습, 증명 공용) ----------
   function newMatch(side: Player, onEnd: (o: Outcome) => void): Match {
-    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0 };
+    return { side, line: [start], moves: [], effect: null, busy: false, over: false, onEnd, view: 0, marks: new Map(), preview: false, lamp: null };
   }
 
   /** 시작 버튼: 누르는 순간 영혼 1을 내므로 값을 버튼에 붙인다. 아이콘은 글자색을 따른다. */
@@ -869,6 +887,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   function startSpar(side: Player) {
     if (!session.paySpar()) { renderSparPicker(); return; }
+    run.startRound();
     // 끝나면 다시 그려서 '연구로 가져가기'를 띄운다
     spar = newMatch(side, (o) => {
       if ('winner' in o && o.winner === side) session.wonSpar?.();
@@ -924,7 +943,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const o = outcomeWithRepetition(fam, g.line);
     const turn = fam.toMove(state) as Player;
     if (proof) {
-      lead.textContent = ui.proofLead(ui.verdict[proof.answer], sideFull(g.side));
+      lead.textContent = proof.answer ? ui.proofLead(ui.verdict[proof.answer], sideFull(g.side)) : '';
     } else {
       lead.textContent = ui.leadSpar(sideWord(g.side));
     }
@@ -936,10 +955,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
         : turn === g.side
           ? h('span', {}, ui.yourTurn)
           : h('span', { class: 'thinking' }, ui.thinking),
-      !atLatest ? undefined : o ? 'winner' in o ? [o.winner === g.side ? '내' : '상대', '승리'] : undefined : [turn === g.side ? '내' : '상대', '차례']);
+      !atLatest ? undefined : o ? 'winner' in o ? [o.winner === g.side ? '내' : '상대', '승리'] : undefined : turn === g.side && g.lamp !== null ? runUi[g.lamp ? 'canWin' : 'cannotWin'] : [turn === g.side ? '내' : '상대', '차례']);
     // 지난 국면을 보는 중에는 둘 수 없다
     const effect = atLatest ? g.effect
-      : g.view > 0 ? fam.effect?.(g.line[g.view - 1], g.moves[g.view - 1], shown) ?? null : null;
+      : g.view > 0 ? effectOf(fam, g.line[g.view - 1], g.moves[g.view - 1], shown) : null;
     view.update(shown, {
       interactive: atLatest && !o && !g.over && !g.busy && turn === g.side,
       onMove: playerMove,
@@ -962,15 +981,17 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
         h('button', { class: 'link', onclick: newSpar }, h('span', {}, ui.sparNew)));
     }
     renderMoves(g.moves.map((m, i) => ({
-      label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
+      label: moveLabel(fam, g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
     })), o);
+    relicSlots?.draw();
   }
 
   function push(g: Match, m: unknown) {
     const before = g.line[g.line.length - 1];
-    const after = fam.play(before, m);
-    g.effect = fam.effect?.(before, m, after) ?? null;
+    const after = playMove(fam, before, m);
+    g.effect = effectOf(fam, before, m, after);
+    g.lamp = null;
     g.line.push(after);
     g.moves.push(m);
     g.view = g.line.length - 1;
@@ -981,8 +1002,141 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const g = match;
     if (!g || g.busy || g.over || g.view !== g.line.length - 1) return;
     push(g, m);
+    if (proof && !proof.answer) { askCrankSide(g, proof); return; }
     renderMatch(true);
     if (!checkEnd(g)) maybeAi();
+  }
+
+  // ---------- 눌러서 쓰는 유물 ----------
+  const myTurn = (g: Match | null): g is Match => !!g && !g.over && !g.busy && fam.toMove(g.line[g.line.length - 1]) === g.side;
+  /** 무르면 돌아갈 국면 번호. 기보에서 지난 수를 보고 있고 긴 태엽이 있으면 그 자리까지, 아니면 내 직전 차례까지다. 없으면 -1 */
+  function undoTo(g: Match): number {
+    const last = g.line.length - 1;
+    for (let i = run.owns('longSpring') ? Math.min(g.view, last - 1) : last - 1; i >= 0; i--) if (fam.toMove(g.line[i]) === g.side) return i;
+    return -1;
+  }
+  function rewind(g: Match, to: number) {
+    g.line.length = to + 1; g.moves.length = to; g.view = to; g.effect = null; g.lamp = null;
+    for (const [id, at] of g.marks) if (at > to) g.marks.delete(id);
+    placeSound();
+  }
+  const winnable = (g: Match) => { const s = g.line[g.line.length - 1]; return solutionOf(s).value(s).winner === g.side; };
+
+  /** 그 유물을 지금 쓸 수 있는지와, 쓰면 하는 일. 지니기만 하는 유물이면 null */
+  function relicUse(id: RelicId): RelicUse | null {
+    const act = relicOf(id).act, at = session.run?.at;
+    if (!act || at === undefined) return null;
+    const g = match, left = run.charges(id, at), inProof = !!proof && !!proof.answer && !peek && myTurn(g), note = runUi.usesLeft(left);
+    const made = (ready: boolean, go: () => void, label: string = runUi.use, text = note): RelicUse => ({ label, ready: ready && left > 0, note: text, go });
+    switch (act) {
+      case 'undo': {
+        const to = inProof ? undoTo(g!) : -1, spent = !!proof && !run.undosLeft();
+        return made(to >= 0 && !spent, () => {
+          if (!run.spend(id, at)) return;
+          rewind(g!, to);
+          if (run.owns('pilotLamp')) g!.lamp = winnable(g!);
+          renderMatch(false);
+        }, runUi.use, spent ? runUi.undosSpent : note);
+      }
+      case 'mark': {
+        const planted = g?.marks.get(id), last = g ? g.line.length - 1 : 0;
+        if (planted === undefined || !proof) return made(inProof, () => { g!.marks.set(id, last); }, runUi.plant);
+        return made(inProof && planted < last, () => { if (!run.spend(id, at)) return; g!.marks.delete(id); rewind(g!, planted); renderMatch(false); }, runUi.goBack, runUi.planted(planted));
+      }
+      case 'preview': {
+        const armed = !!proof && !!g?.preview;
+        return made(inProof && !armed, () => { if (run.spend(id, at)) g!.preview = true; }, runUi.use, armed ? runUi.armed : note);
+      }
+      case 'lamp': return made(inProof && g!.lamp === null, () => { if (!run.spend(id, at)) return; g!.lamp = winnable(g!); g!.view = g!.line.length - 1; renderMatch(false); });
+      case 'pass': return made(id === 'coin' ? inProof : !proof && mode === 'spar' && myTurn(g), () => {
+        if (!run.spend(id, at)) return;
+        if (proof) proof.bent = true;
+        push(g!, PASS);
+        renderMatch(false);
+        if (!checkEnd(g!)) maybeAi();
+      });
+      case 'records': {
+        const count = records.list(lv.id).length;
+        return { label: runUi.view, ready: inProof && count > 0, note: count ? '' : ui.noRecords, go: showRecords };
+      }
+      case 'crank': return made(!proof, () => { if (run.spend(id, at)) enterDark(null); });
+      case 'reply': return made(!proof && mode === 'solo' && !tree.outcome(), () => {
+        if (!run.spend(id, at)) return;
+        const s = tree.cursor.state;
+        tree.play(chooseMove(fam, solutionOf(s), s)); placeSound(); renderSolo(true);
+      });
+      case 'swap': return made(!proof, () => { if (run.swapBoard(at)) leaveDark(() => go(placeHash(at))); else notice(runUi.noSpare); }, runUi.use, left ? note : run.dared(at) ? runUi.daredAlready : note);
+    }
+  }
+
+  /** 크랭크: 첫 수를 두었으니 어느 쪽을 맡을지 고른다. 고르지 않고 닫으면 첫 수를 물린다 */
+  function askCrankSide(g: Match, p: Proof) {
+    g.busy = true;
+    renderMatch(true);
+    setStatus(null);
+    askSide({
+      label: runUi.chooseSide, name: ui.challenge,
+      pick: (side, leave) => leave(() => {
+        if (proof !== p || g.over) return;
+        g.side = side; p.answer = side ? 'SECOND' : 'FIRST'; g.busy = false;
+        renderMatch(false);
+        if (!checkEnd(g)) maybeAi();
+      }),
+      cancel: () => { g.busy = false; rewind(g, 0); renderMatch(false); },
+    });
+  }
+
+  /** 예고등: 기계의 응수까지 놓인 판을 보고, 내 수를 그대로 둘지 고른다. 다른 콘솔이 떠 있으면 닫힐 때까지 기다린다 */
+  function askKeep(g: Match) {
+    if (match !== g || g.over) return;
+    if (chooser || modalOpen || relicSlots?.box.isOpen) { later(() => askKeep(g), 200); return; }
+    const done = (keep: boolean) => {
+      if (match !== g || g.over) return;
+      g.busy = false;
+      if (!keep) rewind(g, g.line.length - 3);
+      renderMatch(false);
+      if (keep) checkEnd(g);
+    };
+    askYesNo(runUi.keepMove, () => done(true), () => done(false));
+  }
+
+  /** 설계도로 보고 있는 기보. 판에는 두지 못한다 */
+  let peek: HistoryTree | null = null;
+  function showRecords() {
+    let close = () => {};
+    close = openModal(h('div', { class: 'record-card', 'aria-label': ui.loadTitle },
+      h('div', { class: 'record-list' }, ...records.list(lv.id).map((r) => recordRow(r, h('button', { class: 'link', type: 'button', onclick: () => {
+        const loaded = HistoryTree.fromRecord(fam, start, r.record);
+        close();
+        if (loaded && proof) swapTape(() => { peek = loaded.tree; renderPeek(); });
+      } }, runUi.view)))),
+      h('button', { class: 'btn wide', type: 'button', onclick: () => close() }, ui.cancel),
+    ), { dismissible: true });
+  }
+  const movePeek = (act: (t: HistoryTree) => void) => { if (!peek) return; const before = peek.cursor; act(peek); if (peek.cursor !== before) placeSound(); renderPeek(); };
+  const toEnd = (t: HistoryTree) => { while (t.cursor.lastChild) t.redo(); };
+  function renderPeek() {
+    const node = peek!.cursor;
+    setStatus(h('span', {}), runUi.viewing);
+    view.update(node.state, { interactive: false, onMove: () => {}, effect: node.effect, animate: false });
+    renderNavigation({
+      canBack: !!node.parent, canFwd: !!node.lastChild,
+      first: () => movePeek((t) => t.toStart()), back: () => movePeek((t) => t.undo()), fwd: () => movePeek((t) => t.redo()), last: () => movePeek(toEnd),
+    });
+    controls.replaceChildren(blankKeys()[0], h('div', { class: 'key-slot' },
+      h('button', { class: 'link', type: 'button', onclick: () => swapTape(() => { peek = null; renderMatch(false); }) }, h('span', {}, runUi.backToGame))));
+    movesList.classList.add('tree');
+    movesList.replaceChildren(...renderHistoryTree(fam, peek!, (n) => movePeek((t) => t.goTo(n))));
+    fitMoveNumbers();
+  }
+
+  /** 이기던 자리에서 지는 자리로 간 내 수. 돋보기가 있을 때만 적는다 */
+  function missedMoves(): HTMLElement | null {
+    const g = match;
+    if (!g || !session.run || !run.owns('magnifier')) return null;
+    const wins = (s: unknown) => solutionOf(s).value(s).winner === g.side;
+    const moves = g.moves.flatMap((m, i) => (fam.toMove(g.line[i]) === g.side && wins(g.line[i]) && !wins(g.line[i + 1]) ? [`${(i >> 1) + 1}${i % 2 ? '…' : '.'} ${moveLabel(fam, g.line[i], m)}`] : []));
+    return h('p', { class: 'center' }, runUi.missed(moves.join(', ')));
   }
 
   function maybeAi() {
@@ -999,7 +1153,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       // 톱니의 둘째 칸이 걸리는 순간에 수가 놓인다
       later(() => {
         if (gone()) return;
-        push(g, chooseMove(fam, solution, state));
+        push(g, chooseMove(fam, solutionOf(state), state));
+        if (g.preview) { g.preview = false; renderMatch(true); askKeep(g); return; }
         g.busy = false;
         renderMatch(true);
         checkEnd(g);
@@ -1057,17 +1212,21 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
   /** 기권할지 한 번 더 묻는다. 묻는 동안에도 대국은 멈추지 않는다 */
   function askResign(yes: () => void) {
-    raise(ui.resignAsk, () => {}, (leave, back) => h('div', { class: 'yes-no' },
+    askYesNo(ui.resignAsk, yes);
+  }
+  /** 안내판에 질문을 적고 예와 아니오를 묻는다. 바깥을 누르거나 Esc를 누르면 아니오다 */
+  function askYesNo(question: string, yes: () => void, no = () => {}) {
+    raise(question, () => {}, (leave) => h('div', { class: 'yes-no' },
       h('button', { type: 'button', onclick: () => leave(yes) }, ui.yes),
-      h('button', { type: 'button', onclick: back }, ui.no),
-      h('p', { class: 'tag' }, ui.resignAsk)));
+      h('button', { type: 'button', onclick: () => leave(no) }, ui.no),
+      h('p', { class: 'tag' }, question)), undefined, no);
   }
   /** 아래에서 콘솔을 올린다. leave는 콘솔을 내보낸 다음에 next를 하고, back은 고르지 않고 닫는다 */
-  function raise(label: string, cancel: () => void, keys: (leave: (next?: () => void) => void, back: () => void) => HTMLElement, icon?: typeof soulSprite) {
+  function raise(label: string, cancel: () => void, keys: (leave: (next?: () => void) => void, back: () => void) => HTMLElement, icon?: typeof soulSprite, closed = () => {}) {
     if (chooser || modalOpen) return;
     modalOpen = true;
     const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); chooser = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
-    const back = () => { cancel(); leave(); };
+    const back = () => { cancel(); leave(closed); };
     const panel = createConsole({ from: 'bottom', label, icon, onCancel: back, keys: keys(leave, back) });
     chooser = { cancel: back, dispose: panel.dispose };
     el.append(panel.el);
@@ -1086,7 +1245,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
 
   /** 눈을 감은 동안 도전으로 바뀐다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
-  function enterDark(answer: Answer) {
+  function enterDark(answer: Answer | null) {
     if (session.failEnds()) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
     throughDark(enterClosedEyes, () => startProof(answer), maybeAi);
   }
@@ -1096,9 +1255,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     throughDark(leaveClosedEyes, next);
   }
 
-  function startProof(answer: Answer) {
+  function startProof(answer: Answer | null) {
     flip?.settle();
-    proof = { answer };
+    proof = { answer, bent: !answer }; peek = null;
+    if (session.run) run.dare(session.run.at);
     if (mode === 'shop') mode = 'solo';
     figure.classList.remove('shopping');
     el.classList.add('proving');
@@ -1114,7 +1274,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
 
   function startProofGame() {
-    const side: Player = proof!.answer === 'FIRST' ? 0 : 1;
+    const side: Player = proof!.answer === 'SECOND' ? 1 : 0; // 크랭크면 첫 수부터 둔다
     match = newMatch(side, (o) => proofGameEnded(o));
     const resigned = () => {
       if (!proof || !match || match.over) return;
@@ -1153,7 +1313,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
-    chooser?.cancel(); // 기권을 묻는 동안 승부가 났으면 콘솔을 거둔다
+    chooser?.cancel(); // 기권을 묻거나 유물을 보는 동안 승부가 났으면 콘솔을 거둔다
+    if (relicSlots?.box.isOpen) relicSlots.box.close();
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && session.failEnds()) { wakeSoon(p, ending); return; }
@@ -1162,7 +1323,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const gained = pass ? session.win() : 0;
     later(() => {
       if (proof !== p) return;
-      if (pass) solved(p.answer, gained, truthBefore);
+      if (pass) solved(p.answer!, gained, truthBefore, p.bent);
       else showFail(soulLost);
     }, 900 + ending);
   }
@@ -1191,6 +1352,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     close = openModal(h('div', { class: 'result-card' },
       h('h2', { class: 'result-title' }, ui.failTitle),
       soulResult(-lost),
+      missedMoves(),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => { close(); leaveDark(enterStudy); } }, ui.backToResearch),
         h('button', { class: 'btn', onclick: () => { close(); leaveDark(() => go(exit.hash)); } }, exit.label)),
@@ -1199,7 +1361,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
 
   /** 런에서 이겼다. 층 화면으로 돌아가고, 관문이었으면 눈을 감고 더 깊은 꿈으로 내려간다 */
-  function wonInRun(place: RunPlace, verdict: Answer, gained: number) {
+  function wonInRun(place: RunPlace, verdict: Answer | null, gained: number) {
     proof = null;
     sfx.play('result');
     const bottom = !run.active(), deeper = !bottom && place.gate;
@@ -1212,16 +1374,16 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const close = openModal(h('div', { class: 'result-card success' },
       h('h2', { class: 'result-title' }, ui.successTitle),
       soulResult(gained),
-      h('p', { class: 'center' }, ui.verdict[verdict]),
+      verdict ? h('p', { class: 'center' }, ui.verdict[verdict]) : null,
       place.openedGate() ? h('p', { class: 'chapter-unlocked' }, runUi.gateOpened) : null,
       bottom ? h('p', { class: 'center fine' }, runUi.bottom) : null,
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: leave }, bottom ? ui.home : deeper ? runUi.deeper : runUi.toFloor)),
     ));
   }
 
-  function solved(verdict: Answer, gained: number, truthBefore: number) {
+  function solved(verdict: Answer, gained: number, truthBefore: number, bent = false) {
     actions.replaceChildren();
-    if (session.run) { wonInRun(session.run, verdict, gained); return; }
+    if (session.run) { wonInRun(session.run, bent ? null : verdict, gained); return; }
     const nl = nextLevel(lv.id);
     // 장이 열려도 다음 버튼은 다른 레벨처럼 이 장 안의 다음 레벨로 (열린 장은 알림만)
     const opened = chaptersOpenedBetween(truthBefore, session.truth());
@@ -1265,6 +1427,13 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       // 라플라스와의 대국: 내 차례이거나 끝난 뒤에만 기보를 넘긴다 (seek가 확인)
       const g = match;
       if (!g) return;
+      if (peek) {
+        if (e.key === 'ArrowLeft') movePeek((t) => t.undo());
+        else if (e.key === 'ArrowRight') movePeek((t) => t.redo());
+        else if (e.key === 'Home') movePeek((t) => t.toStart());
+        else if (e.key === 'End') movePeek(toEnd);
+        return;
+      }
       if (e.key === 'ArrowLeft') seek(g.view - 1);
       else if (e.key === 'ArrowRight') seek(g.view + 1);
       else if (e.key === 'Home') seek(0);

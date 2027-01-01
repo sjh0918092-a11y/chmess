@@ -16,6 +16,9 @@ export class Solution {
     readonly stateCount: number,
   ) {}
 
+  /** 값을 아는 국면인가. 차례를 넘기면 처음에 푼 범위를 벗어날 수 있다. 홀짝으로 셈하는 계열은 모두 안다 */
+  knows(s: unknown): boolean { return !this.index.size || this.index.has(this.family.key(s)); }
+
   value(s: unknown): Value {
     const i = this.index.get(this.family.key(s));
     if (i === undefined) throw new Error('솔버가 모르는 국면입니다');

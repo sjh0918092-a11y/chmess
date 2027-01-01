@@ -36,11 +36,13 @@
   .console.compact .yes-no { --body: 216; }
   .console.compact .yes-no button { width: calc(56 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); }
 
-  /* 가게와 유물. 이름과 효과는 쇠 위에 바로 적는다 */
-  .console.from-top .shop-keys { --body: 410; justify-items: stretch; gap: calc(8 * var(--dot, 2px)); padding: calc(20 * var(--dot, 2px)) calc(58 * var(--dot, 2px)); color: var(--tone-bone); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; }
-  .console.compact.from-top .shop-keys { --body: 384; }
-  .console .shop-keys button { width: calc(76 * var(--dot, 2px)); height: calc(24 * var(--dot, 2px)); }
-  .shop-keys .shop-foot { padding: 0; display: flex; justify-content: space-between; }
-  .shop-keys .shop-foot button:first-child { width: calc(110 * var(--dot, 2px)) !important; }
-  .shop-keys .goods-effect { color: var(--tone-ash); white-space: pre-line; }
+  /* 유물. 이름은 안내판에, 효과와 남은 횟수는 쇠 위에 적는다 */
+  .console.from-bottom .relic-keys { --body: 380; grid-template-columns: 1fr; justify-content: stretch; gap: calc(4 * var(--dot, 2px)); padding: calc(24 * var(--dot, 2px)) calc(50 * var(--dot, 2px)) calc(18 * var(--dot, 2px)); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; text-align: center; }
+  .console.compact.from-bottom .relic-keys { --body: 320; padding-inline: calc(56 * var(--dot, 2px)); }
+  .relic-keys [hidden] { display: none; }
+  .relic-keys .goods-effect { color: var(--tone-bone); white-space: pre-line; text-wrap: balance; }
+  .relic-keys .goods-note { color: var(--tone-ash); min-height: 1.35em; }
+  .relic-keys .relic-foot { display: flex; justify-content: center; gap: calc(12 * var(--dot, 2px)); }
+  .console .relic-keys button { width: calc(76 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); }
+  .console.compact .relic-keys button { width: calc(66 * var(--dot, 2px)); }
 }

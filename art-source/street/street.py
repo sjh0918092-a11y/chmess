@@ -2,11 +2,13 @@
 
     python3 street.py 고깔_사진 화분_사진 ../../src/assets/street
 
-윤곽은 사진 위에서 직접 짚은 좌표다. 줄이고 회색으로 바꾸기만 하고 대비, 밝기, 각도, 좌우는 바꾸지 않는다.
+윤곽은 사진 위에서 직접 짚은 좌표다. 회색으로 줄인 다음 명도와 대비를 맞춘다(사용자가 허락했다). 각도와 좌우는 바꾸지 않는다.
 마지막에 찍는 숫자를 src/views/coneView.ts의 CONES와 src/views/boneView.ts의 POTS에 적는다.
 """
 import sys
 from pathlib import Path
+import numpy as np
+from scipy.ndimage import gaussian_filter
 from PIL import Image, ImageDraw, ImageOps
 CONES = dict(
     red=[(441,400),(447,385),(456,372),(462,366),(470,370),(482,372),(486,377),(508,363),(518,366),(522,400),(523,420),(515,423),(540,432),(559,446),(560,530),(555,537),(560,602),(567,650),(573,700),(577,750),(582,822),(590,908),(600,1028),(609,1139),(621,1261),(630,1372),(632,1400),(664,1406),(677,1422),(679,1433),(778,1450),(850,1478),(863,1492),(864,1517),(833,1528),(694,1550),(500,1570),(400,1578),(350,1574),(250,1545),(111,1499),(25,1471),(21,1455),(28,1439),(72,1424),(139,1419),(210,1424),(217,1408),(239,1392),(269,1383),(273,1339),(302,1194),(329,1050),(352,922),(353,906),(367,821),(380,738),(392,677),(405,600),(419,519),(413,517),(410,483),(410,461),(421,440),(423,430),(434,421)],
@@ -25,6 +27,15 @@ POTS = dict(  # 윤곽, 앞 테두리의 안쪽 선(여기부터 아래가 뼈�
 )
 MIDDLE = dict(black=228, brown=733, teal=1158, blue=1552)
 
+# [둘레와의 차이를 키우는 양, 둘레의 넓이, (밝기 순위 %, 찍을 명도) ...]. 콘은 몸통을 어둡게 누르고 흰 띠를 비운다. 화분은 뼈보다 튀지 않게 어둡게 두고 테두리만 밝힌다
+CONE_TONE = (.3, 60, [(10, 0), (40, .12), (78, .55), (88, 1)])
+POT_TONE = (1, 25, [(5, 0), (50, .18), (85, .45), (97, .9)])
+def tone(one, more, wide, curve):
+    a = np.asarray(one, float) / 255; gray, alpha = a[..., 0], a[..., 1]
+    gray = gray + more * (gray - gaussian_filter(gray * alpha, wide) / (gaussian_filter(alpha, wide) + 1e-6))
+    gray = np.interp(gray, np.percentile(gray[alpha > .5], [p for p, _ in curve]), [v for _, v in curve])
+    return Image.merge('LA', (Image.fromarray((gray * 255).round().astype(np.uint8)), one.getchannel('A')))
+
 def cut(photo, outline, box, k):
     """윤곽 밖을 비우고 k배로 줄인다. 가장자리에 배경이 섞이지 않게 알파를 곱해 줄인다"""
     size = (round((box[2] - box[0]) * k), round((box[3] - box[1]) * k))
@@ -40,7 +51,7 @@ def bounds(points): xs, ys = zip(*points); return min(xs), min(ys), max(xs) + 1,
 if __name__ == '__main__':
     cones, pots, to = ImageOps.exif_transpose(Image.open(sys.argv[1])).convert('RGB'), ImageOps.exif_transpose(Image.open(sys.argv[2])).convert('RGB'), Path(sys.argv[3])
     K = .5
-    parts = [cut(cones, o, bounds(o), K) for o in CONES.values()]
+    parts = [tone(cut(cones, o, bounds(o), K), *CONE_TONE) for o in CONES.values()]
     print('CONES [왼쪽, 너비, 높이, 한가운데]', [[x, p.width, p.height, round((AXIS[n] - bounds(CONES[n])[0]) * K)] for x, p, n in zip(sheet(parts, to / 'cones.webp'), parts, CONES)])
     parts, rows = [], []
     for name, (outline, lip) in POTS.items():
@@ -48,7 +59,7 @@ if __name__ == '__main__':
         left, right = [max(p for p in lip if p[0] <= mid), min(p for p in lip if p[0] >= mid)]
         y = left[1] + (right[1] - left[1]) * (mid - left[0]) / max(1, right[0] - left[0])  # 뼈가 꽂히는 높이
         k = 200 / (b[3] - y)  # 테두리에서 바닥까지를 똑같이 맞춘다
-        parts.append(cut(pots, outline, b, k))
+        parts.append(tone(cut(pots, outline, b, k), *POT_TONE))
         rows.append([round((mid - b[0]) * k), round((y - b[1]) * k), [[round((px - b[0]) * k), round((py - b[1]) * k)] for px, py in lip]])
     print('POTS [왼쪽, 너비, 높이, 한가운데, 꽂히는 높이, 앞 테두리]')
     for x, p, r in zip(sheet(parts, to / 'pots.webp'), parts, rows): print([x, p.width, p.height, *r])

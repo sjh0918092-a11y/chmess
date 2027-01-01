@@ -12,9 +12,9 @@ import { softenPeaks } from './softenPeaks';
 
 const db = (v: number) => 10 ** (v / 20);
 /** 전체 크기(dB). 아래 쇳소리의 크기는 여기에 더한다 */
-const CLICK_LEVEL = -4.9;
+const CLICK_LEVEL = -7.9;
 /** 원음에 대한 잔향의 비율 */
-const BUTTON_ROOM = .07;
+const BUTTON_ROOM = 0;
 /** level은 버튼에 대한 크기(dB), high는 3kHz 위를 깎는 양(dB), room은 잔향의 비율 */
 const METALS = [
   { url: metalFirstUrl, level: 1, high: -6, room: .39 },

@@ -38,7 +38,8 @@ import type { WelterParams } from '../families/welter';
 import type { FlipsParams } from '../families/flips';
 import type { BranchesParams } from '../families/branches';
 import type { ChocobarParams } from '../families/chocobar';
-import { createHeapsView, createWelterView, createFlipsView, createBranchesView, createChocobarView } from './trialView';
+import { createSpineView } from './spineView';
+import { createWelterView, createFlipsView, createBranchesView, createChocobarView } from './trialView';
 import type { BoardView } from './types';
 
 export function createView(familyId: string, params: unknown): BoardView {
@@ -92,7 +93,7 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'pins':
       return createPinsView(params as PinsParams);
     case 'heaps':
-      return createHeapsView(params as HeapsParams);
+      return createSpineView(params as HeapsParams);
     case 'welter':
       return createWelterView(params as WelterParams);
     case 'flips':

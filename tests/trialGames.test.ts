@@ -91,3 +91,24 @@ test('시험 장: 아무렇게나 두어도 끝나고, 기보를 다시 불러�
     }
   }
 });
+
+test('나누기 — 이웃한 조각은 늘 높이가 다르고, 끊은 자리의 오른쪽 말고는 움직이지 않는다', () => {
+  for (const params of [{ heaps: [10], unequal: true }, { heaps: [7, 8], unequal: true }, { heaps: [2, 4, 6] }]) for (let seed = 1; seed < 60; seed++) {
+    let s = heaps.init(params), dice = seed;
+    for (;;) {
+      const moves = heaps.moves(s);
+      if (!moves.length) break;
+      dice = dice * 48271 % 2147483647;
+      const next = heaps.play(s, moves[dice % moves.length]);
+      assert.equal(next.lay.length, next.heaps.length);
+      next.lay.forEach((l, i) => {
+        const before = next.lay[i - 1];
+        if (before?.row === l.row) { assert.notEqual(l.level, before.level); assert.ok(l.from >= before.from + next.heaps[i - 1]); }
+        else assert.ok(!before || before.row < l.row);
+      });
+      const moved = next.lay.filter((l) => { const old = s.lay.find((o) => o.row === l.row && o.from === l.from); return !old || old.level !== l.level; });
+      assert.ok(moved.length <= 1);
+      s = next;
+    }
+  }
+});

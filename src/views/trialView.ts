@@ -2,7 +2,6 @@
 import { branches, type BranchesParams, type BranchesState } from '../families/branches';
 import { chocobar, type ChocobarMove, type ChocobarParams, type ChocobarState } from '../families/chocobar';
 import { flips, type FlipsMove, type FlipsParams, type FlipsState } from '../families/flips';
-import { heaps, type HeapsMove, type HeapsParams, type HeapsState } from '../families/heaps';
 import { welter, type WelterParams } from '../families/welter';
 import { h } from '../ui/dom';
 import { CELL, PAD, box, createTokenView, frame, gem, strip, text } from './draftView';
@@ -16,56 +15,6 @@ export function createWelterView(p: WelterParams): BoardView {
   const short = Math.max(0, 6 - p.length) * CELL;
   f.root.setAttribute('viewBox', `${-short / 2} 0 ${p.length * CELL + 4 + short} ${CELL + PAD + 4}`);
   return createTokenView(welter, f, spots, (x, y) => [box(x - 5, y - 13, 10, 10), box(x - 8, y - 3, 16, 9), box(x - 12, y + 6, 24, 6)]);
-}
-
-/** 나누기: 덩어리를 한 줄로 이은 네모로 그린다. 네모 사이를 누르면 둘로 나누고, 네모를 누르면 거기부터 오른쪽을 덜어 낸다 */
-export function createHeapsView(p: HeapsParams): BoardView {
-  const S = 28, total = p.heaps.reduce((a, b) => a + b, 0), longest = Math.max(...p.heaps), COLS = Math.max(10, longest), ROWS = Math.max(p.heaps.length, 4), LINE = 46;
-  const f = frame(COLS * S + 12, ROWS * LINE, `크기가 모두 ${total}인 덩어리. 네모 사이를 누르면 나눕니다.`);
-  const pieces = f.layer('draft-pieces'), hits = f.layer('piece-hits');
-  let state: HeapsState | null = null, over: HeapsMove | null = null, options: ViewOptions = { interactive: false };
-  /** 덩어리마다 [왼쪽, 위]. 들어갈 수 있는 첫 줄에 놓는다 */
-  const layout = (sizes: number[]) => {
-    const used: number[] = [];
-    return sizes.map((n): [number, number] => {
-      let row = used.findIndex((u) => u + n * S <= COLS * S);
-      if (row < 0) { row = used.length; used.push(0); }
-      const x = used[row];
-      used[row] += n * S + 18;
-      return [x + 6, row * LINE + 10];
-    });
-  };
-  const paint = () => {
-    if (!state) return;
-    const at = layout(state.heaps);
-    pieces.replaceChildren(...state.heaps.flatMap((n, i) => {
-      const [x, y] = at[i], cut = over?.heap === i ? over : null;
-      const parts = Array.from({ length: n }, (_, k) => box(x + k * S + 1, y, S - 2, S - 2, cut?.take && k >= cut.at ? 'fallen' : ''));
-      if (cut && !cut.take) parts.push(box(x + cut.at * S - 1, y - 7, 2, S + 12));
-      if (state!.last.includes(i)) parts.push(box(x + S / 2 - 3, y + S / 2 - 4, 6, 6, 'light'));
-      return parts;
-    }));
-  };
-  return {
-    el: f.el,
-    update(raw, opts) {
-      state = raw as HeapsState;
-      options = opts;
-      over = null;
-      const at = layout(state.heaps), rows = Math.max(ROWS, ...at.map(([, y]) => Math.floor(y / LINE) + 1));
-      f.root.setAttribute('viewBox', `0 0 ${COLS * S + 12} ${rows * LINE}`);
-      // 네모 사이가 네모보다 위에 오게 나중에 넣는다
-      const legal = opts.interactive ? heaps.moves(state).sort((a, b) => Number(b.take) - Number(a.take)) : [];
-      hits.replaceChildren(...legal.map((m) => {
-        const [x, y] = at[m.heap], r = m.take ? box(x + m.at * S, y - 4, S, S + 8, 'live') : box(x + m.at * S - 6, y - 8, 12, S + 14, 'live');
-        r.addEventListener('pointerenter', () => { over = m; paint(); });
-        r.addEventListener('pointerleave', () => { over = null; paint(); });
-        r.addEventListener('click', () => options.onMove?.(m));
-        return r;
-      }));
-      paint();
-    },
-  };
 }
 
 /** 뒤집기: 켜진 칸을 먼저 누르고, 함께 뒤집을 칸을 누른다. 세 칸까지 뒤집는 판은 고른 뒤 단추로 뒤집는다 */

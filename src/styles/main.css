@@ -1013,6 +1013,12 @@ body:has(.wake) {
 .hack-hits line { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }
 
+/* 나누기: 등뼈. 점과 누르는 자리는 spineView.ts가 놓는다 */
+.spine-view { position: relative; width: var(--board); height: var(--board); user-select: none; }
+.spine-canvas, .spine-hits { position: absolute; image-rendering: pixelated; }
+.spine-canvas { pointer-events: none; }
+.spine-hit { position: absolute; cursor: var(--cursor-pointer); }
+
 /* 개안: 타일 바닥 사진. 칸의 자리와 눈은 eyeView.ts가 정한다. 칸·좌표는 수정·착상과 같은 .photo-* 를 쓴다 */
 .eye-view { position: relative; width: var(--board); aspect-ratio: 1; }
 

@@ -309,7 +309,7 @@ test('직접 쓰는 유물: 층마다, 판마다, 한 번만', () => {
   assert.equal(run.spend('mockCircuit', first), true); assert.equal(run.spend('mockCircuit', second), true); assert.equal(run.spend('mockCircuit', first), false);
   for (const id of ['bookmark', 'clutch', 'forecast'] as RelicId[]) { run.startRound(); assert.equal(run.spend(id, first), true); assert.equal(run.spend(id, first), false); run.startRound(); assert.equal(run.charges(id, first), 1); }
   assert.equal(run.spend('coin', first), true); assert.equal(run.owns('coin'), false); assert.equal(run.spend('crank', first), true); assert.equal(run.items().length, 4);
-  r = withRelics('coin'); assert.equal(run.charges('coin', 'gate'), 1); r.floor = 3; assert.equal(run.charges('coin', 'gate'), 0);
+  r = withRelics('coin'); assert.equal(run.charges('coin', 'gate'), 1); r.floor = 3; assert.equal(run.charges('coin', 'gate'), 1); // 마지막 관문에서도 쓴다
   r = withRelics('capacitor'); r.soul = 3; run.win(first); assert.equal(run.soul(), 3 + RUN_WIN_REWARD); run.wonSpar(second); run.win(second); assert.equal(run.soul(), 4 + RUN_WIN_REWARD * 2);
 });
 

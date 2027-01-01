@@ -32,7 +32,7 @@ export const relics = {
   blueprint: { kind: 'rare', price: 2, act: 'records' },
   bookmark: { kind: 'rare', price: 4, act: 'mark' },
   mockCircuit: { kind: 'rare', price: 3, act: 'reply' },
-  coin: { kind: 'rare', price: 4, uses: 1, act: 'pass' },
+  coin: { kind: 'rare', price: 8, uses: 1, act: 'pass' },
   crank: { kind: 'rare', price: 4, uses: 1, act: 'crank' },
   mainspring: { kind: 'rare', price: 3, act: 'undo' },
   doubleSpring: { kind: 'rare', price: 3, needs: ['mainspring', 'tally'] },

@@ -3,7 +3,7 @@
 import { boardKey, type Board } from './boards';
 import { drawFloors, spareBoard, type Floor } from './floors';
 import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT, floorPlans } from './rules';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -113,7 +113,6 @@ function charges(r: Run, id: RelicId, at: Place): number {
     case 'tally': return r.tally;
     case 'punchCard': return memoryOf(r, at).beaten ? once : 0;
     case 'reverseGear': return r.soul > REVERSE_COST && !COUNTED.some((other) => charges(r, other, at)) ? once : 0;
-    case 'coin': return at === 'gate' && r.floor === floorPlans.length - 1 ? 0 : 1;
     case 'clutch': case 'bookmark': case 'forecast': return once;
     default: return r.items.filter((i) => i.id === id).reduce((n, i) => n + (i.left ?? 1), 0);
   }

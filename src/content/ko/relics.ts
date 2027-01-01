@@ -1,6 +1,6 @@
 // 유물의 이름과 효과. 한 문장으로 설명되지 않으면 유물을 뺀다.
 import { relicOf, relics, type RelicId } from '../../run/relics';
-import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, RESISTOR_CUT, REVERSE_COST, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, floorPlans } from '../../run/rules';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, RESISTOR_CUT, REVERSE_COST, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL } from '../../run/rules';
 
 export const relicTexts: Record<RelicId, { name: string; effect: string }> = {
   idleGear: { name: '공회전 톱니', effect: '게임마다 첫 연습 무료' },
@@ -20,7 +20,7 @@ export const relicTexts: Record<RelicId, { name: string; effect: string }> = {
   blueprint: { name: '설계도', effect: '도전 중 저장한 기보를 열람' },
   bookmark: { name: '책갈피', effect: '도전마다 1회, 꽂아 둔 자리로 돌아감' },
   mockCircuit: { name: '모의 회로', effect: `층마다 ${CIRCUIT_USES}회, 연구에서 기계가 대신 둠` },
-  coin: { name: '동전', effect: `도전 중 차례를 넘김 (${floorPlans.length}층 관문 제외)` },
+  coin: { name: '동전', effect: '도전 중 차례를 넘김' },
   crank: { name: '크랭크', effect: '첫 수를 둔 다음 선후공을 골라 도전' },
   mainspring: { name: '태엽', effect: `층마다 무르기 ${SPRING_UNDOS}회` },
   doubleSpring: { name: '겹태엽', effect: `태엽, 계수기 최대치, 도전당 무르기 한도 +${DOUBLE_SPRING}` },

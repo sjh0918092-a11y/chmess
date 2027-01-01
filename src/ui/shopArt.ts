@@ -3,7 +3,7 @@ import rerollSprite from '../assets/reroll.svg?sprite';
 import soulSprite from '../assets/soul.svg?sprite';
 import type { RelicId } from '../run/relics';
 import { grain } from './contents/drawing';
-import { DRAWN, INKED, relicInk } from './relicInk';
+import { INKED, relicInk } from './relicInk';
 import type { Grid } from './side/grid';
 import { paintDrum } from './side/drum';
 import { threshold } from './photoBoard';
@@ -23,27 +23,27 @@ function pixels(width: number, height: number, draw: (pen: CanvasRenderingContex
   return Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0));
 }
 
-/** 유물 그림을 (x0, y0)에 찍는다. 늘리거나 줄이지 않는다. skip은 비워 둘 자리다 */
-function stampInk(marks: Uint8Array, width: number, id: RelicId, x0: number, y0: number, skip?: Box): Uint8Array {
-  relicInk(id).forEach((on, i) => {
-    const x = x0 + i % INKED, y = y0 + Math.floor(i / INKED);
+/** 유물 그림을 (x0, y0)에 찍는다. 점이 깨지지 않게 정수 배(scale)로만 키운다. skip은 비워 둘 자리다 */
+function stampInk(marks: Uint8Array, width: number, id: RelicId, x0: number, y0: number, skip?: Box, scale = 1): Uint8Array {
+  const ink = relicInk(id);
+  for (let v = 0; v < INKED * scale; v++) for (let u = 0; u < INKED * scale; u++) {
+    const x = x0 + u, y = y0 + v, on = ink[Math.floor(v / scale) * INKED + Math.floor(u / scale)];
     if (on && x >= 0 && x < width && y >= 0 && y * width < marks.length && !(skip && x >= skip.x0 && x < skip.x1 && y >= skip.y0 && y < skip.y1)) marks[y * width + x] = 1;
-  });
+  }
   return marks;
 }
 
 export interface ShopLayout { board: Box; barrel: Box; paper: Box; windows: Box[]; prices: Box[]; reroll: Box; sign: { x: number; y: number } }
 export type Face = { id: RelicId | null; name: string };
 
-/** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다. room은 양옆의 톱니까지 넣은 창의 폭이다 */
-export function faceMark({ id, name }: Face, width: number, height: number, room = width): Uint8Array {
-  const gap = id ? 5 : 0, icon = id ? DRAWN : 0, top = Math.round((height - icon - gap - 11) / 2);
-  const marks = pixels(width, height, (p) => {
-    p.fillStyle = '#000'; p.textAlign = 'left';
-    p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - (room > width ? 4 : 8); }) ?? NAME_FONTS[1];
-    p.fillText(name, Math.round((width - p.measureText(name).width) / 2), top + icon + gap + 10);
+/** 드럼 한 칸. 유물이면 그림을 두 배로 채우고, 없는 칸(null)은 팔린 자리라 글을 적는다 */
+export function faceMark({ id, name }: Face, width: number, height: number): Uint8Array {
+  if (id) return stampInk(new Uint8Array(width * height), width, id, Math.round(width / 2) - INKED, Math.round(height / 2) - INKED, undefined, 2);
+  return pixels(width, height, (p) => {
+    p.fillStyle = '#000';
+    p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - 4; }) ?? NAME_FONTS[1];
+    p.fillText(name, Math.round((width - p.measureText(name).width) / 2), Math.round((height - 11) / 2) + 10);
   });
-  return id ? stampInk(marks, width, id, Math.round((width - INKED) / 2), top - (INKED - DRAWN) / 2, { x0: 0, x1: width, y0: top + icon + 3, y1: height }) : marks;
 }
 /** 지닌 유물 한 칸. 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
 export function itemMark(id: RelicId | null, count: string, width: number, height: number): Uint8Array {

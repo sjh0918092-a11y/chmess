@@ -68,7 +68,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
     // 값과 설명은 드럼 셋이 모두 멎은 다음 한 번에 나온다
     slots.forEach(({ button, effect }, slot) => {
       const id = stock[slot], no = run.cannotBuy(slot), name = id ? relicTexts[id].name : runUi.sold, text = id ? effectText(id) : '';
-      effect.textContent = still ? text : ''; button.disabled = !still || !!no;
+      effect.replaceChildren(...(still && id ? [h('b', {}, name), text] : [])); button.disabled = !still || !!no;
       button.dataset.price = still && id ? String(relicOf(id).price) : '';
       button.setAttribute('aria-label', !still || !id ? runUi.sold : `${name}. ${text} ${no === 'full' ? runUi.slotsFull : no === 'poor' ? runUi.poor : runUi.price(relicOf(id).price)}`);
     });
@@ -94,7 +94,7 @@ export function createShopBoard(changed: () => void, wait: () => number) {
       if (reels[i] && now - reels[i]!.at >= reels[i]!.ms) { reels[i] = null; ended = true; }
       const reel = reels[i], w = b.x1 - b.x0, high = b.y1 - b.y0, strip = reel?.strip ?? [hidden ? BLANK : faceOf(stock[i])];
       if (reel) rolling = true; else shown[i] = strip[0];
-      const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w - gearWidth(w) * 2, high, w)); return made; };
+      const mark = (face: Face) => { const k = `${w},${high},${face.id},${face.name}`; let made = marks.get(k); if (!made) marks.set(k, made = faceMark(face, w - gearWidth(w) * 2, high)); return made; };
       // 위에서 아래로 돈다: 다음 칸은 위에 있다
       paintReel(p, b, reel ? -(reel.ms === STEP_MS ? soldAt((now - reel.at) / STEP_MS) : notchAt(now - reel.at)) : 0, (n) => mark(strip[-n] ?? (n > 0 ? BLANK : strip[strip.length - 1])));
     });

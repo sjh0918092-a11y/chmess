@@ -101,24 +101,26 @@
   .board-fig.shopping > .board-plate { visibility: hidden; } /* 상점은 쇠판까지 제가 그린다 */
   .shop-board > * { position: absolute; }
   .shop-art { image-rendering: pixelated; pointer-events: none; }
-  .shop-sign { left: 30%; width: 40%; top: 4.5%; height: 11%; }
+  .shop-sign { left: 30%; width: 40%; top: 2%; height: 11%; }
   .shop-key { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: none; cursor: var(--cursor-pointer); }
   .shop-key:disabled { cursor: var(--cursor-default); }
   .shop-key:is(:hover, :focus-visible, :active, :disabled) { background: none; outline: none; }
-  .shop-reroll { left: 7%; width: 19%; top: 15.5%; height: 7.5%; }
-  .shop-barrel { left: 4%; width: 92%; top: 27%; height: 33%; }
+  .shop-reroll { left: 7%; width: 19%; top: 12.5%; height: 7.5%; }
+  .shop-barrel { left: 4%; width: 92%; top: 23%; height: 33%; }
   .shop-window { position: absolute; top: 15%; height: 70%; width: 27.4%; }
   .shop-window:nth-child(1) { left: 5.6%; } .shop-window:nth-child(2) { left: 36.3%; } .shop-window:nth-child(3) { left: 67%; }
-  .shop-prices { left: 0; width: 100%; top: 64.5%; height: 8%; }
+  .shop-prices { left: 0; width: 100%; top: 60%; height: 8%; }
   .shop-prices .shop-key { position: absolute; top: 0; height: 100%; width: 19%; }
   .shop-prices .shop-key:nth-child(1) { left: 12.3%; } .shop-prices .shop-key:nth-child(2) { left: 40.5%; } .shop-prices .shop-key:nth-child(3) { left: 68.8%; }
-  .shop-paper { left: 4%; width: 92%; top: 77%; height: 16.5%; }
-  .shop-effects { left: 0; width: 100%; top: 78.4%; }
+  .shop-paper { left: 4%; width: 92%; top: 72%; height: 22%; }
+  .shop-effects { left: 0; width: 100%; top: 73.2%; }
   .shop-effect { position: absolute; top: 0; width: 25%; margin: 0; color: var(--tone-ink); text-align: center; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; line-height: 1.35; white-space: pre-line; }
+  .shop-effect > b { display: block; margin-bottom: 2px; font: 400 24px/1.25 'Galmuri11', monospace; white-space: nowrap; }
   .shop-effect:nth-child(1) { left: 9.3%; } .shop-effect:nth-child(2) { left: 37.5%; } .shop-effect:nth-child(3) { left: 65.8%; }
   @media (max-height: 900px) { /* 낮은 창: 글씨는 그대로라 위로 당겨 설명의 자리를 만든다 */
-    .shop-sign { top: 3%; } .shop-reroll { top: 12%; height: 9.5%; left: 4%; width: 26%; } .shop-barrel { top: 24%; height: 31%; }
-    .shop-paper { top: 70.6%; height: 23%; } .shop-prices { top: 57.6%; height: 9.5%; } .shop-effects { top: 71.4%; } .shop-effect { width: 28%; margin-left: -1.5%; }
+    .shop-sign { top: 1%; } .shop-reroll { top: 2.5%; height: 9.5%; left: 4.7%; width: 118px; } .shop-barrel { left: 3%; width: 94%; top: 14%; height: 34%; }
+    .shop-window { width: 29%; } .shop-window:nth-child(1) { left: 4.6%; } .shop-window:nth-child(2) { left: 35.5%; } .shop-window:nth-child(3) { left: 66.4%; }
+    .shop-paper { top: 63%; height: 31%; } .shop-prices { top: 50.5%; height: 9.5%; } .shop-effects { top: 63.8%; } .shop-effect { width: 28%; margin-left: -1.5%; }
   }
   .board-fig.flipped > :is(.board-plate, .board-wrap, .calculator, .shop-board) { visibility: hidden; }
   .level-screen .board-fig.flipping { z-index: 0; pointer-events: none; will-change: transform, filter; }

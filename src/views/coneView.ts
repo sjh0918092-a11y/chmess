@@ -1,5 +1,6 @@
 // 볼링핀 화면: 길에서 찍은 고깔을 한 줄로 세운다. 고깔을 누르면 하나, 붙어 선 두 고깔의 사이를 누르면 둘이 쓰러진다.
 import sheetUrl from '../assets/street/cones.webp';
+import fallenUrl from '../assets/street/fallen.webp';
 import { pins, type PinsMove, type PinsParams, type PinsState } from '../families/pins';
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
@@ -8,6 +9,10 @@ import type { BoardView, ViewOptions } from './types';
 
 /** 시트에서 고깔마다의 [왼쪽, 너비, 높이, 몸통 한가운데] (art-source/street/street.py) */
 const CONES = [[0, 422, 608, 215], [424, 390, 578, 194]] as const;
+/** 쓰러진 콘마다의 [왼쪽, 너비, 높이]. 앞의 넷은 꼭대기가 왼쪽, 뒤의 넷은 오른쪽이다 (art-source/street/fallen.py) */
+const FALLEN = [[0, 355, 322], [357, 466, 334], [825, 545, 344], [1372, 593, 352], [1967, 355, 322], [2324, 466, 334], [2792, 545, 344], [3339, 593, 352]] as const;
+/** 자리마다 돌아가며 쓰는 쓰러진 모습. 이웃끼리 각도가 겹치지 않게 섞었다 */
+const POSES = [5, 2, 4, 1, 6, 3, 7, 0];
 const WIDE = 422, TALL = 608;
 /** 밝은 판의 너덜너덜한 가장자리를 비켜 두는 점, 번호가 차지하는 점 */
 const EDGE = 20, LABEL = 18;
@@ -17,7 +22,7 @@ export function createConeView(p: PinsParams): BoardView {
   const canvas = h('canvas', { class: 'spine-canvas', width: 1, height: 1, 'aria-hidden': 'true' }), hits = h('div', { class: 'spine-hits' });
   const labels = Array.from({ length: n }, (_, i) => h('span', { class: 'cone-label' }, String(i + 1)));
   const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 고깔. 고깔을 누르면 하나, 두 고깔 사이를 누르면 둘을 쓰러뜨립니다.' }, canvas, ...labels, hits);
-  const image = new Image(), theme = getComputedStyle(document.documentElement);
+  const image = new Image(), fallen = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
   const light = rgb('--light'), steel = rgb('--machine-near'), ink = rgb('--ink');
   let state: PinsState | null = null, options: ViewOptions = { interactive: false }, over: PinsMove | null = null;
@@ -28,12 +33,13 @@ export function createConeView(p: PinsParams): BoardView {
   const middle = (i: number) => Math.round((width - n * pitch) / 2 + (i + .5) * pitch);
   const floor = () => Math.round((height + TALL * scale() - LABEL) / 2);
 
-  function cone(kind: number, look: BoneLook) {
-    const key = `${kind} ${look}`, old = cache.get(key);
+  /** down이면 쓰러진 콘 */
+  function cone(kind: number, look: BoneLook, down = false) {
+    const key = `${kind} ${look} ${down}`, old = cache.get(key);
     if (old) return old;
-    const [x, w, high] = CONES[kind], one = h('canvas', { width: Math.round(w * scale()), height: Math.round(high * scale()) }), context = one.getContext('2d', { willReadFrequently: true })!;
+    const [x, w, high] = (down ? FALLEN : CONES)[kind], one = h('canvas', { width: Math.round(w * scale()), height: Math.round(high * scale()) }), context = one.getContext('2d', { willReadFrequently: true })!;
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, x, 0, w, high, 0, 0, one.width, one.height);
+    context.drawImage(down ? fallen : image, x, 0, w, high, 0, 0, one.width, one.height);
     const pixels = context.getImageData(0, 0, one.width, one.height);
     inkBone(pixels.data, one.width, look, steel, ink, light);
     context.putImageData(pixels, 0, 0);
@@ -44,11 +50,15 @@ export function createConeView(p: PinsParams): BoardView {
     if (!state || !width) return;
     const context = canvas.getContext('2d')!;
     context.clearRect(0, 0, width, height);
+    // 쓰러진 콘을 먼저 놓아, 긴 것은 이웃한 콘의 뒤로 들어가게 한다
+    [...p.row].forEach((c, i) => {
+      if (c !== 'I' || state!.row[i] === 'I') return;
+      const one = cone(POSES[i % POSES.length], 'solid', true);
+      context.drawImage(one, middle(i) - (one.width >> 1), floor() - one.height);
+    });
     [...state.row].forEach((c, i) => {
-      if (c !== 'I') {
-        if (state!.last.includes(i)) { context.fillStyle = `rgb(${ink.join()})`; context.fillRect(middle(i) - 2, floor() - 8, 4, 4); }
-        return;
-      }
+      labels[i].classList.toggle('last', state!.last.includes(i));
+      if (c !== 'I') return;
       const aimed = over && i >= over.at && i < over.at + over.count, one = cone(i % 2, aimed ? 'ghost' : 'solid');
       context.drawImage(one, middle(i) - Math.round(CONES[i % 2][3] * scale()), floor() - one.height);
     });
@@ -67,7 +77,7 @@ export function createConeView(p: PinsParams): BoardView {
   }
   /** 점을 레벨 화면의 눈금에 맞춘다 */
   function resize() {
-    if (disposed || !image.naturalWidth || !el.getClientRects().length) return;
+    if (disposed || !image.naturalWidth || !fallen.naturalWidth || !el.getClientRects().length) return;
     const grid = dotGrid(), b = grid.box(el), at = el.getBoundingClientRect();
     dot = grid.dot;
     if (b.x1 - b.x0 !== width || b.y1 - b.y0 !== height) {
@@ -85,7 +95,9 @@ export function createConeView(p: PinsParams): BoardView {
   window.addEventListener('resize', resize);
   image.addEventListener('load', resize, { once: true });
   image.addEventListener('error', () => { if (!disposed) el.append(h('p', { role: 'alert' }, '고깔을 불러오지 못했습니다. 페이지를 새로고침해 주세요.')); }, { once: true });
+  fallen.addEventListener('load', resize, { once: true });
   image.src = sheetUrl;
+  fallen.src = fallenUrl;
   return {
     el,
     update(raw, opts) { state = raw as PinsState; options = opts; over = null; aim(); paint(); },

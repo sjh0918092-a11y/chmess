@@ -1,4 +1,5 @@
 // 골절(해켄부시) 화면: 화분에 꽂힌 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
+import { createScene } from './boneScene';
 import sheetUrl from '../assets/bones/bones.webp';
 import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
@@ -48,7 +49,10 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   const labels = svg('g', { class: 'hack-labels' });
   const hits = svg('g', { class: 'hack-hits' });
   root.append(labels, hits);
-  const el = h('div', { class: 'hack-view' }, canvas, root);
+  // 화분이 사진의 바닥에 놓이도록 아래를 비운다. 키 큰 판은 그만큼 덜 비운다
+  root.style.bottom = `${Math.max(.03, Math.min(.12, .97 - .91 * H / W)) * 100}%`;
+  const scene = createScene(params);
+  const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 
   const nums = ends.map(([[x1, y1], [x2, y2]], i) => {
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
@@ -110,7 +114,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       context.rotate(angle);
       context.drawImage(image, sx, 0, sw, sh, -width / 2, -span - above, width, length);
       const pixels = context.getImageData(0, 0, one.width, one.height);
-      inkBone(pixels.data, one.width, look, fill, ink);
+      inkBone(pixels.data, one.width, look, fill, look === 'ghost' ? light : ink); // 점선은 사진에 묻히지 않게 밝게 긋는다
       context.putImageData(pixels, 0, 0);
       return one;
     };
@@ -143,7 +147,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
 
   /** 점을 레벨 화면의 눈금에 맞춘다. 캔버스의 한 칸이 기계의 점 하나다 */
   function resize() {
-    if (disposed || !image.naturalWidth || !potImage.naturalWidth || !el.getClientRects().length) return;
+    if (disposed || !image.naturalWidth || !potImage.naturalWidth || !scene.image.naturalWidth || !el.getClientRects().length) return;
     const b = dotGrid().box(root), width = b.x1 - b.x0, height = b.y1 - b.y0;
     if (!width || !height) return;
     if (width !== canvas.width || height !== canvas.height || !bones.length) {
@@ -152,6 +156,8 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       bones = ends.map((_, i) => render(i, width / W));
       el.dataset.loaded = 'true';
     }
+    const v = dotGrid().box(el);
+    scene.draw(el, pots.map(({ x, y, back }) => ({ x: x + b.x0 - v.x0 + back.width / 2, y: y + b.y0 - v.y0 + back.height - 2, half: back.width / 2 })), rgb('--bg'), ink, light);
     paint();
   }
   function align() {
@@ -203,11 +209,12 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     if (!disposed) el.append(h('p', { role: 'alert' }, '뼈를 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
   }, { once: true });
   potImage.addEventListener('load', resize, { once: true });
+  scene.image.addEventListener('load', resize, { once: true });
   image.src = sheetUrl;
   potImage.src = potsUrl;
 
   return {
-    el,
+    el, photo: true,
     update(raw, opts) {
       state = raw as HackenbushState;
       options = opts;

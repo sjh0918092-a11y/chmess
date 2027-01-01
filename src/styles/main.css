@@ -1007,8 +1007,10 @@ body:has(.wake) {
 .mark-on-black { fill: var(--bg); }
 .hack-labels text.gone { display: none; }
 .toads-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
-.bone-canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
-.hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.hack-view { aspect-ratio: 1; }
+.hack-view > .hack-board { position: absolute; left: 4.5%; width: 91%; }
+.bone-canvas, .bone-scene { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+.hack-labels text { fill: var(--ink); stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; /* 사진 위에서도 읽히게 둘레를 바탕색으로 비운다 */ font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hack-hits line { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }
 

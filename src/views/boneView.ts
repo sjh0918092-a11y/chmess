@@ -59,7 +59,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   const nums = ends.map(([[x1, y1], [x2, y2]], i) => {
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
     // 뼈의 가운데에서 옆으로 비켜 적는다. 오른쪽으로 기운 뼈는 오른쪽, 나머지는 왼쪽
-    const gap = (x2 > x1 ? -1 : 1) * (i > 8 ? 26 : 22);
+    const gap = (x2 > x1 ? -1 : 1) * (i > 8 ? 28 : Math.abs(y2 - y1) < Math.abs(x2 - x1) / 2 ? 19 : 24); // 누운 뼈는 번호가 이웃과 부딪히지 않게 바짝 붙인다
     const g = svg('g', { transform: `translate(${(x1 + x2) / 2 + ((y2 - y1) / len) * gap} ${(y1 + y2) / 2 - ((x2 - x1) / len) * gap})` }), t = svg('text', {});
     t.textContent = String(i + 1);
     g.append(svg('rect', { class: i > 8 ? 'wide' : '' }), t); // 사진 위에서도 읽히게 먹색 상자에 밝은 글자로 적는다

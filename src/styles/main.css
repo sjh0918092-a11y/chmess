@@ -1010,8 +1010,8 @@ body:has(.wake) {
 .hack-view { aspect-ratio: 1; }
 .hack-view > .hack-board { position: absolute; left: 4.5%; width: 91%; }
 .bone-canvas, .bone-scene { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
-.hack-labels rect { fill: var(--ink); x: -.4em; y: -.48em; width: .8em; height: .92em; font-size: 14px; shape-rendering: crispEdges; pointer-events: none; }
-.hack-labels rect.wide { x: -.62em; width: 1.24em; }
+.hack-labels rect { fill: var(--ink); x: -.5em; y: -.58em; width: 1em; height: 1.12em; font-size: 14px; shape-rendering: crispEdges; pointer-events: none; }
+.hack-labels rect.wide { x: -.73em; width: 1.46em; }
 .hack-labels text { fill: var(--light); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hack-hits line { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }

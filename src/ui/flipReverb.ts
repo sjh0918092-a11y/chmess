@@ -1,6 +1,8 @@
 import { audioOutput } from './audio';
 
 /** 판 회전음의 직접음은 그대로 두고, 짧은 스테레오 공간 잔향만 더한다. */
+/** 공간 버스가 돌려주는 잔향의 비율 */
+export const ROOM_WET = .22;
 const rooms = new WeakMap<BaseAudioContext, GainNode>();
 
 export function flipReverb(ctx: BaseAudioContext): GainNode {
@@ -27,7 +29,7 @@ export function flipReverb(ctx: BaseAudioContext): GainNode {
   const input = ctx.createGain(), reverb = ctx.createConvolver(), wet = ctx.createGain();
   reverb.normalize = false;
   reverb.buffer = impulse;
-  wet.gain.value = .22;
+  wet.gain.value = ROOM_WET;
   input.connect(reverb).connect(wet).connect(audioOutput(ctx, 'effects'));
   // 입력 소리가 끝나도 이 버스를 남겨 두어 컨볼버 잔향이 자연스럽게 끝나게 한다.
   rooms.set(ctx, input);

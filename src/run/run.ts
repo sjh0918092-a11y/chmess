@@ -2,8 +2,8 @@
 // 영혼이 다하면 끝나고, 다음 런은 새 판으로 첫 층부터 시작한다. 문제집(목차)의 진행 기록과는 따로 저장한다.
 import { boardKey, type Board } from './boards';
 import { drawFloors, spareBoard, type Floor } from './floors';
-import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
+import { drawStock, relicOf, type RelicId, type Shop } from './relics';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESALE, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -255,7 +255,7 @@ export const run = {
     save();
     return true;
   },
-  /** 비싼 유물은 되팔고 싼 부품은 버린다 */
+  /** 유물을 되판다 */
   drop(index: number) {
     const r = this.current(), item = r.items[index];
     if (!item) return;
@@ -265,7 +265,7 @@ export const run = {
     if (item.id === 'tally') r.tally = 0;
     r.tally = Math.min(r.tally, TALLY_MAX + extra());
     r.soul = Math.min(r.soul, soulMax());
-    gain(r, resale(item.id));
+    gain(r, RESALE);
     save();
   },
   shopIsNew(): boolean { return !this.current().shop.seen; },

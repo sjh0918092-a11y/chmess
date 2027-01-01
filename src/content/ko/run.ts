@@ -227,7 +227,6 @@ export const runUi = {
   slotsFull: '칸 없음',
   items: (n: number, max: number) => `유물 ${n} / ${max}`,
   sell: (n: number) => `되팔기 +${n}`,
-  discard: '버리기',
   use: '사용',
   plant: '꽂기',
   goBack: '돌아가기',

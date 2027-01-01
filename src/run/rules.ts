@@ -15,6 +15,8 @@ export const RUN_SLOTS = 6;
 export const SHOP_STOCK = 3;
 /** 리롤의 값. 몇 번을 해도 같다 */
 export const REROLL_COST = 1;
+/** 되팔 때 받는 영혼. 어느 유물이든, 쓰다 남은 소모품이든 같다 */
+export const RESALE = 1;
 export const TANK_SOUL = 3;
 export const RED_BULB_SOUL = 3;
 export const FUSE_COST = 1;

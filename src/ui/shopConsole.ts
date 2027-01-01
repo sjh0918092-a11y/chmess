@@ -2,8 +2,8 @@
 import { effectText, relicTexts } from '../content/ko/relics';
 import { runUi } from '../content/ko/run';
 import { ui } from '../content/ko/ui';
-import { relicOf, resale, type RelicId } from '../run/relics';
-import { SHOP_STOCK } from '../run/rules';
+import { relicOf, type RelicId } from '../run/relics';
+import { RESALE, SHOP_STOCK } from '../run/rules';
 import { run } from '../run/run';
 import { createConsole, type Console } from './console/console';
 import { h } from './dom';
@@ -137,7 +137,7 @@ export function createRelicSlots(count: number, { canOpen, canDrop, use, changed
     if (!canOpen()) return;
     const { id } = run.items()[i]; chosen = i;
     name.textContent = relicTexts[id].name; effect.textContent = effectText(id);
-    drop.textContent = relicOf(id).kind === 'rare' ? runUi.sell(resale(id)) : runUi.discard; drop.hidden = !canDrop();
+    drop.textContent = runUi.sell(RESALE); drop.hidden = !canDrop();
     refresh();
     box.open();
   } }, h('span', {})));

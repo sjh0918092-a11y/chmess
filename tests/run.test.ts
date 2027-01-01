@@ -207,9 +207,9 @@ test('가게: 리롤의 값은 늘 같고 마지막 영혼은 낼 수 없으며,
   withRelics('idleLever'); assert.equal(run.rerollCost(), 0); run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.rerollCost(), 1);
 });
 
-test('유물: 되팔면 절반을 받고, 부품은 버리기만 하며, 탱크를 팔면 넘친 영혼은 사라진다', () => {
+test('유물: 무엇이든 1에 되팔고, 탱크를 팔면 넘친 영혼은 사라진다', () => {
   const r = withRelics('looseScrew', 'fuse', 'spareTank');
-  r.soul = 4; run.drop(0); assert.equal(run.soul(), 6); run.drop(0); assert.equal(run.soul(), 6);
+  r.soul = 4; run.drop(0); assert.equal(run.soul(), 5); run.drop(0); assert.equal(run.soul(), 6);
   r.soul = 13; run.drop(0); assert.equal(run.soul(), RUN_SOUL_MAX); assert.equal(run.items().length, 0);
 });
 

@@ -1,6 +1,6 @@
 // 유물의 목록과 값. 효과를 만든 것만 적는다. 여기 있는 것만 가게에 나온다. 전체 목록과 정한 까닭은 docs/ROGUELIKE.md에 있다.
 
-/** rare는 비싼 유물(되팔 수 있고 하나만 지닌다), part는 싼 부품(일회용이고 버리기만 한다) */
+/** rare는 비싼 유물(하나만 지닌다), part는 싼 부품(일회용이고 여럿 지닐 수 있다) */
 export type RelicKind = 'rare' | 'part';
 /** 유물을 눌러서 하는 일. 없으면 지니기만 해도 듣는다 */
 export type RelicAct = 'undo' | 'mark' | 'preview' | 'lamp' | 'pass' | 'records' | 'crank' | 'reply' | 'swap';
@@ -54,9 +54,6 @@ export const relics = {
 export type RelicId = keyof typeof relics;
 export const relicOf = (id: RelicId): Relic => relics[id];
 export const relicIds = Object.keys(relics) as RelicId[];
-
-/** 되팔 때 받는 값. 싼 부품은 못 판다 */
-export const resale = (id: RelicId) => (relicOf(id).kind === 'rare' ? Math.floor(relicOf(id).price / 2) : 0);
 
 export interface Shop {
   /** 진열한 것. 팔린 자리는 null이다 */

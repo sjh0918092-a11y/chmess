@@ -4,6 +4,7 @@ import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
+import { dotGrid } from '../ui/side/grid';
 import { fitText, svg } from './svg';
 import type { BoardView, ViewOptions } from './types';
 
@@ -87,7 +88,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   };
   const light = rgb('--light'), dim = rgb('--rule'), ink = rgb('--ink');
 
-  /** 뼈 i를 배율 scale(판 1단위의 물리 픽셀 수)에서 찍는다 */
+  /** 뼈 i를 배율 scale(판 1단위의 점 수)에서 찍는다 */
   function render(i: number, scale: number) {
     const [[x1, y1], [x2, y2]] = ends[i];
     const [sx, sw, sh] = BONES[i % BONES.length];
@@ -140,16 +141,13 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     return { x: Math.round(((feet[i] - minX) * UNIT + left) * scale - mid * k), y: Math.round((maxY * UNIT + PAD) * scale - deep * k), back, front };
   }
 
-  /** 점 하나가 물리 픽셀 하나에 놓이게 크기와 자리를 맞춘다. */
+  /** 점을 레벨 화면의 눈금에 맞춘다. 캔버스의 한 칸이 기계의 점 하나다 */
   function resize() {
-    if (disposed || !image.naturalWidth || !potImage.naturalWidth) return;
-    const dpr = window.devicePixelRatio || 1, box = root.getBoundingClientRect();
-    const width = Math.round(box.width * dpr), height = Math.round(box.height * dpr);
+    if (disposed || !image.naturalWidth || !potImage.naturalWidth || !el.getClientRects().length) return;
+    const b = dotGrid().box(root), width = b.x1 - b.x0, height = b.y1 - b.y0;
     if (!width || !height) return;
-    if (width !== canvas.width || !bones.length) {
-      canvas.width = width; canvas.height = height;
-      canvas.style.width = `${width / dpr}px`; canvas.style.height = `${height / dpr}px`;
-      layer.width = width; layer.height = height;
+    if (width !== canvas.width || height !== canvas.height || !bones.length) {
+      canvas.width = layer.width = width; canvas.height = layer.height = height;
       pots = feet.map((_, i) => renderPot(i, width / W));
       bones = ends.map((_, i) => render(i, width / W));
       el.dataset.loaded = 'true';
@@ -157,9 +155,10 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     paint();
   }
   function align() {
-    const dpr = window.devicePixelRatio || 1, box = el.getBoundingClientRect();
-    canvas.style.left = `${Math.round(box.left * dpr) / dpr - box.left}px`;
-    canvas.style.top = `${Math.round(box.top * dpr) / dpr - box.top}px`;
+    if (!el.getClientRects().length) return;
+    const grid = dotGrid(), b = grid.box(root), at = el.getBoundingClientRect();
+    Object.assign(canvas.style, { width: `${canvas.width * grid.dot}px`, height: `${canvas.height * grid.dot}px`,
+      left: `${grid.left + b.x0 * grid.dot - at.left}px`, top: `${grid.top + b.y0 * grid.dot - at.top}px` });
   }
 
   function paint() {

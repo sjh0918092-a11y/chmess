@@ -4,7 +4,7 @@
 // popup: 열기는 두 타격 뒤 코사인 페이드, 닫기는 close.wav 전체 재생. 둘 다 같은 공간 리버브를 더한다.
 // flip: 연구·연습 대국 사이에서 판이 실제로 회전하기 시작할 때 한 번.
 import placeUrl from '../assets/sfx/place.mp3';
-import clickUrl from '../assets/sfx/btn.wav';
+import clickUrl from '../assets/sfx/btn_new.wav';
 import popupUrl from '../assets/sfx/btn_dry.wav';
 import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
@@ -15,18 +15,21 @@ import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
-// 음색을 다듬은 뒤에도 체감 음량이 예전 클릭음과 같게 맞춘다.
-const CLICK_GAIN = 10 ** (-10 / 20);
-// 클릭음은 팝업·회전음보다 고음이 훨씬 세서 튄다. 고음을 누르고 몸통을 조금 채운 뒤, 같은 공간의 잔향을 얇게 섞는다.
-const CLICK_ROOM_SEND = .5;
+// 클릭음은 사용자가 녹음한 소리다. 튀는 두 곳(1.3kHz, 5kHz 위)만 가볍게 누르고 저음을 조금 받친다.
+// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 체감 음량은 EQ를 걸기 전과 같게 맞춘다.
+const CLICK_GAIN = 10 ** (-1.1 / 20);
 function clickTone(ctx: BaseAudioContext, input: AudioNode): AudioNode {
   const filter = (type: BiquadFilterType, hz: number, db: number, q = 1) => {
     const node = ctx.createBiquadFilter();
     node.type = type; node.frequency.value = hz; node.gain.value = db; node.Q.value = q;
     return node;
   };
-  return input.connect(filter('peaking', 320, 3, .8)).connect(filter('peaking', 3600, -5, .8)).connect(filter('highshelf', 3000, -9));
+  return input.connect(filter('peaking', 250, 2, .8)).connect(filter('peaking', 1300, -2.5, 1.2)).connect(filter('highshelf', 5000, -5));
 }
+// 팝업·회전음과 같은 공간의 잔향을 얇게 섞는다.
+const CLICK_ROOM_SEND = .5;
+// 녹음 앞의 무음(초)을 건너뛰어 누르자마자 나게 한다.
+const CLICK_FROM = .016;
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
 const FLIP_GAIN = 10 ** (-11 / 20);
 // 회전음의 첫 타격(0.36초)과 마지막 타격(0.98초)만 낮춰 둘을 같은 크기로 맞춘다. 녹음 파일은 그대로 둔다. [초, 배율]
@@ -82,6 +85,7 @@ export const sfx = {
       }
       s.onended = () => { s.disconnect(); shape?.disconnect(); gain?.disconnect(); roomSend?.disconnect(); if (flipVoice?.source === s) flipVoice = null; };
       if (name === 'popup') s.start(0, POPUP_ADVANCE);
+      else if (name === 'click') s.start(0, CLICK_FROM);
       else {
         const at = ctx.currentTime;
         if (shape) for (const [t, v] of FLIP_SHAPE) { if (t) shape.gain.linearRampToValueAtTime(v, at + t); else shape.gain.setValueAtTime(v, at); }

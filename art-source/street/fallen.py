@@ -2,7 +2,7 @@
 
     python3 fallen.py ../../src/assets/street/cones.webp ../../src/assets/street/fallen.webp
 
-몸통의 굵기와 표면(띠, 테이프, 페인트 자국)은 서 있는 콘의 사진을 그대로 입힌다. 사진에 없는 밑면만 지어냈다.
+몸통의 굵기와 표면(띠, 테이프, 페인트 자국)은 서 있는 콘의 사진을 그대로 입힌다. 사진에 없는 밑면과, 쓰러지며 묻은 흙때는 지어냈다.
 몸통의 길이가 1이고, 밑판의 모서리와 꼭대기가 바닥에 닿게 눕힌다.
 원근 없이 조금 위에서 내려다보고, 빛은 오른쪽 위 앞에서 온다. 점무늬는 게임이 찍는다.
 마지막에 찍는 숫자를 src/views/coneView.ts의 FALLEN에 적는다.
@@ -60,7 +60,7 @@ def solid(p, cone, seed):
     collar = np.maximum(rho - cone.collar + np.maximum(0, z - .06) * .8, np.maximum(z - .085, -z))
     bend = .03 * noise(x, y, .3, seed) * np.clip((rho - .17) / .15, 0, 1)  # 조금 휜 밑판
     qx, qy, qz = np.abs(x) - cone.side + ROUND, np.abs(y) - cone.side + ROUND, np.abs(z - bend - THICK / 2) - THICK / 2
-    flat = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - ROUND + .01 * np.maximum(0, noise(x, y, .07, seed + 1))
+    flat = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - ROUND + .022 * np.maximum(0, noise(x, y, .075, seed + 1) + .1)  # 닳고 뜯긴 가장자리
     return np.maximum(np.minimum(np.minimum(body, collar), np.maximum(flat, qz)), (r - WALL) - rho) * .7
 
 def view(job):
@@ -96,9 +96,16 @@ def view(job):
     phi = np.arctan2(y, x) - np.arctan2(-ray[1], -ray[0])
     surface = cone.photo(z, np.sin(phi))
     body = np.where(surface > .745, surface, np.clip(surface * np.clip(.55 + 1.0 * lit, .6, 1.45), 0, .7))
-    # 밑판과 턱: 서 있는 콘의 밑판만큼 어둡게 두고 흙때만 묻힌다. 밝은 흠집은 넣지 않는다
+    # 몸통의 흙때: 길이를 따라 번진 얼룩. 어두운 몸통에서는 마른 흙이 조금 밝고, 흰 띠에서는 어둡다
+    around = (phi + np.pi) % (2 * np.pi) * .17  # 이음매는 보이지 않는 뒤쪽에 온다
+    mud = .7 * noise(z * .6, around, .07, seed + 5) + .45 * noise(z, around, .035, seed + 6) + .2 * noise(z, around, .017, seed + 7)
+    mud = np.clip((mud - .12) * 4, 0, 1)
+    body = np.where(surface > .745, np.where(mud > .8, .2, body), np.minimum(body + mud * (.08 + .22 * lit), .62))
+    body = body * (1 - .8 * np.clip((.6 * noise(z, around, .09, seed + 8) + .4 * noise(z, around, .04, seed + 9) - .2) * 5, 0, 1) * (surface <= .745))
+    # 밑판과 턱: 서 있는 콘의 밑판만큼 어둡게 두고 흙때를 묻힌다. 밝은 흠집은 넣지 않는다
     dirt = .6 * noise(x, y, .13, seed + 2) + .45 * noise(x, y, .045, seed + 3) + .25 * noise(x, y, .02, seed + 4)
-    plate = np.clip(.07 + .42 * lit, 0, .6) * (1 - .5 * np.clip(dirt * 1.4, 0, 1))
+    dirt = dirt - .5 * np.clip((cone.radius(0) + .05 - rho) / .03, 0, 1)  # 구멍이 보이게 둘레는 비운다
+    plate = np.clip(.1 + .5 * lit, 0, .66) * (1 - .9 * np.clip((dirt - .1) * 4, 0, 1))
     gray = np.where((z > .09) & (rho < cone.radius(z) + .01), body, plate)
     gray = np.where(inside, 0, gray)
     g, al = np.zeros(hit.shape), hit.astype(float); g[hit] = gray

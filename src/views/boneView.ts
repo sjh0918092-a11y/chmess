@@ -86,7 +86,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
     return [n >> 16, n >> 8 & 255, n & 255];
   };
-  const light = rgb('--light'), dim = rgb('--rule'), ink = rgb('--ink');
+  const light = rgb('--light'), steel = rgb('--machine-near'), dim = rgb('--rule'), ink = rgb('--ink');
 
   /** 뼈 i를 배율 scale(판 1단위의 점 수)에서 찍는다 */
   function render(i: number, scale: number) {
@@ -124,14 +124,14 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     return { x, y, solid, ghost: draw('ghost'), shade };
   }
 
-  /** 화분을 찍는다. front는 뼈 앞으로 오는 앞 테두리와 몸통이다 */
+  /** 화분을 찍는다. 뼈보다 튀지 않게 밝은 점을 쇠 색으로 둔다. front는 뼈 앞으로 오는 앞 테두리와 몸통이다 */
   function renderPot(i: number, scale: number) {
     const [sx, sw, sh, mid, deep, lip] = POTS[i % POTS.length], k = POT * scale;
     const back = h('canvas', { width: Math.round(sw * k), height: Math.round(sh * k) }), context = back.getContext('2d', { willReadFrequently: true })!;
     context.imageSmoothingQuality = 'high';
     context.drawImage(potImage, sx, 0, sw, sh, 0, 0, back.width, back.height);
     const pixels = context.getImageData(0, 0, back.width, back.height);
-    inkBone(pixels.data, back.width, 'solid', light, ink);
+    inkBone(pixels.data, back.width, 'solid', steel, ink);
     context.putImageData(pixels, 0, 0);
     const front = h('canvas', { width: back.width, height: back.height }), f = front.getContext('2d')!, edge = (x: number) => {
       const j = Math.max(1, lip.findIndex(([px]) => px >= x)), [[x0, y0], [x1, y1]] = [lip[j - 1], lip[j]];

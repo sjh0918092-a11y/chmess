@@ -19,7 +19,7 @@ export function createConeView(p: PinsParams): BoardView {
   const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 고깔. 고깔을 누르면 하나, 두 고깔 사이를 누르면 둘을 쓰러뜨립니다.' }, canvas, ...labels, hits);
   const image = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
-  const light = rgb('--light'), ink = rgb('--ink');
+  const light = rgb('--light'), steel = rgb('--machine-near'), ink = rgb('--ink');
   let state: PinsState | null = null, options: ViewOptions = { interactive: false }, over: PinsMove | null = null;
   /** 캔버스의 크기와 고깔 한 자리의 폭(점), 점 하나의 CSS 픽셀 */
   let width = 0, height = 0, pitch = 0, dot = 1, disposed = false;
@@ -35,7 +35,7 @@ export function createConeView(p: PinsParams): BoardView {
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, x, 0, w, high, 0, 0, one.width, one.height);
     const pixels = context.getImageData(0, 0, one.width, one.height);
-    inkBone(pixels.data, one.width, look, light, ink);
+    inkBone(pixels.data, one.width, look, steel, ink, light);
     context.putImageData(pixels, 0, 0);
     cache.set(key, one);
     return one;

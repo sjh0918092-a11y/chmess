@@ -5,8 +5,8 @@ type Rgb = readonly [number, number, number];
 /** ghost: 부러지거나 떨어질 뼈의 점선 윤곽 */
 export type BoneLook = 'solid' | 'ghost';
 
-/** RGBA 픽셀을 제자리에서 바꾼다. fill은 밝은 면의 색이고 그림자는 늘 ink다. */
-export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, fill: Rgb, ink: Rgb) {
+/** RGBA 픽셀을 제자리에서 바꾼다. fill은 밝은 면의 색이고 그림자는 늘 ink다. band를 주면 아주 밝은 자리(콘의 흰 띠)만 그 색으로 칠한다 */
+export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, fill: Rgb, ink: Rgb, band?: Rgb) {
   const height = data.length / 4 / width;
   const solid = new Uint8Array(width * height);
   for (let p = 0; p < solid.length; p++) solid[p] = data[p * 4 + 3] >= 128 ? 1 : 0;
@@ -22,6 +22,7 @@ export function inkBone(data: Uint8ClampedArray, width: number, look: BoneLook, 
       data[i + 3] = edge && along % 6 < 3 ? 255 : 0;
       continue;
     }
+    if (band && data[i] >= 190) { data.set(band, i); data[i + 3] = 255; continue; }
     const lit = data[i] / 255 > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
     data.set(lit ? fill : ink, i);
     data[i + 3] = 255;

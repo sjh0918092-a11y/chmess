@@ -29,6 +29,7 @@
   /* 레벨 화면의 밝기 순서: 판과 원판 단추 > 양옆의 종이와 도전 스위치 > 양옆의 쇠 > 뒤의 톱니(도전에서는 판만큼 밝아진다) */
   --machine-light: var(--tone-paper);
   --machine-sheet: var(--tone-sheet);
+  --machine-glow: var(--tone-mist);
   --machine-near: var(--tone-steel);
   --machine-far: var(--tone-gear);
   --machine-dark: var(--tone-ink);

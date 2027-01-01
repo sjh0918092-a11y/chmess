@@ -4,8 +4,8 @@ import type { Gray } from '../grayImage';
 import { CALM, ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다 */
-export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6;
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다. GLOW는 가리킨 유물 칸이고, 종이처럼 톤을 메운다 */
+export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6, GLOW = 7;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
@@ -84,10 +84,11 @@ export function createPainter(width: number, height: number, left: number, top: 
 
   /** 밑에 있는 것을 keep(0~1)만큼만 남기고 어둡게 한다. 밑의 결은 비친다 */
   function shadow(i: number, x: number, y: number, keep: number) {
-    if (dots[i] !== STEEL && dots[i] !== PAPER) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
-    const t = tones[i] / 255 * (dots[i] === PAPER ? stipple(x, y, keep) : keep);
+    const paper = dots[i] === PAPER || dots[i] === GLOW;
+    if (dots[i] !== STEEL && !paper) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
+    const t = tones[i] / 255 * (paper ? stipple(x, y, keep) : keep);
     if (dots[i] === STEEL && t < limit(x, y)) dots[i] = INK;
-    tones[i] = t * 255;
+    tones[i] = tones[i] && paper ? Math.max(1, t * 255) : t * 255; // 0은 가라앉히지 않는다는 뜻이라, 어두운 종이가 0이 되면 도로 밝아진다
   }
   /** 물건 하나: inside인 자리에 tone을 찍고(face가 LIT이면 점 사이를 메우지 않는다), 빛을 등진 왼쪽 아래로 depth만큼 옅어지는 그림자를 드리운다. 둘레에 선을 두르면 스티커처럼 보인다 */
   function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number, face = STEEL) {

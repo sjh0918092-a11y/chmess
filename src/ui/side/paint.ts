@@ -4,13 +4,15 @@ import type { Gray } from '../grayImage';
 import { CALM, ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다 */
-export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6;
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다. GLOW는 가리킨 유물 칸이고, 종이처럼 톤을 메운다 */
+export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6, GLOW = 7;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray; port: Gray }
+/** 유물 상자의 위쪽 턱의 높이. 상자의 너비에 대한 비율이다 */
+export const CRATE_LIP = 19 / 190;
+export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray; crate: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
 export interface Mark { width: number; height: number; ink: Float32Array }
 /** 사진의 요철을 담을 때 쓴 범위(art-source/side/extract.py, pebble.py) */
@@ -82,10 +84,11 @@ export function createPainter(width: number, height: number, left: number, top: 
 
   /** 밑에 있는 것을 keep(0~1)만큼만 남기고 어둡게 한다. 밑의 결은 비친다 */
   function shadow(i: number, x: number, y: number, keep: number) {
-    if (dots[i] !== STEEL && dots[i] !== PAPER) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
-    const t = tones[i] / 255 * (dots[i] === PAPER ? stipple(x, y, keep) : keep);
+    const paper = dots[i] === PAPER || dots[i] === GLOW;
+    if (dots[i] !== STEEL && !paper) { if (keep < limit(x, y)) { dots[i] = INK; tones[i] = 0; } return; }
+    const t = tones[i] / 255 * (paper ? stipple(x, y, keep) : keep);
     if (dots[i] === STEEL && t < limit(x, y)) dots[i] = INK;
-    tones[i] = t * 255;
+    tones[i] = tones[i] && paper ? Math.max(1, t * 255) : t * 255; // 0은 가라앉히지 않는다는 뜻이라, 어두운 종이가 0이 되면 도로 밝아진다
   }
   /** 물건 하나: inside인 자리에 tone을 찍고(face가 LIT이면 점 사이를 메우지 않는다), 빛을 등진 왼쪽 아래로 depth만큼 옅어지는 그림자를 드리운다. 둘레에 선을 두르면 스티커처럼 보인다 */
   function piece(b: Box, depth: number, inside: (x: number, y: number) => boolean, tone: (x: number, y: number, light: number) => number, face = STEEL) {
@@ -190,19 +193,20 @@ export function createPainter(width: number, height: number, left: number, top: 
       });
       for (let x = b.x0 + 6; x < b.x1 - 6; x++) this.set(x, b.y0 + 1, INK);
     },
-    /** 유물 칸의 쇠 상자. 얼룩과 이음새는 USB 포트 사진(art-source/side/port.py)이고, 다른 쇠판과 같은 녹을 섞는다. b를 꽉 채운다 */
-    port(b: Box) {
-      const { width: w, height: h, value } = m.port, { x0, y0, x1, y1 } = b, k = w / (x1 - x0), R = 5;
-      /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다. 고른 면이 0이다 */
+    /** 유물 칸의 쇠 상자. 위쪽 턱과 녹은 모두 철골 사진(art-source/side/crate.py)이다. b를 꽉 채운다 */
+    crate(b: Box) {
+      const { width: w, height: h, value } = m.crate, { x0, y0, x1, y1 } = b, k = w / (x1 - x0), R = 5, lip = CRATE_LIP * (x1 - x0);
+      /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다 */
       const read = (x: number, y: number) => {
         let sum = 0, n = 0;
         for (let v = Math.floor((y - y0) * k); v < Math.min(h, (y - y0 + 1) * k); v++) for (let u = Math.floor((x - x0) * k); u < Math.min(w, (x - x0 + 1) * k); u++) { sum += value[v * w + u]; n++; }
-        return sum / n - .5;
+        return sum / n;
       };
-      // 귀는 둥글다. 녹의 세기와 두 점짜리 모서리는 옆의 쇠판(rust)과 같다
+      // 귀는 둥글다. 턱 아래의 두 점짜리 모서리는 옆의 쇠판(rust)과 같다
       const inside = (x: number, y: number) => within(b)(x, y) && Math.hypot(Math.max(0, R - .5 - Math.min(x - x0, x1 - 1 - x)), Math.max(0, R - .5 - Math.min(y - y0, y1 - 1 - y))) <= R;
       piece(b, 12, inside, (x, y, a) => {
-        const q = relief('rust', x + 77, y + 31), v = .28 + .9 * read(x, y) + 2.2 * q;
+        const q = relief('rust', x + 77, y + 31), v = read(x, y);
+        if (y - y0 < lip) return (y - y0 < 1 ? Math.max(v, .5) : v) * a; // 턱은 사진의 명암만 쓰고 윗모서리 한 줄만 밝힌다
         return clamp(y - y0 < 2 || x1 - 1 - x < 2 ? Math.max(v, .6 + 1.3 * q) : y1 - 1 - y < 2 || x - x0 < 2 ? v * .25 : v) * a;
       });
     },

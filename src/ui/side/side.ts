@@ -11,7 +11,7 @@ import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
-import portUrl from '../../assets/side/port.webp';
+import crateUrl from '../../assets/side/crate.webp';
 import bezelUrl from '../../assets/side/bezel.webp';
 import switchUrl from '../../assets/side/switch.webp';
 import challengeUrl from '../../assets/side/word-challenge.webp';
@@ -26,7 +26,7 @@ import { itemMark } from '../shopArt';
 import { paintDrum } from './drum';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
+import { CRATE_LIP, GLOW, INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
@@ -60,8 +60,8 @@ export interface Sides {
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료. 유물 사진도 함께 읽어 둔다 */
-export const materials = () => (stock ??= loadRelicPhotos().then(() => Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, portUrl].map(async (url) => readGray(await loadImage(url)))))
-  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port })));
+export const materials = () => (stock ??= loadRelicPhotos().then(() => Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, crateUrl].map(async (url) => readGray(await loadImage(url)))))
+  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, crate]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, crate })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
@@ -85,17 +85,17 @@ const steels = new Map<string, Uint32Array[]>();
 /** 찍은 점을 캔버스에 옮긴다. part를 주면 그 네모만 */
 export function show(target: HTMLCanvasElement, { dots, tones, width, height }: { dots: Uint8Array; tones?: Uint8Array; width: number; height: number }, part: Box = { x0: 0, y0: 0, x1: width, y1: height }) {
   const theme = getComputedStyle(document.documentElement), rgb = (name: string) => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0; };
-  const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light'), 0], context = target.getContext('2d')!;
+  const colors = [0, rgb('--machine-dark'), rgb('--machine-near'), rgb('--machine-sheet'), rgb('--machine-light'), rgb('--light'), 0, rgb('--machine-glow')], context = target.getContext('2d')!;
   if (target.width !== width || target.height !== height) { target.width = width; target.height = height; }
   const w = part.x1 - part.x0, image = context.createImageData(w, part.y1 - part.y0), out = new Uint32Array(image.data.buffer);
   // 쇠는 점과 바탕 사이를 원래 톤으로 메우고, 그림자는 그만큼 비치게 한다
   const mixed = (share: number, face = STEEL) => [0, 8, 16].reduce((c, bit) => c | Math.round((colors[INK] >> bit & 255) * (1 - share) + (colors[face] >> bit & 255) * share) << bit, 255 << 24) >>> 0;
-  const key = `${colors[INK]} ${colors[STEEL]} ${colors[PAPER]}`, steel = steels.get(key)
-    ?? [...[0, 1 - CALM].map((dot) => Uint32Array.from({ length: 256 }, (_, t) => mixed(dot + CALM * t / 255))), Uint32Array.from({ length: 256 }, (_, t) => mixed(t / 255, PAPER))];
+  const key = `${colors[INK]} ${colors[STEEL]} ${colors[PAPER]} ${colors[GLOW]}`, steel = steels.get(key)
+    ?? [...[0, 1 - CALM].map((dot) => Uint32Array.from({ length: 256 }, (_, t) => mixed(dot + CALM * t / 255))), ...[PAPER, GLOW].map((face) => Uint32Array.from({ length: 256 }, (_, t) => mixed(t / 255, face)))];
   steels.set(key, steel);
   for (let i = 0; i < out.length; i++) {
     const at = (part.y0 + Math.floor(i / w)) * width + part.x0 + i % w, kind = dots[at], tone = tones?.[at] ?? 0;
-    out[i] = kind === SHADE ? (tone << 24 | colors[INK] & 0xffffff) >>> 0 : tone && (kind === INK || kind === STEEL || kind === PAPER) ? steel[kind - INK][tone] : colors[kind];
+    out[i] = kind === SHADE ? (tone << 24 | colors[INK] & 0xffffff) >>> 0 : tone && (kind === INK || kind === STEEL || kind === PAPER || kind === GLOW) ? steel[kind === GLOW ? 3 : kind - INK][tone] : colors[kind];
   }
   context.putImageData(image, part.x0, part.y0);
 }
@@ -150,18 +150,16 @@ export function createSides(parts: SideParts): Sides {
     const rolling = items.map(({ at }) => at > 0 && time - at < ROLL_MS), looks = keys.map(lookOf), state = JSON.stringify([looks, items.map((n) => n.now), rolling]);
     if (state === slotState && !rolling.includes(true)) return [];
     slotState = state;
-    const areas = keys.map((n) => { const b = box(n); return { x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }; });
+    const areas = keys.map(box);
     clear(p, areas);
     keys.forEach((n, i) => {
       const b = box(n), w = b.x1 - b.x0, high = b.y1 - b.y0, { now, was, at } = items[i], t = rolling[i] ? (time - at) / ROLL_MS : 1;
       const next = itemMark(now.id, now.count, w, high), last = rolling[i] ? itemMark(was.id, was.count, w, high) : next;
-      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true, true);
+      const lit = looks[i] === 'hot' || looks[i] === 'press'; // 가리키면 드럼이 조금 밝아진다
+      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true, lit ? .34 : .62, lit ? GLOW : PAPER);
       // 창의 위와 오른쪽 안쪽에는 상자의 두께가 그늘을 드리운다
       for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.set(x, b.y0 + k, INK);
       for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 2; k++) p.shade(b.x1 - 1 - k, y, .3 + k * .3);
-      if (looks[i] !== 'hot' && looks[i] !== 'press') return;
-      for (let x = b.x0 - 2; x < b.x1 + 2; x++) for (const y of [b.y0 - 2, b.y1 + 1]) p.set(x, y, PAPER, .8);
-      for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (const x of [b.x0 - 2, b.x1 + 1]) p.set(x, y, PAPER, .8);
     });
     if (rolling.includes(true)) repaint();
     return areas;
@@ -204,8 +202,9 @@ export function createSides(parts: SideParts): Sides {
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       if (parts.slots) {
-        p.port(chest);
-        for (const [x, y, n] of [[chest.x0 + 11, chest.y0 + 11, 0], [chest.x1 - 11, chest.y0 + 11, 1], [chest.x1 - 11, chest.y1 - 11, 0], [chest.x0 + 11, chest.y1 - 11, 1]]) p.screw(x, y, n);
+        const under = Math.round((chest.x1 - chest.x0) * CRATE_LIP) + 12; // 위 볼트는 턱 아래의 판에 박는다
+        p.crate(chest);
+        for (const [x, y, n] of [[chest.x0 + 11, chest.y0 + under, 0], [chest.x1 - 11, chest.y0 + under, 1], [chest.x1 - 11, chest.y1 - 11, 0], [chest.x0 + 11, chest.y1 - 11, 1]]) p.screw(x, y, n);
         for (const v of parts.slots.keys.map(box)) p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
       }
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);

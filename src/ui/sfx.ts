@@ -10,13 +10,24 @@ import popupCloseUrl from '../assets/sfx/popup-close.wav';
 import resultUrl from '../assets/sfx/result.mp3';
 import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
-import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, type PopupPhase } from './popupSound';
+import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, sendRoom, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
-// 클릭음은 사용자가 녹음한 그대로 낸다. EQ나 리버브를 걸지 않고, 체감 음량만 예전 클릭음과 같게 맞춘다.
-const CLICK_GAIN = 10 ** (-3.2 / 20);
+// 클릭음은 사용자가 녹음한 소리다. 튀는 두 곳(1.3kHz, 5kHz 위)만 가볍게 누르고 저음을 조금 받친다.
+// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 체감 음량은 EQ를 걸기 전과 같게 맞춘다.
+const CLICK_GAIN = 10 ** (-1.1 / 20);
+function clickTone(ctx: BaseAudioContext, input: AudioNode): AudioNode {
+  const filter = (type: BiquadFilterType, hz: number, db: number, q = 1) => {
+    const node = ctx.createBiquadFilter();
+    node.type = type; node.frequency.value = hz; node.gain.value = db; node.Q.value = q;
+    return node;
+  };
+  return input.connect(filter('peaking', 250, 2, .8)).connect(filter('peaking', 1300, -2.5, 1.2)).connect(filter('highshelf', 5000, -5));
+}
+// 팝업·회전음과 같은 공간의 잔향을 얇게 섞는다.
+const CLICK_ROOM_SEND = .5;
 // 녹음 앞의 무음(초)을 건너뛰어 누르자마자 나게 한다.
 const CLICK_FROM = .016;
 // 리버브를 포함한 체감 음량을 팝업 열림·닫힘과 맞춘다(착수음보다 조금 크고 결과음보다 작음).
@@ -59,9 +70,9 @@ export const sfx = {
       const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
       const shape = name === 'flip' ? ctx.createGain() : null;
-      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
+      if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : name === 'click' ? clickTone(ctx, s) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
       else s.connect(audioOutput(ctx, 'effects'));
-      const roomSend = gain && name === 'popup' ? sendPopupReverb(ctx, gain) : null;
+      const roomSend = gain && name === 'popup' ? sendPopupReverb(ctx, gain) : gain && name === 'click' ? sendRoom(ctx, gain, CLICK_ROOM_SEND) : null;
       if (name === 'flip' && gain) {
         gain.connect(flipReverb(ctx));
         if (flipVoice) {

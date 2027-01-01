@@ -1005,7 +1005,6 @@ body:has(.wake) {
 .fox-dot.fox-last.hole { stroke-width: max(5px, 1.25cqw); }
 .fox-dot.on-black { stroke: var(--light); }
 .mark-on-black { fill: var(--bg); }
-.hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .hack-labels text.gone { display: none; }
 .toads-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .bone-canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
@@ -1017,7 +1016,7 @@ body:has(.wake) {
 .spine-view { position: relative; width: var(--board); height: var(--board); user-select: none; }
 .spine-canvas, .spine-hits { position: absolute; image-rendering: pixelated; }
 .spine-canvas { pointer-events: none; }
-/* 볼링핀의 번호. 방금 쓰러진 자리는 진하다 */
+/* 콘의 번호. 방금 쓰러진 자리는 진하다 */
 .cone-label { position: absolute; transform: translateX(-50%); color: var(--muted); font-family: var(--serif); font-size: 24px; line-height: 1; pointer-events: none; }
 .cone-label.last { color: var(--ink); }
 .spine-hit { position: absolute; cursor: var(--cursor-pointer); }

@@ -1,8 +1,7 @@
-// 새 게임 다섯의 임시 화면. 도형만으로 그렸다. 그림이 정해지면 게임마다 전용 화면으로 바꾼다.
+// 새 게임 넷의 임시 화면. 도형만으로 그렸다. 그림이 정해지면 게임마다 전용 화면으로 바꾼다.
 import type { CarsParams } from '../families/cars';
 import { cars } from '../families/cars';
 import { photons, type PhotonsParams } from '../families/photons';
-import { pins, type PinsMove, type PinsParams, type PinsState } from '../families/pins';
 import { robots, type RobotsParams } from '../families/robots';
 import { staircase, type StaircaseParams, type StaircaseState } from '../families/staircase';
 import type { TokenMove, TokenState } from '../families/tokens';
@@ -105,46 +104,6 @@ export function createPhotonsView(p: PhotonsParams): BoardView {
     coords.append(text(x, p.nodes[i][1] > high / 2 ? y + 27 : y - 27, String.fromCharCode(65 + i)));
   });
   return createTokenView(photons, f, spots, (x, y, n) => (n === 1 ? [gem(x, y, 12)] : Array.from({ length: n }, (_, k) => gem(x + (k % 2 ? 7 : -7), y + (n < 3 ? 0 : k < 2 ? -7 : 7), 6))));
-}
-
-/** 볼링핀. 핀을 누르면 하나, 붙어 선 두 핀의 사이를 누르면 둘이 쓰러진다 */
-export function createPinsView(p: PinsParams): BoardView {
-  const n = p.row.length, W = Math.max(n, 5) * CELL + 4, left = (W - n * CELL) / 2;
-  const f = frame(W, 92, '한 줄로 선 볼링핀. 핀을 누르면 하나, 두 핀 사이를 누르면 둘을 쓰러뜨립니다.');
-  const pieces = f.layer('draft-pieces'), coords = f.layer('domino-coords'), hits = f.layer('piece-hits');
-  const mid = (i: number) => left + (i + 0.5) * CELL;
-  let state: PinsState | null = null, options: ViewOptions = { interactive: false }, legal: PinsMove[] = [], over: PinsMove | null = null;
-  const paint = () => {
-    if (!state) return;
-    pieces.replaceChildren(box(left, 63, n * CELL, 2), ...[...p.row].flatMap((c, i) => {
-      const x = mid(i), aimed = over && i >= over.at && i < over.at + over.count;
-      if (c !== 'I') return [];
-      if (state!.row[i] !== 'I') return [box(x - 14, 56, 22, 7, 'fallen'), box(x + 9, 57, 6, 5, 'fallen'), ...(state!.last.includes(i) ? [box(x - 3, 45, 6, 6)] : [])];
-      return [box(x - 5, 6, 10, 12), box(x - 3, 18, 6, 6), box(x - 8, 24, 16, 39), box(x - 3, 20, 6, 2, 'light'), ...(aimed ? [box(x - 12, 2, 24, 64, 'domino-preview visible')] : [])];
-    }));
-  };
-  // 핀마다 가운데 절반은 하나, 사이는 둘
-  const zones = [...p.row].flatMap((_, at) => ([1, 2] as const).filter((count) => at + count <= n).map((count) => {
-    const r = count === 1 ? box(mid(at) - 11, 2, 22, 64) : box(mid(at) + 11, 2, CELL - 22, 64), move: PinsMove = { at, count };
-    const can = () => legal.some((m) => m.at === at && m.count === count);
-    r.addEventListener('pointerenter', () => { over = can() ? move : null; paint(); });
-    r.addEventListener('pointerleave', () => { over = null; paint(); });
-    r.addEventListener('click', () => { if (can()) options.onMove?.(move); });
-    return { r, can };
-  }));
-  hits.append(...zones.map((z) => z.r));
-  coords.append(...[...p.row].map((_, i) => text(mid(i), 79, String(i + 1))));
-  return {
-    el: f.el,
-    update(raw, opts) {
-      state = raw as PinsState;
-      options = opts;
-      legal = opts.interactive ? pins.moves(state) : [];
-      over = null;
-      zones.forEach((z) => z.r.setAttribute('class', z.can() ? 'live' : ''));
-      paint();
-    },
-  };
 }
 
 /** 계단. 보석 하나를 누르면 그 보석과 그 위에 쌓인 것이 함께 한 단 내려간다 */

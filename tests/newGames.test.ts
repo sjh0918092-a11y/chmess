@@ -46,7 +46,7 @@ test('에너지 충돌: 화살표로만 가고, 만나면 둘 다, 출구에서�
   assert.throws(() => photons.init({ nodes: [[0, 0], [1, 0], [2, 0]], edges: [[0, 2]], photons: [0] }));
 });
 
-test('볼링핀: 하나나 붙어 선 둘만 쓰러지고, 빈자리를 사이에 두면 함께 쓰러지지 않는다', () => {
+test('콘: 하나나 붙어 선 둘만 쓰러지고, 빈자리를 사이에 두면 함께 쓰러지지 않는다', () => {
   const s = pins.init({ row: 'II.I' });
   assert.deepEqual(pins.moves(s).map((m) => pins.label(s, m)), ['1', '1-2', '2', '4']);
   assert.equal(pins.play(s, { at: 0, count: 2 }).row, '...I');

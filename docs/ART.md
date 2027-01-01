@@ -58,6 +58,8 @@
 | 영혼·진리 | `soul.svg`, `truth.svg` | 19×19 | 레벨 화면 상단, 클리어 카드. 진리는 목차에도 |
 | 악마(날개 달린 심장) | `winged-heart/*.png` 5장 | 아래 표 | 프롤로그 끝에 두 번 번쩍임. 레벨 화면에는 나오지 않고, 눈(`eye.png`)만 개안·개안 2에서 씀 |
 | 두꺼비·개구리 | `frogs/toad*.webp`, `frogs/frog*.webp` | 앉은 키 320 기준 | 도약. 선공이 개구리(검은 말). 회색 렌더를 칸 크기로 줄인 뒤 코드에서 점무늬를 찍음(`toadsView.ts`). 작은 칸에서 뭉개지지 않게 눈은 흑백으로 또렷하게 덧칠함. 둘 다 오른쪽을 보고, 왼쪽으로 가는 두꺼비는 코드에서 뒤집음. 한 칸 갈 때는 `-low`, 뛰어넘을 때는 `-high`(`leap.ts`). 자세를 바꾸면 `toadsView.ts`의 몸 중심 좌표(`at`)도 맞춤 |
+| 콘 | `street/cones.webp`, `street/fallen.webp` | 선 콘의 키 608·578 | 콘. 길에서 찍은 빨간 콘과 주황 콘을 번갈아 세움(`coneView.ts`). 쓰러진 콘은 `art-source/street/fallen.py`로 렌더한 여덟 각도이고, 몸통에는 선 콘의 사진을 입히고 밑면과 흙때는 지어냄. 몸통의 밝은 점은 쇠 색(`--machine-near`), 흰 띠만 `--light` |
+| 화분 | `street/pots.webp` | 너비 190~224 | 골절. 찍은 화분 네 개(`boneView.ts`). 뼈보다 튀지 않게 밝은 점을 쇠 색으로 찍음 |
 | 여우·사냥개 | `fox.svg`, `hound.svg` | 30×30 | 여우와 사냥개 |
 | 메인 체스판 | `title/board.webp`, `title/king.webp`, `title/shadow.webp` | 1176×784, 80×180, 290×90 | 메인 화면. 같은 자리에서 킹을 두고 찍은 사진과 치우고 찍은 사진(2352×1568)에서 만든 회색 그림을 절반으로 줄인 것. 킹은 두 사진의 차이로 오려 냈고, 그림자는 킹이 없을 때보다 얼마나 어두운지의 비율. 점무늬는 코드에서 찍음. 사진을 바꾸면 `boardPhoto.ts`의 `H`(판 좌표 변환)·`FRAME`·`KING_HOME`·`KING_AT`·`SHADOW_AT`도 맞춰야 함. 원본 사진은 저장소에 없음 |
 | 욕실 | `washstand.webp`, `bathroom.webp` | 1280×720 | 게임 오버에서 "욕실로 간다". 들어서는 컷과 거울 앞. 거울 속 인물을 바꿀 때는 거울이 빈 원본 `art-source/bathroom_empty_mirror.png`(게임에는 들어가지 않음)에 합성해 `bathroom.webp`를 다시 만들고, 눈 자리(`mirrorEyes.ts`)를 맞춤. 거울 모서리는 (329, -55), (953, -55), (939, 565), (371, 586) |

@@ -1,4 +1,4 @@
-// 골절(해켄부시) 화면: 땅에서 솟은 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
+// 골절(해켄부시) 화면: 화분에 꽂힌 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
 import sheetUrl from '../assets/bones/bones.webp';
 import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
@@ -22,7 +22,7 @@ const POTS: [number, number, number, number, number, [number, number][]][] = [
 ];
 /** 시트의 화분이 판에서 차지하는 배율, 뼈가 꽂힌 데부터 바닥까지의 높이 */
 const POT = .39, DEEP = 200 * POT, HALF = 104 * POT;
-/** 관절에서 앞뒤로 겹치는 길이, 땅에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
+/** 관절에서 앞뒤로 겹치는 길이, 화분에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
 /**

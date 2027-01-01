@@ -130,7 +130,7 @@ const writers: Record<string, (params: never) => LevelText> = {
       ],
     };
   },
-  // 여기부터 볼링핀까지는 임시 테마다. 그림을 정할 때 글도 함께 바꾼다
+  // 여기부터 에너지 충돌까지는 임시 테마다. 그림을 정할 때 글도 함께 바꾼다
   staircase: ({ steps }: StaircaseParams) => ({
     name: '계단',
     rules: [
@@ -167,12 +167,12 @@ const writers: Record<string, (params: never) => LevelText> = {
     ],
   }),
   pins: ({ row }: PinsParams) => ({
-    name: '볼링핀',
+    name: '콘',
     rules: [
-      `볼링핀 ${row.split('I').length - 1}개가 한 줄로 서 있다.${row.includes('.') ? ' 중간에 빈자리가 있다.' : ''}`,
-      '선공부터 번갈아 핀 하나를 쓰러뜨리거나, 바로 옆에 붙어 선 핀 두 개를 한꺼번에 쓰러뜨린다. 핀을 누르면 하나, 두 핀 사이를 누르면 둘이 쓰러진다.',
-      '빈자리나 쓰러진 핀을 사이에 둔 두 핀은 한꺼번에 쓰러뜨릴 수 없다.',
-      '자기 차례에 쓰러뜨릴 핀이 없으면 패배한다.',
+      `콘 ${row.split('I').length - 1}개가 한 줄로 서 있다.${row.includes('.') ? ' 중간에 빈자리가 있다.' : ''}`,
+      '선공부터 번갈아 콘 하나를 쓰러뜨리거나, 바로 옆에 붙어 선 콘 두 개를 한꺼번에 쓰러뜨린다. 콘을 누르면 하나, 두 콘 사이를 누르면 둘이 쓰러진다.',
+      '빈자리나 쓰러진 콘을 사이에 둔 두 콘은 한꺼번에 쓰러뜨릴 수 없다.',
+      '자기 차례에 쓰러뜨릴 콘이 없으면 패배한다.',
     ],
   }),
   heaps: ({ heaps, unequal }: HeapsParams) => like(unequal ? 'trial-grundy' : 'trial-lasker',
@@ -186,7 +186,7 @@ const writers: Record<string, (params: never) => LevelText> = {
     // 땅을 한 점으로 보면, 나무는 뼈의 수가 땅 위 점의 수와 같고 고리가 있으면 더 많다
     if (edges.length > nodes.filter(([, y]) => y > 0).length) return levelTexts['trial-loops'];
     const source = levelTexts[owners ? 'hackenbush-owned' : 'hackenbush-1'], places = nodes.filter(([, y]) => y === 0).length;
-    return { name: source.name, rules: [source.rules[0].replace('세 군데', `${places === 2 ? '두' : '세'} 군데`), ...source.rules.slice(1)] };
+    return { name: source.name, rules: [source.rules[0].replace('세 개', `${places === 2 ? '두' : '세'} 개`), ...source.rules.slice(1)] };
   },
 };
 

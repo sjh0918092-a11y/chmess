@@ -1,4 +1,4 @@
-// 볼링핀 화면: 길에서 찍은 고깔을 한 줄로 세운다. 고깔을 누르면 하나, 붙어 선 두 고깔의 사이를 누르면 둘이 쓰러진다.
+// 콘 화면: 길에서 찍은 콘을 한 줄로 세운다. 콘을 누르면 하나, 붙어 선 두 콘의 사이를 누르면 둘이 쓰러진다.
 import sheetUrl from '../assets/street/cones.webp';
 import fallenUrl from '../assets/street/fallen.webp';
 import { pins, type PinsMove, type PinsParams, type PinsState } from '../families/pins';
@@ -7,7 +7,7 @@ import { h } from '../ui/dom';
 import { dotGrid } from '../ui/side/grid';
 import type { BoardView, ViewOptions } from './types';
 
-/** 시트에서 고깔마다의 [왼쪽, 너비, 높이, 몸통 한가운데] (art-source/street/street.py) */
+/** 시트에서 콘마다의 [왼쪽, 너비, 높이, 몸통 한가운데] (art-source/street/street.py) */
 const CONES = [[0, 422, 608, 215], [424, 390, 578, 194]] as const;
 /** 쓰러진 콘마다의 [왼쪽, 너비, 높이]. 앞의 넷은 꼭대기가 왼쪽, 뒤의 넷은 오른쪽이다 (art-source/street/fallen.py) */
 const FALLEN = [[0, 326, 294], [328, 441, 302], [771, 530, 315], [1303, 575, 314], [1880, 362, 319], [2244, 473, 339], [2719, 564, 339], [3285, 592, 358]] as const;
@@ -21,12 +21,12 @@ export function createConeView(p: PinsParams): BoardView {
   const n = p.row.length;
   const canvas = h('canvas', { class: 'spine-canvas', width: 1, height: 1, 'aria-hidden': 'true' }), hits = h('div', { class: 'spine-hits' });
   const labels = Array.from({ length: n }, (_, i) => h('span', { class: 'cone-label' }, String(i + 1)));
-  const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 고깔. 고깔을 누르면 하나, 두 고깔 사이를 누르면 둘을 쓰러뜨립니다.' }, canvas, ...labels, hits);
+  const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 콘. 콘을 누르면 하나, 두 콘 사이를 누르면 둘을 쓰러뜨립니다.' }, canvas, ...labels, hits);
   const image = new Image(), fallen = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
   const light = rgb('--light'), steel = rgb('--machine-near'), ink = rgb('--ink');
   let state: PinsState | null = null, options: ViewOptions = { interactive: false }, over: PinsMove | null = null;
-  /** 캔버스의 크기와 고깔 한 자리의 폭(점), 점 하나의 CSS 픽셀 */
+  /** 캔버스의 크기와 콘 한 자리의 폭(점), 점 하나의 CSS 픽셀 */
   let width = 0, height = 0, pitch = 0, dot = 1, disposed = false;
   const cache = new Map<string, HTMLCanvasElement>();
   const scale = () => (pitch - 2) / WIDE;
@@ -94,7 +94,7 @@ export function createConeView(p: PinsParams): BoardView {
   observer.observe(el);
   window.addEventListener('resize', resize);
   image.addEventListener('load', resize, { once: true });
-  image.addEventListener('error', () => { if (!disposed) el.append(h('p', { role: 'alert' }, '고깔을 불러오지 못했습니다. 페이지를 새로고침해 주세요.')); }, { once: true });
+  image.addEventListener('error', () => { if (!disposed) el.append(h('p', { role: 'alert' }, '콘을 불러오지 못했습니다. 페이지를 새로고침해 주세요.')); }, { once: true });
   fallen.addEventListener('load', resize, { once: true });
   image.src = sheetUrl;
   fallen.src = fallenUrl;

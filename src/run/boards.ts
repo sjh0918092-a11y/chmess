@@ -118,7 +118,7 @@ export const allBoards: Board[] = [
   ...grid('chomp', [2, 2], [2, 3], [2, 4], [2, 5], [3, 3], [3, 4], [3, 5], [4, 4], [4, 5]),
   // 도약
   ...leaps('TT.FF', 'TT..FF', 'TT...FF', 'TTT.FFF', 'TTT..FFF', 'TTT...FFF', 'TT..FFF', 'TTT..FF', 'TTTT..FFFF'),
-  // 계단, 간격, 볼링핀, 로봇, 회로. 화면은 임시다(views/draftView.ts)
+  // 계단, 간격, 콘, 로봇, 회로. 콘 말고는 화면이 임시다(views/draftView.ts)
   ...stairs([1, 1], [2, 1], [1, 2], [2, 2], [1, 1, 1], [2, 1, 2], [1, 2, 3], [3, 1, 2], [2, 3, 1], [1, 2, 1, 1], [2, 1, 3, 2], [2, 2, 1, 3]),
   ...road([1, 3], [2, 4], [1, 4], [0, 2, 5], [1, 3, 5], [2, 3, 6], [1, 4, 7], [1, 3, 6, 8], [2, 4, 5, 8], [1, 4, 6, 9], [2, 5, 7, 11], [2, 5, 7, 10]),
   ...pinRow('III', 'II.I', 'II.II', 'IIII', 'IIIII', 'III.I', 'III.III', 'IIII.I', 'IIIIII', 'IIII.III', 'IIIII.II', 'IIIIIII', 'IIIII.IIII', 'IIIIIIII'),

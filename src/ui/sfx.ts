@@ -12,12 +12,30 @@ import flipUrl from '../assets/sfx/change.wav';
 import { audioContext, audioOutput, loadBuffer, wakeAudio } from './audio';
 import { playPopupSound, POPUP_ADVANCE, POPUP_GAIN, sendPopupReverb, sendRoom, type PopupPhase } from './popupSound';
 import { flipReverb } from './flipReverb';
+import { softenPeaks } from './softenPeaks';
 
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
 // 클릭음은 사용자가 녹음한 소리다. 튀는 두 곳(1.3kHz, 5kHz 위)만 가볍게 누르고 저음을 조금 받친다.
-// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 체감 음량은 EQ를 걸기 전과 같게 맞춘다.
-const CLICK_GAIN = 10 ** (-1.1 / 20);
+// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 버튼은 자주 누르므로 팝업음보다 작게 둔다. 사용자가 들으며 맞춘 값이다.
+const CLICK_GAIN = 10 ** (-6.4 / 20);
+// 때리는 순간만 뾰족하게 커서 튄다. 그 순간만 5dB쯤 누른다. 녹음 파일은 그대로 둔다.
+const CLICK_CEILING = .33;
+const softened = new WeakMap<AudioBuffer, AudioBuffer>();
+function softClick(ctx: BaseAudioContext, original: AudioBuffer): AudioBuffer {
+  let out = softened.get(original);
+  if (!out) {
+    out = ctx.createBuffer(original.numberOfChannels, original.length, original.sampleRate);
+    const channels = Array.from({ length: original.numberOfChannels }, (_, c) => out!.getChannelData(c));
+    channels.forEach((data, c) => data.set(original.getChannelData(c)));
+    softenPeaks(channels, original.sampleRate, CLICK_CEILING);
+    softened.set(original, out);
+  }
+  return out;
+}
+// 연달아 눌러도 복사한 소리처럼 들리지 않게, 누를 때마다 높낮이(비율)와 크기(dB)를 이 안에서 조금씩 바꾼다.
+const CLICK_PITCH_SPREAD = .03, CLICK_LEVEL_SPREAD = 1;
+const spread = (amount: number) => (Math.random() * 2 - 1) * amount;
 function clickTone(ctx: BaseAudioContext, input: AudioNode): AudioNode {
   const filter = (type: BiquadFilterType, hz: number, db: number, q = 1) => {
     const node = ctx.createBiquadFilter();
@@ -66,8 +84,9 @@ export const sfx = {
       if (!buf || (name === 'flip' && request !== flipRequest)) return;
       if (name === 'popup' && popupPhase === 'open') { playPopupSound(ctx, buf, popupPhase); return; }
       const s = ctx.createBufferSource();
-      s.buffer = buf;
-      const level = name === 'click' ? CLICK_GAIN : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
+      s.buffer = name === 'click' ? softClick(ctx, buf) : buf;
+      if (name === 'click') s.playbackRate.value = 1 + spread(CLICK_PITCH_SPREAD);
+      const level = name === 'click' ? CLICK_GAIN * 10 ** (spread(CLICK_LEVEL_SPREAD) / 20) : name === 'flip' ? FLIP_GAIN : name === 'popup' ? POPUP_GAIN.close : null;
       const gain = level === null ? null : ctx.createGain();
       const shape = name === 'flip' ? ctx.createGain() : null;
       if (gain && level !== null) { gain.gain.value = level; (shape ? s.connect(shape) : name === 'click' ? clickTone(ctx, s) : s).connect(gain).connect(audioOutput(ctx, 'effects')); }
@@ -105,6 +124,6 @@ export const sfx = {
     }, true);
     // 첫 클릭부터 늦지 않게 미리 디코딩
     const ctx = audioContext();
-    if (ctx) { void loadBuffer(ctx, SOUNDS.click); flipReverb(ctx); }
+    if (ctx) { void loadBuffer(ctx, SOUNDS.click).then((buf) => { if (buf) softClick(ctx, buf); }); flipReverb(ctx); }
   },
 };

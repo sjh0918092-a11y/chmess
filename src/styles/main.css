@@ -1017,6 +1017,8 @@ body:has(.wake) {
 .spine-view { position: relative; width: var(--board); height: var(--board); user-select: none; }
 .spine-canvas, .spine-hits { position: absolute; image-rendering: pixelated; }
 .spine-canvas { pointer-events: none; }
+/* 볼링핀의 번호 */
+.cone-label { position: absolute; transform: translateX(-50%); color: var(--muted); font-family: var(--serif); font-size: 24px; line-height: 1; pointer-events: none; }
 .spine-hit { position: absolute; cursor: var(--cursor-pointer); }
 
 /* 개안: 타일 바닥 사진. 칸의 자리와 눈은 eyeView.ts가 정한다. 칸·좌표는 수정·착상과 같은 .photo-* 를 쓴다 */

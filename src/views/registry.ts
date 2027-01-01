@@ -32,7 +32,8 @@ import type { CarsParams } from '../families/cars';
 import type { RobotsParams } from '../families/robots';
 import type { PhotonsParams } from '../families/photons';
 import type { PinsParams } from '../families/pins';
-import { createStaircaseView, createCarsView, createRobotsView, createPhotonsView, createPinsView } from './draftView';
+import { createConeView } from './coneView';
+import { createStaircaseView, createCarsView, createRobotsView, createPhotonsView } from './draftView';
 import type { HeapsParams } from '../families/heaps';
 import type { WelterParams } from '../families/welter';
 import type { FlipsParams } from '../families/flips';
@@ -91,7 +92,7 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'photons':
       return createPhotonsView(params as PhotonsParams);
     case 'pins':
-      return createPinsView(params as PinsParams);
+      return createConeView(params as PinsParams);
     case 'heaps':
       return createSpineView(params as HeapsParams);
     case 'welter':

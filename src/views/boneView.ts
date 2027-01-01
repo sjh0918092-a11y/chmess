@@ -1,5 +1,6 @@
 // 골절(해켄부시) 화면: 땅에서 솟은 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
 import sheetUrl from '../assets/bones/bones.webp';
+import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
@@ -11,6 +12,15 @@ const PAD = 30;
 /** 시트에서 뼈마다의 [왼쪽, 너비, 높이]. 모두 위에 붙어 있고, 굵은 쪽이 아래다. */
 const BONES = [[0, 38, 126], [38, 46, 170], [84, 48, 186], [132, 38, 124], [170, 37, 123],
   [207, 47, 212], [254, 48, 180], [302, 37, 123], [339, 42, 176], [381, 40, 108]] as const;
+/** 시트에서 화분마다의 [왼쪽, 너비, 높이, 한가운데, 뼈가 꽂히는 높이, 앞 테두리의 안쪽 선] (art-source/street/street.py) */
+const POTS: [number, number, number, number, number, [number, number][]][] = [
+  [0, 206, 216, 103, 16, [[2, 9], [15, 12], [39, 14], [89, 15], [113, 16], [138, 13], [176, 7], [190, 5]]],
+  [208, 188, 221, 94, 21, [[4, 16], [12, 18], [32, 22], [55, 22], [88, 22], [126, 18], [151, 16], [174, 11], [181, 7]]],
+  [398, 196, 224, 98, 24, [[7, 14], [15, 17], [30, 20], [53, 23], [85, 24], [116, 23], [147, 20], [170, 16], [181, 13], [188, 9]]],
+  [596, 190, 216, 97, 16, [[8, 6], [14, 9], [30, 12], [63, 15], [103, 16], [135, 15], [164, 13], [173, 12], [181, 8]]],
+];
+/** 시트의 화분이 판에서 차지하는 배율, 뼈가 꽂힌 데부터 바닥까지의 높이 */
+const POT = .39, DEEP = 200 * POT, HALF = 104 * POT;
 /** 관절에서 앞뒤로 겹치는 길이, 땅에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
@@ -22,18 +32,21 @@ const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 export function createBoneView(params: HackenbushState['p']): BoardView {
   const xs = params.nodes.map(([x]) => x), ys = params.nodes.map(([, y]) => y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), maxY = Math.max(...ys);
-  const W = (maxX - minX) * UNIT + 2 * PAD, H = maxY * UNIT + 2 * PAD;
-  const at = (i: number): [number, number] => [(params.nodes[i][0] - minX) * UNIT + PAD, (maxY - params.nodes[i][1]) * UNIT + PAD];
+  const feet = params.nodes.filter(([, y]) => y === 0).map(([x]) => x).sort((a, b) => a - b);
+  // 화분이 뼈보다 바깥으로 나오면 그만큼 옆을 비운다. 판은 정사각형보다 높아지지 않게 한다
+  const padLeft = Math.max(PAD, HALF + 4 - (feet[0] - minX) * UNIT), padRight = Math.max(PAD, HALF + 4 - (maxX - feet[feet.length - 1]) * UNIT);
+  const H = maxY * UNIT + PAD + DEEP + 6, span0 = (maxX - minX) * UNIT + padLeft + padRight, W = Math.max(span0, H);
+  const left = padLeft + (W - span0) / 2;
+  const at = (i: number): [number, number] => [(params.nodes[i][0] - minX) * UNIT + left, (maxY - params.nodes[i][1]) * UNIT + PAD];
   /** 뼈의 [아래 끝, 위 끝] */
   const ends = params.edges.map(([a, b]) => (params.nodes[a][1] <= params.nodes[b][1] ? [at(a), at(b)] : [at(b), at(a)]));
   const canvas = h('canvas', { class: 'bone-canvas', width: 1, height: 1, 'aria-hidden': 'true' });
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'hack-board', role: 'img',
     'aria-label': '골절 판. 뼈를 누르면 부러뜨립니다.' });
   fitText(root);
-  const ground = svg('line', { x1: 0, y1: maxY * UNIT + PAD, x2: W, y2: maxY * UNIT + PAD, class: 'hack-ground' });
   const labels = svg('g', { class: 'hack-labels' });
   const hits = svg('g', { class: 'hack-hits' });
-  root.append(ground, labels, hits);
+  root.append(labels, hits);
   const el = h('div', { class: 'hack-view' }, canvas, root);
 
   const nums = ends.map(([[x1, y1], [x2, y2]], i) => {
@@ -62,9 +75,11 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   let disposed = false;
   /** 지금 크기로 찍어 둔 뼈. x·y는 캔버스에서의 자리 */
   let bones: { x: number; y: number; solid: HTMLCanvasElement; ghost: HTMLCanvasElement; shade: HTMLCanvasElement }[] = [];
+  let pots: { x: number; y: number; back: HTMLCanvasElement; front: HTMLCanvasElement }[] = [];
+  const layer = h('canvas', { width: 1, height: 1 });
   const live = () => !!state && options.interactive && !hackenbush.outcome(state);
 
-  const image = new Image();
+  const image = new Image(), potImage = new Image();
   const theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => {
     const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
@@ -108,15 +123,34 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     return { x, y, solid, ghost: draw('ghost'), shade };
   }
 
+  /** 화분을 찍는다. front는 뼈 앞으로 오는 앞 테두리와 몸통이다 */
+  function renderPot(i: number, scale: number) {
+    const [sx, sw, sh, mid, deep, lip] = POTS[i % POTS.length], k = POT * scale;
+    const back = h('canvas', { width: Math.round(sw * k), height: Math.round(sh * k) }), context = back.getContext('2d', { willReadFrequently: true })!;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(potImage, sx, 0, sw, sh, 0, 0, back.width, back.height);
+    const pixels = context.getImageData(0, 0, back.width, back.height);
+    inkBone(pixels.data, back.width, 'solid', light, ink);
+    context.putImageData(pixels, 0, 0);
+    const front = h('canvas', { width: back.width, height: back.height }), f = front.getContext('2d')!, edge = (x: number) => {
+      const j = Math.max(1, lip.findIndex(([px]) => px >= x)), [[x0, y0], [x1, y1]] = [lip[j - 1], lip[j]];
+      return x <= lip[0][0] ? lip[0][1] : x >= lip[lip.length - 1][0] ? lip[lip.length - 1][1] : y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    };
+    for (let x = 0; x < back.width; x++) { const y = Math.round(edge(x / k) * k); f.drawImage(back, x, y, 1, back.height - y, x, y, 1, back.height - y); }
+    return { x: Math.round(((feet[i] - minX) * UNIT + left) * scale - mid * k), y: Math.round((maxY * UNIT + PAD) * scale - deep * k), back, front };
+  }
+
   /** 점 하나가 물리 픽셀 하나에 놓이게 크기와 자리를 맞춘다. */
   function resize() {
-    if (disposed || !image.naturalWidth) return;
+    if (disposed || !image.naturalWidth || !potImage.naturalWidth) return;
     const dpr = window.devicePixelRatio || 1, box = root.getBoundingClientRect();
     const width = Math.round(box.width * dpr), height = Math.round(box.height * dpr);
     if (!width || !height) return;
     if (width !== canvas.width || !bones.length) {
       canvas.width = width; canvas.height = height;
       canvas.style.width = `${width / dpr}px`; canvas.style.height = `${height / dpr}px`;
+      layer.width = width; layer.height = height;
+      pots = feet.map((_, i) => renderPot(i, width / W));
       bones = ends.map((_, i) => render(i, width / W));
       el.dataset.loaded = 'true';
     }
@@ -139,12 +173,9 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     });
     if (!bones.length) return;
     align();
-    const context = canvas.getContext('2d')!;
+    const context = layer.getContext('2d')!;
+    context.globalCompositeOperation = 'source-over';
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.save();
-    context.beginPath(); // 땅 아래는 묻혀서 보이지 않는다
-    context.rect(0, 0, canvas.width, Math.round((maxY * UNIT + PAD) * canvas.width / W));
-    context.clip();
     const contact = Math.max(1, Math.round(canvas.width / W));
     for (const i of order) {
       if (!(s.alive >> i & 1)) continue;
@@ -157,7 +188,12 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       context.globalCompositeOperation = 'source-over';
       context.drawImage(stays ? solid : ghost, x, y);
     }
-    context.restore();
+    // 화분, 그 안에 꽂힌 뼈, 뼈를 가리는 앞 테두리 차례로 얹는다
+    const out = canvas.getContext('2d')!;
+    out.clearRect(0, 0, canvas.width, canvas.height);
+    for (const { x, y, back } of pots) out.drawImage(back, x, y);
+    out.drawImage(layer, 0, 0);
+    for (const { x, y, front } of pots) out.drawImage(front, x, y);
   }
 
   const observer = new ResizeObserver(resize);
@@ -167,7 +203,9 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   image.addEventListener('error', () => {
     if (!disposed) el.append(h('p', { role: 'alert' }, '뼈를 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
   }, { once: true });
+  potImage.addEventListener('load', resize, { once: true });
   image.src = sheetUrl;
+  potImage.src = potsUrl;
 
   return {
     el,

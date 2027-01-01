@@ -23,6 +23,8 @@ const POTS: [number, number, number, number, number, [number, number][]][] = [
 ];
 /** 시트의 화분이 판에서 차지하는 배율, 뼈가 꽂힌 데부터 바닥까지의 높이 */
 const POT = .39, DEEP = 200 * POT, HALF = 104 * POT;
+/** 어두운 뼈의 밝기를 줄이는 비율 */
+const DARK = .55;
 /** 관절에서 앞뒤로 겹치는 길이, 화분에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
@@ -90,7 +92,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     const n = parseInt(theme.getPropertyValue(name).trim().slice(1), 16);
     return [n >> 16, n >> 8 & 255, n & 255];
   };
-  const light = rgb('--light'), steel = rgb('--machine-near'), dim = rgb('--rule'), ink = rgb('--ink');
+  const light = rgb('--light'), steel = rgb('--machine-near'), ink = rgb('--ink');
 
   /** 뼈 i를 배율 scale(판 1단위의 점 수)에서 찍는다 */
   function render(i: number, scale: number) {
@@ -104,8 +106,8 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     const width = Math.min(THICK * unit, Math.max(THIN * unit, sw * length / sh));
     const reach = Math.ceil(Math.max(span + above, below) + width);
     const x = Math.round(x1 * scale) - reach, y = Math.round(y1 * scale) - reach;
-    // 두 색 판의 선공 뼈는 그림자는 같고 밝은 면의 색만 짙다
-    const fill = params.owners?.[i] === 0 ? dim : light;
+    // 두 색 판의 선공 뼈는 화분처럼 먹색에 쇠 색 점을 찍는다. 중간 밝기로 칠하면 사진의 점무늬에 묻힌다
+    const dark = params.owners?.[i] === 0;
     const draw = (look: BoneLook) => {
       const one = h('canvas', { width: reach * 2, height: reach * 2 });
       const context = one.getContext('2d', { willReadFrequently: true })!;
@@ -114,7 +116,8 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
       context.rotate(angle);
       context.drawImage(image, sx, 0, sw, sh, -width / 2, -span - above, width, length);
       const pixels = context.getImageData(0, 0, one.width, one.height);
-      inkBone(pixels.data, one.width, look, fill, look === 'ghost' ? light : ink); // 점선은 사진에 묻히지 않게 밝게 긋는다
+      if (dark && look === 'solid') for (let k = 0; k < pixels.data.length; k += 4) pixels.data[k] *= DARK;
+      inkBone(pixels.data, one.width, look, dark && look === 'solid' ? steel : light, ink);
       context.putImageData(pixels, 0, 0);
       return one;
     };
@@ -125,7 +128,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
     context.globalCompositeOperation = 'source-in';
     context.fillStyle = `rgb(${ink.join()})`;
     context.fillRect(0, 0, shade.width, shade.height);
-    return { x, y, solid, ghost: draw('ghost'), shade };
+    return { x, y, solid, ghost: draw('ants'), shade };
   }
 
   /** 화분을 찍는다. 뼈보다 튀지 않게 밝은 점을 쇠 색으로 둔다. front는 뼈 앞으로 오는 앞 테두리와 몸통이다 */

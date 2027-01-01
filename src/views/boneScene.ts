@@ -26,6 +26,8 @@ const pick = ({ nodes, edges, owners }: HackenbushState['p']) => {
 export function createScene(params: HackenbushState['p']) {
   const el = h('canvas', { class: 'bone-scene', width: 1, height: 1, 'aria-hidden': 'true' }), image = new Image();
   image.src = pick(params);
+  /** 사진의 가장 어두운 밝기. 뼈가 묻히지 않게 들어 올리고, 어두운 뼈가 있는 판은 더 들어 올린다 */
+  const floor = params.owners ? .52 : .3;
 
   /** view가 차지한 자리를 기계의 눈금에 맞춰 사진으로 채운다 */
   function draw(view: HTMLElement, feet: Foot[], paper: Rgb, ink: Rgb, white: Rgb) {
@@ -37,7 +39,7 @@ export function createScene(params: HackenbushState['p']) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const px = x - BORDER, py = y - BORDER, i = (y * W + x) * 4; let color = white;
       if (px >= 0 && py >= 0 && px < w && py < hi) {
-        let tone = .3 + .74 * photo[py * w + px]; // 어두운 뼈가 묻히지 않게 사진의 어두운 데를 들어 올린다
+        let tone = floor + (1.04 - floor) * photo[py * w + px];
         // 화분의 그림자. 빛을 등진 왼쪽으로 눕는다
         for (const f of feet) {
           const dx = (x - f.x + f.half * .45) / (f.half * 1.5), dy = (y - f.y) / (f.half * .3), d = dx * dx + dy * dy;

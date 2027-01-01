@@ -26,7 +26,7 @@
   --light: var(--tone-bone); /* 흰 기물의 속. 메인의 킹·커서와 같은 색 */
   --eye: var(--tone-ash); /* 개안의 눈알. 흰 기물보다 한 톤 어둡다 */
   --accent: var(--tone-ink);
-  /* 레벨 화면의 밝기 순서: 판과 원판 단추 > 양옆의 종이와 도전 스위치 > 양옆의 쇠 > 뒤의 톱니(도전에서는 판만큼 밝아진다) */
+  /* 레벨 화면의 밝기 순서: 판과 원판 단추 > 양옆의 종이와 도전 스위치 > 양옆의 쇠 > 뒤의 톱니 */
   --machine-light: var(--tone-paper);
   --machine-sheet: var(--tone-sheet);
   --machine-glow: var(--tone-mist);
@@ -520,7 +520,7 @@ p { margin: 0; }
   }
 }
 
-/* ---------- 포기 버튼 ---------- */
+/* ---------- 기권 깃발(좁은 화면) ---------- */
 .resign {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 0;
@@ -865,13 +865,13 @@ h1, h2, h3 { font-weight: 400; }
 @media (min-width: 1800px) and (min-height: 900px) { .screen.prologue-screen { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .prologue-next { animation: none; } }
 /* 눈꺼풀: 모든 화면 위에 덮인다. 덮인 동안 클릭을 막는다. */
-/* 도전 중에는 판과 포기 깃발만 남긴다. 자리는 그대로 두어 판이 연구 화면과 같은 곳에 있다.
+/* 좁은 화면의 도전에서는 판과 기권 깃발만 남긴다. 자리는 그대로 두어 판이 연구 화면과 같은 곳에 있다.
    차례 안내도 숨기고, 지난 국면을 보고 있을 때와 승부가 났을 때만 글을 보인다. */
-.proving :is(.runhead, .topnav, .col-left, .col-right, .level-head, .soul-line, .tabs),
-.proving .status:not(:has(.reviewing, .result)) { visibility: hidden; }
-.proving .actions { position: fixed; top: 24px; right: 24px; z-index: 6; visibility: visible; }
-/* 어둠 속 눈: 글자보다 위, 결과 카드(10)보다 아래 */
-.watchers { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; image-rendering: pixelated; }
+@media (max-width: 999px) {
+  .proving :is(.runhead, .topnav, .col-left, .col-right, .level-head, .soul-line, .tabs),
+  .proving .status:not(:has(.reviewing, .result)) { visibility: hidden; }
+  .proving .actions { position: fixed; top: 24px; right: 24px; z-index: 6; visibility: visible; }
+}
 .eyelids { position: fixed; inset: 0; z-index: 29; width: 100%; height: 100%; image-rendering: pixelated; }
 /* 옛 디자인('classic')의 입상. 지금은 쓰는 화면이 없다. */
 .prologue-standing { left: 220px; top: 8px; width: 199px; height: 406px; }

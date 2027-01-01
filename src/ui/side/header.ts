@@ -179,7 +179,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
         continue;
       }
       const from = ((high - 1 - y) * w + x) * 4, a = pixels[from + 3] / 255, cog = pixels[from] / 255 / a, bar = pixels[from + 1] / 255 / a, i = (y * w + x) * 4;
-      const light = .62 + .38 * shadeAt(ring((px + .5 - grid.width / 2) / grid.screen.unit, (py + .5 - grid.height / 2) / grid.screen.unit), 1);
+      const light = .62 + .38 * shadeAt(ring((px + .5 - grid.width / 2) / grid.screen.unit, (py + .5 - grid.height / 2) / grid.screen.unit));
       let share: number, face = gear;
       if (bar > cog) { share = clamp((bar - .22) / .42) * light > bayer(px, py, 2) + 1 / 32 ? 1 : 0; face = paper; } else { const v = clamp((cog - .11) / .52) * light; share = (v > bayer(px, py, 3) + 1 / 128 ? 1 - CALM : 0) + CALM * v; }
       for (let c = 0; c < 3; c++) image.data[i + c] = ink[c] + (face[c] - ink[c]) * share;
@@ -198,7 +198,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     [...tabs.children].forEach((button, i) => {
       if (!at.keys[i]) return;
       const hot = button.matches(':hover, :focus-visible');
-      p.key(at.keys[i], button === pressed ? 'press' : hot ? 'hot' : 'on', 51 + i * 6, true);
+      p.key(at.keys[i], button.matches(':disabled') ? 'off' : button === pressed ? 'press' : hot ? 'hot' : 'on', 51 + i * 6, true);
     });
     let rolling = false;
     at.windows.forEach((b, i) => {
@@ -212,7 +212,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     // 글자는 틀의 그림자에 묻히지 않게 나중에 새긴다. 고른 탭은 틀이 알려 주므로 두 글자의 밝기는 같다. 틀 자체는 sheet에 있어 글자를 가리며 지나간다
     [...tabs.children].forEach((button, i) => {
       if (!at.keys[i]) return;
-      const sunk = button === pressed ? 2 : 0;
+      const sunk = button === pressed || button.matches(':disabled') ? 2 : 0;
       for (const [x, y] of words[i]) p.set(x - sunk, y + sunk, LIGHT);
     });
     show(canvas, p);

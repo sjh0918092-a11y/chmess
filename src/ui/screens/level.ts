@@ -45,8 +45,6 @@ import {
 import { createMachine, type Box } from '../machine/machine';
 import { machineAmbience } from '../machine/ambience';
 import { createRoomPhoto, type RoomPhoto } from '../roomPhoto';
-import { createWatchers, type Watchers } from '../watchers';
-import type { Mood } from '../watcherRules';
 import soulSprite from '../../assets/soul.svg?sprite';
 import { soulBadge, soulNumber, truthBadge } from '../soul';
 import { createCalculator } from '../calculator';
@@ -58,10 +56,10 @@ import arrowBackSprite from '../../assets/arrow-back.svg?sprite';
 // 레벨마다 한 번만 푼다. 무거운 계열이 생기면 Web Worker나 미리 계산한 결과표로 바꾼다.
 const solutions = new Map<string, Solution>();
 
-/** 라플라스가 두기 전에 기다리는 시간. 내 수와 상대 수가 한꺼번에 바뀌어 보이지 않게 한다. */
+/** 내 수가 놓이고 톱니가 돌기 시작할 때까지(ms) */
+const THINK_AFTER = 200;
+/** 톱니가 돌지 않을 때(좁은 화면, 동작 줄이기, 수가 아주 많은 레벨) 상대가 기다리는 시간. 두 수가 한꺼번에 바뀌어 보이지 않게 한다 */
 const AI_DELAY = 600;
-/** 도전에서 기다리는 시간. 어둠 속 눈들이 떠서 판을 보는 것이 보이게 더 길다. */
-const AI_DELAY_PROOF = 1100;
 /** 영혼이 0이 된 결과를 보여 주는 시간(ms). 그 뒤에 암전된다. 두 번째부터는 짧게 한다 */
 const LOSS_HOLD = 2600, QUICK_LOSS_HOLD = 1600;
 /** 천장 사진에서 전등의 가로 위치(0~1). 옆이 잘려도 전등이 남게 한다. */
@@ -139,7 +137,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   let modalOpen = false;
   let closingEyes = false; // 도전에 들어가거나 나오려고 화면이 검어지는 중
   let disposed = false;
-  let watchers: Watchers | null = null; // 도전 중 어둠 속에서 지켜보는 눈
 
   // ---------- 뼈대 ----------
   const levelNumber = session.number;
@@ -156,7 +153,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const tabs = h('div', { class: 'segmented tabs', role: 'tablist' });
   const status = h('figcaption', { class: 'status', 'aria-live': 'polite' });
   const controls = h('div', { class: 'controls' }); // 혼자 두기: 초기화 · 저장 · 불러오기 (수순 위)
-  const actions = h('div', { class: 'actions' }); // 새 게임 · 포기
+  const actions = h('div', { class: 'actions' }); // 새 게임 · 기권
   const movesList = h('div', { class: 'mlist' });
   const moveNav = h('nav', { class: 'move-nav', 'aria-label': ui.moveNavigation });
   const movesEl = h('div', { class: 'moves', role: 'region', 'aria-label': ui.moves },
@@ -361,7 +358,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // ---------- 탭 ----------
   function renderTabs() {
     const tab = (m: Mode, label: string) => h('button', {
-      class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
+      class: mode === m ? 'on' : '', role: 'tab', disabled: !!proof && wide(), 'aria-selected': String(mode === m),
       onclick: () => { if (mode === m) enterStudy(); else switchMode(m); },
     }, label);
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar), ...(shop ? [tab('shop', runUi.shop)] : []));
@@ -370,6 +367,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   /** 연구 화면(혼자 두기 또는 연습 대국)으로 */
   function enterStudy() {
     proof = null;
+    menuButton.disabled = false;
     el.classList.remove('proving');
     header?.hide(false);
     machine?.setTab(crank, false, TAB_AT[mode]); header?.tab(TAB_AT[mode]);
@@ -389,8 +387,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       setStatus(h('span', {}), runUi.shopSign);
       const none = () => {};
       renderNavigation({ canBack: false, canFwd: false, first: none, back: none, fwd: none, last: none });
-      const blank = () => h('button', { class: 'link', type: 'button', disabled: true, 'aria-hidden': 'true' }, h('span', {}));
-      controls.replaceChildren(blank(), h('div', { class: 'key-slot' }, blank())); // 단추 구멍 둘을 빈 단추로 막아 둔다
+      controls.replaceChildren(...blankKeys());
       actions.replaceChildren(); renderMoves([], null);
       shop!.open();
     } else {
@@ -660,6 +657,11 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
         h('button', { class: 'link', type: 'button', disabled: !over, onclick: () => over?.() }, h('span', {}, ui.importToStudy))),
     ];
   }
+  /** 쓸 단추가 없는 상점과 도전에서는 구멍 둘을 빈 단추로 막아 둔다 */
+  function blankKeys(): HTMLElement[] {
+    const blank = () => h('button', { class: 'link', type: 'button', disabled: true, 'aria-hidden': 'true' }, h('span', {}));
+    return [blank(), h('div', { class: 'key-slot' }, blank())];
+  }
   /** 초기화 · 저장 · 불러오기 */
   function recordKeys(empty: boolean): HTMLElement[] {
     const key = (text: string, disabled: boolean, onclick: () => void) => h('button', { class: 'link', type: 'button', disabled, onclick }, h('span', {}, text));
@@ -820,7 +822,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     wakeEl = screenEl;
     (document.activeElement as HTMLElement | null)?.blur();
     el.append(screenEl);
-    endDark();
     return offerSleep;
   }
   function dropCeiling() {
@@ -947,9 +948,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       first: () => seek(0), back: () => seek(g.view - 1),
       fwd: () => seek(g.view + 1), last: () => seek(g.line.length - 1),
     });
-    if (!proof && wide()) {
+    if (wide()) {
       lead.textContent = ''; actions.replaceChildren();
-      controls.replaceChildren(...sparKeys(g.over ? () => importToStudy(g) : null));
+      controls.replaceChildren(...(proof ? blankKeys() : sparKeys(g.over ? () => importToStudy(g) : null)));
     } else if (!proof) {
       fill(actions,
         g.over ? h('button', { class: 'link', onclick: () => importToStudy(g) }, h('span', {}, ui.importToStudy)) : null,
@@ -959,7 +960,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       label: fam.label(g.line[i], m) + (i === g.moves.length - 1 ? endMark(o) : ''), cur: i + 1 === g.view,
       onclick: can ? () => seek(i + 1) : undefined,
     })), o);
-    if (proof && !g.over && !o) watch(g.busy ? 'thinking' : 'waiting');
   }
 
   function push(g: Match, m: unknown) {
@@ -987,14 +987,19 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     if (outcomeWithRepetition(fam, g.line) || fam.toMove(state) === g.side) return;
     g.busy = true;
     renderMatch(false);
+    // 다른 대국으로 바뀌었거나 기권으로 끝난 대국이면 두지 않는다
+    const gone = () => { if (match === g && !g.over) return false; g.busy = false; return true; };
     later(() => {
-      // 다른 대국으로 바뀌었거나 포기로 끝난 대국이면 두지 않는다
-      if (match !== g || g.over) { g.busy = false; return; }
-      push(g, chooseMove(fam, solution, state));
-      g.busy = false;
-      renderMatch(true);
-      checkEnd(g);
-    }, proof && !lv.quickReply ? AI_DELAY_PROOF : AI_DELAY);
+      if (gone()) return;
+      // 톱니의 둘째 칸이 걸리는 순간에 수가 놓인다
+      later(() => {
+        if (gone()) return;
+        push(g, chooseMove(fam, solution, state));
+        g.busy = false;
+        renderMatch(true);
+        checkEnd(g);
+      }, (!lv.quickReply && machine?.think()) || AI_DELAY - THINK_AFTER);
+    }, THINK_AFTER);
   }
 
   function checkEnd(g: Match): boolean {
@@ -1065,31 +1070,15 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     });
   }
 
-  /** 도전은 감은 눈 속의 화면에서 한다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
+  /** 눈을 감은 동안 도전으로 바뀐다. 라플라스는 화면이 다 떠오른 뒤에 둔다. */
   function enterDark(answer: Answer) {
     if (session.failEnds()) ceiling ??= createRoomPhoto(ceilingPhoto, LAMP_X);
-    throughDark(enterClosedEyes, () => { startProof(answer); }, () => {
-      machine?.wake();
-      watchers = createWatchers(el);
-      watch('waiting');
-      maybeAi();
-    });
-  }
-
-  function watch(mood: Mood) {
-    watchers?.set(mood, session.soul(), session.failEnds());
-  }
-
-  /** 도전 화면을 바로 걷는다: 눈을 치우고 기계를 멈춘다 */
-  function endDark() {
-    watchers?.dispose();
-    watchers = null;
-    machine?.rest();
+    throughDark(enterClosedEyes, () => startProof(answer), maybeAi);
   }
 
   /** 결과 카드를 닫으면 눈을 뜨고 원래 화면으로 돌아온다 */
   function leaveDark(next: () => void) {
-    throughDark(leaveClosedEyes, () => { endDark(); next(); });
+    throughDark(leaveClosedEyes, next);
   }
 
   function startProof(answer: Answer) {
@@ -1098,11 +1087,15 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     if (mode === 'shop') mode = 'solo';
     figure.classList.remove('shopping');
     el.classList.add('proving');
-    header?.hide(true);
     relight();
-    backBtn.style.visibility = 'hidden';
-    tabs.style.visibility = 'hidden';
-    footer.replaceChildren();
+    if (wide()) {
+      // 도전 중에는 연구로 넘어가 수를 시험할 수 없게 탭과 메뉴를 끈다
+      renderTabs(); menuButton.disabled = true;
+      machine?.setTab(crank, false, TAB_AT[mode]); header?.tab(TAB_AT[mode]);
+    } else {
+      backBtn.style.visibility = tabs.style.visibility = 'hidden';
+      footer.replaceChildren();
+    }
     startProofGame();
   }
 
@@ -1110,25 +1103,23 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const side: Player = proof!.answer === 'FIRST' ? 0 : 1;
     match = newMatch(side, (o) => proofGameEnded(o));
     let armed = false;
-    // 포기: 빨간 바탕의 흰 깃발. 한 번 누르면 "포기?"가 붙고, 3초 안에 다시 누르면 포기
-    const resignLabel = h('span', { class: 'resign-label' });
-    const resign = h('button', { class: 'resign', type: 'button', 'aria-label': ui.resign }, flagIcon(), resignLabel);
+    // 기권: 넓은 화면에서는 도전 버튼이 기권 버튼으로 바뀌고, 좁은 화면에서는 깃발이다. 한 번 누르면 "기권?"이 되고, 3초 안에 다시 누르면 기권한다
+    const big = wide(), resignLabel = h('span', { class: big ? '' : 'resign-label' });
+    const resign = big ? h('button', { class: 'btn primary wide', type: 'button' }, resignLabel) : h('button', { class: 'resign', type: 'button', 'aria-label': ui.resign }, flagIcon(), resignLabel);
+    const ask = (on: boolean) => { armed = on; resign.classList.toggle('armed', on); resignLabel.textContent = on ? ui.resign + '?' : big ? ui.resign : ''; };
+    ask(false);
     resign.addEventListener('click', () => {
       if (!proof || !match || match.over) return;
       if (!armed) {
-        armed = true;
-        resign.classList.add('armed');
-        resignLabel.textContent = ui.resign + '?';
-        later(() => { armed = false; resign.classList.remove('armed'); resignLabel.textContent = ''; }, 3000);
+        ask(true);
+        later(() => ask(false), 3000);
         return;
       }
       match.over = true;
-      watch('lost');
-      machine?.stop(false);
       if (session.failEnds()) { wakeSoon(proof); return; }
       showFail(session.fail());
     });
-    actions.replaceChildren(resign);
+    (big ? footer : actions).replaceChildren(resign);
     renderMatch(false);
   }
 
@@ -1143,8 +1134,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
-    watch(pass ? 'won' : 'lost');
-    machine?.stop(pass); // 이기면 돌던 칸을 마저 돌고 걸리고, 지면 그 자리에서 멎는다
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && session.failEnds()) { wakeSoon(p, ending); return; }
@@ -1197,7 +1186,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const leave = () => {
       close();
       if (bottom) leaveDark(() => go(''));
-      else if (deeper) throughDark(fallAsleep, () => { endDark(); go('run'); });
+      else if (deeper) throughDark(fallAsleep, () => go('run'));
       else leaveDark(() => go('run'));
     };
     const close = openModal(h('div', { class: 'result-card success' },
@@ -1291,7 +1280,6 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       disposed = true;
       ambience?.dispose();
       if (closingEyes) clearEyelids();
-      endDark();
       dropCeiling();
       music.setDroneOnly(false);
       closeTreeMenu();

@@ -106,7 +106,7 @@ export const ui = {
   you: (side: string) => `당신은 ${side}`,
   yourTurn: "내 차례",
   thinking: "상대 차례",
-  resign: "포기",
+  resign: "기권",
   failTitle: "패배",
   seemsAwake: "...잠에서 깬 듯하다.",
   ending: "엔딩",

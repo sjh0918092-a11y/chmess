@@ -5,7 +5,6 @@
 
 @media (min-width: 1000px) {
   .sides { display: block; position: fixed; z-index: 1; image-rendering: pixelated; pointer-events: none; }
-  .proving .sides { visibility: hidden; }
 
   /* 종이 위의 글: 먹색 글자. 종이에는 점을 찍지 않으므로 글자 둘레를 비우지 않는다 */
   .on-machine :is(.rules-panel, .mlist) {

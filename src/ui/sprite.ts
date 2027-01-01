@@ -70,7 +70,7 @@ export function createSprite(className: string, label: string) {
   };
 }
 
-/** 흰 깃발 아이콘 (포기 버튼용). 12×13 픽셀 아트를 2배로 */
+/** 흰 깃발 아이콘 (기권 버튼용). 12×13 픽셀 아트를 2배로 */
 export const flagIcon = () => maskIcon(flagSprite, 24, 'flag-icon');
 
 /** 지우기 화살표 (돌 줍기 입력·계산기). 12×7 픽셀 아트를 2배로 */

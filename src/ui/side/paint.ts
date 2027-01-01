@@ -73,7 +73,7 @@ export function createPainter(width: number, height: number, left: number, top: 
   // 종이의 결만 점을 찍지 않고 톤으로 칠한다. 종이에 지는 그림자와 글씨, 쇠 단추는 stipple로 점을 찍는다. 도전 스위치와 육각 볼트, 십자 나사는 메우지 않고 두 색의 점으로만 찍는다
   const dots = new Uint8Array(width * height), tones = new Uint8Array(width * height), light = new Float32Array(width * height);
   /** 판의 어둠과 같은 빛. 쇠와 종이는 화면 끝에서도 조금은 보인다. 쓰는 자리만 셈한다 */
-  const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit), 1);
+  const lit = (x: number, y: number, i: number) => light[i] ||= .62 + .38 * shadeAt(ring((x + .5 - screen.width / 2) / screen.unit, (y + .5 - screen.height / 2) / screen.unit));
   const limit = (x: number, y: number) => COARSE[(y & 3) << 2 | x & 3];
   /** 톤을 쇠와 똑같이 점으로 찍는다: 점과 빈 곳의 차이를 1 - CALM만큼 남긴다. PAPER로 칠하는 것에 쓴다 */
   const stipple = (x: number, y: number, tone: number) => CALM * tone + (tone >= limit(x, y) ? 1 - CALM : 0);

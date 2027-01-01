@@ -1,5 +1,5 @@
 // 레벨 화면의 배경: 판 뒤에서 도는 톱니 기계. 가운데에 가까운 톱니만 밝고 화면 끝은 검다.
-// 연구와 연습 대국에서는 멈춰 있고 탭을 바꿀 때만 모든 톱니가 함께 돈다. 도전에서는 기계 전체가 시계처럼 한 칸씩 돈다.
+// 멈춰 있다가 탭을 바꿀 때와, 연습 대국이나 도전에서 기계가 수를 두기 전에 모든 톱니가 함께 돈다.
 //
 // 점 하나가 물리 픽셀 여러 개인 작은 화면에 그려서 키운다. 그리는 순서:
 // 가운데의 철판을 뒤집는 장치(drive.ts)는 철판 양옆에 붙어 따로 돈다.
@@ -25,14 +25,12 @@ const ORIGIN = [-5.37, -5.07] as const;
 const TAB_TICKS = 6;
 /** 판 회전과 기계를 함께 그리는 상한. 고주사율 화면에서도 초당 30장만 그린다 */
 const FRAME_MS = 1000 / 30;
-/** 도전에서 시계가 한 칸 가는 간격(ms)과, 그 한 칸에 앞 고리가 도는 양(탭 이동에 대한 비율) */
-const TICK_EVERY = 800, RING_PER_TICK = .15;
-/** 도전에서 빛이 넓어지는 데 걸리는 시간, 다 넓어진 뒤 돌기 시작하기까지(ms) */
-const WAKE_MS = 560, WAKE_REST = 400;
-/** 빛이 닿는 거리. 연구 화면은 양옆 글이 읽히게 좁다 */
-const REACH = { study: .45, challenge: .66 } as const;
-/** 도전에서는 판 위의 어둠이 이만큼 넓어져 화면 밖으로 물러난다 */
-const SHADE_OPEN = 3;
+/** 시계 한 칸에 앞 고리가 도는 양(탭 이동에 대한 비율) */
+const RING_PER_TICK = .15;
+/** 수를 두기 전: 첫 칸에서 둘째 칸까지의 간격과, 둘째 칸이 걸려 수가 놓이는 때(ms) */
+const SECOND_TICK = 400, THINK_STRIKE = SECOND_TICK + 400 / 3;
+/** 빛이 닿는 거리. 양옆 글이 읽히게 좁다 */
+const REACH = .45;
 /** 부품 그림의 정밀도: 1단위에 몇 점인지 */
 const RESOLUTION = 100;
 
@@ -76,12 +74,8 @@ export interface Machine {
   setTab(side: 0 | 1, animate: boolean, at?: number): void;
   /** 탭의 톱니와 막대는 판 위의 쇠판(side/header.ts) 앞에 놓이므로 배경에 그리지 않고 건넨다. null이면 그리지 않는다 */
   train(next: Train | null): void;
-  /** 도전: 빛이 넓어지고 기계가 돌기 시작한다 */
-  wake(): void;
-  /** 바로 멈춘다. settle이면 돌던 한 칸을 마저 돌고 걸린다 */
-  stop(settle: boolean): void;
-  /** 멈추고 연구 화면의 빛으로 바로 돌아간다 */
-  rest(): void;
+  /** 기계가 수를 두기 전에 모든 톱니가 시계처럼 두 칸 돈다. 둘째 칸이 걸릴 때까지의 시간(ms)을 돌려준다. 돌지 않으면 0 */
+  think(): number;
   dispose(): void;
 }
 
@@ -312,13 +306,13 @@ export function createMachine(): Machine | null {
   // ---------- 상태 ----------
   let width = 1, height = 1, dot = 1, unit = 100, dpr = 1;
   let light: Lighting | null = null;
-  let tab = 0, rack = 0, clock = 0, spread: number = REACH.study;
+  let tab = 0, rack = 0, clock = 0;
   let shapesDirty = true, lightDirty = true, frameRequest = 0, disposed = false;
   let nextFrame = 0;
   let sliding: { from: number; to: number; rackFrom: number; rackTo: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
   let covers: readonly Point[] | null = null;
   let train: Train | null = null;
-  let waking = 0, tickFrom = 0, tickAt = 0, running = false;
+  let thinking: { from: number; /** 첫 장면을 그린 때. 아직이면 0 */ at: number } | null = null;
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
@@ -361,7 +355,7 @@ export function createMachine(): Machine | null {
     return cx - r > left && cx + r < right && cy > top && cy + r < bottom; // 위로 나온 만큼은 탭과 철판 사이의 어둠에 묻힌다
   }
   function layers(p: Program, layer: (name: 'deep' | 'back' | 'middle' | 'steel' | 'bright' | 'even' | 'odd', draw: () => void) => void, grain: (i: number, size: number) => void) {
-    const run = clock + tab * TAB_TICKS; // 뒤 톱니도 탭을 옮길 때와 도전에서 모두 함께 돈다
+    const run = clock + tab * TAB_TICKS; // 뒤 톱니도 탭을 옮길 때와 수를 두기 전에 모두 함께 돈다
     // 깊은 겹은 뒤 톱니의 배치를 화면 가운데로 줄인 것이라 저희끼리 물려 있다
     layer('deep', () => MIDDLE.forEach(([z, x, y, phase, w], i) => {
       grain(i + 500, z * .06); put(p, made.wheels.get(z)!, -ORIGIN[0] + (x + ORIGIN[0]) * DEEP_SCALE, ORIGIN[1] + (y - ORIGIN[1]) * DEEP_SCALE, phase + w * run, DEEP_SCALE);
@@ -373,7 +367,7 @@ export function createMachine(): Machine | null {
     layer('bright', () => { grain(51, .6); put(p, made.piston, cx + arm.piston, cy, 0); });
     layer('steel', () => { grain(52, 1.6); put(p, made.rod, cx + arm.x, cy + arm.y, arm.tilt); grain(53, 1.3); put(p, made.escape, ex, ey, ew * run); });
     layer('bright', () => { grain(54, 1.4); put(p, made.anchor, ex, ey + 1, anchorTilt(run)); });
-    // 연구 화면에서는 탭만큼, 도전에서는 시계만큼 돈다
+    // 탭과 시계를 더한 만큼 돈다
     const turn = tab + clock * RING_PER_TICK;
     for (const parity of [0, 1]) layer(parity ? 'odd' : 'even', () => RING.forEach(([z, x, y], i) => {
       if (i % 2 === parity) { grain(i, z * .06); put(p, made.ring.get(z)!, x, y, ringAngle(i, turn)); }
@@ -465,8 +459,7 @@ export function createMachine(): Machine | null {
   }
 
   function drawDots() {
-    const open = Math.min(1, (spread - REACH.study) / (REACH.challenge - REACH.study));
-    shade.draw(1 + (SHADE_OPEN - 1) * open);
+    shade.draw();
     into(null);
     const p = made.dots, theme = getComputedStyle(document.documentElement);
     p.use();
@@ -476,15 +469,14 @@ export function createMachine(): Machine | null {
     // 시안 픽셀로: 화면 가운데가 (960, 540)
     const scale = 100 / unit, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     const box = (name: string, b: Box) => gl!.uniform4f(p.at(name), (b.left - cx) * scale + 960, (b.top - cy) * scale + 540, (b.right - cx) * scale + 960, (b.bottom - cy) * scale + 540);
-    gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), spread);
+    gl!.uniform1f(p.at('scale'), dot / dpr * scale); gl!.uniform1f(p.at('spread'), REACH);
     const { left, top, right, bottom } = light!.board, plate = covers ?? [[left, top], [right, top], [right, bottom], [left, bottom]];
     gl!.uniform2fv(p.at('plate'), Array.from({ length: PLATE_POINTS }, (_, i) => plate[Math.min(i, plate.length - 1)]).flatMap(([x, y]) => [(x - cx) * scale + 960, (y - cy) * scale + 540]));
     gl!.uniform1f(p.at('hasWords'), light!.words ? 1 : 0);
     if (light!.words) box('words', light!.words);
     const color = (key: string) => { const n = parseInt(theme.getPropertyValue(key).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map((v) => v / 255); };
-    const paper = color('--machine-light'), far = color('--machine-far');
     gl!.uniform3fv(p.at('ink'), color('--machine-dark'));
-    gl!.uniform3fv(p.at('gear'), far.map((v, i) => v + (paper[i] - v) * open)); // 연구에서는 물러나 있다가 도전에서 함께 밝아진다
+    gl!.uniform3fv(p.at('gear'), color('--machine-far'));
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -502,22 +494,12 @@ export function createMachine(): Machine | null {
       if (t >= TAB_MS) { tab = sliding.to; rack = sliding.rackTo; sliding = null; }
       shapesDirty = true;
     }
-    if (waking) {
-      const e = Math.min(1, Math.max(0, now - waking) / WAKE_MS);
-      spread = REACH.study + (REACH.challenge - REACH.study) * e * e * (3 - 2 * e);
-      lightDirty = true;
-      if (e === 1) waking = 0;
-    }
-    if (running || tickAt) {
-      if (!tickAt) tickAt = now;
-      const t = now - tickAt;
-      if (t >= 0) {
-        const before = clock;
-        clock = tickFrom + tickEase(t);
-        if (t >= TICK_MS && !running) { tickFrom = clock = tickFrom + 1; tickAt = 0; }
-        else if (t >= TICK_EVERY) { tickFrom += 1; clock = tickFrom; tickAt = now - t > now ? now : tickAt + TICK_EVERY * Math.max(1, Math.floor(t / TICK_EVERY)); }
-        if (clock !== before) shapesDirty = true;
-      }
+    if (thinking) {
+      thinking.at ||= now;
+      const t = now - thinking.at;
+      clock = thinking.from + tickEase(t) + tickEase(t - SECOND_TICK);
+      if (t >= SECOND_TICK + TICK_MS) { clock = thinking.from + 2; thinking = null; }
+      shapesDirty = true;
     }
     if (light) {
       const before = covers;
@@ -527,7 +509,7 @@ export function createMachine(): Machine | null {
       if (shapesDirty || lightDirty) drawDots();
       shapesDirty = lightDirty = false;
     }
-    if (sliding || covers || waking || running || tickAt) schedule();
+    if (sliding || thinking || covers) schedule();
   }
   function schedule() { if (!frameRequest && !disposed) frameRequest = requestAnimationFrame(frame); }
 
@@ -552,21 +534,11 @@ export function createMachine(): Machine | null {
       shapesDirty = true; schedule();
     },
     train(next) { train = next; shapesDirty = true; schedule(); },
-    wake() {
-      const now = performance.now();
-      if (reduce.matches) { spread = REACH.challenge; lightDirty = true; schedule(); return; }
-      waking = now; running = true; tickFrom = clock; tickAt = now + WAKE_MS + WAKE_REST;
-      schedule();
-    },
-    stop(settle) {
-      running = false;
-      if (!settle || tickAt > performance.now()) tickAt = 0; // 도는 중간에 그대로 멎는다
-      else if (performance.now() - tickAt >= TICK_MS) { tickFrom = clock; tickAt = performance.now(); }
-      schedule();
-    },
-    rest() {
-      running = false; waking = tickAt = 0; tickFrom = clock; spread = REACH.study;
-      lightDirty = true; schedule();
+    think() {
+      if (reduce.matches) return 0;
+      if (thinking) clock = thinking.from + 2;
+      thinking = { from: clock, at: 0 }; schedule();
+      return THINK_STRIKE;
     },
     dispose() {
       disposed = true;

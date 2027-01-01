@@ -150,18 +150,16 @@ export function createSides(parts: SideParts): Sides {
     const rolling = items.map(({ at }) => at > 0 && time - at < ROLL_MS), looks = keys.map(lookOf), state = JSON.stringify([looks, items.map((n) => n.now), rolling]);
     if (state === slotState && !rolling.includes(true)) return [];
     slotState = state;
-    const areas = keys.map((n) => { const b = box(n); return { x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }; });
+    const areas = keys.map(box);
     clear(p, areas);
     keys.forEach((n, i) => {
       const b = box(n), w = b.x1 - b.x0, high = b.y1 - b.y0, { now, was, at } = items[i], t = rolling[i] ? (time - at) / ROLL_MS : 1;
       const next = itemMark(now.id, now.count, w, high), last = rolling[i] ? itemMark(was.id, was.count, w, high) : next;
-      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true, true);
+      const lit = looks[i] === 'hot' || looks[i] === 'press'; // 가리키면 드럼이 조금 밝아진다
+      paintDrum(p, b, (1 - t) ** 2.4, (k) => (k === 0 ? next : last), true, lit ? .34 : .62, lit ? 1 : .9);
       // 창의 위와 오른쪽 안쪽에는 상자의 두께가 그늘을 드리운다
       for (let x = b.x0; x < b.x1; x++) for (let k = 0; k < 3; k++) p.set(x, b.y0 + k, INK);
       for (let y = b.y0 + 3; y < b.y1; y++) for (let k = 0; k < 2; k++) p.shade(b.x1 - 1 - k, y, .3 + k * .3);
-      if (looks[i] !== 'hot' && looks[i] !== 'press') return;
-      for (let x = b.x0 - 2; x < b.x1 + 2; x++) for (const y of [b.y0 - 2, b.y1 + 1]) p.set(x, y, PAPER, .8);
-      for (let y = b.y0 - 2; y < b.y1 + 2; y++) for (const x of [b.x0 - 2, b.x1 + 1]) p.set(x, y, PAPER, .8);
     });
     if (rolling.includes(true)) repaint();
     return areas;

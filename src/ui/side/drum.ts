@@ -16,23 +16,23 @@ function bayer(x: number, y: number): number {
 
 /** 원통 한 개. 글자가 놓이는 중앙의 픽셀 행을 보존해 얇은 가로획이 빠지지 않게 하고, 양 끝에서만 곡면으로 누른다.
  *  큰 그림은 그렇게 누르면 지나가는 동안 늘었다 줄었다 하므로, rigid면 모양 그대로 밀고 둥근 것은 밝기로만 나타낸다.
- *  dusk면 가운데에서부터 위아래로 천천히 어두워진다. 어두운 구석의 유물 칸이 혼자 튀지 않게 한다. */
-export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array, rigid = false, dusk = false) {
+ *  dusk만큼 가운데에서부터 위아래로 천천히 어두워진다. 어두운 구석의 유물 칸이 혼자 튀지 않게 한다. glow는 가장 밝은 곳의 밝기다. */
+export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array, rigid = false, dusk = 0, glow = .9) {
   const w = b.x1 - b.x0, high = b.y1 - b.y0, curve = high < 21 ? 6 : 2.4;
   for (let j = 0; j < high; j++) {
     const t = (j + .5) / high * 2 - 1, arc = Math.asin(t * .93) / Math.asin(.93) * .56, bend = rigid ? 0 : clamp((Math.abs(t) - .65) / .35);
     const row = value + t * .5 * (1 - bend) + arc * bend, n = Math.round(row), v = Math.min(high - 1, Math.max(0, Math.floor((row - n + .5) * high + 1e-9)));
     const glyph = mark(n), lit = (1.12 - Math.abs(t) ** curve + Math.min(0, t) * .12) * (Math.abs(row - n) > .47 ? .5 : 1);
-    const g = dusk ? 1.04 - .62 * clamp((Math.abs(t) - .12) / .95) ** 1.35 : 1;
+    const g = dusk ? 1.04 - dusk * clamp((Math.abs(t) - .12) / .95) ** 1.35 : 1;
     for (let i = 0; i < w; i++) {
       const ink = glyph[v * w + i], x = b.x0 + i, y = b.y0 + j;
       const face = clamp(lit * g * (i === 0 ? .3 : i === w - 1 ? .12 : 1)), dot = face > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
       if (ink > 1) { // 사진에서 딴 그림. 드럼의 바탕처럼 중간톤을 섞고, 드럼이 굽은 만큼 함께 어두워진다
         const tone = markTone(ink) * Math.min(1, g), on = tone > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
-        p.set(x, y, PAPER, Math.max(.01, .9 * clamp(lit) * (on + CALM * tone)));
+        p.set(x, y, PAPER, Math.max(.01, glow * clamp(lit) * (on + CALM * tone)));
         continue;
       }
-      p.set(x, y, ink ? INK : PAPER, ink ? 0 : Math.max(.01, .9 * (dot + CALM * face)));
+      p.set(x, y, ink ? INK : PAPER, ink ? 0 : Math.max(.01, glow * (dot + CALM * face)));
     }
   }
 }

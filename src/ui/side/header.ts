@@ -56,7 +56,8 @@ function bayer(x: number, y: number, n: number): number {
 }
 const circle = (x: number, y: number, r: number): Pt[] => Array.from({ length: 28 }, (_, i) => [x + r * Math.cos(i * Math.PI / 14), y + r * Math.sin(i * Math.PI / 14)]);
 
-export function createHeader(machine: Machine, tabs: HTMLElement, labels: readonly [string, string], shop?: string): Header {
+/** 명판의 글은 tabs의 버튼에서 읽는다. 글이 없는 버튼은 들어가 있는 빈 명판이 된다. shop이면 상점까지 탭이 셋이다 */
+export function createHeader(machine: Machine, tabs: HTMLElement, shop: boolean): Header {
   const canvas = h('canvas', { class: 'header-plate', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const sheet = document.createElement('canvas'), pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   const cogs = shop ? LONG_TRAIN : TRAIN;
@@ -120,6 +121,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     return { width: Math.max(...across) - left + 1, height: Math.max(...down) - top + 1, dots: dots.map(([x, y]): Pt => [x - left, y - top]) };
   }
 
+  const labels = () => [...tabs.children].map((b) => b.textContent ?? '');
   function build(grid: Grid, key: string) {
     const at = layout(grid), { panel, area, k, X, Y } = at, p = createPainter(area.x1 - area.x0, area.y1 - area.y0, area.x0, area.y0, grid.screen, m!);
     p.drop(panel);
@@ -145,7 +147,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     p.screw(panel.x0 + 9, low, 2); p.screw(panel.x1 - 9, low, 3);
     if (middle + 8 < at.windows[shop ? 1 : 0].x0 - truthSprite.width - Math.round(6 * k)) { p.screw(middle, low, 3); p.screw(middle, Y(49), 2); }
     // 명판에 들어가는 가장 큰 글꼴을 쓴다
-    const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => [...labels, ...(shop ? [shop] : [])].map((text) => print(text, font, tight))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
+    const room = at.keys[0].x1 - at.keys[0].x0 - 8, printed = [['12px Galmuri11'], ['10px Galmuri9', '-2px']].map(([font, tight]) => labels().map((text) => (text ? print(text, font, tight) : { width: 0, height: 0, dots: [] as Pt[] }))), fits = printed.find((all) => all.every((w) => w.width <= room)) ?? printed[1];
     const words = fits.map((w, i) => { const b = at.keys[i], x0 = Math.round((b.x0 + b.x1 - w.width) / 2), y0 = Math.round((b.y0 + b.y1 - w.height) / 2); return w.dots.map(([x, y]): Pt => [x0 + x, y0 + y]); });
     // 숫자는 제목과 같은 명조. 획이 두 점이라 바퀴의 점무늬 위에서도 읽힌다
     const { w, high } = at.digit, digits = Array.from({ length: 10 }, (_, n) => {
@@ -191,14 +193,14 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
   function paint(now: number) {
     request = 0;
     if (disposed || hidden || !m) return;
-    const grid = dotGrid(), key = [grid.width, grid.height, grid.device, grid.dot, grid.screen.unit, fit()].join();
+    const grid = dotGrid(), key = [grid.width, grid.height, grid.device, grid.dot, grid.screen.unit, fit(), ...labels()].join();
     if (base?.key !== key) base = build(grid, key);
     const { p, at, words } = base;
     p.dots.set(base.dots); p.tones.set(base.tones);
     [...tabs.children].forEach((button, i) => {
       if (!at.keys[i]) return;
-      const hot = button.matches(':hover, :focus-visible');
-      p.key(at.keys[i], button.matches(':disabled') ? 'off' : button === pressed ? 'press' : hot ? 'hot' : 'on', 51 + i * 6, true);
+      const hot = button.matches(':is(:hover, :focus-visible):not(:disabled)');
+      p.key(at.keys[i], !button.textContent ? 'off' : button === pressed ? 'press' : hot ? 'hot' : 'on', 51 + i * 6, true);
     });
     let rolling = false;
     at.windows.forEach((b, i) => {
@@ -212,7 +214,7 @@ export function createHeader(machine: Machine, tabs: HTMLElement, labels: readon
     // 글자는 틀의 그림자에 묻히지 않게 나중에 새긴다. 고른 탭은 틀이 알려 주므로 두 글자의 밝기는 같다. 틀 자체는 sheet에 있어 글자를 가리며 지나간다
     [...tabs.children].forEach((button, i) => {
       if (!at.keys[i]) return;
-      const sunk = button === pressed || button.matches(':disabled') ? 2 : 0;
+      const sunk = button === pressed ? 2 : 0;
       for (const [x, y] of words[i]) p.set(x - sunk, y + sunk, LIGHT);
     });
     show(canvas, p);

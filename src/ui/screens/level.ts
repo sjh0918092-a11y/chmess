@@ -239,7 +239,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   const ambience = machine ? machineAmbience() : null;
   if (machine) { el.classList.add('on-machine'); el.prepend(machine.el); el.querySelector('.paper')!.append(machine.shade); }
   // 탭과 진리·영혼은 판 위에 와이어로 매단 쇠판에 있다. 글과 버튼은 그대로 있고 그 자리에 그림이 보인다
-  if (machine) { header = createHeader(machine, tabs, [ui.modeSolo, ui.modeSpar], shop ? runUi.shop : undefined); soulLine.before(header.el); }
+  if (machine) { header = createHeader(machine, tabs, !!shop); soulLine.before(header.el); }
   // 양옆의 종이와 쇠. 판보다 위, 글보다 아래에 놓인다
   const sides = machine ? createSides({
     title: levelTitle, rules: rulesPanel, menu: menuButton, slots: relicSlots ? { el: relicSlots.el, keys: relicSlots.slots } : undefined,
@@ -358,9 +358,14 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   // ---------- 탭 ----------
   function renderTabs() {
     const tab = (m: Mode, label: string) => h('button', {
-      class: mode === m ? 'on' : '', role: 'tab', disabled: !!proof && wide(), 'aria-selected': String(mode === m),
+      class: mode === m ? 'on' : '', role: 'tab', 'aria-selected': String(mode === m),
       onclick: () => { if (mode === m) enterStudy(); else switchMode(m); },
     }, label);
+    // 도전 중에는 둘째 칸에 도전만 남기고 표시기가 그 칸을 가리킨다. 연구로 넘어가 수를 시험할 수 없다
+    if (proof) {
+      tabs.replaceChildren(...['', ui.submit, ...(shop ? [''] : [])].map((text) => h('button', { role: 'tab', disabled: true, 'aria-selected': String(!!text), 'aria-hidden': text ? undefined : 'true' }, text)));
+      return;
+    }
     tabs.replaceChildren(tab('solo', ui.modeSolo), tab('spar', ui.modeSpar), ...(shop ? [tab('shop', runUi.shop)] : []));
   }
 
@@ -1099,9 +1104,8 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     el.classList.add('proving');
     relight();
     if (wide()) {
-      // 도전 중에는 연구로 넘어가 수를 시험할 수 없게 탭과 메뉴를 끈다
       renderTabs(); menuButton.disabled = true;
-      machine?.setTab(crank, false, TAB_AT[mode]); header?.tab(TAB_AT[mode]);
+      machine?.setTab(crank, false, 1); header?.tab(1);
     } else {
       backBtn.style.visibility = tabs.style.visibility = 'hidden';
       footer.replaceChildren();

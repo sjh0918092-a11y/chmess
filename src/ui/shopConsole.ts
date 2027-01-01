@@ -148,7 +148,7 @@ export function createRelicSlots(count: number, { canOpen, canDrop, use, changed
   }
   function draw() {
     slots.forEach((slot, i) => {
-      const item = run.items()[i], stored: Partial<Record<RelicId, number>> = { funnel: run.spill(), coinReturn: run.refund(), tally: run.tally() };
+      const item = run.items()[i], stored: Partial<Record<RelicId, number>> = { funnel: run.spill(), slipPrinter: run.refund(), tally: run.tally() };
       const kept = item ? stored[item.id] : 0, count = kept ? `${kept}` : item?.left && item.left > 1 ? `×${item.left}` : '';
       slot.disabled = !item; slot.dataset.relic = item?.id ?? ''; slot.dataset.count = count; // 그림은 side/side.ts가 그린다
       slot.firstElementChild!.textContent = item ? `${relicTexts[item.id].name} ${count}`.trim() : '';

@@ -84,7 +84,7 @@ function freeSparBy(r: Run, at: Place): RelicId | null {
   const m = memoryOf(r, at);
   if (has('idleGear') && !m.spars) return 'idleGear';
   if (has('looseScrew') && m.loose) return 'looseScrew';
-  if (has('coinReturn') && r.refund) return 'coinReturn';
+  if (has('slipPrinter') && r.refund) return 'slipPrinter';
   return has('practiceSlip') ? 'practiceSlip' : null;
 }
 /** 이 판에서 지면 영혼을 덜 잃게 하는 것 */
@@ -113,6 +113,7 @@ function charges(r: Run, id: RelicId, at: Place): number {
     case 'tally': return r.tally;
     case 'punchCard': return memoryOf(r, at).beaten ? once : 0;
     case 'reverseGear': return r.soul > REVERSE_COST && !COUNTED.some((other) => charges(r, other, at)) ? once : 0;
+    case 'coin': return has('coinReturn') ? once : 1;
     case 'clutch': case 'bookmark': case 'forecast': return once;
     default: return r.items.filter((i) => i.id === id).reduce((n, i) => n + (i.left ?? 1), 0);
   }
@@ -158,7 +159,7 @@ export const run = {
     const r = data!, by = freeSparBy(r, at), m = memoryOf(r, at);
     if (!by) r.soul -= RUN_SPAR_COST;
     else if (by === 'looseScrew') m.loose = false;
-    else if (by === 'coinReturn') r.refund--;
+    else if (by === 'slipPrinter') r.refund--;
     else if (by === 'practiceSlip') useUp(r, by);
     m.spars++;
     save();
@@ -212,7 +213,7 @@ export const run = {
     const r = data!, { act, uses } = relicOf(id);
     if (!charges(r, id, at) || (act === 'undo' && !this.undosLeft())) return false;
     if (act === 'undo') round.undos++;
-    if (uses) useUp(r, id);
+    if (uses && !(id === 'coin' && has('coinReturn'))) useUp(r, id);
     else if (id === 'tally') r.tally--;
     else if (id === 'mainspring' || id === 'mockCircuit' || id === 'spareParts') r.used[id] = (r.used[id] ?? 0) + 1;
     else round.used[id] = (round.used[id] ?? 0) + 1;
@@ -260,7 +261,7 @@ export const run = {
     if (!item) return;
     r.items.splice(index, 1);
     if (item.id === 'funnel') r.spill = 0;
-    if (item.id === 'coinReturn') r.refund = 0;
+    if (item.id === 'slipPrinter') r.refund = 0;
     if (item.id === 'tally') r.tally = 0;
     r.tally = Math.min(r.tally, TALLY_MAX + extra());
     r.soul = Math.min(r.soul, soulMax());
@@ -279,7 +280,7 @@ export const run = {
     const r = data!, cost = this.rerollCost();
     r.soul -= cost;
     if (!cost) r.shop.freeUsed = true;
-    if (has('coinReturn')) r.refund++;
+    if (has('slipPrinter')) r.refund++;
     r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;

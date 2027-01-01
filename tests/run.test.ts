@@ -267,7 +267,7 @@ test('가게: 싼 부품과 비싼 유물을 가리지 않고, 어느 자리에�
 });
 
 test('유물: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓고, 전표보다 먼저 쓰며, 팔면 사라진다', () => {
-  const r = withRelics('coinReturn', 'practiceSlip', 'idleLever');
+  const r = withRelics('slipPrinter', 'practiceSlip', 'idleLever');
   run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.refund(), 1); // 공짜 새로고침에서도 나온다
   run.reroll(); assert.equal(run.refund(), 2);
   assert.equal(run.sparCost(first), 0); run.paySpar(first); assert.equal(run.refund(), 1); assert.equal(r.items[1].left, 2);
@@ -310,6 +310,8 @@ test('직접 쓰는 유물: 층마다, 판마다, 한 번만', () => {
   for (const id of ['bookmark', 'clutch', 'forecast'] as RelicId[]) { run.startRound(); assert.equal(run.spend(id, first), true); assert.equal(run.spend(id, first), false); run.startRound(); assert.equal(run.charges(id, first), 1); }
   assert.equal(run.spend('coin', first), true); assert.equal(run.owns('coin'), false); assert.equal(run.spend('crank', first), true); assert.equal(run.items().length, 4);
   r = withRelics('coin'); assert.equal(run.charges('coin', 'gate'), 1); r.floor = 3; assert.equal(run.charges('coin', 'gate'), 1); // 마지막 관문에서도 쓴다
+  withRelics('coin', 'coinReturn'); run.startRound(); assert.equal(run.spend('coin', first), true); assert.equal(run.owns('coin'), true); // 반환구가 있으면 남는다
+  assert.equal(run.spend('coin', first), false); run.startRound(); assert.equal(run.charges('coin', first), 1); // 도전마다 한 번
   r = withRelics('capacitor'); r.soul = 3; run.win(first); assert.equal(run.soul(), 3 + RUN_WIN_REWARD); run.wonSpar(second); run.win(second); assert.equal(run.soul(), 4 + RUN_WIN_REWARD * 2);
 });
 

@@ -11,7 +11,7 @@ import rulesUrl from '../../assets/contents/paper-1.webp';
 import rustUrl from '../../assets/side/rust.webp';
 import tapeUrl from '../../assets/contents/paper-2.webp';
 import treadUrl from '../../assets/side/tread.webp';
-import portUrl from '../../assets/side/port.webp';
+import crateUrl from '../../assets/side/crate.webp';
 import bezelUrl from '../../assets/side/bezel.webp';
 import switchUrl from '../../assets/side/switch.webp';
 import challengeUrl from '../../assets/side/word-challenge.webp';
@@ -26,7 +26,7 @@ import { itemMark } from '../shopArt';
 import { paintDrum } from './drum';
 import { dotGrid } from './grid';
 import { CALM } from '../machine/shade';
-import { INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
+import { CRATE_LIP, INK, KEY_DEPTH, PAPER, SHADE, SINK, STEEL, createPainter, keyHole, type Box, type Look, type Mark, type Materials, type Painter, labelSize } from './paint';
 
 /** 테이프가 한 줄 밀려 올라오는 시간(ms)과, 이보다 많이 달라지면 움직이지 않고 바로 바꾸는 줄 수 */
 const FEED_MS = 170, FEED_ROWS = 3;
@@ -60,8 +60,8 @@ export interface Sides {
 
 let stock: Promise<Materials> | null = null;
 /** 양옆과 같은 쇠와 종이의 재료. 유물 사진도 함께 읽어 둔다 */
-export const materials = () => (stock ??= loadRelicPhotos().then(() => Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, portUrl].map(async (url) => readGray(await loadImage(url)))))
-  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, port })));
+export const materials = () => (stock ??= loadRelicPhotos().then(() => Promise.all([treadUrl, rustUrl, buttonUrl, beamUrl, pebbleUrl, nutUrl, screwsUrl, crossesUrl, rulesUrl, tapeUrl, switchUrl, bezelUrl, crateUrl].map(async (url) => readGray(await loadImage(url)))))
+  .then(([tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, crate]) => ({ tread, rust, button, beam, pebble, nut, screws, crosses, rules, tape, tact, bezel, crate })));
 
 /** 그림으로 얹는 글씨. 도전은 직접 써서 찍었고(art-source/side/words.py), 선공과 후공은 명조체 先, 後다(hanja.py). 없는 말은 갈무리로 적는다 */
 const WORDS: Record<string, string> = { [ui.submit]: challengeUrl, [ui.black]: firstUrl, [ui.white]: secondUrl };
@@ -204,8 +204,9 @@ export function createSides(parts: SideParts): Sides {
       p.paper({ x0: name.x0 + 1, y0: name.y1 - 8, x1: name.x1, y1: Math.max(rules.y1 + 4, Math.min(rules.y1 + 15, below.y0 - 5)) }, rules);
       p.rust(name, 1, { face: .28 });
       if (parts.slots) {
-        p.port(chest);
-        for (const [x, y, n] of [[chest.x0 + 11, chest.y0 + 11, 0], [chest.x1 - 11, chest.y0 + 11, 1], [chest.x1 - 11, chest.y1 - 11, 0], [chest.x0 + 11, chest.y1 - 11, 1]]) p.screw(x, y, n);
+        const under = Math.round((chest.x1 - chest.x0) * CRATE_LIP) + 12; // 위 볼트는 턱 아래의 판에 박는다
+        p.crate(chest);
+        for (const [x, y, n] of [[chest.x0 + 11, chest.y0 + under, 0], [chest.x1 - 11, chest.y0 + under, 1], [chest.x1 - 11, chest.y1 - 11, 0], [chest.x0 + 11, chest.y1 - 11, 1]]) p.screw(x, y, n);
         for (const v of parts.slots.keys.map(box)) p.hole({ x0: v.x0 - 3, y0: v.y0 - 3, x1: v.x1 + 3, y1: v.y1 + 3 });
       }
       p.screw(name.x0 + 16, name.y1 + 12, 1, true); p.screw(name.x1 - 16, name.y1 + 12, 0, true);

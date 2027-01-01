@@ -27,11 +27,6 @@ export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: 
     for (let i = 0; i < w; i++) {
       const ink = glyph[v * w + i], x = b.x0 + i, y = b.y0 + j;
       const level = clamp(lit * g * (i === 0 ? .3 : i === w - 1 ? .12 : 1)), dot = level > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
-      if (ink > 1) { // 사진에서 딴 그림. 드럼의 바탕처럼 중간톤을 섞고, 드럼이 굽은 만큼 함께 어두워진다
-        const tone = markTone(ink) * Math.min(1, g), on = tone > bayer(x, y) + 1 / 32 ? 1 - CALM : 0;
-        p.set(x, y, face, Math.max(.01, .9 * clamp(lit) * (on + CALM * tone)));
-        continue;
-      }
       p.set(x, y, ink ? INK : face, ink ? 0 : Math.max(.01, .9 * (dot + CALM * level)));
     }
   }

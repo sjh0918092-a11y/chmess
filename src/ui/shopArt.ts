@@ -3,7 +3,7 @@ import rerollSprite from '../assets/reroll.svg?sprite';
 import soulSprite from '../assets/soul.svg?sprite';
 import type { RelicId } from '../run/relics';
 import { grain } from './contents/drawing';
-import { relicPhoto, stampPhoto } from './relicPhotos';
+import { DRAWN, INKED, relicInk } from './relicInk';
 import type { Grid } from './side/grid';
 import { paintDrum } from './side/drum';
 import { threshold } from './photoBoard';
@@ -23,88 +23,38 @@ function pixels(width: number, height: number, draw: (pen: CanvasRenderingContex
   return Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0));
 }
 
-// ---------- 임시 그림 ----------
-type Pen = CanvasRenderingContext2D;
-const disc = (p: Pen, x: number, y: number, r: number) => { p.beginPath(); p.arc(x, y, r, 0, 7); p.fill(); };
-const shape = (p: Pen, ...points: number[]) => { p.beginPath(); for (let i = 0; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]); p.closePath(); p.fill(); };
-const line = (p: Pen, wide: number, ...points: number[]) => { p.lineWidth = wide; p.beginPath(); for (let i = 0; i < points.length; i += 2) p.lineTo(points[i], points[i + 1]); p.stroke(); };
-/** 톱니바퀴. 이가 n개, 이 끝까지의 반지름이 r */
-const cog = (p: Pen, x: number, y: number, r: number, n: number) => { for (let i = 0; i < n; i++) { p.save(); p.translate(x, y); p.rotate(i * Math.PI * 2 / n); p.fillRect(-r * .15, -r, r * .3, r * .5); p.restore(); } disc(p, x, y, r * .76); };
-/** 감긴 태엽 */
-const coil = (p: Pen, x: number, y: number, r: number, turns: number, wide: number) => { p.lineWidth = wide; p.beginPath(); for (let a = 0; a <= turns * 2 * Math.PI; a += .2) p.lineTo(x + Math.cos(a) * r * (.14 + .86 * a / (turns * 2 * Math.PI)), y + Math.sin(a) * r * (.14 + .86 * a / (turns * 2 * Math.PI))); p.stroke(); };
-const cut = (p: Pen, draw: () => void) => { p.globalCompositeOperation = 'destination-out'; draw(); p.globalCompositeOperation = 'source-over'; };
-/** 40×40 칸에 그린 유물의 실루엣. 사진(relicPhotos.ts)이 생길 때까지 쓴다 */
-const ICONS: Record<RelicId, (p: Pen) => void> = {
-  idleGear(p) { for (let i = 0; i < 10; i++) { p.save(); p.translate(20, 20); p.rotate(i * Math.PI / 5); p.fillRect(-3, -18, 6, 8); p.restore(); } disc(p, 20, 20, 13); cut(p, () => disc(p, 20, 20, 5)); },
-  looseScrew(p) { p.translate(20, 20); p.rotate(.5); p.translate(-20, -20); p.fillRect(10, 3, 20, 7); shape(p, 15, 10, 25, 10, 25, 32, 20, 38, 15, 32); cut(p, () => { p.fillRect(18, 3, 4, 3); for (let y = 14; y < 32; y += 5) line(p, 1.6, 14, y + 2, 26, y - 1); }); },
-  safetyPin(p) { p.translate(20, 20); p.rotate(-.6); p.translate(-20, -20); line(p, 2.6, 7, 15, 32, 15); line(p, 2.6, 7, 25, 31, 25); p.lineWidth = 2.6; p.beginPath(); p.arc(7, 20, 5, Math.PI / 2, Math.PI * 1.5); p.stroke(); p.beginPath(); p.roundRect(28, 11, 9, 18, 4); p.fill(); },
-  resistor(p) { p.fillRect(1, 19, 38, 2); p.beginPath(); p.roundRect(7, 11, 10, 18, 4); p.roundRect(23, 11, 10, 18, 4); p.fill(); p.fillRect(12, 13, 16, 14); cut(p, () => { for (const [x, y, w, h] of [[11, 11, 2, 18], [16, 13, 2, 14], [21, 13, 2, 14], [27, 11, 2, 18]]) p.fillRect(x, y, w, h); }); },
-  redBulb(p) { disc(p, 20, 15, 12.5); shape(p, 11, 22, 29, 22, 25, 30, 15, 30); p.fillRect(14, 31, 12, 2); p.fillRect(14, 34, 12, 2); p.fillRect(17, 37, 6, 2); cut(p, () => line(p, 1.8, 16, 27, 14, 15, 18, 19, 20, 13, 22, 19, 26, 15, 24, 27)); },
-  spareTank(p) { p.beginPath(); p.roundRect(8, 9, 24, 28, 7); p.fill(); p.fillRect(16, 3, 8, 7); p.fillRect(12, 3, 16, 3); cut(p, () => { p.fillRect(8, 16, 24, 1.6); p.fillRect(8, 29, 24, 1.6); }); },
-  funnel(p) { shape(p, 3, 6, 37, 6, 37, 11, 24, 25, 24, 34, 16, 38, 16, 25, 3, 11); cut(p, () => p.fillRect(6, 10, 28, 1.6)); },
-  idleLever(p) { shape(p, 6, 30, 34, 30, 37, 37, 3, 37); p.beginPath(); p.arc(20, 30, 8, Math.PI, 0); p.fill(); line(p, 3.6, 20, 28, 30, 9); disc(p, 31, 7, 5.5); },
-  coinReturn(p) { p.beginPath(); p.roundRect(5, 2, 30, 24, 4); p.fill(); cut(p, () => { p.fillRect(18.5, 6, 3, 10); p.beginPath(); p.roundRect(10, 19, 20, 7, 2); p.fill(); }); p.fillRect(3, 24, 5, 14); p.fillRect(32, 24, 5, 14); p.fillRect(3, 36, 34, 2); disc(p, 20, 29, 6.5); cut(p, () => p.fillRect(19, 26, 2, 6)); },
-  punchCard(p) { shape(p, 3, 8, 32, 8, 37, 13, 37, 33, 3, 33); cut(p, () => { for (const [x, y] of [[8, 12], [14, 17], [14, 27], [20, 12], [20, 22], [26, 27], [31, 17], [8, 22], [31, 22]]) p.fillRect(x, y, 2.6, 4); }); },
-  clutch(p) { disc(p, 12, 20, 11); disc(p, 28, 20, 11); cut(p, () => { p.fillRect(18.6, 6, 2.8, 28); disc(p, 11, 20, 4); disc(p, 29, 20, 4); }); p.fillRect(0, 18.5, 11, 3); p.fillRect(29, 18.5, 11, 3); },
-  capacitor(p) { p.beginPath(); p.roundRect(10, 2, 20, 26, 4); p.fill(); p.fillRect(14, 28, 2, 10); p.fillRect(24, 28, 2, 7); cut(p, () => { p.fillRect(10, 6, 20, 1.6); p.fillRect(23, 10, 4, 15); }); p.fillRect(24, 13, 2, 1.6); p.fillRect(24, 19, 2, 1.6); },
-  tally(p) { p.beginPath(); p.roundRect(3, 11, 29, 20, 3); p.fill(); p.fillRect(32, 19, 4, 3); disc(p, 36.5, 20.5, 2.8); p.fillRect(11, 7, 8, 4); cut(p, () => { for (const x of [6, 14, 22]) p.fillRect(x, 15, 7, 12); }); p.font = '700 11px Galmuri11'; for (const x of [7, 15, 23]) p.fillText('0', x, 25); },
-  magnifier(p) { disc(p, 16, 15, 13); cut(p, () => disc(p, 16, 15, 9)); line(p, 5, 25, 25, 36, 36); line(p, 1.8, 11, 14, 15, 9.5); },
-  blueprint(p) { p.fillRect(4, 7, 32, 26); cut(p, () => { for (const x of [12, 20, 28]) p.fillRect(x, 10, 1, 20); for (const y of [14, 20, 26]) p.fillRect(7, y, 26, 1); p.lineWidth = 2; p.beginPath(); p.arc(20, 20, 7, 0, 7); p.stroke(); }); },
-  bookmark(p) { shape(p, 11, 2, 29, 2, 29, 37, 20, 29, 11, 37); cut(p, () => disc(p, 20, 9, 2.6)); },
-  mockCircuit(p) { p.fillRect(9, 10, 22, 20); for (let i = 0; i < 4; i++) { p.fillRect(3, 12 + i * 4.6, 6, 2); p.fillRect(31, 12 + i * 4.6, 6, 2); } cut(p, () => { disc(p, 13, 14, 1.8); p.fillRect(14, 20, 12, 1.6); p.fillRect(14, 24, 8, 1.6); }); },
-  coin(p) { disc(p, 20, 20, 17); cut(p, () => { p.lineWidth = 1.6; p.beginPath(); p.arc(20, 20, 13.5, 0, 7); p.stroke(); disc(p, 17, 20, 7); }); disc(p, 20.5, 20, 6.4); },
-  crank(p) { disc(p, 10, 29, 8); line(p, 5, 10, 29, 27, 15); p.fillRect(24, 3, 7, 14); p.beginPath(); p.roundRect(22.5, 1, 10, 9, 3); p.fill(); cut(p, () => disc(p, 10, 29, 3)); },
-  mainspring(p) { coil(p, 20, 20, 17, 4, 2.2); line(p, 2.4, 37, 20, 37, 10); },
-  doubleSpring(p) { coil(p, 12, 20, 11, 3, 2); coil(p, 28, 20, 11, 3, 2); },
-  reverseGear(p) { cog(p, 20, 20, 18, 10); cut(p, () => { p.lineWidth = 2.6; p.beginPath(); p.arc(20, 20, 7, -2.4, 2.2); p.stroke(); shape(p, 9, 15, 19, 11.5, 16.5, 20); }); },
-  longSpring(p) { coil(p, 26, 15, 12, 4, 1.8); line(p, 2.2, 38, 15, 34, 30, 20, 36, 2, 35); },
-  pilotLamp(p) { p.beginPath(); p.arc(20, 17, 12, Math.PI, 0); p.fill(); p.fillRect(8, 16, 24, 9); p.fillRect(4, 26, 32, 5); p.fillRect(15, 31, 10, 7); cut(p, () => { p.fillRect(8, 20, 24, 1.4); line(p, 1.8, 13, 17, 17, 9); }); },
-  forecast(p) { p.beginPath(); p.roundRect(11, 1, 18, 32, 4); p.fill(); p.fillRect(18, 33, 4, 6); cut(p, () => { disc(p, 20, 9, 5); disc(p, 20, 24, 5); }); disc(p, 20, 24, 3.2); for (const [x, a] of [[3, 7], [37, 33]]) { line(p, 1.8, x, 17, a, 20); line(p, 1.8, x, 31, a, 28); line(p, 1.8, x, 24, a, 24); } },
-  spareParts(p) { cog(p, 14, 15, 13, 8); cog(p, 29, 29, 9.5, 8); cut(p, () => { disc(p, 14, 15, 4); disc(p, 29, 29, 2.8); }); },
-  springBit(p) { coil(p, 20, 20, 12, 2, 2.6); line(p, 2.6, 32, 20, 35, 30); },
-  threadMark(p) { p.fillRect(15, 1, 2.4, 24); p.fillRect(22, 1, 2.4, 18); shape(p, 12, 24, 20.4, 24, 22, 38, 10.4, 38); cut(p, () => { for (const x of [13.4, 16, 18.6]) p.fillRect(x, 29, 1, 9); }); disc(p, 23.2, 21, 3); },
-  circuitBit(p) { shape(p, 5, 9, 30, 6, 35, 22, 24, 34, 7, 30); cut(p, () => { line(p, 1.6, 10, 14, 20, 14, 24, 20, 31, 20); line(p, 1.6, 11, 25, 18, 25, 22, 29); disc(p, 20, 14, 2.2); disc(p, 18, 25, 2.2); }); },
-  signalBit(p) { disc(p, 12, 28, 5); for (const r of [11, 18, 25]) { p.lineWidth = 2.8; p.beginPath(); p.arc(12, 28, r, -1.5, -.07); p.stroke(); } },
-  flickerBulb(p) { disc(p, 20, 17, 9); shape(p, 14, 22, 26, 22, 24, 29, 16, 29); p.fillRect(15, 30, 10, 2); p.fillRect(17, 33, 6, 3); cut(p, () => line(p, 1.6, 17, 26, 16, 16, 20, 19, 24, 16, 23, 26)); for (const [a, b, c, d] of [[20, 1, 20, 5], [6, 6, 10, 9], [34, 6, 30, 9], [3, 18, 8, 18], [37, 18, 32, 18]]) line(p, 1.8, a, b, c, d); },
-  practiceSlip(p) { shape(p, 8, 3, 32, 3, 32, 37, 28, 34, 24, 37, 20, 34, 16, 37, 12, 34, 8, 37); cut(p, () => { for (const [y, w] of [[9, 16], [15, 16], [21, 10]]) p.fillRect(12, y, w, 2); }); },
-  fuse(p) { p.fillRect(2, 14, 9, 12); p.fillRect(29, 14, 9, 12); p.fillRect(11, 15, 18, 1.8); p.fillRect(11, 23.2, 18, 1.8); line(p, 1.8, 11, 20, 16, 20, 19, 17.6, 22, 22.4, 25, 20, 29, 20); },
-};
+/** 유물 그림을 (x0, y0)에 찍는다. 늘리거나 줄이지 않는다. skip은 비워 둘 자리다 */
+function stampInk(marks: Uint8Array, width: number, id: RelicId, x0: number, y0: number, skip?: Box): Uint8Array {
+  relicInk(id).forEach((on, i) => {
+    const x = x0 + i % INKED, y = y0 + Math.floor(i / INKED);
+    if (on && x >= 0 && x < width && y >= 0 && y * width < marks.length && !(skip && x >= skip.x0 && x < skip.x1 && y >= skip.y0 && y < skip.y1)) marks[y * width + x] = 1;
+  });
+  return marks;
+}
 
 export interface ShopLayout { board: Box; barrel: Box; paper: Box; windows: Box[]; prices: Box[]; reroll: Box; sign: { x: number; y: number } }
 export type Face = { id: RelicId | null; name: string };
 
-/** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다. room은 양옆의 톱니까지 넣은 창의 폭이고, 그림의 크기는 이것으로 정한다 */
+/** 그림과 이름을 드럼 한 칸에 놓는다. 없는 칸(null)은 팔린 자리다. room은 양옆의 톱니까지 넣은 창의 폭이다 */
 export function faceMark({ id, name }: Face, width: number, height: number, room = width): Uint8Array {
-  const photo = relicPhoto(id); let left = 0, top = 0, icon = 0;
+  const gap = id ? 5 : 0, icon = id ? DRAWN : 0, top = Math.round((height - icon - gap - 11) / 2);
   const marks = pixels(width, height, (p) => {
-    p.fillStyle = p.strokeStyle = '#000'; p.textAlign = 'left';
+    p.fillStyle = '#000'; p.textAlign = 'left';
     p.font = NAME_FONTS.find((font) => { p.font = font; return p.measureText(name).width <= width - (room > width ? 4 : 8); }) ?? NAME_FONTS[1];
-    const wide = p.measureText(name).width, gap = id ? 5 : 0;
-    icon = id ? Math.round(Math.min(height * .5, room * .56)) : 0; top = Math.round((height - icon - gap - 11) / 2); left = Math.round((width - icon) / 2);
-    p.fillText(name, Math.round((width - wide) / 2), top + icon + gap + 10);
-    if (!id || photo) return;
-    p.translate(left, top); p.scale(icon / 40, icon / 40);
-    ICONS[id](p);
+    p.fillText(name, Math.round((width - p.measureText(name).width) / 2), top + icon + gap + 10);
   });
-  return photo ? stampPhoto(marks, width, photo, left, top, icon) : marks;
+  return id ? stampInk(marks, width, id, Math.round((width - INKED) / 2), top - (INKED - DRAWN) / 2, { x0: 0, x1: width, y0: top + icon + 3, y1: height }) : marks;
 }
-/** 볼트는 뭉툭해서 다른 유물만큼 키우면 좁은 칸에서 혼자 커 보인다 */
-const SLOT_SCALE: Partial<Record<RelicId, number>> = { looseScrew: .82 };
-/** 지닌 유물 한 칸. 그림은 칸의 열에 여덟이고, 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
+/** 지닌 유물 한 칸. 남은 횟수나 모은 수(count)는 오른쪽 아래에 둘레를 비우고 적는다 */
 export function itemMark(id: RelicId | null, count: string, width: number, height: number): Uint8Array {
-  const size = Math.round(Math.round(width * .8) * (id && SLOT_SCALE[id] || 1)), left = Math.round((width - size) / 2) - (count ? 4 : 0), top = Math.round((height - size) / 2), photo = relicPhoto(id);
   let skip: Box | undefined;
   const marks = pixels(width, height, (p) => {
-    if (!id) return;
-    p.fillStyle = p.strokeStyle = '#000';
-    if (!photo) { p.save(); p.translate(left, top); p.scale(size / 40, size / 40); ICONS[id](p); p.restore(); }
-    if (!count) return;
-    p.font = '700 12px Galmuri11';
+    if (!id || !count) return;
+    p.fillStyle = '#000'; p.font = '700 12px Galmuri11';
     const w = Math.ceil(p.measureText(count).width), x = width - w - 2, y = height - 5;
-    skip = { x0: x - 2, y0: y - 12, x1: x + w + 2, y1: y + 3 };
-    cut(p, () => p.fillRect(x - 2, y - 12, w + 4, 15)); p.fillText(count, x, y);
+    skip = { x0: x - 2, y0: y - 12, x1: x + w + 2, y1: y + 3 }; p.fillText(count, x, y);
   });
-  return photo ? stampPhoto(marks, width, photo, left, top, size, skip) : marks;
+  return id ? stampInk(marks, width, id, Math.round((width - INKED) / 2) - (count ? 4 : 0), Math.round((height - INKED) / 2), skip) : marks;
 }
 /** 글을 물감이 묻은 자국으로 바꾼다 */
 function signMark(text: string, font: string): Mark {

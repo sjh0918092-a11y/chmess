@@ -178,8 +178,8 @@ export function createSides(parts: SideParts): Sides {
       const el = parts.slots.el, wide = chest.x1 - chest.x0, set = (name: string, value: number) => el.style.setProperty(name, `${value}`);
       set('--cell', Math.round(wide * .2125)); set('--gap-x', Math.round(wide * .056)); set('--gap-y', Math.round(wide * .069)); set('--high', chest.y1 - chest.y0);
       const r = el.getBoundingClientRect(), style = getComputedStyle(el), now = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
-      const down = Math.round(top / dot + chest.y1 - r.bottom / dot + now('--down')), side = Math.round((chest.x0 + chest.x1) / 2 + left / dot - (r.left + r.right) / 2 / dot + now('--side'));
-      set('--down', down); set('--side', side);
+      const down = Math.round(top / dot + chest.y1 - r.bottom / dot + now('--down')), side = Math.round((chest.x0 + chest.x1) / 2 + left / dot - (r.left + r.right) / 2 / dot + now('--nudge'));
+      set('--down', down); set('--nudge', side);
     }
     const rules = box(parts.rules), menu = box(parts.menu), head = box(parts.head), tape = box(parts.tape), footer = box(parts.footer), below = parts.slots ? chest : menu;
     // 양쪽 위의 쇠판. 낮은 화면에서는 위가 판 끝에 걸려 짧아지므로, 안에 든 글과 단추를 실제 쇠판의 가운데로 옮긴다

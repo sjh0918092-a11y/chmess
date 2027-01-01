@@ -115,7 +115,7 @@
   .shop-paper { left: 4%; width: 92%; top: 72%; height: 22%; }
   .shop-effects { left: 0; width: 100%; top: 73.2%; }
   .shop-effect { position: absolute; top: 0; width: 25%; margin: 0; color: var(--tone-ink); text-align: center; font-family: 'Galmuri9', 'Galmuri11', monospace; font-size: 20px; line-height: 1.35; white-space: pre-line; }
-  .shop-effect > b { display: block; margin-bottom: 2px; font: 400 24px/1.25 'Galmuri11', monospace; white-space: nowrap; }
+  .shop-effect > b { display: block; margin-bottom: 2px; font: 400 24px/1.25 'Galmuri11', monospace; white-space: nowrap; text-shadow: 2px 0; } /* 갈무리 굵은체는 ㅌ이 ㄷ으로 보여, 한 점 옆에 한 번 더 찍는다 */
   .shop-effect:nth-child(1) { left: 9.3%; } .shop-effect:nth-child(2) { left: 37.5%; } .shop-effect:nth-child(3) { left: 65.8%; }
   @media (max-height: 900px) { /* 낮은 창: 글씨는 그대로라 위로 당겨 설명의 자리를 만든다 */
     .shop-sign { top: 1%; } .shop-reroll { top: 2.5%; height: 9.5%; left: 4.7%; width: 118px; } .shop-barrel { left: 3%; width: 94%; top: 14%; height: 34%; }

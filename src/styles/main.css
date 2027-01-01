@@ -1005,11 +1005,14 @@ body:has(.wake) {
 .fox-dot.fox-last.hole { stroke-width: max(5px, 1.25cqw); }
 .fox-dot.on-black { stroke: var(--light); }
 .mark-on-black { fill: var(--bg); }
-.hack-ground { stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.hack-labels text.gone { display: none; }
+.hack-labels .gone { display: none; }
 .toads-canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
-.bone-canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
-.hack-labels text { fill: var(--muted); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.hack-view { aspect-ratio: 1; }
+.hack-view > .hack-board { position: absolute; left: 4.5%; width: 91%; }
+.bone-canvas, .bone-scene { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+.hack-labels rect { fill: var(--ink); x: -.5em; y: -.58em; width: 1em; height: 1.12em; font-size: 14px; shape-rendering: crispEdges; pointer-events: none; }
+.hack-labels rect.wide { x: -.73em; width: 1.46em; }
+.hack-labels text { fill: var(--light); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hack-hits line { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: none; }
 .hack-hits line.live { pointer-events: stroke; cursor: var(--cursor-pointer); }
 
@@ -1017,6 +1020,9 @@ body:has(.wake) {
 .spine-view { position: relative; width: var(--board); height: var(--board); user-select: none; }
 .spine-canvas, .spine-hits { position: absolute; image-rendering: pixelated; }
 .spine-canvas { pointer-events: none; }
+/* 콘의 번호. 방금 쓰러진 자리는 진하다 */
+.cone-label { position: absolute; transform: translateX(-50%); color: var(--muted); font-family: var(--serif); font-size: 24px; line-height: 1; pointer-events: none; }
+.cone-label.last { color: var(--ink); }
 .spine-hit { position: absolute; cursor: var(--cursor-pointer); }
 
 /* 개안: 타일 바닥 사진. 칸의 자리와 눈은 eyeView.ts가 정한다. 칸·좌표는 수정·착상과 같은 .photo-* 를 쓴다 */
@@ -1029,6 +1035,7 @@ body:has(.wake) {
   :root { --text: 'Galmuri11', monospace; --serif: 'X11 Century', 'Galmuri11', monospace; }
   :is(.coords, .rcoords, .photo-coord, .mnum, .chip, .mresult span, .soul-value, .soul-from, .calculator-display, .calculator-expression, .take-amount input),
   :is(.calculator-keys, .take-keypad) .btn, .menu-button, .skull-buttons .btn, .runhead .it, .english { font-family: var(--serif); font-weight: 400; }
+  .hack-labels rect { font-size: calc(24px * var(--zoom, 1)); }
   :is(.domino-coords, .polygon-labels, .hack-labels) text { font-family: var(--serif); font-size: calc(24px * var(--zoom, 1)); }
   .mlist.tree .chip.cur { font-weight: 400; }
 }

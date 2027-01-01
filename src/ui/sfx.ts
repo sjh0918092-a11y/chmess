@@ -17,8 +17,8 @@ import { softenPeaks } from './softenPeaks';
 const SOUNDS = { place: placeUrl, click: clickUrl, result: resultUrl, popup: popupUrl, flip: flipUrl } as const;
 type Sound = keyof typeof SOUNDS;
 // 클릭음은 사용자가 녹음한 소리다. 튀는 두 곳(1.3kHz, 5kHz 위)만 가볍게 누르고 저음을 조금 받친다.
-// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 버튼은 자주 누르므로 팝업음보다 4dB쯤 작게 둔다.
-const CLICK_GAIN = 10 ** (-2.9 / 20);
+// 고음을 더 깎으면 쇳소리가 죽어 뽁뽁이처럼 들린다. 버튼은 자주 누르므로 팝업음보다 작게 둔다. 사용자가 들으며 맞춘 값이다.
+const CLICK_GAIN = 10 ** (-6.4 / 20);
 // 때리는 순간만 뾰족하게 커서 튄다. 그 순간만 5dB쯤 누른다. 녹음 파일은 그대로 둔다.
 const CLICK_CEILING = .33;
 const softened = new WeakMap<AudioBuffer, AudioBuffer>();

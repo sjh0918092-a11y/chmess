@@ -29,6 +29,13 @@
   .console-keys .tag { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; opacity: 0; }
   .console-keys button.cancel { grid-column: 1 / -1; width: calc(68 * var(--dot, 2px)); height: calc(20 * var(--dot, 2px)); }
 
+  /* 기권: 질문은 안내판에 적고, 예와 아니오를 나란히 둔다 */
+  .console.from-bottom .yes-no { grid-template-columns: repeat(2, auto); column-gap: calc(16 * var(--dot, 2px)); padding: calc(30 * var(--dot, 2px)) 0 calc(20 * var(--dot, 2px)); }
+  .console .yes-no button { width: calc(80 * var(--dot, 2px)); }
+  .console.compact.from-bottom .yes-no { column-gap: calc(10 * var(--dot, 2px)); padding: calc(24 * var(--dot, 2px)) 0 calc(14 * var(--dot, 2px)); }
+  .console.compact .yes-no { --body: 216; }
+  .console.compact .yes-no button { width: calc(56 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); }
+
   /* 가게와 유물. 이름과 효과는 쇠 위에 바로 적는다 */
   .console.from-top .shop-keys { --body: 410; justify-items: stretch; gap: calc(8 * var(--dot, 2px)); padding: calc(20 * var(--dot, 2px)) calc(58 * var(--dot, 2px)); color: var(--tone-bone); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; }
   .console.compact.from-top .shop-keys { --body: 384; }

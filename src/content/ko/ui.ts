@@ -107,6 +107,7 @@ export const ui = {
   yourTurn: "내 차례",
   thinking: "상대 차례",
   resign: "기권",
+  resignAsk: "기권하시겠습니까?",
   failTitle: "패배",
   seemsAwake: "...잠에서 깬 듯하다.",
   ending: "엔딩",

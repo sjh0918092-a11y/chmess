@@ -1040,20 +1040,30 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     pick(side: Player, leave: (next?: () => void) => void): void;
     cancel?(): void;
   }) {
+    raise(label, cancel, (leave, back) => {
+      const button = (side: Player) => h('button', {
+        class: 'knob', type: 'button', disabled: !!cost?.short,
+        'aria-label': cost ? `${name(sideWord(side))}, ${cost.short ?? cost.label}` : name(sideWord(side)), onclick: () => pick(side, leave),
+      }, sideWord(side));
+      return h('div', {}, button(0), button(1),
+        cost ? h('p', { class: 'tag' }, String(cost.value)) : null,
+        h('button', { class: 'cancel', type: 'button', onclick: back }, ui.cancel));
+    }, soulSprite);
+  }
+  /** 기권할지 한 번 더 묻는다. 묻는 동안에도 대국은 멈추지 않는다 */
+  function askResign(yes: () => void) {
+    raise(ui.resignAsk, () => {}, (leave, back) => h('div', { class: 'yes-no' },
+      h('button', { type: 'button', onclick: () => leave(yes) }, ui.yes),
+      h('button', { type: 'button', onclick: back }, ui.no),
+      h('p', { class: 'tag' }, ui.resignAsk)));
+  }
+  /** 아래에서 콘솔을 올린다. leave는 콘솔을 내보낸 다음에 next를 하고, back은 고르지 않고 닫는다 */
+  function raise(label: string, cancel: () => void, keys: (leave: (next?: () => void) => void, back: () => void) => HTMLElement, icon?: typeof soulSprite) {
     if (chooser || modalOpen) return;
     modalOpen = true;
     const leave = (next = () => {}) => panel.close(() => { panel.el.remove(); panel.dispose(); chooser = null; modalOpen = overlay.childElementCount > 0; if (!disposed) next(); });
     const back = () => { cancel(); leave(); };
-    const button = (side: Player) => h('button', {
-      class: 'knob', type: 'button', disabled: !!cost?.short,
-      'aria-label': cost ? `${name(sideWord(side))}, ${cost.short ?? cost.label}` : name(sideWord(side)), onclick: () => pick(side, leave),
-    }, sideWord(side));
-    const panel = createConsole({
-      from: 'bottom', label, icon: soulSprite, onCancel: back,
-      keys: h('div', {}, button(0), button(1),
-        cost ? h('p', { class: 'tag' }, String(cost.value)) : null,
-        h('button', { class: 'cancel', type: 'button', onclick: back }, ui.cancel)),
-    });
+    const panel = createConsole({ from: 'bottom', label, icon, onCancel: back, keys: keys(leave, back) });
     chooser = { cancel: back, dispose: panel.dispose };
     el.append(panel.el);
     panel.open();
@@ -1102,28 +1112,33 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   function startProofGame() {
     const side: Player = proof!.answer === 'FIRST' ? 0 : 1;
     match = newMatch(side, (o) => proofGameEnded(o));
-    let armed = false;
-    // 기권: 넓은 화면에서는 도전 버튼이 기권 버튼으로 바뀌고, 좁은 화면에서는 깃발이다. 한 번 누르면 "기권?"이 되고, 3초 안에 다시 누르면 기권한다
-    const big = wide(), resignLabel = h('span', { class: big ? '' : 'resign-label' });
-    const resign = big ? h('button', { class: 'btn primary wide', type: 'button' }, resignLabel) : h('button', { class: 'resign', type: 'button', 'aria-label': ui.resign }, flagIcon(), resignLabel);
-    const ask = (on: boolean) => { armed = on; resign.classList.toggle('armed', on); resignLabel.textContent = on ? ui.resign + '?' : big ? ui.resign : ''; };
-    ask(false);
-    resign.addEventListener('click', () => {
+    const resigned = () => {
       if (!proof || !match || match.over) return;
-      if (!armed) {
-        ask(true);
-        later(() => ask(false), 3000);
-        return;
-      }
       match.over = true;
       if (session.failEnds()) { wakeSoon(proof); return; }
       showFail(session.fail());
-    });
-    (big ? footer : actions).replaceChildren(resign);
+    };
+    // 기권: 넓은 화면에서는 도전 버튼이 기권 버튼으로 바뀌고, 누르면 콘솔이 올라와 묻는다
+    if (wide()) footer.replaceChildren(h('button', { class: 'btn primary wide', type: 'button', 'data-popup-sound': true, onclick: () => { if (proof && match && !match.over) askResign(resigned); } }, ui.resign));
+    else actions.replaceChildren(resignFlag(resigned));
     renderMatch(false);
   }
 
-  /** 남은 영혼을 바로 잃고, 눈들이 정면을 보는 것이 보이게 잠깐 두었다가 패배를 알린다 */
+  /** 좁은 화면의 기권: 빨간 바탕의 흰 깃발. 한 번 누르면 "기권?"이 붙고, 3초 안에 다시 누르면 기권한다 */
+  function resignFlag(resigned: () => void): HTMLElement {
+    let armed = false;
+    const label = h('span', { class: 'resign-label' });
+    const flag = h('button', { class: 'resign', type: 'button', 'aria-label': ui.resign }, flagIcon(), label);
+    const ask = (on: boolean) => { armed = on; flag.classList.toggle('armed', on); label.textContent = on ? ui.resign + '?' : ''; };
+    flag.addEventListener('click', () => {
+      if (armed) { resigned(); return; }
+      ask(true);
+      later(() => ask(false), 3000);
+    });
+    return flag;
+  }
+
+  /** 남은 영혼을 바로 잃고, 끝난 판이 보이게 잠깐 두었다가 패배를 알린다 */
   function wakeSoon(p: Proof, ending = 0) {
     const from = session.soul();
     session.fail();
@@ -1134,6 +1149,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
+    chooser?.cancel(); // 기권을 묻는 동안 승부가 났으면 콘솔을 거둔다
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다
     if (!pass && session.failEnds()) { wakeSoon(p, ending); return; }

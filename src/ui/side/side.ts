@@ -70,7 +70,7 @@ let writing: Promise<unknown> | null = null;
 export const loadWords = () => (writing ??= Promise.all(Object.entries(WORDS).map(async ([word, url]) => { written.set(word, await loadImage(url)); })));
 /** 이름표에 얹을 글씨. 높이가 size점이다 */
 export function mark(word: string, size: number): Mark {
-  const image = written.get(word), canvas = h('canvas', {}), context = canvas.getContext('2d', { willReadFrequently: true })!, font = '700 24px Galmuri11';
+  const image = written.get(word), canvas = h('canvas', {}), context = canvas.getContext('2d', { willReadFrequently: true })!, font = `700 ${size < 24 ? 12 : 24}px Galmuri11`;
   context.font = font;
   const width = image ? Math.round(image.naturalWidth / image.naturalHeight * size) : Math.ceil(context.measureText(word).width);
   canvas.width = width; canvas.height = size;

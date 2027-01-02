@@ -64,9 +64,9 @@ export interface Shop {
   seen?: boolean;
 }
 
-/** 싼 부품과 비싼 물건을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 물건과 짝이 없는 물건은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다 */
-export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random): (RelicId | null)[] {
-  const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => { const { kind, needs } = relicOf(id); return (kind === 'part' || !owned.includes(id)) && (!needs || owned.some((has) => needs.includes(has))); });
+/** 싼 부품과 비싼 물건을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 물건과 짝이 없는 물건은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다. top보다 비싼 것은 내놓지 않는다 */
+export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random, top = Infinity): (RelicId | null)[] {
+  const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => { const { kind, needs, price } = relicOf(id); return price <= top && (kind === 'part' || !owned.includes(id)) && (!needs || owned.some((has) => needs.includes(has))); });
   for (let i = 0; i < count; i++) {
     const left = pool.filter((id) => !stock.includes(id)), fresh = left.filter((id) => !before.includes(id)), from = fresh.length ? fresh : left;
     stock.push(from[Math.floor(random() * from.length)] ?? null);

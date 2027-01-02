@@ -23,6 +23,12 @@ export const FUSE_COST = 1;
 /** 저항이 줄이는 양. 다른 물건과 겹쳐도 1은 잃는다 */
 export const RESISTOR_CUT = 1;
 
+// ---------- 욕실 거울의 상점 ----------
+/** 거울에서 진리로 사는 값. 가게의 값에 곱한다 */
+export const MIRROR_RATE = 3;
+/** 거울의 물건을 바꾸는 값(진리) */
+export const MIRROR_REROLL = 1;
+
 // ---------- 무르기와 직접 쓰는 물건 ----------
 /** 태엽이 층마다 주는 무르기와, 겹태엽이 태엽, 계수기, 도전의 끝에 더하는 수 */
 export const SPRING_UNDOS = 1, DOUBLE_SPRING = 1;
@@ -60,3 +66,6 @@ export const floorPlans: FloorPlan[] = [
   { setCount: 3, set: [6, 7, 8], gate: 8, bonus: true },
   { setCount: 1, set: [8, 9, 9], gate: 10, bonus: true },
 ];
+
+/** 한 런에서 이길 수 있는 판의 수. 진리는 이보다 많아지지 않는다 */
+export const RUN_BOARDS = floorPlans.reduce((n, { setCount, set }) => n + setCount * set.length + 1, 0);

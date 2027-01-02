@@ -223,6 +223,7 @@ export const runUi = {
   reroll: '새로고침',
   sold: '매진',
   price: (n: number) => (n ? `영혼 ${n}` : '공짜'),
+  truthPrice: (n: number) => `진리 ${n}`,
   poor: '영혼 부족',
   slotsFull: '칸 없음',
   items: (n: number, max: number) => `물건 ${n} / ${max}`,

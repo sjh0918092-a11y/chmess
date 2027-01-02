@@ -5,7 +5,7 @@ import { getFamily } from '../src/families/registry';
 import { boards, bonusBoards, groupOf, kindOf, type Board } from '../src/run/boards';
 import { drawBoard, drawFloors } from '../src/run/floors';
 import { relicIds, drawStock, relicOf, type RelicId } from '../src/run/relics';
-import { BONUS_ODDS, LAST_FLOOR, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
+import { BONUS_ODDS, LAST_FLOOR, MIRROR_RATE, RUN_BOARDS, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -325,4 +325,30 @@ test('교체 부품: 도전하지 않은 판을 난이도가 비슷한 다른 �
     assert.equal(run.swapBoard(at), false);
   }
   withRelics('spareParts'); run.dare(first); assert.equal(run.swapBoard(first), false); assert.equal(run.charges('spareParts', second), 1);
+});
+
+test('거울의 상점: 런이 끝나면 이긴 판의 수로 세 배 값에 사고, 산 것만 다음 런에 지닌다', () => {
+  run.reset(); let r = run.current();
+  assert.equal(run.mirror.truth(), 0); assert.deepEqual(run.mirror.stock(), []); // 런이 끝나기 전에는 없다
+  winSet(0); r.wins = 20; r.soul = 1; r.items.push({ id: 'resistor' }); run.fail('gate');
+  assert.equal(run.mirror.truth(), 20); assert.equal(run.mirror.stock().length, 3);
+  const stock = run.mirror.stock();
+  stock.splice(0, 3, 'practiceSlip', 'safetyPin', 'coin');
+  assert.equal(run.mirror.price('safetyPin'), 15);
+  assert.equal(run.mirror.cannotBuy(2), 'poor'); assert.equal(run.mirror.buy(2), false);
+  assert.equal(run.mirror.buy(1), true); assert.equal(run.mirror.buy(0), true); assert.equal(run.mirror.truth(), 2); assert.equal(run.mirror.cannotBuy(0), 'sold');
+  assert.equal(run.mirror.reroll(), true); assert.equal(run.mirror.reroll(), true); assert.equal(run.mirror.reroll(), false); // 마지막 진리까지 쓸 수 있다
+  assert.ok(!run.mirror.stock().includes('safetyPin'));
+  r = run.current();
+  assert.deepEqual(r.items, [{ id: 'safetyPin' }, { id: 'practiceSlip', left: 2 }]); assert.equal(r.wins, 0); assert.equal(r.soul, RUN_SOUL_START); assert.ok(!r.shop.stock.includes('safetyPin'));
+  // 그다음 런까지 이어지지는 않는다
+  r.soul = 1; run.fail(first); run.fail(first); assert.equal(run.mirror.truth(), 0); assert.deepEqual(run.current().items, []);
+});
+
+test('거울의 상점: 지닐 수 있는 만큼만 사고, 진리를 다 모아도 살 수 없는 것은 내놓지 않는다', () => {
+  run.reset(); let r = run.current(); r.wins = 25; r.soul = 1; run.fail(first);
+  for (let i = 0; i < RUN_SLOTS; i++) { run.mirror.stock()[0] = 'fuse'; assert.equal(run.mirror.buy(0), true); }
+  run.mirror.stock()[0] = 'fuse'; assert.equal(run.mirror.cannotBuy(0), 'full');
+  for (let i = 0; i < 400; i++) for (const id of drawStock(3, ['coin'], [], Math.random, RUN_BOARDS / MIRROR_RATE)) assert.ok(id && relicOf(id).price * MIRROR_RATE <= RUN_BOARDS, String(id));
+  run.reset();
 });

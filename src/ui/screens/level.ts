@@ -40,6 +40,7 @@ import { createView } from '../../views/registry';
 import { fill, h } from '../dom';
 import ceilingPhoto from '../../assets/ceiling.webp';
 import { createBathroom, type Bathroom } from '../bathroom';
+import { createMirrorShop, type MirrorShop } from '../mirrorShop';
 import {
   BLACKOUT, QUICK_BLACKOUT, blackOut, clearEyelids, enterClosedEyes, eyelidsRemaining, fallAsleep, leaveClosedEyes, wakeFromDream,
   walkAway,
@@ -733,7 +734,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
 
   // ---------- 잠에서 깸 ----------
   let wakeEl: HTMLElement | null = null;
-  let bathroom: Bathroom | null = null;
+  let bathroom: Bathroom | MirrorShop | null = null;
   let ceiling: RoomPhoto | null = null; // 지면 깨는 도전에 들어갈 때 미리 그려 둔다
   /**
    * 도전 실패로 영혼이 0 이하가 되게 됐다. 패배와 영혼이 0이 되는 것을 보여 준 뒤, 암전되며 음악이 줄고, 눈을 뜨면 방이다.
@@ -791,7 +792,9 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const toBed = h('button', { class: 'btn', type: 'button', disabled: true }, ui.backToBed);
     const mirrorMenu = h('div', { class: 'wake-menu' }, h('div', { class: 'wake-choices' }, look, toBed));
     function enterBathroom() {
-      bathroom = createBathroom(session.truth());
+      bathroom = session.run ? createMirrorShop((s, left, top) => { for (const [name, value] of [['--s', s], ['--left', `${left}px`], ['--top', `${top}px`]] as const) screenEl.style.setProperty(name, String(value)); }) : createBathroom(session.truth());
+      mirrorMenu.classList.remove('under-mirror');
+      mirrorMenu.replaceChildren(h('div', { class: 'wake-choices' }, look, toBed));
       thought?.remove();
       thought = null;
       screenEl.classList.remove('shown');
@@ -806,8 +809,15 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     look.addEventListener('click', () => {
       look.disabled = toBed.disabled = true;
       screenEl.classList.remove('shown');
+      const mirror = bathroom!;
+      // 런: 거울이 상점이 된다. 다 고르면 침대로 돌아가 다시 잠든다
+      if ('reroll' in mirror) {
+        mirror.look(() => { screenEl.classList.add('shown'); toBed.disabled = false; });
+        later(() => { mirrorMenu.classList.add('under-mirror'); mirrorMenu.replaceChildren(h('div', { class: 'wake-choices' }, mirror.reroll, toBed)); }, 600);
+        return;
+      }
       mirrorMenu.replaceChildren(h('div', { class: 'wake-choices' }, shutEyes));
-      bathroom!.look(() => {
+      mirror.look(() => {
         screenEl.classList.add('shown');
         shutEyes.disabled = false;
         shutEyes.focus({ preventScroll: true });
@@ -818,9 +828,10 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     shutEyes.addEventListener('click', () => {
       shutEyes.disabled = true;
       mirrorMenu.remove();
-      bathroom!.face(() => {
+      const mirror = bathroom!;
+      if ('face' in mirror) mirror.face(() => {
         throughDark(fallAsleep, backToDream);
-        bathroom?.shut();
+        mirror.shut();
       });
     });
     toBed.addEventListener('click', () => {

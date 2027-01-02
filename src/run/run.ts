@@ -3,7 +3,7 @@
 import { boardKey, type Board } from './boards';
 import { drawFloors, spareBoard, type Floor } from './floors';
 import { drawStock, relicOf, type RelicId, type Shop } from './relics';
-import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESALE, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, MIRROR_RATE, MIRROR_REROLL, RED_BULB_SOUL, REROLL_COST, RESALE, RESISTOR_CUT, REVERSE_COST, RUN_BOARDS, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
@@ -21,7 +21,7 @@ export interface Run {
   floor: number;
   /** 지금 층에서 세트마다 이긴 판의 수. 세트의 판은 차례로 열리므로 수만 있으면 된다 */
   done: number[];
-  /** 이번 런에서 이긴 판의 수. 거울의 눈이 된다 */
+  /** 이번 런에서 이긴 판의 수. 런이 끝나면 거울에서 쓸 진리가 된다 */
   wins: number;
   soul: number;
   items: Item[];
@@ -36,15 +36,20 @@ export interface Run {
   used: Partial<Record<RelicId, number>>;
   /** 이 층의 판마다 물건이 기억하는 것. 층을 내려가면 비운다 */
   memory: Record<string, Memory>;
+  /** 런이 끝난 뒤 욕실 거울의 상점. 처음 들여다볼 때 생기고, 새 런을 시작하면 산 것만 남는다 */
+  mirror?: Mirror;
 }
+interface Mirror { truth: number; stock: (RelicId | null)[]; bought: RelicId[] }
 
 export { boardKey };
 
 const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_STOCK, items.map((i) => i.id), before?.stock), freeUsed: false });
 
-const start = (): Run => {
-  const floors = drawFloors();
-  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
+const itemOf = (id: RelicId): Item => { const { uses } = relicOf(id); return uses ? { id, left: uses } : { id }; };
+/** 지난 런이 끝나고 거울에서 산 것을 지니고 시작한다. 쓰지 않은 진리는 사라진다 */
+const start = (bought: RelicId[] = []): Run => {
+  const floors = drawFloors(), items = bought.map(itemOf);
+  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items, shop: newShop(items), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
 };
 
 function load(): Run | null {
@@ -119,14 +124,22 @@ function charges(r: Run, id: RelicId, at: Place): number {
   }
 }
 
-const alive = (r: Run | null): r is Run => !!r && r.soul > 0 && !!r.floors[r.floor];
+const mirrorStock = (owned: RelicId[], before?: (RelicId | null)[]) => drawStock(SHOP_STOCK, owned, before, Math.random, RUN_BOARDS / MIRROR_RATE);
+/** 끝난 런의 거울. 런이 끝나지 않았으면 없다 */
+function mirrorOf(): Mirror | null {
+  if (!data || alive(data)) return null;
+  if (!data.mirror) { data.mirror = { truth: data.wins, stock: mirrorStock([]), bought: [] }; save(); }
+  return data.mirror;
+}
+
+const alive = (r: Run | null): boolean => !!r && r.soul > 0 && !!r.floors[r.floor];
 
 export const run = {
   /** 이어서 할 런이 있는가 */
   active: () => alive(data),
   /** 지금 런. 없거나 끝났으면 새로 시작한다 */
   current(): Run {
-    if (!alive(data)) { data = start(); save(); }
+    if (!alive(data)) { data = start(data?.mirror?.bought); save(); }
     return data!;
   },
   board(at: Place): Board | undefined {
@@ -247,10 +260,10 @@ export const run = {
   /** 깔때기에 모은 영혼을 먼저 낸다 */
   buy(slot: number): boolean {
     if (this.cannotBuy(slot)) return false;
-    const r = data!, id = r.shop.stock[slot]!, { price, uses } = relicOf(id), spilled = Math.min(r.spill, price);
+    const r = data!, id = r.shop.stock[slot]!, { price } = relicOf(id), spilled = Math.min(r.spill, price);
     r.spill -= spilled;
     r.soul -= price - spilled;
-    r.items.push(uses ? { id, left: uses } : { id });
+    r.items.push(itemOf(id));
     r.shop.stock[slot] = null;
     save();
     return true;
@@ -284,6 +297,36 @@ export const run = {
     r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;
+  },
+
+  // ---------- 욕실 거울의 상점: 런이 끝난 뒤, 이긴 판의 수(진리)로 다음 런에 지닐 것을 산다 ----------
+  mirror: {
+    truth: () => mirrorOf()?.truth ?? 0,
+    stock: () => mirrorOf()?.stock ?? [],
+    price: (id: RelicId) => relicOf(id).price * MIRROR_RATE,
+    cannotBuy(slot: number): 'sold' | 'full' | 'poor' | null {
+      const m = mirrorOf(), id = m?.stock[slot];
+      if (!m || !id) return 'sold';
+      return m.bought.length >= RUN_SLOTS ? 'full' : this.price(id) > m.truth ? 'poor' : null;
+    },
+    buy(slot: number): boolean {
+      if (this.cannotBuy(slot)) return false;
+      const m = mirrorOf()!, id = m.stock[slot]!;
+      m.truth -= this.price(id);
+      m.bought.push(id);
+      m.stock[slot] = null;
+      save();
+      return true;
+    },
+    canReroll: () => (mirrorOf()?.truth ?? 0) >= MIRROR_REROLL,
+    reroll(): boolean {
+      if (!this.canReroll()) return false;
+      const m = mirrorOf()!;
+      m.truth -= MIRROR_REROLL;
+      m.stock = mirrorStock(m.bought, m.stock);
+      save();
+      return true;
+    },
   },
   wins: () => data?.wins ?? 0,
   reset() { data = null; save(); },

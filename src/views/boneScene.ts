@@ -2,13 +2,15 @@
 import roadUrl from '../assets/street/scene-road.webp';
 import alleyUrl from '../assets/street/scene-alley.webp';
 import storeUrl from '../assets/street/scene-store.webp';
+import hallUrl from '../assets/street/scene-hall.webp';
+import liftUrl from '../assets/street/scene-lift.webp';
 import type { HackenbushState } from '../families/hackenbush';
 import { h } from '../ui/dom';
 import { readGray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
 import { dotGrid } from '../ui/side/grid';
 
-const PHOTOS = [roadUrl, alleyUrl, storeUrl];
+const PHOTOS = [roadUrl, alleyUrl, storeUrl, hallUrl, liftUrl];
 /** 흰 테두리의 폭(점) */
 const BORDER = 9;
 type Rgb = [number, number, number];
@@ -20,7 +22,7 @@ const pick = ({ nodes, edges, owners }: HackenbushState['p']) => {
   let n = owners ? 1 : 0;
   for (const [x, y] of nodes) n = (n * 31 + Math.round(x * 8) * 7 + Math.round(y * 8) * 3) % 9973;
   for (const [a, b] of edges) n = (n * 31 + a * 5 + b) % 9973;
-  return PHOTOS[n % PHOTOS.length];
+  return PHOTOS[(n * 335) % 9973 % PHOTOS.length]; // 335: 런의 판들이 다섯 장에 고루 나뉘는 수
 };
 
 export function createScene(params: HackenbushState['p']) {

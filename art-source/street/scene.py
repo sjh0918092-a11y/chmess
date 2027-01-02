@@ -1,6 +1,6 @@
 """골절의 배경 사진을 정사각형 회색 그림으로 만든다.
 
-    python3 scene.py <도로> <골목> <편의점> ../../src/assets/street
+    python3 scene.py <도로> <골목> <편의점> <복도> <엘리베이터> ../../src/assets/street
 
 수평과 수직을 바로잡고, 상표와 전화번호와 사람을 지우고, 점으로 찍어도 물건이 보이게 둘레와의 밝기 차이를 키운다. 점무늬는 게임이 찍는다. 찍은 사진은 저장소에 없다.
 좌표는 모두 사진의 너비를 2000으로 보고 적었다.
@@ -24,6 +24,10 @@ SCENES = {
         ('flat', 832, 484, 852, 562), ('flat', 854, 478, 884, 556), ('blur', 836, 614, 872, 692), ('fill', 738, 628, 782, 708), ('flat', 1080, 0, 1206, 64), ('flat', 388, 360, 428, 392)]),
     'store': dict(crop=(172, 0, 1496), level=0, lean=(1020, -.0035), tone=(4, 97), hide=[
         ('can', 0, 0, 462, 905), ('can', 534, 0, 1034, 905), ('can', 1086, 0, 1572, 905), ('can', 1730, 0, 2000, 830), ('blur', 538, 18, 884, 78), ('blur', 1086, 842, 1572, 900)]),
+    'hall': dict(crop=(415, 0, 1500), level=0, lean=(1700, -.0039), tone=(3, 92), hide=[
+        ('flat', 788, 286, 822, 378), ('blur', 1764, 758, 1812, 812)]),
+    'lift': dict(crop=(300, 0, 1313), level=-.35, lean=(1040, -.0065), tone=(4, 96), hide=[
+        ('flat', 748, 6, 875, 178), ('flat', 903, 6, 1025, 180), ('flat', 1055, 6, 1178, 181), ('blur', 1540, 278, 1560, 316)]),
 }
 
 def hide(img, how, x0, y0, x1, y1, s):
@@ -49,6 +53,6 @@ def scene(path, crop, level, lean, tone, hide):
     return out, np.clip(gray + .9 * near + .8 * fine, 0, 1)
 
 if __name__ == '__main__':
-    for path, (name, spec) in zip(sys.argv[1:4], SCENES.items()):
-        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[4]}/scene-{name}.webp', quality=88, method=6)
-        if len(sys.argv) > 5: Image.fromarray(color).save(f'{sys.argv[5]}/scene-{name}.png')
+    for path, (name, spec) in zip(sys.argv[1:6], SCENES.items()):
+        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[6]}/scene-{name}.webp', quality=88, method=6)
+        if len(sys.argv) > 7: Image.fromarray(color).save(f'{sys.argv[7]}/scene-{name}.png')

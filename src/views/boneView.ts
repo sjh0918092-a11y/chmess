@@ -61,7 +61,7 @@ export function createBoneView(params: HackenbushState['p'], scenery?: number): 
   root.append(labels, hits);
   // 화분이 사진의 바닥에 놓이도록 아래를 비운다. 키 큰 판은 그만큼 덜 비운다
   root.style.bottom = `${Math.max(.03, Math.min(.12, .97 - .91 * H / W)) * 100}%`;
-  // 한 그루는 늘 엘리베이터에 둔다
+  // 한 그루에는 실내 사진만 쓴다
   const photo = photoOf(numberOf(params), scenery, feet.length === 1, !!params.owners), scene = createScene(photo.src, photo.floor);
   const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 

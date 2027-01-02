@@ -9,8 +9,12 @@ export const tweaks: Record<string, number> = {
   'run:chomp:{"rows":2,"cols":2}': -1.5,
   'run:chomp:{"rows":3,"cols":3}': -5.3,
   'run:chomp:{"rows":4,"cols":4}': -5.2,
-  // 고를 수 있는 수가 많아 계산보다 어렵다. 1층에 나오던 작은 판이 2층에 오게 올린다
-  'flips-triple': 3,
+  // 두 칸 뒤집기는 켜진 칸이 셋이면 계산보다 어렵다. 1층에 나오던 판이 2층에 오게 올린다
+  'run:flips:{"rule":"pair","rows":1,"cols":4,"on":[1,2,3]}': 2,
+  'run:flips:{"rule":"pair","rows":1,"cols":5,"on":[1,2,3]}': 2,
+  'run:flips:{"rule":"pair","rows":1,"cols":6,"on":[1,3,5]}': 2,
+  'run:flips:{"rule":"pair","rows":1,"cols":6,"on":[2,3,5]}': 2,
+  'run:flips:{"rule":"pair","rows":1,"cols":6,"on":[1,4,5]}': 2,
 };
 
 // ---- 아래는 npm run rate가 적는다. 손으로 고치지 않는다 ----

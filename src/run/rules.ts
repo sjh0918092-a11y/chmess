@@ -54,8 +54,8 @@ export const LAST_FLOOR: Record<string, number> = {
   'run:chomp:{"rows":3,"cols":3}': 1,
   'run:chomp:{"rows":4,"cols":4}': 1,
 };
-/** 이 층부터 나오는 게임(boards.ts의 kindOf). 세 칸 뒤집기는 작은 판도 첫 층에는 어렵다 */
-export const FIRST_FLOOR: Record<string, number> = { 'flips-triple': 2 };
+/** 이 층부터 나오는 게임(boards.ts의 kindOf). 두 칸 뒤집기는 켜진 칸이 셋만 되어도 첫 층에는 어렵다 */
+export const FIRST_FLOOR: Record<string, number> = { 'flips-pair': 2 };
 
 /** 한 런에 숨은 보너스가 0, 1, 2개 나올 확률. 나올 수 있는 층은 bonus로 정하고, 한 층에 하나까지다 */
 export const BONUS_ODDS = [0.25, 0.5, 0.25];

@@ -76,20 +76,20 @@ test('런의 판: 열 가지 게임만 나오고, 모두 2층까지 쉬운 판�
   assert.deepEqual(ever, new Set(boards.map(kindOf)));
 });
 
-test('런의 판: 정사각형 초콜릿은 1층에만, 세 칸 뒤집기는 2층부터 나오고, 교체 부품으로도 어기지 않는다', () => {
+test('런의 판: 정사각형 초콜릿은 1층에만, 두 칸 뒤집기는 2층부터 나오고, 교체 부품으로도 어기지 않는다', () => {
   const square = (b: Board) => b.family === 'chomp' && (b.params as { rows: number; cols: number }).rows === (b.params as { cols: number }).cols;
-  const seen = { square: 0, triple: 0 };
+  const seen = { square: 0, pair: 0 };
   for (let i = 0; i < 200; i++) {
     const floors = drawFloors();
     floors.forEach((f, n) => {
       for (const old of [...f.sets.flat(), f.gate]) for (const b of [old, spareBoard(floors, n, old)]) {
         if (!b) continue;
         if (square(b)) { seen.square++; assert.equal(n, 0, `${boardKey(b)}: ${n + 1}층`); }
-        if (kindOf(b) === 'flips-triple') { seen.triple++; assert.ok(n > 0, `${boardKey(b)}: 1층`); }
+        if (kindOf(b) === 'flips-pair') { seen.pair++; assert.ok(n > 0, `${boardKey(b)}: 1층`); }
       }
     });
   }
-  assert.ok(seen.square && seen.triple);
+  assert.ok(seen.square && seen.pair);
 });
 
 test('숨은 보너스: 런마다 0~2개가 정한 층의 세트에만 섞이고, 한 층에 하나이며, 보통 게임과 겹치지 않는다', () => {

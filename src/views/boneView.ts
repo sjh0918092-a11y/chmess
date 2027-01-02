@@ -1,5 +1,5 @@
 // 골절(해켄부시) 화면: 화분에 꽂힌 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
-import { createScene, lift, photoOf } from './boneScene';
+import { createScene, photoOf } from './boneScene';
 import sheetUrl from '../assets/bones/bones.webp';
 import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
@@ -61,8 +61,8 @@ export function createBoneView(params: HackenbushState['p'], scenery?: number): 
   root.append(labels, hits);
   // 화분이 사진의 바닥에 놓이도록 아래를 비운다. 키 큰 판은 그만큼 덜 비운다
   root.style.bottom = `${Math.max(.03, Math.min(.12, .97 - .91 * H / W)) * 100}%`;
-  // 한 그루는 늘 엘리베이터에 둔다. 어두운 뼈가 있는 판은 사진을 더 밝게 찍는다
-  const scene = createScene(feet.length === 1 ? lift : photoOf(numberOf(params), scenery), params.owners ? .52 : .3);
+  // 한 그루는 늘 엘리베이터에 둔다
+  const photo = photoOf(numberOf(params), scenery, feet.length === 1, !!params.owners), scene = createScene(photo.src, photo.floor);
   const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 
   /** 한 그루에서는 갈래가 빽빽하니 번호를 다른 뼈와 번호에서 먼 쪽, 먼 높이에 놓는다 */

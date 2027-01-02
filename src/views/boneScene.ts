@@ -5,6 +5,9 @@ import storeUrl from '../assets/street/scene-store.webp';
 import hallUrl from '../assets/street/scene-hall.webp';
 import liftUrl from '../assets/street/scene-lift.webp';
 import bedUrl from '../assets/street/scene-bed.webp';
+import bikesUrl from '../assets/street/scene-bikes.webp';
+import crossUrl from '../assets/street/scene-cross.webp';
+import parkedUrl from '../assets/street/scene-parked.webp';
 import { h } from '../ui/dom';
 import { readGray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
@@ -12,18 +15,24 @@ import { dotGrid } from '../ui/side/grid';
 
 /** 엘리베이터는 화분이 하나인 판에만 쓴다 */
 const PHOTOS = [alleyUrl, hallUrl, roadUrl, storeUrl];
+/** 밤에 찍은 사진. 런에만 나온다 */
+const NIGHT = [crossUrl, bikesUrl, parkedUrl];
+/** 사진의 가장 어두운 밝기. 어두운 뼈가 있는 판은 사진을 더 밝게 찍고, 밤 사진은 하늘이 어두워야 밤으로 보여 거의 들어 올리지 않는다 */
+const FLOOR = .3, OWNED_FLOOR = .52, NIGHT_FLOOR = .08;
 /** 흰 테두리의 폭(점) */
 const BORDER = 9;
 type Rgb = [number, number, number];
 /** 화분이나 콘이 바닥에 닿는 자리. 사진의 점으로 적는다 */
 export interface Foot { x: number; y: number; half: number; /** 그림자가 왼쪽으로 비키는 거리, 가로와 세로의 반지름(half에 대한 비율), 한가운데의 밝기(0이면 검정). 적지 않으면 화분의 것이다 */ cast?: [number, number, number, number] }
 
-/** 화분이 하나인 판의 사진 */
-export const lift = liftUrl;
 /** 콘을 세우는 침대. 콘에만 쓴다 */
 export const bed = bedUrl;
-/** 판의 수(0~9972)와 scenery가 같으면 늘 같은 사진을 쓴다. 문제집의 17은 골절 세 판에 서로 다른 사진이 나오는 수다 */
-export const photoOf = (n: number, scenery = 17) => PHOTOS[(n * scenery) % 9973 % PHOTOS.length];
+/** 골절 판의 사진과 floor. n(판의 수, 0~9972)과 scenery가 같으면 늘 같은 사진이다. scenery가 없는 문제집에서는 낮 사진만 쓰고, 17은 골절 세 판에 서로 다른 사진이 나오는 수다.
+ *  owned(어두운 뼈가 있는 판)에는 밤 사진 가운데 횡단보도만 쓴다. 나머지 둘은 어두운 뼈가 오토바이와 차에 묻힌다 */
+export function photoOf(n: number, scenery: number | undefined, single: boolean, owned: boolean): { src: string; floor: number } {
+  const all = scenery === undefined ? PHOTOS : [...PHOTOS, ...(owned ? [crossUrl] : NIGHT)], src = single ? liftUrl : all[(n * (scenery ?? 17)) % 9973 % all.length];
+  return { src, floor: NIGHT.includes(src) ? NIGHT_FLOOR : owned ? OWNED_FLOOR : FLOOR };
+}
 
 /** floor는 사진의 가장 어두운 밝기. 앞에 놓인 물건이 묻히지 않게 들어 올린다 */
 export function createScene(src: string, floor: number) {

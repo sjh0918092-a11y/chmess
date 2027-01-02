@@ -10,7 +10,8 @@ import { readGray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
 import { dotGrid } from '../ui/side/grid';
 
-const PHOTOS = [roadUrl, alleyUrl, storeUrl, hallUrl, liftUrl];
+/** 엘리베이터는 화분이 하나인 판에만 쓴다 */
+const PHOTOS = [alleyUrl, hallUrl, roadUrl, storeUrl];
 /** 흰 테두리의 폭(점) */
 const BORDER = 9;
 type Rgb = [number, number, number];
@@ -19,10 +20,11 @@ export interface Foot { x: number; y: number; half: number }
 
 /** 같은 판에는 늘 같은 사진을 쓴다 */
 const pick = ({ nodes, edges, owners }: HackenbushState['p']) => {
+  if (nodes.filter(([, y]) => y === 0).length === 1) return liftUrl;
   let n = owners ? 1 : 0;
   for (const [x, y] of nodes) n = (n * 31 + Math.round(x * 8) * 7 + Math.round(y * 8) * 3) % 9973;
   for (const [a, b] of edges) n = (n * 31 + a * 5 + b) % 9973;
-  return PHOTOS[(n * 335) % 9973 % PHOTOS.length]; // 335: 런의 판들이 다섯 장에 고루 나뉘는 수
+  return PHOTOS[(n * 17) % 9973 % PHOTOS.length]; // 17: 런의 판들이 네 장에 고루 나뉘는 수
 };
 
 export function createScene(params: HackenbushState['p']) {

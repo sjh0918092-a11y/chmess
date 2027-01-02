@@ -182,9 +182,15 @@ const writers: Record<string, (params: never) => LevelText> = {
     rows > 1 ? `가로 ${cols}칸, 세로 ${rows}칸의 판에 ${native[on.length]} 칸이 켜져 있다.` : `한 줄로 된 ${cols}칸 가운데 ${native[on.length]} 칸이 켜져 있다.`),
   branches: (_: BranchesParams) => levelTexts['trial-branches'],
   chocobar: ({ rows, cols }: ChocobarParams) => like('trial-chocobar', `가로 ${cols}칸, 세로 ${rows}칸의 초콜릿이 있다. 조각 하나에 표시가 있다.`),
-  hackenbush: ({ nodes, edges, owners }: HackenbushParams) => {
+  hackenbush: ({ nodes, edges, owners, misere }: HackenbushParams) => {
     // 땅을 한 점으로 보면, 나무는 뼈의 수가 땅 위 점의 수와 같고 고리가 있으면 더 많다
-    if (edges.length > nodes.filter(([, y]) => y > 0).length) return levelTexts['trial-loops'];
+    const looped = edges.length > nodes.filter(([, y]) => y > 0).length;
+    if (misere) return { name: '골절 4', rules: [
+      `화분 한 개에 이어진 뼈가 꽂혀 있다. ${looped ? '고리처럼 이어진 곳도 있다. ' : ''}뼈마다 번호가 붙어 있다.`,
+      levelTexts['hackenbush-1'].rules[1],
+      '마지막 남은 뼈까지 모두 떨어뜨린 쪽이 패배한다.',
+    ] };
+    if (looped) return levelTexts['trial-loops'];
     const source = levelTexts[owners ? 'hackenbush-owned' : 'hackenbush-1'], places = nodes.filter(([, y]) => y === 0).length;
     return { name: source.name, rules: [source.rules[0].replace('세 개', `${places === 2 ? '두' : '세'} 개`), ...source.rules.slice(1)] };
   },

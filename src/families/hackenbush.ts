@@ -1,5 +1,5 @@
 // 골절(해켄부시. 화면에서는 가지를 뼈로 그린다): 땅에 뿌리를 둔 가지 그림에서 가지 하나를 자르면, 땅과 이어지지 않게 된 가지가 모두 떨어진다.
-// 자를 가지가 없는 쪽이 진다. 가지는 꼭짓점 두 개를 잇는 선분이고, y가 0인 꼭짓점은 땅에 붙어 있다.
+// 자를 가지가 없는 쪽이 진다. misere면 반대로, 마지막 가지를 떨어뜨린 쪽이 진다. 가지는 꼭짓점 두 개를 잇는 선분이고, y가 0인 꼭짓점은 땅에 붙어 있다.
 import type { GameFamily, Player } from '../core/types';
 
 export interface HackenbushParams {
@@ -9,6 +9,8 @@ export interface HackenbushParams {
   edges: [number, number][];
   /** 가지마다 자를 수 있는 쪽(두 색 나무 베기). 없으면 누구나 아무 가지나 자른다 */
   owners?: Player[];
+  /** 마지막 가지를 떨어뜨린 쪽이 진다 */
+  misere?: boolean;
 }
 export interface HackenbushState {
   p: HackenbushParams;
@@ -55,7 +57,7 @@ export const hackenbush: GameFamily<HackenbushState, number, HackenbushParams> =
     if (!canCut(s, m)) throw new Error('자를 수 없는 가지입니다');
     return { p: s.p, alive: grounded(s.p, s.alive & ~(1 << m)), turn: (1 - s.turn) as Player };
   },
-  outcome: (s) => (hackenbush.moves(s).length ? null : { winner: (1 - s.turn) as Player }),
+  outcome: (s) => (hackenbush.moves(s).length ? null : { winner: s.p.misere ? s.turn : (1 - s.turn) as Player }),
   effect: () => ({ action: 'cut' }),
   label: (_s, m) => String(m + 1),
 };

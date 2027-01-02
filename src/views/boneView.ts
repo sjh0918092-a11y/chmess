@@ -56,11 +56,29 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   const scene = createScene(params);
   const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 
+  /** 한 그루에서는 갈래가 빽빽하니 번호를 다른 뼈와 번호에서 먼 쪽, 먼 높이에 놓는다 */
+  const placed: [number, number][] = [];
+  const roomy = (i: number, gap: number): [number, number] => {
+    const [[x1, y1], [x2, y2]] = ends[i], len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    let best: [number, number] = [0, 0], most = -Infinity;
+    for (const side of [1, -1]) for (const t of [.5, .6, .4, .7, .8]) {
+      const x = x1 + (x2 - x1) * t + (y2 - y1) / len * gap * side, y = y1 + (y2 - y1) * t - (x2 - x1) / len * gap * side;
+      const clear = Math.min(26, ...placed.map(([px, py]) => Math.hypot(px - x, py - y) - 4), ...ends.map(([[ax, ay], [bx, by]], j) => {
+        if (j === i) return 26;
+        const k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        return Math.hypot(ax + (bx - ax) * k - x, ay + (by - ay) * k - y);
+      })) - Math.abs(t - .5) * 6 - (side < 0 ? 1 : 0);
+      if (clear > most) { most = clear; best = [x, y]; }
+    }
+    placed.push(best);
+    return best;
+  };
   const nums = ends.map(([[x1, y1], [x2, y2]], i) => {
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
     // 뼈의 가운데에서 옆으로 비켜 적는다. 오른쪽으로 기운 뼈는 오른쪽, 나머지는 왼쪽
     const gap = (x2 > x1 ? -1 : 1) * (i > 8 ? 28 : Math.abs(y2 - y1) < Math.abs(x2 - x1) / 2 ? 19 : 24); // 누운 뼈는 번호가 이웃과 부딪히지 않게 바짝 붙인다
-    const g = svg('g', { transform: `translate(${(x1 + x2) / 2 + ((y2 - y1) / len) * gap} ${(y1 + y2) / 2 - ((x2 - x1) / len) * gap})` }), t = svg('text', {});
+    const [x, y] = feet.length === 1 ? roomy(i, gap) : [(x1 + x2) / 2 + ((y2 - y1) / len) * gap, (y1 + y2) / 2 - ((x2 - x1) / len) * gap];
+    const g = svg('g', { transform: `translate(${x} ${y})` }), t = svg('text', {});
     t.textContent = String(i + 1);
     g.append(svg('rect', { class: i > 8 ? 'wide' : '' }), t); // 사진 위에서도 읽히게 먹색 상자에 밝은 글자로 적는다
     return g;

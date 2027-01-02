@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cars } from '../src/families/cars';
+import { hackenbush, type HackenbushParams } from '../src/families/hackenbush';
 import { photons } from '../src/families/photons';
 import { pins } from '../src/families/pins';
 import { getFamily } from '../src/families/registry';
 import { robots } from '../src/families/robots';
 import { staircase } from '../src/families/staircase';
 import { allBoards } from '../src/run/boards';
+import { solve } from '../src/solver/retrograde';
 
 test('계단: 보석은 바로 아래 단으로만 내려가고, 모두 바닥에 닿으면 둘 차례인 쪽이 진다', () => {
   let s = staircase.init({ steps: [1, 2] });
@@ -69,4 +71,20 @@ test('새 게임의 판: 아무렇게나 두어도 늘 끝나고, 둘 수가 없
       assert.equal(f.moves(s).length, 0);
     }
   }
+});
+
+test('골절 4: 한 그루는 마지막 뼈를 떨어뜨린 쪽이 지므로, 밑동을 부러뜨려 바로 이길 수 없다', () => {
+  const singles = allBoards.filter((b) => b.family === 'hackenbush' && (b.params as HackenbushParams).misere), winners = new Set<unknown>();
+  assert.ok(singles.length > 0);
+  for (const b of singles) {
+    const start = hackenbush.init(b.params as HackenbushParams);
+    assert.equal(start.p.nodes.filter(([, y]) => y === 0).length, 1);
+    assert.deepEqual(hackenbush.outcome(hackenbush.play(start, 0)), { winner: 1 });
+    // 밑동은 아무도 건드리지 않으니, 그 위의 가지만 두고 보통 규칙으로 겨루는 것과 같다
+    const top = hackenbush.init({ nodes: start.p.nodes.slice(1).map(([x, y]) => [x, y === 1 ? 0 : y]), edges: start.p.edges.slice(1).map(([a, c]) => [a - 1, c - 1]) });
+    const winner = solve(hackenbush, start).value(start).winner;
+    assert.equal(winner, solve(hackenbush, top).value(top).winner);
+    winners.add(winner);
+  }
+  assert.equal(winners.size, 2);
 });

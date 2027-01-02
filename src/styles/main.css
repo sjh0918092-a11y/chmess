@@ -1043,8 +1043,8 @@ body:has(.wake) {
 .spine-canvas, .spine-hits { position: absolute; image-rendering: pixelated; }
 .spine-canvas { pointer-events: none; }
 /* 콘의 번호. 방금 쓰러진 자리는 진하다 */
-.cone-label { position: absolute; transform: translateX(-50%); color: var(--muted); font-family: var(--serif); font-size: 24px; line-height: 1; pointer-events: none; }
-.cone-label.last { color: var(--ink); }
+.cone-label { position: absolute; transform: translateX(-50%); padding: 2px 6px; background: var(--ink); color: var(--light); font-family: var(--serif); font-size: 24px; line-height: 1; pointer-events: none; }
+.cone-label.last { background: var(--light); color: var(--ink); }
 .spine-hit { position: absolute; cursor: var(--cursor-pointer); }
 
 /* 개안: 타일 바닥 사진. 칸의 자리와 눈은 eyeView.ts가 정한다. 칸·좌표는 수정·착상과 같은 .photo-* 를 쓴다 */

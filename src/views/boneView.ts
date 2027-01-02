@@ -1,5 +1,5 @@
 // 골절(해켄부시) 화면: 화분에 꽂힌 뼈를 부러뜨린다. 선분 하나가 뼈 하나, 꼭짓점이 관절이다.
-import { createScene } from './boneScene';
+import { createScene, lift, photoOf } from './boneScene';
 import sheetUrl from '../assets/bones/bones.webp';
 import potsUrl from '../assets/street/pots.webp';
 import { canCut, grounded, hackenbush, type HackenbushState } from '../families/hackenbush';
@@ -28,6 +28,14 @@ const DARK = .55;
 /** 관절에서 앞뒤로 겹치는 길이, 화분에 묻히는 길이, 뼈 굵기의 범위. 한 칸(UNIT)에 대한 비율 */
 const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
 
+/** 배경을 고르는 판의 수 */
+const numberOf = ({ nodes, edges, owners }: HackenbushState['p']) => {
+  let n = owners ? 1 : 0;
+  for (const [x, y] of nodes) n = (n * 31 + Math.round(x * 8) * 7 + Math.round(y * 8) * 3) % 9973;
+  for (const [a, b] of edges) n = (n * 31 + a * 5 + b) % 9973;
+  return n;
+};
+
 /**
  * 뼈마다 번호를 붙이고(기보 표기), 부러뜨려도 번호는 그대로 둔다.
  * 주인이 있는 판에서는 선공의 뼈를 어둡게, 후공의 뼈를 밝게 그린다.
@@ -53,7 +61,8 @@ export function createBoneView(params: HackenbushState['p'], scenery?: number): 
   root.append(labels, hits);
   // 화분이 사진의 바닥에 놓이도록 아래를 비운다. 키 큰 판은 그만큼 덜 비운다
   root.style.bottom = `${Math.max(.03, Math.min(.12, .97 - .91 * H / W)) * 100}%`;
-  const scene = createScene(params, scenery);
+  // 한 그루는 늘 엘리베이터에 둔다. 어두운 뼈가 있는 판은 사진을 더 밝게 찍는다
+  const scene = createScene(feet.length === 1 ? lift : photoOf(numberOf(params), scenery), params.owners ? .52 : .3);
   const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 
   /** 한 그루에서는 갈래가 빽빽하니 번호를 다른 뼈와 번호에서 먼 쪽, 먼 높이에 놓는다 */

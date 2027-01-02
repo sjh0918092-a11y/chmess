@@ -92,7 +92,7 @@ export function createView(familyId: string, params: unknown, /** 런에서 배�
     case 'photons':
       return createPhotonsView(params as PhotonsParams);
     case 'pins':
-      return createConeView(params as PinsParams);
+      return createConeView(params as PinsParams, scenery);
     case 'heaps':
       return createSpineView(params as HeapsParams);
     case 'welter':

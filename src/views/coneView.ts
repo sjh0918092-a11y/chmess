@@ -5,7 +5,7 @@ import { pins, type PinsMove, type PinsParams, type PinsState } from '../familie
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
 import { dotGrid } from '../ui/side/grid';
-import { createScene, photoOf } from './boneScene';
+import { createScene, roomOf } from './boneScene';
 import type { BoardView, ViewOptions } from './types';
 
 /** 시트에서 콘마다의 [왼쪽, 너비, 높이, 몸통 한가운데] (art-source/street/street.py) */
@@ -15,14 +15,14 @@ const FALLEN = [[0, 326, 294], [328, 441, 302], [771, 530, 315], [1303, 575, 314
 /** 자리마다 돌아가며 쓰는 쓰러진 모습. 이웃끼리 각도가 겹치지 않게 섞었다. 서 있는 콘이 빨강과 주황을 번갈아 쓰므로, 빨간 콘(4~7)과 주황 콘(0~3)도 번갈아 놓는다 */
 const POSES = [5, 2, 4, 1, 6, 3, 7, 0];
 const WIDE = 422, TALL = 608;
-/** 사진의 흰 테두리를 비켜 두는 점, 콘이 선 바닥의 높이(판에 대한 비율) */
-const EDGE = 20, GROUND = .84;
+/** 사진의 흰 테두리를 비켜 두는 점 */
+const EDGE = 20;
 
 export function createConeView(p: PinsParams, scenery?: number): BoardView {
   const n = p.row.length;
   const canvas = h('canvas', { class: 'spine-canvas', width: 1, height: 1, 'aria-hidden': 'true' }), hits = h('div', { class: 'spine-hits' });
   const labels = Array.from({ length: n }, (_, i) => h('span', { class: 'cone-label' }, String(i + 1)));
-  const scene = createScene(photoOf([...p.row].reduce((n, c) => (n * 31 + (c === 'I' ? 2 : 1)) % 9973, 0), scenery), .4);
+  const room = roomOf([...p.row].reduce((n, c) => (n * 31 + (c === 'I' ? 2 : 1)) % 9973, 0), scenery), scene = createScene(room.src, .4);
   const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 콘. 콘을 누르면 하나, 두 콘 사이를 누르면 둘을 쓰러뜨립니다.' }, scene.el, canvas, ...labels, hits);
   const image = new Image(), fallen = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
@@ -33,7 +33,7 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
   const cache = new Map<string, HTMLCanvasElement>();
   const scale = () => (pitch - 2) / WIDE;
   const middle = (i: number) => Math.round((width - n * pitch) / 2 + (i + .5) * pitch);
-  const floor = () => Math.round(height * GROUND);
+  const floor = () => Math.round(height * room.ground);
 
   /** down이면 쓰러진 콘 */
   function cone(kind: number, look: BoneLook, down = false) {

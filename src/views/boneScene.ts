@@ -4,6 +4,7 @@ import alleyUrl from '../assets/street/scene-alley.webp';
 import storeUrl from '../assets/street/scene-store.webp';
 import hallUrl from '../assets/street/scene-hall.webp';
 import liftUrl from '../assets/street/scene-lift.webp';
+import bedUrl from '../assets/street/scene-bed.webp';
 import { h } from '../ui/dom';
 import { readGray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
@@ -18,6 +19,9 @@ type Rgb = [number, number, number];
 export interface Foot { x: number; y: number; half: number }
 
 export const lift = liftUrl;
+/** 콘을 세우는 실내. ground는 콘이 서는 높이(판에 대한 비율)다. 침대에서는 이불 위에 선다 */
+const ROOMS = [{ src: hallUrl, ground: .84 }, { src: bedUrl, ground: .7 }];
+export const roomOf = (n: number, scenery = 17) => ROOMS[(n * scenery) % 9973 % ROOMS.length];
 /** 판의 수(0~9972)와 scenery가 같으면 늘 같은 사진을 쓴다. 문제집의 17은 골절 세 판에 서로 다른 사진이 나오는 수다 */
 export const photoOf = (n: number, scenery = 17) => PHOTOS[(n * scenery) % 9973 % PHOTOS.length];
 

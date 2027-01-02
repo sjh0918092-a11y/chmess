@@ -1,6 +1,6 @@
 """골절의 배경 사진을 정사각형 회색 그림으로 만든다.
 
-    python3 scene.py <도로> <골목> <편의점> <복도> <엘리베이터> ../../src/assets/street
+    python3 scene.py <도로> <골목> <편의점> <복도> <엘리베이터> <침대> ../../src/assets/street
 
 수평과 수직을 바로잡고, 상표와 전화번호와 사람을 지우고, 점으로 찍어도 물건이 보이게 둘레와의 밝기 차이를 키운다. 점무늬는 게임이 찍는다. 찍은 사진은 저장소에 없다.
 좌표는 모두 사진의 너비를 2000으로 보고 적었다.
@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 SIZE = 720
 # 지우는 방법. flat: 그 자리의 흔한 색으로 칠한다. blur: 덩어리만 남기고 뭉갠다. fill: 둘레의 색으로 메운다
 SCENES = {
+    # punch는 둘레와의 밝기 차이를 키우는 세기다
     # 자를 자리 [왼쪽, 위, 한 변], 가로선의 기울기(도), 세로선이 x에서 기운 정도 (x0에서 0, 100픽셀마다 k)
     'road': dict(crop=(168, 0, 1250), level=.9, lean=(690, -.0021), tone=(6, 92), hide=[
         ('flat', 172, 440, 605, 532), ('flat', 600, 446, 664, 532), ('flat', 168, 556, 268, 594), ('flat', 262, 562, 572, 588), ('fill', 408, 584, 454, 616),
@@ -28,6 +29,8 @@ SCENES = {
         ('flat', 788, 286, 822, 378), ('blur', 1764, 758, 1812, 812)]),
     'lift': dict(crop=(245, 0, 1500), level=-.35, lean=(1040, -.0065), tone=(4, 96), hide=[
         ('flat', 748, 6, 875, 178), ('flat', 903, 6, 1025, 180), ('flat', 1055, 6, 1178, 181), ('blur', 1540, 278, 1560, 316)]),
+    'bed': dict(crop=(360, 0, 1500), level=0, lean=(3150, -.0017), tone=(4, 99.8), punch=(2.4, 1.4), hide=[
+        ('blur', 328, 0, 656, 388), ('blur', 300, 372, 392, 452), ('blur', 306, 480, 408, 620), ('blur', 434, 414, 620, 680), ('fill', 1618, 66, 1652, 172)]),
 }
 
 def hide(img, how, x0, y0, x1, y1, s):
@@ -41,7 +44,7 @@ def hide(img, how, x0, y0, x1, y1, s):
     else:
         mask = np.zeros(img.shape[:2], np.uint8); mask[y0:y1, x0:x1] = 255; img[:] = cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
-def scene(path, crop, level, lean, tone, hide):
+def scene(path, crop, level, lean, tone, hide, punch=(.9, .8)):
     img = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert('RGB')).copy(); s = img.shape[1] / 2000
     for job in hide: globals()['hide'](img, *job, s)
     left, top, side = crop; v, u = np.mgrid[0:SIZE * 2, 0:SIZE * 2].astype(np.float32) * (side / SIZE / 2); x, y = u + left, v + top
@@ -50,9 +53,9 @@ def scene(path, crop, level, lean, tone, hide):
     gray = cv2.resize(cv2.cvtColor(out, cv2.COLOR_RGB2GRAY), (SIZE, SIZE), interpolation=cv2.INTER_AREA).astype(np.float32)
     lo, hi = np.percentile(gray, tone); gray = np.clip((gray - lo) / (hi - lo), 0, 1)
     near = gray - cv2.GaussianBlur(gray, (0, 0), 9); fine = gray - cv2.GaussianBlur(gray, (0, 0), 2.5)
-    return out, np.clip(gray + .9 * near + .8 * fine, 0, 1)
+    return out, np.clip(gray + punch[0] * near + punch[1] * fine, 0, 1)
 
 if __name__ == '__main__':
-    for path, (name, spec) in zip(sys.argv[1:6], SCENES.items()):
-        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[6]}/scene-{name}.webp', quality=88, method=6)
-        if len(sys.argv) > 7: Image.fromarray(color).save(f'{sys.argv[7]}/scene-{name}.png')
+    for path, (name, spec) in zip(sys.argv[1:7], SCENES.items()):
+        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[7]}/scene-{name}.webp', quality=88, method=6)
+        if len(sys.argv) > 8: Image.fromarray(color).save(f'{sys.argv[8]}/scene-{name}.png')

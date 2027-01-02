@@ -1081,3 +1081,11 @@ body:has(.wake) {
 .draft-wires line { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .draft-wires path { fill: var(--ink); }
 .draft-flip { display: block; margin: 16px auto 0; }
+
+/* ---------- 개발용: 난이도 매기기(ui/rateTool.ts) ---------- */
+.rate-ends { display: grid; grid-template-columns: 1fr auto 1fr; }
+.rate-ends :last-child { text-align: right; }
+.rate-keys { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; }
+.rate-keys button { min-height: 52px; padding: 0; border: 2px solid var(--ink); background: var(--bg); font-family: var(--serif, var(--text)); cursor: var(--cursor-pointer); }
+.rate-keys button:is(:hover, :focus-visible, .on) { background: var(--ink); color: var(--bg); }
+.rate-tool .row .btn:focus-visible { background: var(--ink); color: var(--bg); }

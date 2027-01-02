@@ -7,6 +7,9 @@ import type { TakeawayParams } from '../families/takeaway';
 import { chapters, levels, type LevelDef } from '../levels/levels';
 import { truth } from '../levels/progression';
 import { progress } from '../store/progress';
+import type { RatedPlace } from '../store/playRatings';
+import { boards, kindOf } from './boards';
+import { floorPlans } from './rules';
 import { boardKey, run, type Place } from './run';
 
 /** 런의 판에만 있는 것 */
@@ -81,6 +84,18 @@ export function placeNumber(at: Place): { index: number; count: number } {
   const { floors, floor } = run.current(), { sets } = floors[floor], sizes = sets.map((s) => s.length);
   const count = sizes.reduce((a, b) => a + b, 0) + 1;
   return { index: at === 'gate' ? count : sizes.slice(0, at.set).reduce((a, b) => a + b, 0) + at.room + 1, count };
+}
+
+/** 개발용 난이도 매기기에 넘길 지금 층의 판 */
+export function ratedPlace(at: Place): RatedPlace | null {
+  const board = run.board(at);
+  if (!board) return null;
+  const { floor } = run.current(), key = boardKey(board), plan = floorPlans[floor];
+  return {
+    floor: floor + 1, place: at === 'gate' ? at : { set: at.set + 1, room: at.room + 1 },
+    game: boardText(board).name.replace(/\u00a0/g, ' '), kind: kindOf(board), board: key, params: board.params,
+    difficulty: boards.find((b) => boardKey(b) === key)?.difficulty ?? null, target: at === 'gate' ? plan.gate : plan.set[at.room],
+  };
 }
 
 /** 지금 층의 열린 판을 레벨 화면에 넘길 모양으로 만든다. 잠겼거나 이긴 판이면 없다. ID에 판의 숫자가 들어 있어 기보가 판마다 따로 남는다 */

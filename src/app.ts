@@ -7,7 +7,9 @@ import { levelScreen } from './ui/screens/level';
 import { prologueScreen } from './ui/screens/prologue';
 import { isUnlocked } from './levels/progression';
 import { floorScreen } from './ui/screens/floor';
-import { parsePlace, runLevel } from './run/session';
+import { parsePlace, ratedPlace, runLevel } from './run/session';
+import type { RatedPlace } from './store/playRatings';
+import { installRateTool } from './ui/rateTool';
 import { ENDING_READY, endingSeen } from './levels/ending';
 import { endingScreen } from './ui/screens/ending';
 import { createFullscreenControl } from './ui/fullscreen';
@@ -25,6 +27,10 @@ export interface Screen {
 
 let current: Screen | null = null;
 let fullscreen: HTMLElement | null = null;
+/** 개발용: 런의 판에서 Q로 난이도를 매긴다. 다 맞추고 내놓을 때 false로 바꾼다 */
+const RATE_TOOL = true;
+/** 지금 화면에 있는 런의 판. 관문을 이기면 런은 벌써 아래층이라, 판에 들어올 때 적어 둔다 */
+let playing: RatedPlace | null = null;
 
 export function go(hash: string) {
   if (location.hash.slice(1) === hash) route();
@@ -35,6 +41,7 @@ function route() {
   const root = document.getElementById('app')!;
   const hash = location.hash.slice(1);
   let next: Screen;
+  playing = null;
   // 런의 색은 깊이를 따른다. 런에서 연 설정은 그 색을 그대로 둔다
   if (hash === 'run' || hash.startsWith('run-')) setDepth(run.depth());
   else if (hash !== 'options') setDepth(0);
@@ -48,6 +55,7 @@ function route() {
     next = lv && isUnlocked(lv) ? levelScreen(lv) : contentsScreen();
   } else if (hash === 'run' || hash.startsWith('run-')) {
     const at = parsePlace(hash), found = at && runLevel(at);
+    if (found) playing = ratedPlace(at);
     next = found ? levelScreen(found.level, found.session) : floorScreen();
   } else next = titleScreen();
   // 음악: 메인은 메인 음악, 레벨·프롤로그는 게임 음악. 목차·설정은 나오던 음악을 그대로 이어 간다. 엔딩은 드론만 남는다.
@@ -67,6 +75,7 @@ export function startApp() {
   fullscreen = createFullscreenControl();
   music.start();
   sfx.installButtonClicks();
+  if (RATE_TOOL) installRateTool(() => playing);
   window.addEventListener('hashchange', route);
   route();
   window.setTimeout(warmContentsScreen, 1500);

@@ -203,6 +203,22 @@ export const runIntro: TalkLine[] = [
   { text: '영혼이 다하면 처음부터 다시 내려와야 한다. 그때는 판도 바뀌어 있다.', target: 'soul' },
 ];
 
+/** 개발용: Q로 여는 난이도 매기기 창 */
+export const rateUi = {
+  title: ({ floor, place, game }: { floor: number; place: { set: number; room: number } | 'gate'; game: string }) =>
+    `${floor}층 ${place === 'gate' ? '관문' : `세트 ${place.set}의 ${place.room}번째 판`}. ${game}`,
+  noBoard: '런의 판에서 열면 난이도를 매길 수 있습니다.',
+  scale: '난이도 매기기',
+  easy: '지나치게 쉬움', fair: '적당함', hard: '지나치게 어려움',
+  score: (n: number) => (n > 0 ? `+${n}` : String(n)),
+  count: (n: number) => `기록 ${n}개`,
+  saved: (score: number, n: number) => `${rateUi.score(score)} 기록함. 모두 ${n}개`,
+  failed: '저장하지 못했습니다.',
+  copy: 'JSON 복사', download: 'JSON 파일', close: '닫기',
+  copied: (n: number) => `기록 ${n}개를 복사했습니다.`,
+  copyFailed: '복사하지 못했습니다. JSON 파일로 받아 주세요.',
+};
+
 export const runUi = {
   floor: (n: number) => `${n}층`,
   set: (n: number) => `세트 ${n}`,

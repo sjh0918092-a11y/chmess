@@ -123,7 +123,8 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
   pen.imageSmoothingEnabled = false;
   const styles = new Map<Element, CSSStyleDeclaration>(), styleOf = (el: Element) => { let style = styles.get(el); if (!style) { style = getComputedStyle(el); styles.set(el, style); } return style; };
   const alpha = new Map<Element, number>();
-  const opacity = (el: Element): number => { if (el === node) return 1; let n = alpha.get(el); if (n === undefined) { n = Number(styleOf(el).opacity) * (el.parentElement ? opacity(el.parentElement) : 1); alpha.set(el, n); } return n; };
+  // display: none은 자식의 스타일에 나타나지 않고, 그 안의 SVG 글자는 원점에 놓인 크기가 재어진다. 위로 거슬러 가며 거른다
+  const opacity = (el: Element): number => { if (el === node) return 1; let n = alpha.get(el); if (n === undefined) { const style = styleOf(el); n = style.display === 'none' ? 0 : Number(style.opacity) * (el.parentElement ? opacity(el.parentElement) : 1); alpha.set(el, n); } return n; };
   const canvases = [...node.querySelectorAll('canvas')].filter(c => !c.closest('.status') && c.width && c.height).map(c => ({ source: c, rect: c.getBoundingClientRect(), style: styleOf(c), alpha: opacity(c) }));
   const draw = ({ source, rect, style, alpha }: typeof canvases[number]) => {
     if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return;
@@ -134,7 +135,7 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
   pen.globalAlpha = 1; pen.drawImage(plan.html, 0, 0, canvas.width, canvas.height);
   for (const layer of canvases) if (!layer.source.classList.contains('board-plate')) draw(layer);
   pen.globalAlpha = 1;
-  const vectorStyles = ['color', 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-kerning', 'text-anchor', 'dominant-baseline', 'text-decoration', 'letter-spacing', 'transform', 'transform-origin', 'vector-effect', 'shape-rendering', 'image-rendering', 'paint-order'];
+  const vectorStyles = ['x', 'y', 'width', 'height', 'color', 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-kerning', 'text-anchor', 'dominant-baseline', 'text-decoration', 'letter-spacing', 'transform', 'transform-origin', 'vector-effect', 'shape-rendering', 'image-rendering', 'paint-order'];
   const vectors = [...node.querySelectorAll('svg')].filter(svg => !svg.parentElement?.closest('svg') && !svg.closest('.status')).map(async svg => {
     const rect = svg.getBoundingClientRect(), style = styleOf(svg);
     if (!rect.width || !rect.height || style.visibility === 'hidden' || style.display === 'none') return null;
@@ -153,15 +154,18 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
     const a = opacity(svg); await image.decode();
     return { image, rect, alpha: a };
   });
-  const texts: { text: string; x: number; top: number; font: string; color: string; alpha: number; align?: CanvasTextAlign; halo?: string }[] = [], walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
+  const texts: { text: string; x: number; top: number; font: string; color: string; alpha: number; align?: CanvasTextAlign; middle?: number; halo?: string; box?: { rect: DOMRect; color: string } }[] = [], walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
     const parent = text.parentElement, value = text.textContent?.replace(/\s+/g, ' ');
     if (!parent || !value?.trim() || parent.closest('.status, script, style')) continue;
-    const style = styleOf(parent); if (style.visibility === 'hidden' || style.display === 'none') continue;
+    const style = styleOf(parent); if (style.visibility === 'hidden' || !opacity(parent)) continue;
     const vector = parent instanceof SVGGraphicsElement, scale = vector ? parent.getScreenCTM()?.a ?? 1 : 1;
     range.selectNodeContents(text); const r = range.getBoundingClientRect();
     if (!r.width || !r.height) continue;
-    for (const line of vector ? [{ text: value, rect: r }] : linesOf(text as Text, value, r)) texts.push({ text: line.text, x: (line.rect.left - area.left) / pixel, top: (line.rect.top - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * scale / pixel}px ${style.fontFamily}`, color: vector ? style.fill : style.color, alpha: opacity(parent), halo: vector ? undefined : style.textShadow });
+    // 사진 위에 놓인 글의 상자(콘의 번호)는 장식에 담기면 사진에 덮이므로 글과 함께 칠한다
+    const back = parent.getBoundingClientRect(), box = !vector && !/^(transparent|rgba\(.*, 0\))$/.test(style.backgroundColor) && canvases.some(({ source, rect: c }) => !source.classList.contains('board-plate')
+      && source.compareDocumentPosition(parent) & Node.DOCUMENT_POSITION_FOLLOWING && c.left < back.right && c.right > back.left && c.top < back.bottom && c.bottom > back.top) ? { rect: back, color: style.backgroundColor } : undefined;
+    for (const line of vector ? [{ text: value, rect: r }] : linesOf(text as Text, value, r)) texts.push({ text: line.text, x: (line.rect.left - area.left) / pixel, top: (line.rect.top - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * scale / pixel}px ${style.fontFamily}`, color: vector ? style.fill : style.color, alpha: opacity(parent), halo: vector ? undefined : style.textShadow, box });
   }
   for (const input of node.querySelectorAll('input')) {
     if (!input.value || input.closest('.status')) continue;
@@ -169,7 +173,7 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
     if (!r.width || !r.height || style.visibility === 'hidden') continue;
     const align = style.textAlign === 'center' ? 'center' : style.textAlign === 'right' || style.textAlign === 'end' ? 'right' : 'left';
     const x = align === 'center' ? (r.left + r.right) / 2 : align === 'right' ? r.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) : r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    texts.push({ text: input.value, x: (x - area.left) / pixel, top: (r.top + (r.height - size) / 2 - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${size / pixel}px ${style.fontFamily}`, color: style.color, alpha: opacity(input), align });
+    texts.push({ text: input.value, x: (x - area.left) / pixel, top: 0, middle: ((r.top + r.bottom) / 2 - area.top) / pixel, font: `${style.fontStyle} ${style.fontWeight} ${size / pixel}px ${style.fontFamily}`, color: style.color, alpha: opacity(input), align });
   }
   for (const layer of await Promise.all(vectors)) if (layer) {
     pen.globalAlpha = layer.alpha; const r = layer.rect;
@@ -178,8 +182,12 @@ export async function captureBoard(node: HTMLElement, area: SnapshotArea, pixel:
   for (const text of texts) {
     pen.font = text.font; pen.fillStyle = text.color; pen.globalAlpha = text.alpha;
     pen.textAlign = text.align ?? 'left';
+    if (text.box) {
+      const { rect: r, color } = text.box, x = Math.round((r.left - area.left) / pixel), y = Math.round((r.top - area.top) / pixel);
+      pen.fillStyle = color; pen.fillRect(x, y, Math.round((r.right - area.left) / pixel) - x, Math.round((r.bottom - area.top) / pixel) - y);
+    }
     const metrics = pen.measureText(text.text);
-    const y = text.top + metrics.fontBoundingBoxAscent;
+    const y = text.middle === undefined ? text.top + metrics.fontBoundingBoxAscent : Math.round(text.middle + (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2);
     // 글자 둘레를 비우는 번짐 없는 그림자("색 x y 0px"의 나열)
     for (const [, color, x, down] of (text.halo ?? '').matchAll(/(rgba?\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)) { pen.fillStyle = color; pen.fillText(text.text, text.x + Number(x) / pixel, y + Number(down) / pixel); }
     pen.fillStyle = text.color; pen.fillText(text.text, text.x, y);

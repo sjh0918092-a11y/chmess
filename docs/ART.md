@@ -58,7 +58,8 @@
 | 영혼·진리 | `soul.svg`, `truth.svg` | 19×19 | 레벨 화면 상단, 클리어 카드. 진리는 목차에도 |
 | 악마(날개 달린 심장) | `winged-heart/*.png` 5장 | 아래 표 | 프롤로그 끝에 두 번 번쩍임. 레벨 화면에는 나오지 않고, 눈(`eye.png`)만 개안·개안 2에서 씀 |
 | 두꺼비·개구리 | `frogs/toad*.webp`, `frogs/frog*.webp` | 앉은 키 320 기준 | 도약. 선공이 개구리(검은 말). 회색 렌더를 칸 크기로 줄인 뒤 코드에서 점무늬를 찍음(`toadsView.ts`). 작은 칸에서 뭉개지지 않게 눈은 흑백으로 또렷하게 덧칠함. 둘 다 오른쪽을 보고, 왼쪽으로 가는 두꺼비는 코드에서 뒤집음. 한 칸 갈 때는 `-low`, 뛰어넘을 때는 `-high`(`leap.ts`). 자세를 바꾸면 `toadsView.ts`의 몸 중심 좌표(`at`)도 맞춤 |
-| 콘 | `street/cones.webp`, `street/fallen.webp` | 선 콘의 키 608·578 | 콘. 길에서 찍은 빨간 콘과 주황 콘을 번갈아 세움(`coneView.ts`). 쓰러진 콘은 `art-source/street/fallen.py`로 렌더한 여덟 각도이고, 몸통에는 선 콘의 사진을 입히고 밑면과 흙때는 지어냄. 몸통의 밝은 점은 쇠 색(`--machine-near`), 흰 띠만 `--light` |
+| 콘 | `street/cones.webp`, `street/fallen.webp` | 선 콘의 키 608·578 | 콘. 길에서 찍은 빨간 콘과 주황 콘을 번갈아 세움(`coneView.ts`). 쓰러진 콘은 `art-source/street/fallen.py`로 렌더한 여덟 각도이고, 몸통에는 선 콘의 사진을 입히고 밑면과 흙때는 지어냄. 몸통의 밝은 점은 쇠 색(`--machine-near`), 흰 띠만 `--light`. 주황 콘 받침의 양옆은 사진에서 가려지거나 깨져 있어 성한 옆면의 질감으로 이음. 그림자는 받침과 같은 높이에서 왼쪽으로만 눕힘(아래로 삐져나오면 떠 보임) |
+| 콘의 배경 | `street/scene-bed.webp` | 720×720 | 콘. 방에서 찍은 침대. 골절의 배경처럼 흰 테두리를 두르고, 콘은 이불 윗면에 섬. 어두운 데를 너무 밝히면 콘만 까매서 튀므로 거의 그대로 둠(`coneView.ts`) |
 | 화분 | `street/pots.webp` | 너비 190~224 | 골절. 찍은 화분 네 개(`boneView.ts`). 뼈보다 튀지 않게 밝은 점을 쇠 색으로 찍음 |
 | 골절의 배경 | `street/scene-road.webp`, `scene-alley.webp`, `scene-store.webp`, `scene-hall.webp`, `scene-lift.webp` | 720×720 | 골절. 길, 편의점, 아파트에서 찍은 사진 다섯 장에 인화지처럼 흰 테두리를 두름(`boneScene.ts`). 엘리베이터(`scene-lift`)는 한 그루짜리 판에만 쓰고, 나머지 넷은 런마다 무작위로 섞임. 골절 1~3은 편의점, 골목, 도로로 정해져 있음. `art-source/street/scene.py`가 수평을 맞추고 상표와 사람을 지우고 대비를 올림. 어두운 뼈가 있는 판은 사진을 더 밝게 찍음 |
 | 여우·사냥개 | `fox.svg`, `hound.svg` | 30×30 | 여우와 사냥개 |

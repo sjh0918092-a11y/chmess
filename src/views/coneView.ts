@@ -1,11 +1,11 @@
-// 콘 화면: 길에서 찍은 콘을 한 줄로 세운다. 콘을 누르면 하나, 붙어 선 두 콘의 사이를 누르면 둘이 쓰러진다.
+// 콘 화면: 길에서 찍은 콘을 침대 위에 한 줄로 세운다. 콘을 누르면 하나, 붙어 선 두 콘의 사이를 누르면 둘이 쓰러진다.
 import sheetUrl from '../assets/street/cones.webp';
 import fallenUrl from '../assets/street/fallen.webp';
 import { pins, type PinsMove, type PinsParams, type PinsState } from '../families/pins';
 import { inkBone, type BoneLook } from '../ui/boneDots';
 import { h } from '../ui/dom';
 import { dotGrid } from '../ui/side/grid';
-import { BORDER, createScene, roomOf } from './boneScene';
+import { bed, createScene } from './boneScene';
 import type { BoardView, ViewOptions } from './types';
 
 /** 시트에서 콘마다의 [왼쪽, 너비, 높이, 몸통 한가운데] (art-source/street/street.py) */
@@ -17,14 +17,14 @@ const POSES = [5, 2, 4, 1, 6, 3, 7, 0];
 const WIDE = 422, TALL = 608;
 /** 사진의 흰 테두리를 비켜 두는 점 */
 const EDGE = 20;
-/** 콘 바닥의 높이(판에 대한 비율). 체스판에서는 칸을 따른다 */
-const GROUND = .84;
+/** 콘 바닥의 높이(판에 대한 비율). 이불 윗면이다 */
+const GROUND = .655;
 
-export function createConeView(p: PinsParams, scenery?: number): BoardView {
+export function createConeView(p: PinsParams): BoardView {
   const n = p.row.length;
   const canvas = h('canvas', { class: 'spine-canvas', width: 1, height: 1, 'aria-hidden': 'true' }), hits = h('div', { class: 'spine-hits' });
   const labels = Array.from({ length: n }, (_, i) => h('span', { class: 'cone-label' }, String(i + 1)));
-  const room = roomOf([...p.row].reduce((n, c) => (n * 31 + (c === 'I' ? 2 : 1)) % 9973, 0), n, scenery), scene = createScene(room.src, .12);
+  const scene = createScene(bed, .12);
   const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 콘. 콘을 누르면 하나, 두 콘 사이를 누르면 둘을 쓰러뜨립니다.' }, scene.el, canvas, ...labels, hits);
   const image = new Image(), fallen = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
@@ -34,10 +34,8 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
   let width = 0, height = 0, pitch = 0, dot = 1, disposed = false;
   const cache = new Map<string, HTMLCanvasElement>();
   const scale = () => (pitch - 2) / WIDE;
-  const onPhoto = (v: number, size: number) => Math.round(BORDER + v * (size - 2 * BORDER));
-  /** 체스판에서는 한 칸에 하나씩, 가운데로 모아 세운다 */
-  const middle = (i: number) => room.rank ? onPhoto(room.rank.x[(8 - n >> 1) + i], width) : Math.round((width - n * pitch) / 2 + (i + .5) * pitch);
-  const floor = () => room.rank ? onPhoto(room.rank.y, height) : Math.round(height * (room.ground ?? GROUND));
+  const middle = (i: number) => Math.round((width - n * pitch) / 2 + (i + .5) * pitch);
+  const floor = () => Math.round(height * GROUND);
 
   /** down이면 쓰러진 콘 */
   function cone(kind: number, look: BoneLook, down = false) {
@@ -98,7 +96,7 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
     dot = grid.dot;
     if (b.x1 - b.x0 !== width || b.y1 - b.y0 !== height) {
       width = canvas.width = b.x1 - b.x0; height = canvas.height = b.y1 - b.y0;
-      pitch = room.rank ? Math.floor((room.rank.x[4] - room.rank.x[3]) * (width - 2 * BORDER)) : Math.floor((width - 2 * EDGE) / Math.max(n, 4));
+      pitch = Math.floor((width - 2 * EDGE) / Math.max(n, 4));
       cache.clear();
     }
     const left = grid.left + b.x0 * dot - at.left, top = grid.top + b.y0 * dot - at.top;

@@ -24,7 +24,7 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
   const n = p.row.length;
   const canvas = h('canvas', { class: 'spine-canvas', width: 1, height: 1, 'aria-hidden': 'true' }), hits = h('div', { class: 'spine-hits' });
   const labels = Array.from({ length: n }, (_, i) => h('span', { class: 'cone-label' }, String(i + 1)));
-  const room = roomOf([...p.row].reduce((n, c) => (n * 31 + (c === 'I' ? 2 : 1)) % 9973, 0), n, scenery), scene = createScene(room.src, .4);
+  const room = roomOf([...p.row].reduce((n, c) => (n * 31 + (c === 'I' ? 2 : 1)) % 9973, 0), n, scenery), scene = createScene(room.src, .12);
   const el = h('div', { class: 'spine-view cone-view', role: 'img', 'aria-label': '한 줄로 선 콘. 콘을 누르면 하나, 두 콘 사이를 누르면 둘을 쓰러뜨립니다.' }, scene.el, canvas, ...labels, hits);
   const image = new Image(), fallen = new Image(), theme = getComputedStyle(document.documentElement);
   const rgb = (name: string): [number, number, number] => { const v = parseInt(theme.getPropertyValue(name).trim().slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
@@ -37,7 +37,7 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
   const onPhoto = (v: number, size: number) => Math.round(BORDER + v * (size - 2 * BORDER));
   /** 체스판에서는 한 칸에 하나씩, 가운데로 모아 세운다 */
   const middle = (i: number) => room.rank ? onPhoto(room.rank.x[(8 - n >> 1) + i], width) : Math.round((width - n * pitch) / 2 + (i + .5) * pitch);
-  const floor = () => room.rank ? onPhoto(room.rank.y, height) : Math.round(height * GROUND);
+  const floor = () => room.rank ? onPhoto(room.rank.y, height) : Math.round(height * (room.ground ?? GROUND));
 
   /** down이면 쓰러진 콘 */
   function cone(kind: number, look: BoneLook, down = false) {

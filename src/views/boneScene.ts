@@ -6,6 +6,7 @@ import hallUrl from '../assets/street/scene-hall.webp';
 import liftUrl from '../assets/street/scene-lift.webp';
 import boardUrl from '../assets/street/scene-board.webp';
 import nearUrl from '../assets/street/scene-board-near.webp';
+import bedUrl from '../assets/street/scene-bed.webp';
 import { h } from '../ui/dom';
 import { readGray } from '../ui/grayImage';
 import { threshold } from '../ui/photoBoard';
@@ -27,7 +28,8 @@ const rank = ([left, top, side]: number[], y: number, x: number[]): Rank => ({ y
 const WIDE = [285, 0, 1500], NEAR = [419, 91, 1100], FRONT = [387, 585, 779, 969, 1155, 1341, 1525, 1704], SECOND = [445, 621, 795, 964, 1130, 1296, 1461, 1624];
 /** 콘을 세우는 실내. rank가 있으면 한 칸에 하나씩 세우고, 없으면 바닥에 고르게 세운다.
  * 다섯 자리까지는 가까이 자른 사진의 맨 앞줄, 여섯 자리는 넓은 사진의 맨 앞줄, 여덟 자리까지는 둘째 줄에 선다. 더 길면 체스판에 다 서지 못해 복도에 세운다 */
-export function roomOf(n: number, seats: number, scenery = 17): { src: string; rank?: Rank } {
+export function roomOf(n: number, seats: number, scenery = 17): { src: string; rank?: Rank; ground?: number } {
+  if ((n * scenery) % 9973 % 2 === 1) return { src: bedUrl, ground: .645 };
   if (seats > 8 || (n * scenery) % 9973 % 2 === 0) return { src: hallUrl };
   if (seats <= 5) return { src: nearUrl, rank: rank(NEAR, 949, FRONT) };
   return { src: boardUrl, rank: seats === 6 ? rank(WIDE, 949, FRONT) : rank(WIDE, 882, SECOND) };

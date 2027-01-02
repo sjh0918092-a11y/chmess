@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { boardText } from '../src/content/ko/run';
 import { getFamily } from '../src/families/registry';
 import { boards, bonusBoards, groupOf, kindOf, type Board } from '../src/run/boards';
-import { drawBoard, drawFloors } from '../src/run/floors';
+import { drawBoard, drawFloors, spareBoard } from '../src/run/floors';
 import { relicIds, drawStock, relicOf, type RelicId } from '../src/run/relics';
-import { BONUS_ODDS, LAST_FLOOR, MIRROR_RATE, RUN_BOARDS, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
+import { BONUS_ODDS, FIRST_FLOOR, LAST_FLOOR, MIRROR_RATE, RUN_BOARDS, RUN_FAIL_COST, RUN_KINDS, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_WIN_REWARD, floorPlans } from '../src/run/rules';
 import { boardKey, run, type Place } from '../src/run/run';
 import { parsePlace, placeHash, placeNumber, runLevel } from '../src/run/session';
 import { solve } from '../src/solver/retrograde';
@@ -59,9 +59,9 @@ test('런의 판: 열 가지 게임만 나오고, 모두 2층까지 쉬운 판�
   for (let i = 0; i < 200; i++) {
     const floors = drawFloors(), seen = new Map<string, number>(), times = new Map<string, number>();
     floors.forEach((f, n) => {
-      const here = [...f.sets.flat(), f.gate].filter((b) => !hidden(b)).map((b) => ({ kind: kindOf(b), d: rating.get(boardKey(b))! }));
-      for (const { kind, d } of here) {
-        assert.ok(n < (LAST_FLOOR[kind] ?? Infinity), `${kind}: ${n + 1}층에 나왔다`);
+      const here = [...f.sets.flat(), f.gate].filter((b) => !hidden(b)).map((b) => ({ key: boardKey(b), kind: kindOf(b), d: rating.get(boardKey(b))! }));
+      for (const { key, kind, d } of here) {
+        assert.ok(n < (LAST_FLOOR[key] ?? LAST_FLOOR[kind] ?? Infinity) && n + 1 >= (FIRST_FLOOR[kind] ?? 1), `${key}: ${n + 1}층에 나왔다`);
         assert.ok(n < 2 || seen.has(kind), `${kind}: ${n + 1}층에서 처음 나왔다`);
         if (seen.has(kind)) assert.ok(d > seen.get(kind)!);
         else assert.ok(d <= 6.5, `${kind}: 처음부터 ${d}`);
@@ -74,6 +74,22 @@ test('런의 판: 열 가지 게임만 나오고, 모두 2층까지 쉬운 판�
     for (const kind of times.keys()) ever.add(kind);
   }
   assert.deepEqual(ever, new Set(boards.map(kindOf)));
+});
+
+test('런의 판: 정사각형 초콜릿은 1층에만, 세 칸 뒤집기는 2층부터 나오고, 교체 부품으로도 어기지 않는다', () => {
+  const square = (b: Board) => b.family === 'chomp' && (b.params as { rows: number; cols: number }).rows === (b.params as { cols: number }).cols;
+  const seen = { square: 0, triple: 0 };
+  for (let i = 0; i < 200; i++) {
+    const floors = drawFloors();
+    floors.forEach((f, n) => {
+      for (const old of [...f.sets.flat(), f.gate]) for (const b of [old, spareBoard(floors, n, old)]) {
+        if (!b) continue;
+        if (square(b)) { seen.square++; assert.equal(n, 0, `${boardKey(b)}: ${n + 1}층`); }
+        if (kindOf(b) === 'flips-triple') { seen.triple++; assert.ok(n > 0, `${boardKey(b)}: 1층`); }
+      }
+    });
+  }
+  assert.ok(seen.square && seen.triple);
 });
 
 test('숨은 보너스: 런마다 0~2개가 정한 층의 세트에만 섞이고, 한 층에 하나이며, 보통 게임과 겹치지 않는다', () => {

@@ -5,10 +5,12 @@ export const tweaks: Record<string, number> = {
   // 계산은 원리를 깨닫는 것을 흉내 내지 못한다. 첫 게임인 발치와 절단이 끝 층에 나오지 않게 낮춘다
   twopiles: -4,
   takeaway: -2,
-  // 정사각형 초콜릿은 읽지 않아도 모양으로 바로 보인다. 1층과 2층에만 나오게 한다
+  // 정사각형 초콜릿은 읽지 않아도 모양으로 바로 보인다. 1층에만 나온다(rules.ts의 LAST_FLOOR)
   'run:chomp:{"rows":2,"cols":2}': -1.5,
   'run:chomp:{"rows":3,"cols":3}': -5.3,
   'run:chomp:{"rows":4,"cols":4}': -5.2,
+  // 고를 수 있는 수가 많아 계산보다 어렵다. 1층에 나오던 작은 판이 2층에 오게 올린다
+  'flips-triple': 3,
 };
 
 // ---- 아래는 npm run rate가 적는다. 손으로 고치지 않는다 ----

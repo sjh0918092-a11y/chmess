@@ -324,3 +324,9 @@ test('교체 부품: 도전하지 않은 판을 난이도가 비슷한 다른 �
   }
   withRelics('spareParts'); run.dare(first); assert.equal(run.swapBoard(first), false); assert.equal(run.charges('spareParts', second), 1);
 });
+
+test('런의 배경: 사진을 섞는 수는 런마다 새로 정하고 저장한다', () => {
+  const seen = new Set<number>();
+  for (let i = 0; i < 20; i++) { run.reset(); const n = run.current().scenery; assert.ok(Number.isInteger(n) && n >= 1 && n <= 9972); assert.equal(run.current().scenery, n); seen.add(n); }
+  assert.ok(seen.size > 10);
+});

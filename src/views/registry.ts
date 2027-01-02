@@ -43,7 +43,7 @@ import { createSpineView } from './spineView';
 import { createWelterView, createFlipsView, createBranchesView, createChocobarView } from './trialView';
 import type { BoardView } from './types';
 
-export function createView(familyId: string, params: unknown): BoardView {
+export function createView(familyId: string, params: unknown, /** 런에서 배경 사진을 섞는 수 */ scenery?: number): BoardView {
   switch (familyId) {
     case 'nmok': {
       const p = params as NmokParams;
@@ -74,7 +74,7 @@ export function createView(familyId: string, params: unknown): BoardView {
     case 'domineering':
       return createGraveView(params as DomineeringParams);
     case 'hackenbush':
-      return createBoneView(params as HackenbushParams);
+      return createBoneView(params as HackenbushParams, scenery);
     case 'territory': {
       const p = params as SpacingParams;
       return createSpacingView(p.rows, p.cols, territory);

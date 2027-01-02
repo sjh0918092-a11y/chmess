@@ -18,6 +18,8 @@ interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 
 export interface Run {
   /** 네 층의 판. 새로고침해도 같은 판이 나오도록 시작할 때 모두 뽑아 둔다 */
   floors: Floor[];
+  /** 배경 사진을 섞는 수(1~9972). 런마다 달라서 같은 판도 다른 사진 앞에 놓인다 */
+  scenery: number;
   floor: number;
   /** 지금 층에서 세트마다 이긴 판의 수. 세트의 판은 차례로 열리므로 수만 있으면 된다 */
   done: number[];
@@ -42,9 +44,11 @@ export { boardKey };
 
 const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP_STOCK, items.map((i) => i.id), before?.stock), freeUsed: false });
 
+const newScenery = () => 1 + Math.floor(Math.random() * 9972);
+
 const start = (): Run => {
   const floors = drawFloors();
-  return { floors, floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
+  return { floors, scenery: newScenery(), floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
 };
 
 function load(): Run | null {
@@ -52,7 +56,7 @@ function load(): Run | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     const saved = raw ? JSON.parse(raw) as Run | null : null;
     // 가게가 생기기 전에 시작한 런은 빈손으로 이어 간다
-    if (saved) return { ...saved, items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, refund: saved.refund ?? 0, tally: saved.tally ?? 0, used: saved.used ?? {}, memory: saved.memory ?? {} };
+    if (saved) return { ...saved, scenery: saved.scenery ?? newScenery(), items: saved.items ?? [], shop: saved.shop ?? newShop([]), spill: saved.spill ?? 0, refund: saved.refund ?? 0, tally: saved.tally ?? 0, used: saved.used ?? {}, memory: saved.memory ?? {} };
   } catch { /* 저장소 사용 불가 */ }
   return null;
 }

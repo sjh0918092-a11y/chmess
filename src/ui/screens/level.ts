@@ -141,7 +141,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   };
 
   let tree = new HistoryTree(fam, start);
-  const view = createView(lv.family, lv.params);
+  const view = createView(lv.family, lv.params, session.run && run.current().scenery);
   const timers = new Set<number>();
   const later = (fn: () => void, ms: number) => {
     const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms);

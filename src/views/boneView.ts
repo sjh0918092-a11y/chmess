@@ -33,7 +33,7 @@ const OVERLAP = 0.07, BURIED = 0.16, THIN = 0.28, THICK = 0.36;
  * 주인이 있는 판에서는 선공의 뼈를 어둡게, 후공의 뼈를 밝게 그린다.
  * 뼈에 마우스를 올리면 그 뼈와 함께 떨어질 뼈를 점선으로 보여 주고, 누르면 부러뜨린다.
  */
-export function createBoneView(params: HackenbushState['p']): BoardView {
+export function createBoneView(params: HackenbushState['p'], scenery?: number): BoardView {
   const xs = params.nodes.map(([x]) => x), ys = params.nodes.map(([, y]) => y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), maxY = Math.max(...ys);
   const feet = params.nodes.filter(([, y]) => y === 0).map(([x]) => x).sort((a, b) => a - b);
@@ -53,7 +53,7 @@ export function createBoneView(params: HackenbushState['p']): BoardView {
   root.append(labels, hits);
   // 화분이 사진의 바닥에 놓이도록 아래를 비운다. 키 큰 판은 그만큼 덜 비운다
   root.style.bottom = `${Math.max(.03, Math.min(.12, .97 - .91 * H / W)) * 100}%`;
-  const scene = createScene(params);
+  const scene = createScene(params, scenery);
   const el = h('div', { class: 'hack-view' }, scene.el, canvas, root);
 
   /** 한 그루에서는 갈래가 빽빽하니 번호를 다른 뼈와 번호에서 먼 쪽, 먼 높이에 놓는다 */

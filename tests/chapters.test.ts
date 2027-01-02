@@ -70,7 +70,7 @@ test('모든 장은 먼저 열리는 장만 깨서 열 수 있고, 입문 다음
 test('시험 장은 처음부터 모두 열려 있고, 이겨도 져도 진리와 영혼이 그대로다', () => {
   progress.reset();
   const trial = chapterLevels('trial');
-  assert.equal(trial.length, 11);
+  assert.equal(trial.length, 12);
   for (const lv of trial) {
     assert.equal(isUnlocked(lv), true);
     const s = bookSession(lv), soul = s.soul();

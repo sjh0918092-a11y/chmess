@@ -136,6 +136,11 @@ export const allLevels: LevelDef[] = [
     nodes: [[0, 0], [0, 1], [-0.6, 2], [0.6, 2], [2, 0], [2, 1], [3.4, 1], [3.4, 0], [4, 2], [5.4, 0], [5.4, 1], [5.4, 2]],
     edges: [[0, 1], [1, 2], [1, 3], [2, 3], [4, 5], [5, 6], [6, 7], [6, 8], [9, 10], [10, 11]],
   } satisfies HackenbushParams },
+  { id: 'trial-tree', number: 39, chapter: 'trial', family: 'hackenbush', params: {
+    nodes: [[1, 0], [1, 1], [0, 1.9], [-1.1, 2.3], [-0.2, 3.1], [-0.9, 4], [1, 2.2], [1, 3.4], [0.3, 4.4], [1.7, 4.4], [2, 1.9], [3.1, 2.3], [2.2, 3.1], [2.9, 4]],
+    edges: [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [1, 6], [6, 7], [7, 8], [7, 9], [1, 10], [10, 11], [10, 12], [12, 13]],
+    misere: true,
+  } satisfies HackenbushParams },
   { id: 'trial-chocobar', number: 38, chapter: 'trial', family: 'chocobar', params: { rows: 5, cols: 7, mark: [2, 2] } satisfies ChocobarParams },
 
   // ---------- 숨김 ----------

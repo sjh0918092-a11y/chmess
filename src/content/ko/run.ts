@@ -185,11 +185,7 @@ const writers: Record<string, (params: never) => LevelText> = {
   hackenbush: ({ nodes, edges, owners, misere }: HackenbushParams) => {
     // 땅을 한 점으로 보면, 나무는 뼈의 수가 땅 위 점의 수와 같고 고리가 있으면 더 많다
     const looped = edges.length > nodes.filter(([, y]) => y > 0).length;
-    if (misere) return { name: '골절 4', rules: [
-      `화분 한 개에 이어진 뼈가 꽂혀 있다. ${looped ? '고리처럼 이어진 곳도 있다. ' : ''}뼈마다 번호가 붙어 있다.`,
-      levelTexts['hackenbush-1'].rules[1],
-      '마지막 남은 뼈까지 모두 떨어뜨린 쪽이 패배한다.',
-    ] };
+    if (misere) return looped ? like('trial-tree', '화분 한 개에 이어진 뼈가 꽂혀 있다. 고리처럼 이어진 곳도 있다. 뼈마다 번호가 붙어 있다.') : levelTexts['trial-tree'];
     if (looped) return levelTexts['trial-loops'];
     const source = levelTexts[owners ? 'hackenbush-owned' : 'hackenbush-1'], places = nodes.filter(([, y]) => y === 0).length;
     return { name: source.name, rules: [source.rules[0].replace('세 개', `${places === 2 ? '두' : '세'} 개`), ...source.rules.slice(1)] };

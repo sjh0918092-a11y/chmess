@@ -10,9 +10,9 @@ const STORAGE_KEY = 'chmess.run.v3';
 /** 층 안의 자리. 세트의 몇 번째 판이거나 관문이다 */
 export type Place = { set: number; room: number } | 'gate';
 
-/** 지닌 유물 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
+/** 지닌 물건 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
 export interface Item { id: RelicId; left?: number }
-/** 유물이 판마다 기억하는 것 */
+/** 물건이 판마다 기억하는 것 */
 interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean; /** 연습에서 이겼는가 */ beaten?: boolean; /** 도전한 적이 있는가 */ dared?: boolean }
 
 export interface Run {
@@ -32,9 +32,9 @@ export interface Run {
   refund: number;
   /** 계수기에 저장한 무르기 */
   tally: number;
-  /** 층마다 몇 번씩 쓰는 유물을 이 층에서 쓴 횟수 */
+  /** 층마다 몇 번씩 쓰는 물건을 이 층에서 쓴 횟수 */
   used: Partial<Record<RelicId, number>>;
-  /** 이 층의 판마다 유물이 기억하는 것. 층을 내려가면 비운다 */
+  /** 이 층의 판마다 물건이 기억하는 것. 층을 내려가면 비운다 */
   memory: Record<string, Memory>;
 }
 
@@ -79,7 +79,7 @@ function useUp(r: Run, id: RelicId) {
   item.left = (item.left ?? 1) - 1;
   if (item.left <= 0) r.items.splice(r.items.indexOf(item), 1);
 }
-/** 이 연습을 공짜로 만드는 것. 저절로 되는 유물을 먼저 쓰고, 써서 없어지는 전표는 마지막에 쓴다 */
+/** 이 연습을 공짜로 만드는 것. 저절로 되는 물건을 먼저 쓰고, 써서 없어지는 전표는 마지막에 쓴다 */
 function freeSparBy(r: Run, at: Place): RelicId | null {
   const m = memoryOf(r, at);
   if (has('idleGear') && !m.spars) return 'idleGear';
@@ -102,7 +102,7 @@ const failCost = (r: Run, at: Place) => {
 let round: { used: Partial<Record<RelicId, number>>; undos: number } = { used: {}, undos: 0 };
 const extra = () => (has('doubleSpring') ? DOUBLE_SPRING : 0);
 const COUNTED: readonly RelicId[] = ['mainspring', 'punchCard', 'tally', 'springBit'];
-/** 이 유물을 지금 몇 번 더 쓸 수 있는가. 쓸 자리인지는 화면이 본다 */
+/** 이 물건을 지금 몇 번 더 쓸 수 있는가. 쓸 자리인지는 화면이 본다 */
 function charges(r: Run, id: RelicId, at: Place): number {
   if (!has(id)) return 0;
   const once = 1 - (round.used[id] ?? 0), perFloor = (n: number) => Math.max(0, n - (r.used[id] ?? 0));
@@ -200,7 +200,7 @@ export const run = {
     return got;
   },
 
-  // ---------- 직접 쓰는 유물 ----------
+  // ---------- 직접 쓰는 물건 ----------
   /** 연습이나 도전을 새로 시작한다 */
   startRound() { round = { used: {}, undos: 0 }; },
   dare(at: Place) { this.startRound(); memoryOf(data!, at).dared = true; save(); },
@@ -208,7 +208,7 @@ export const run = {
   dared: (at: Place) => !!memoryOf(data!, at).dared,
   charges: (id: RelicId, at: Place) => charges(data!, id, at),
   undosLeft: () => Math.max(0, UNDO_LIMIT + extra() - round.undos),
-  /** 유물을 한 번 쓴다 */
+  /** 물건을 한 번 쓴다 */
   spend(id: RelicId, at: Place): boolean {
     const r = data!, { act, uses } = relicOf(id);
     if (!charges(r, id, at) || (act === 'undo' && !this.undosLeft())) return false;
@@ -255,7 +255,7 @@ export const run = {
     save();
     return true;
   },
-  /** 유물을 되판다 */
+  /** 물건을 되판다 */
   drop(index: number) {
     const r = this.current(), item = r.items[index];
     if (!item) return;

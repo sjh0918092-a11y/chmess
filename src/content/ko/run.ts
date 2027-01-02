@@ -225,7 +225,7 @@ export const runUi = {
   price: (n: number) => (n ? `영혼 ${n}` : '공짜'),
   poor: '영혼 부족',
   slotsFull: '칸 없음',
-  items: (n: number, max: number) => `유물 ${n} / ${max}`,
+  items: (n: number, max: number) => `물건 ${n} / ${max}`,
   sell: (n: number) => `되팔기 +${n}`,
   use: '사용',
   plant: '꽂기',

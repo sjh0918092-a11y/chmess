@@ -180,11 +180,11 @@ test('런의 깊이: 가장 많이 나아간 세트를 따라 판마다 고르�
   assert.deepEqual(seen.map((d) => Math.round(d * 15)), Array.from({ length: 16 }, (_, i) => i));
 });
 
-/** 유물을 지닌 새 런 */
+/** 물건을 지닌 새 런 */
 const withRelics = (...ids: RelicId[]) => { run.reset(); const r = run.current(); r.items = ids.map((id) => ({ id, left: relicOf(id).uses })); return r; };
 const first: Place = { set: 0, room: 0 }, second: Place = { set: 0, room: 1 };
 
-test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 여섯 칸까지만 판다', () => {
+test('가게: 서로 다른 물건 셋을 놓고, 값을 받고, 마지막 영혼으로는 팔지 않고, 여섯 칸까지만 판다', () => {
   const r = withRelics();
   assert.equal(new Set(r.shop.stock.filter(Boolean)).size, 3);
   r.shop.stock = ['fuse', 'practiceSlip', 'looseScrew'];
@@ -198,7 +198,7 @@ test('가게: 서로 다른 유물 셋을 놓고, 값을 받고, 마지막 영�
   assert.equal(run.cannotBuy(1), 'full');
 });
 
-test('가게: 리롤의 값은 늘 같고 마지막 영혼은 낼 수 없으며, 지닌 유물은 나오지 않는다', () => {
+test('가게: 리롤의 값은 늘 같고 마지막 영혼은 낼 수 없으며, 지닌 물건은 나오지 않는다', () => {
   const r = withRelics('spareTank', 'redBulb');
   for (const cost of [1, 1, 1, 1]) { const before = run.soul(), shown = r.shop.stock; assert.equal(run.rerollCost(), cost); assert.equal(run.reroll(), true); assert.equal(run.soul(), before - cost); for (const id of r.shop.stock) assert.ok(id && !shown.includes(id) && id !== 'spareTank' && id !== 'redBulb'); }
   r.soul = 1; assert.equal(run.canReroll(), false); assert.equal(run.reroll(), false); r.soul = 5;
@@ -207,13 +207,13 @@ test('가게: 리롤의 값은 늘 같고 마지막 영혼은 낼 수 없으며,
   withRelics('idleLever'); assert.equal(run.rerollCost(), 0); run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.rerollCost(), 1);
 });
 
-test('유물: 무엇이든 1에 되팔고, 탱크를 팔면 넘친 영혼은 사라진다', () => {
+test('물건: 무엇이든 1에 되팔고, 탱크를 팔면 넘친 영혼은 사라진다', () => {
   const r = withRelics('looseScrew', 'fuse', 'spareTank');
   r.soul = 4; run.drop(0); assert.equal(run.soul(), 5); run.drop(0); assert.equal(run.soul(), 6);
   r.soul = 13; run.drop(0); assert.equal(run.soul(), RUN_SOUL_MAX); assert.equal(run.items().length, 0);
 });
 
-test('유물: 연습을 공짜로 하는 것은 톱니, 볼트, 전표 차례로 쓴다', () => {
+test('물건: 연습을 공짜로 하는 것은 톱니, 볼트, 전표 차례로 쓴다', () => {
   withRelics('practiceSlip', 'idleGear', 'looseScrew');
   run.paySpar(first); run.wonSpar(first); run.paySpar(first); assert.equal(run.items()[0].left, 2);
   run.paySpar(first); assert.equal(run.items()[0].left, 1);
@@ -224,7 +224,7 @@ test('유물: 연습을 공짜로 하는 것은 톱니, 볼트, 전표 차례로
   const r = withRelics('idleGear'); r.soul = 1; assert.equal(run.canSpar(first), true); run.paySpar(first); assert.equal(run.canSpar(first), false);
 });
 
-test('유물: 안전핀은 연습하지 않은 판에서 한 번, 퓨즈는 그다음에 영혼을 지킨다', () => {
+test('물건: 안전핀은 연습하지 않은 판에서 한 번, 퓨즈는 그다음에 영혼을 지킨다', () => {
   const r = withRelics('fuse', 'safetyPin');
   r.soul = 1; assert.equal(run.failEnds(first), false); assert.equal(run.fail(first), 0); assert.equal(run.items().length, 2);
   r.soul = 8; assert.equal(run.fail(first), 1); assert.equal(run.items().length, 1);
@@ -232,7 +232,7 @@ test('유물: 안전핀은 연습하지 않은 판에서 한 번, 퓨즈는 그�
   run.paySpar(second); assert.equal(run.fail(second), RUN_FAIL_COST);
 });
 
-test('유물: 빨간 전구, 보조 탱크, 깔때기', () => {
+test('물건: 빨간 전구, 보조 탱크, 깔때기', () => {
   let r = withRelics('redBulb'); r.soul = 3; assert.equal(run.win(first), RUN_WIN_REWARD * 2); assert.equal(run.win(second), RUN_WIN_REWARD);
   r = withRelics('spareTank'); r.soul = 12; assert.equal(run.win(first), 1); assert.equal(run.soul(), 13);
   r = withRelics('funnel'); r.soul = 9; assert.equal(run.win(first), 1); assert.equal(run.spill(), 1);
@@ -249,24 +249,24 @@ test('상점의 드럼: 층마다 처음 열 때만 혼자 돌고, 리롤한 뒤
   assert.equal(run.shopIsNew(), true);
 });
 
-test('유물: 저항은 질 때 영혼을 1 덜 잃게 하고, 퓨즈와 겹쳐도 1은 잃는다', () => {
+test('물건: 저항은 질 때 영혼을 1 덜 잃게 하고, 퓨즈와 겹쳐도 1은 잃는다', () => {
   let r = withRelics('resistor'); assert.equal(run.fail(first), RUN_FAIL_COST - 1); assert.equal(run.fail(first), RUN_FAIL_COST - 1); assert.equal(run.items().length, 1);
   r.soul = 3; assert.equal(run.failEnds(first), false); r.soul = 2; assert.equal(run.failEnds(first), true);
   r = withRelics('resistor', 'fuse'); assert.equal(run.fail(first), 1); assert.equal(run.items().length, 1);
   withRelics('resistor', 'safetyPin'); assert.equal(run.fail(first), 0);
 });
 
-test('가게: 싼 부품과 비싼 유물을 가리지 않고, 어느 자리에든 고르게 나온다', () => {
+test('가게: 싼 부품과 비싼 물건을 가리지 않고, 어느 자리에든 고르게 나온다', () => {
   const seen = [0, 1, 2].map(() => new Map<RelicId, number>()), times = 6000;
   for (let i = 0; i < times; i++) { const stock = drawStock(3, []); assert.equal(new Set(stock).size, 3); stock.forEach((id, slot) => seen[slot].set(id!, (seen[slot].get(id!) ?? 0) + 1)); }
   const alone = relicIds.filter((id) => !relicOf(id).needs);
   for (const slot of seen) for (const id of relicIds) assert.ok(Math.abs((slot.get(id) ?? 0) / times - (alone.includes(id) ? 1 / alone.length : 0)) < .025, id);
-  // 비싼 유물을 여섯 칸 가득 지녀도 셋이 나온다
+  // 비싼 물건을 여섯 칸 가득 지녀도 셋이 나온다
   const owned = relicIds.filter((id) => relicOf(id).kind === 'rare').slice(0, RUN_SLOTS), stock = drawStock(3, owned, drawStock(3, owned));
   assert.ok(stock.every((id) => id && !owned.includes(id)));
 });
 
-test('유물: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓고, 전표보다 먼저 쓰며, 팔면 사라진다', () => {
+test('물건: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓고, 전표보다 먼저 쓰며, 팔면 사라진다', () => {
   const r = withRelics('slipPrinter', 'practiceSlip', 'idleLever');
   run.reroll(); assert.equal(run.soul(), RUN_SOUL_START); assert.equal(run.refund(), 1); // 공짜 새로고침에서도 나온다
   run.reroll(); assert.equal(run.refund(), 2);
@@ -275,7 +275,7 @@ test('유물: 동전 반환구는 새로고침할 때마다 연습 하나를 쌓
   withRelics(); run.reroll(); assert.equal(run.refund(), 0);
 });
 
-test('유물: 짝이 있어야 쓸모 있는 것은 짝을 지녔을 때만 진열한다', () => {
+test('물건: 짝이 있어야 쓸모 있는 것은 짝을 지녔을 때만 진열한다', () => {
   const shown = (...owned: RelicId[]) => { const out = new Set<RelicId | null>(); for (let i = 0; i < 400; i++) for (const id of drawStock(3, owned)) out.add(id); return out; };
   const bare = shown('fuse'), sprung = shown('mainspring'), punched = shown('punchCard');
   for (const id of ['doubleSpring', 'longSpring', 'pilotLamp'] as RelicId[]) { assert.ok(!bare.has(id)); assert.ok(sprung.has(id)); assert.equal(punched.has(id), id !== 'doubleSpring'); }
@@ -304,7 +304,7 @@ test('무르기: 천공 카드, 계수기, 역회전 톱니', () => {
   assert.equal(run.spend('tally', 'gate'), true); assert.equal(run.tally(), 2); run.drop(0); assert.equal(run.tally(), 0);
 });
 
-test('직접 쓰는 유물: 층마다, 판마다, 한 번만', () => {
+test('직접 쓰는 물건: 층마다, 판마다, 한 번만', () => {
   let r = withRelics('mockCircuit', 'bookmark', 'clutch', 'coin', 'crank', 'forecast');
   assert.equal(run.spend('mockCircuit', first), true); assert.equal(run.spend('mockCircuit', second), true); assert.equal(run.spend('mockCircuit', first), false);
   for (const id of ['bookmark', 'clutch', 'forecast'] as RelicId[]) { run.startRound(); assert.equal(run.spend(id, first), true); assert.equal(run.spend(id, first), false); run.startRound(); assert.equal(run.charges(id, first), 1); }

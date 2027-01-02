@@ -36,7 +36,7 @@
   .console.compact .yes-no { --body: 216; }
   .console.compact .yes-no button { width: calc(56 * var(--dot, 2px)); height: calc(26 * var(--dot, 2px)); }
 
-  /* 유물. 이름은 안내판에, 효과와 남은 횟수는 쇠 위에 적는다 */
+  /* 물건. 이름은 안내판에, 효과와 남은 횟수는 쇠 위에 적는다 */
   .console.from-bottom .relic-keys { --body: 380; grid-template-columns: 1fr; justify-content: stretch; gap: calc(4 * var(--dot, 2px)); padding: calc(24 * var(--dot, 2px)) calc(50 * var(--dot, 2px)) calc(18 * var(--dot, 2px)); font-size: calc(12 * var(--dot, 2px)); line-height: 1.35; word-break: keep-all; text-align: center; }
   .console.compact.from-bottom .relic-keys { --body: 320; padding-inline: calc(56 * var(--dot, 2px)); }
   .relic-keys [hidden] { display: none; }

@@ -1,8 +1,8 @@
-// 유물의 목록과 값. 효과를 만든 것만 적는다. 여기 있는 것만 가게에 나온다. 전체 목록과 정한 까닭은 docs/ROGUELIKE.md에 있다.
+// 물건의 목록과 값. 효과를 만든 것만 적는다. 여기 있는 것만 가게에 나온다. 전체 목록과 정한 까닭은 docs/ROGUELIKE.md에 있다.
 
-/** rare는 비싼 유물(하나만 지닌다), part는 싼 부품(일회용이고 여럿 지닐 수 있다) */
+/** rare는 비싼 물건(하나만 지닌다), part는 싼 부품(일회용이고 여럿 지닐 수 있다) */
 export type RelicKind = 'rare' | 'part';
-/** 유물을 눌러서 하는 일. 없으면 지니기만 해도 듣는다 */
+/** 물건을 눌러서 하는 일. 없으면 지니기만 해도 듣는다 */
 export type RelicAct = 'undo' | 'mark' | 'preview' | 'lamp' | 'pass' | 'records' | 'crank' | 'reply' | 'swap';
 export interface Relic {
   kind: RelicKind; price: number;
@@ -64,7 +64,7 @@ export interface Shop {
   seen?: boolean;
 }
 
-/** 싼 부품과 비싼 유물을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 유물과 짝이 없는 유물은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다 */
+/** 싼 부품과 비싼 물건을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 물건과 짝이 없는 물건은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다 */
 export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random): (RelicId | null)[] {
   const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => { const { kind, needs } = relicOf(id); return (kind === 'part' || !owned.includes(id)) && (!needs || owned.some((has) => needs.includes(has))); });
   for (let i = 0; i < count; i++) {

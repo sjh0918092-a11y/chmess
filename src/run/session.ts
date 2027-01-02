@@ -31,7 +31,7 @@ export interface Session {
   noSoulToSpar: string;
   /** 연습 대국에 영혼을 내지 않는다(시험 장) */
   freeSpar?: boolean;
-  /** 지금 연습 한 판의 값. 유물이 있으면 0일 수 있다 */
+  /** 지금 연습 한 판의 값. 물건이 있으면 0일 수 있다 */
   sparCost(): number;
   /** 연습에서 이겼을 때 */
   wonSpar?(): void;

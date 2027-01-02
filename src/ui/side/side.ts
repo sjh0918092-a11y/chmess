@@ -37,14 +37,14 @@ const HEAD_KEYS = 'button';
 const LIP = 7, HEAD = 11;
 /** 새 테이프가 앞 테이프 위로 나오며 제자리를 지나치는 길이(점) */
 const PAST = 4;
-/** 유물 칸의 쇠 상자의 가로세로 비율(사진 그대로)과, 산 것이 굴러 들어오거나 쓴 것이 굴러 나가는 시간(ms) */
+/** 물건 칸의 쇠 상자의 가로세로 비율(사진 그대로)과, 산 것이 굴러 들어오거나 쓴 것이 굴러 나가는 시간(ms) */
 const CASE_RATIO = 362 / 272, ROLL_MS = 420;
 /** 짧게 눌러도 단추가 들어가는 것이 보이게 하는 시간(ms) */
 const PRESS_MS = 90;
 
 export interface SideParts {
   title: HTMLElement; rules: HTMLElement; menu: HTMLElement;
-  /** 왼쪽 아래의 유물 칸들. 런에만 있다. 이때 Menu는 제목 쇠판에 있다 */
+  /** 왼쪽 아래의 물건 칸들. 런에만 있다. 이때 Menu는 제목 쇠판에 있다 */
   slots?: { el: HTMLElement; keys: HTMLElement[] };
   head: HTMLElement; tape: HTMLElement; list: HTMLElement; nav: HTMLElement; footer: HTMLElement;
 }
@@ -133,10 +133,10 @@ export function createSides(parts: SideParts): Sides {
   }
 
   type Item = { id: RelicId | null; count: string };
-  /** 유물 칸마다 지금 보이는 것과, 구르기 전에 있던 것. at은 구르기 시작한 때다 */
+  /** 물건 칸마다 지금 보이는 것과, 구르기 전에 있던 것. at은 구르기 시작한 때다 */
   const items: { now: Item; was: Item; at: number }[] = [], calm = matchMedia('(prefers-reduced-motion: reduce)');
   let slotState = '';
-  /** 유물 칸: 상자에 뚫은 창 안의 드럼. 든 것이 바뀌면 상점의 드럼처럼 위에서 굴러 내려온다. 바뀐 자리를 돌려준다 */
+  /** 물건 칸: 상자에 뚫은 창 안의 드럼. 든 것이 바뀌면 상점의 드럼처럼 위에서 굴러 내려온다. 바뀐 자리를 돌려준다 */
   function paintSlots(p: Painter, box: (n: Element) => Box): Box[] {
     const keys = (parts.slots?.keys ?? []) as HTMLButtonElement[], time = performance.now();
     if (!keys.length || !keys[0].getClientRects().length) return [];
@@ -172,7 +172,7 @@ export function createSides(parts: SideParts): Sides {
     const grow = (b: Box, l: number, t: number, r: number, d: number): Box => ({ x0: b.x0 - l, y0: b.y0 - t, x1: b.x1 + r, y1: b.y1 + d });
 
     const title = box(parts.title), plate: Box = { x0: Math.max(1, title.x0 - 15), y0: 9, x1: title.x1 + 16, y1: height - 9 };
-    // 유물 상자는 왼쪽 철판의 아래를 모서리까지 채운다. 칸은 상자의 크기를 따른다
+    // 물건 상자는 왼쪽 철판의 아래를 모서리까지 채운다. 칸은 상자의 크기를 따른다
     const chest: Box = { ...plate, y0: plate.y1 - Math.round((plate.x1 - plate.x0) / CASE_RATIO) };
     if (parts.slots) {
       const el = parts.slots.el, wide = chest.x1 - chest.x0, set = (name: string, value: number) => el.style.setProperty(name, `${value}`);

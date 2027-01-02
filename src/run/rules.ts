@@ -8,25 +8,25 @@ export const RUN_FAIL_COST = 3;
 /** 세트든 관문이든, 어느 층이든 같다 */
 export const RUN_WIN_REWARD = 2;
 
-// ---------- 가게와 유물 ----------
-/** 비싼 유물과 싼 부품을 합쳐 지닐 수 있는 수 */
+// ---------- 가게와 물건 ----------
+/** 비싼 물건과 싼 부품을 합쳐 지닐 수 있는 수 */
 export const RUN_SLOTS = 6;
-/** 가게에 놓는 유물의 수. 싼 부품과 비싼 유물을 가리지 않고 뽑는다 */
+/** 가게에 놓는 물건의 수. 싼 부품과 비싼 물건을 가리지 않고 뽑는다 */
 export const SHOP_STOCK = 3;
 /** 리롤의 값. 몇 번을 해도 같다 */
 export const REROLL_COST = 1;
-/** 되팔 때 받는 영혼. 어느 유물이든, 쓰다 남은 소모품이든 같다 */
+/** 되팔 때 받는 영혼. 어느 물건이든, 쓰다 남은 소모품이든 같다 */
 export const RESALE = 1;
 export const TANK_SOUL = 3;
 export const RED_BULB_SOUL = 3;
 export const FUSE_COST = 1;
-/** 저항이 줄이는 양. 다른 유물과 겹쳐도 1은 잃는다 */
+/** 저항이 줄이는 양. 다른 물건과 겹쳐도 1은 잃는다 */
 export const RESISTOR_CUT = 1;
 
-// ---------- 무르기와 직접 쓰는 유물 ----------
+// ---------- 무르기와 직접 쓰는 물건 ----------
 /** 태엽이 층마다 주는 무르기와, 겹태엽이 태엽, 계수기, 도전의 끝에 더하는 수 */
 export const SPRING_UNDOS = 1, DOUBLE_SPRING = 1;
-/** 도전 한 번에 무를 수 있는 횟수. 여러 유물을 모아도 지지 않게 되지는 않는다 */
+/** 도전 한 번에 무를 수 있는 횟수. 여러 물건을 모아도 지지 않게 되지는 않는다 */
 export const UNDO_LIMIT = 3;
 export const TALLY_MAX = 3;
 /** 역회전 톱니로 무르는 값 */

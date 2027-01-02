@@ -1,4 +1,4 @@
-// 유물 그림: 32×32 점 그림에 잉크가 튄 자국을 더한다. 유물마다 늘 같은 자국이 나온다.
+// 물건 그림: 32×32 점 그림에 잉크가 튄 자국을 더한다. 물건마다 늘 같은 자국이 나온다.
 import { relicIds, type RelicId } from '../run/relics';
 import type { Sprite } from './sprite';
 

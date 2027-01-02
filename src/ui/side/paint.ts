@@ -4,13 +4,13 @@ import type { Gray } from '../grayImage';
 import { CALM, ring, shadeAt } from '../machine/shade';
 import { threshold } from '../photoBoard';
 
-/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다. GLOW는 가리킨 유물 칸이고, 종이처럼 톤을 메운다 */
+/** 점의 종류. CLEAR는 뒤의 기계가 비친다. SHADE는 뒤의 기계를 덮는 그림자다. 쇠(STEEL)보다 종이(PAPER)가 반 단 밝고, 판만큼 밝은 LIT은 원판 단추와 숫자창에 쓴다. GLOW는 가리킨 물건 칸이고, 종이처럼 톤을 메운다 */
 export const CLEAR = 0, INK = 1, STEEL = 2, PAPER = 3, LIT = 4, LIGHT = 5, SHADE = 6, GLOW = 7;
 const COARSE = Float32Array.from({ length: 16 }, (_, i) => threshold(i & 3, i >> 2));
 
 /** 점 단위의 네모. 오른쪽과 아래 끝은 들어가지 않는다 */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-/** 유물 상자의 위쪽 턱의 높이. 상자의 너비에 대한 비율이다 */
+/** 물건 상자의 위쪽 턱의 높이. 상자의 너비에 대한 비율이다 */
 export const CRATE_LIP = 19 / 190;
 export interface Materials { tread: Gray; rust: Gray; button: Gray; beam: Gray; pebble: Gray; nut: Gray; screws: Gray; crosses: Gray; rules: Gray; tape: Gray; tact: Gray; bezel: Gray; crate: Gray }
 /** 종이에 얹을 글씨. ink는 점마다 물감이 묻은 정도(0~1)다 */
@@ -193,7 +193,7 @@ export function createPainter(width: number, height: number, left: number, top: 
       });
       for (let x = b.x0 + 6; x < b.x1 - 6; x++) this.set(x, b.y0 + 1, INK);
     },
-    /** 유물 칸의 쇠 상자. 위쪽 턱과 녹은 모두 철골 사진(art-source/side/crate.py)이다. b를 꽉 채운다 */
+    /** 물건 칸의 쇠 상자. 위쪽 턱과 녹은 모두 철골 사진(art-source/side/crate.py)이다. b를 꽉 채운다 */
     crate(b: Box) {
       const { width: w, height: h, value } = m.crate, { x0, y0, x1, y1 } = b, k = w / (x1 - x0), R = 5, lip = CRATE_LIP * (x1 - x0);
       /** 점 하나가 덮는 사진의 넓이를 고르게 읽는다 */

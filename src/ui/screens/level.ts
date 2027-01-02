@@ -211,7 +211,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
       h('button', { class: 'pause-home', type: 'button', onclick: () => go('') }, ui.home)),
   });
   const menuButton = h('button', { class: 'link menu-button', type: 'button', 'data-popup-sound': true, onclick: () => openMenu() }, h('span', {}, ui.menuButton));
-  // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 유물 칸, 셋째 탭에 상점이 있다. 포기는 Menu 안에 있다
+  // 런에서는 제목 쇠판에 Menu, 왼쪽 아래에 물건 칸, 셋째 탭에 상점이 있다. 포기는 Menu 안에 있다
   const quit = session.run ? createQuit() : null;
   const boughtOrSold = () => { relicSlots?.draw(); shop?.draw(); renderSoul(); if (mode === 'spar' && !match) renderSparPicker(false); };
   const shop = session.run ? createShopBoard(() => boughtOrSold(), (): number => flip?.remaining() ?? 0) : null;
@@ -1007,7 +1007,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     if (!checkEnd(g)) maybeAi();
   }
 
-  // ---------- 눌러서 쓰는 유물 ----------
+  // ---------- 눌러서 쓰는 물건 ----------
   const myTurn = (g: Match | null): g is Match => !!g && !g.over && !g.busy && fam.toMove(g.line[g.line.length - 1]) === g.side;
   /** 무르면 돌아갈 국면 번호. 기보에서 지난 수를 보고 있고 긴 태엽이 있으면 그 자리까지, 아니면 내 직전 차례까지다. 없으면 -1 */
   function undoTo(g: Match): number {
@@ -1022,7 +1022,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
   }
   const winnable = (g: Match) => { const s = g.line[g.line.length - 1]; return solutionOf(s).value(s).winner === g.side; };
 
-  /** 그 유물을 지금 쓸 수 있는지와, 쓰면 하는 일. 지니기만 하는 유물이면 null */
+  /** 그 물건을 지금 쓸 수 있는지와, 쓰면 하는 일. 지니기만 하는 물건이면 null */
   function relicUse(id: RelicId): RelicUse | null {
     const act = relicOf(id).act, at = session.run?.at;
     if (!act || at === undefined) return null;
@@ -1313,7 +1313,7 @@ export function levelScreen(lv: LevelDef, session: Session = bookSession(lv)): S
     const p = proof!;
     const g = match!;
     const pass = 'winner' in o && o.winner === g.side;
-    chooser?.cancel(); // 기권을 묻거나 유물을 보는 동안 승부가 났으면 콘솔을 거둔다
+    chooser?.cancel(); // 기권을 묻거나 물건을 보는 동안 승부가 났으면 콘솔을 거둔다
     if (relicSlots?.box.isOpen) relicSlots.box.close();
     const ending = view.endingTime?.() ?? 0; // 판이 끝나는 연출을 결과 카드가 가리지 않게 기다린다
     // 바로 기록: 결과 화면 전에 빠져나가도 실패나 클리어가 남는다

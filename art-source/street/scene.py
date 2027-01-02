@@ -1,6 +1,6 @@
 """골절과 콘의 배경 사진을 정사각형 회색 그림으로 만든다.
 
-    python3 scene.py <도로> <골목> <편의점> <복도> <엘리베이터> <침대> <오토바이> <횡단보도> <밤 골목> ../../src/assets/street
+    python3 scene.py <도로> <골목> <편의점> <복도> <엘리베이터> <침대> <오토바이> <횡단보도> <밤 골목> <어두운 복도> <소화기> ../../src/assets/street
 
 수평과 수직을 바로잡고, 상표와 전화번호와 사람을 지우고, 점으로 찍어도 물건이 보이게 둘레와의 밝기 차이를 키운다. 점무늬는 게임이 찍는다. 찍은 사진은 저장소에 없다.
 좌표는 모두 사진의 너비를 2000으로 보고 적었다.
@@ -37,6 +37,9 @@ SCENES = {
         ('blur', 304, 400, 332, 434)]),
     'parked': dict(crop=(330, 0, 1496), level=0, lean=(1000, 0), tone=(12, 97), punch=(1.5, .9), gamma=.7, hide=[
         ('flat', 1080, 640, 1138, 664), ('blur', 1098, 598, 1122, 620), ('blur', 1054, 596, 1092, 618), ('blur', 1672, 604, 1728, 658), ('blur', 1462, 536, 1480, 580)]),
+    # 화분이 하나인 판에 쓰는 복도 둘. 복도의 한가운데가 그림의 한가운데에 온다
+    'passage': dict(crop=(150, 370, 1800), level=0, lean=(1000, 0), tone=(4, 97), punch=(1.5, .5), gamma=.7, hide=[]),
+    'corner': dict(crop=(205, 0, 1500), level=0, lean=(1000, 0), tone=(4, 96), hide=[('flat', 152, 342, 246, 412), ('flat', 1480, 1112, 1506, 1206)]),
 }
 
 def hide(img, how, x0, y0, x1, y1, s):
@@ -63,6 +66,6 @@ def scene(path, crop, level, lean, tone, hide, punch=(.9, .8), gamma=1):
     return out, np.clip(gray + punch[0] * near + punch[1] * fine, 0, 1)
 
 if __name__ == '__main__':
-    for path, (name, spec) in zip(sys.argv[1:10], SCENES.items()):
-        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[10]}/scene-{name}.webp', quality=88, method=6)
-        if len(sys.argv) > 11: Image.fromarray(color).save(f'{sys.argv[11]}/scene-{name}.png')
+    for path, (name, spec) in zip(sys.argv[1:12], SCENES.items()):
+        color, gray = scene(path, **spec); Image.fromarray((gray * 255).astype(np.uint8)).save(f'{sys.argv[12]}/scene-{name}.webp', quality=88, method=6)
+        if len(sys.argv) > 13: Image.fromarray(color).save(f'{sys.argv[13]}/scene-{name}.png')

@@ -68,7 +68,12 @@ export function createConeView(p: PinsParams, scenery?: number): BoardView {
   /** 사진과 그 위의 그림자를 찍는다. 콘이 쓰러지면 그림자도 눕는다 */
   function backdrop() {
     if (!state || !width || !scene.image.naturalWidth) return;
-    scene.draw(el, [...p.row].flatMap((c, i) => c !== 'I' ? [] : [{ x: middle(i), y: floor() - 2, half: (state!.row[i] === 'I' ? CONES[i % 2][1] : FALLEN[POSES[i % POSES.length]][1]) * scale() * .45 }]), rgb('--bg'), ink, light);
+// 그림자는 받침과 같은 높이에서 왼쪽으로만 눕는다. 받침 아래로 삐져나오면 콘이 떠 보인다
+    scene.draw(el, [...p.row].flatMap((c, i) => {
+      if (c !== 'I') return [];
+      const half = (state!.row[i] === 'I' ? CONES[i % 2][1] : FALLEN[POSES[i % POSES.length]][1]) * scale() / 2, tall = WIDE * scale() * .07;
+      return [{ x: middle(i), y: floor() - tall - 1, half, cast: [.4, 1.2, tall / half] as [number, number, number] }];
+    }), rgb('--bg'), ink, light);
   }
   function aim() {
     if (!state || !width) return;

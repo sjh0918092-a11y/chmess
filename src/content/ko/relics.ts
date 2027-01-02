@@ -1,4 +1,4 @@
-// 유물의 이름과 효과. 한 문장으로 설명되지 않으면 유물을 뺀다.
+// 물건의 이름과 효과. 한 문장으로 설명되지 않으면 물건을 뺀다.
 import { relicOf, relics, type RelicId } from '../../run/relics';
 import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, RESISTOR_CUT, REVERSE_COST, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL } from '../../run/rules';
 
@@ -9,9 +9,10 @@ export const relicTexts: Record<RelicId, { name: string; effect: string }> = {
   resistor: { name: '저항', effect: `패배시 영혼 감소량 -${RESISTOR_CUT} (최소\u00a01)` },
   redBulb: { name: '빨간 전구', effect: `영혼 ${RED_BULB_SOUL} 이하에서 도전 승리시 영혼 획득량 2배` },
   spareTank: { name: '보조 탱크', effect: `영혼 최대치 +${TANK_SOUL}` },
-  funnel: { name: '깔때기', effect: '넘친 영혼을 모아 유물 값으로 사용' },
+  funnel: { name: '깔때기', effect: '넘친 영혼을 모아 물건 값으로 사용' },
   idleLever: { name: '헛도는 레버', effect: '층마다 첫 새로고침 무료' },
-  coinReturn: { name: '동전 반환구', effect: '새로고침시 연습 1회 무료' },
+  slipPrinter: { name: '전표 발행기', effect: '새로고침시 연습 1회 무료' },
+  coinReturn: { name: '동전 반환구', effect: '도전마다 1회, 동전을 써도 사라지지 않음' },
   punchCard: { name: '천공 카드', effect: '연습에서 승리한 게임에 도전시 무르기 1회' },
   clutch: { name: '클러치', effect: '연습마다 1회, 수를 두지 않고 차례를 넘김' },
   capacitor: { name: '축전지', effect: `연습에서 승리한 게임은 도전 승리시 영혼 획득량 +${CAPACITOR_SOUL}` },

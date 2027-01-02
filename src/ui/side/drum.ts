@@ -16,7 +16,7 @@ function bayer(x: number, y: number): number {
 
 /** 원통 한 개. 글자가 놓이는 중앙의 픽셀 행을 보존해 얇은 가로획이 빠지지 않게 하고, 양 끝에서만 곡면으로 누른다.
  *  큰 그림은 그렇게 누르면 지나가는 동안 늘었다 줄었다 하므로, rigid면 모양 그대로 밀고 둥근 것은 밝기로만 나타낸다.
- *  dusk만큼 가운데에서부터 위아래로 천천히 어두워진다. 어두운 구석의 유물 칸이 혼자 튀지 않게 한다. face는 바탕의 색이다. */
+ *  dusk만큼 가운데에서부터 위아래로 천천히 어두워진다. 어두운 구석의 물건 칸이 혼자 튀지 않게 한다. face는 바탕의 색이다. */
 export function paintDrum(p: Pick<Painter, 'set'>, b: Box, value: number, mark: (n: number) => Uint8Array, rigid = false, dusk = 0, face = PAPER) {
   const w = b.x1 - b.x0, high = b.y1 - b.y0, curve = high < 21 ? 6 : 2.4;
   for (let j = 0; j < high; j++) {

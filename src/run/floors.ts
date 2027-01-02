@@ -6,7 +6,7 @@
 import { getFamily } from '../families/registry';
 import { solve } from '../solver/retrograde';
 import { boardKey, boards, bonusBoards, groupOf, kindOf, type Board, type RatedBoard } from './boards';
-import { BONUS_ODDS, LAST_FLOOR, RUN_KINDS, floorPlans } from './rules';
+import { BONUS_ODDS, FIRST_FLOOR, LAST_FLOOR, RUN_KINDS, floorPlans } from './rules';
 
 export type { Board } from './boards';
 export interface Floor { sets: Board[][]; gate: Board }
@@ -21,6 +21,10 @@ export function shuffled<T>(xs: readonly T[], rng: Rng = Math.random): T[] {
   }
   return out;
 }
+
+/** 그 층(0부터)에 나올 수 있는 판인가 */
+const allowed = (b: Board, floor: number) =>
+  floor + 1 >= (FIRST_FLOOR[kindOf(b)] ?? 1) && floor + 1 <= (LAST_FLOOR[boardKey(b)] ?? LAST_FLOOR[kindOf(b)] ?? Infinity);
 
 const winners = new Map<Board, 0 | 1>();
 function winnerOf(b: Board): 0 | 1 {
@@ -86,7 +90,7 @@ function tryFloors(bonus: ReadonlyMap<string, Board>, rng: Rng): Floor[] | null 
   const floors: Floor[] = [];
   const strip = ({ difficulty: _, ...b }: RatedBoard): Board => b;
   const draw = (difficulty: number, fits: (b: RatedBoard, kind: string) => boolean) => {
-    const b = drawBoard(pool.filter((x) => !used.has(x) && floors.length < (LAST_FLOOR[kindOf(x)] ?? Infinity) && fits(x, kindOf(x))), difficulty, times, rng);
+    const b = drawBoard(pool.filter((x) => !used.has(x) && allowed(x, floors.length) && fits(x, kindOf(x))), difficulty, times, rng);
     if (!b) return null;
     used.add(b);
     times.set(kindOf(b), (times.get(kindOf(b)) ?? 0) + 1);
@@ -126,7 +130,7 @@ export function spareBoard(floors: readonly Floor[], floor: number, old: Board, 
   const { sets, gate } = floors[floor], at = sets.find((s) => s.includes(old)), room = at ? at.indexOf(old) : -1;
   const near = new Set([old, ...(at ?? [])].map(kindOf));
   const difficulty = boards.find((b) => boardKey(b) === boardKey(old))?.difficulty ?? (old === gate ? floorPlans[floor].gate : floorPlans[floor].set[room]);
-  const found = drawBoard(boards.filter((b) => cast.has(kindOf(b)) && !near.has(kindOf(b)) && !used.has(boardKey(b)) && floor < (LAST_FLOOR[kindOf(b)] ?? Infinity)), difficulty, new Map(), rng);
+  const found = drawBoard(boards.filter((b) => cast.has(kindOf(b)) && !near.has(kindOf(b)) && !used.has(boardKey(b)) && allowed(b, floor)), difficulty, new Map(), rng);
   return found && { family: found.family, params: found.params };
 }
 

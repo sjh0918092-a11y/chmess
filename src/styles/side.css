@@ -32,7 +32,7 @@
   .on-machine .arrow-btn { width: 62px; height: 46px; padding: 0; }
   .on-machine .arrow-btn .arrow-icon { filter: none; }
   .on-machine .menu-button { padding: 10px 20px; margin: auto 0 -10px -16px; }
-  /* 런: 제목 쇠판에 제목 대신 Menu가, 유물 칸은 왼쪽 아래에 있다. 빈칸은 눌린 채로 있다 */
+  /* 런: 제목 쇠판에 제목 대신 Menu가, 물건 칸은 왼쪽 아래에 있다. 빈칸은 눌린 채로 있다 */
   .on-machine .level-title:has(.menu-button) { display: flex; align-items: center; min-height: 48px; }
   .on-machine .level-title .menu-button { position: relative; top: var(--shift, 0px); margin: 0; padding: 6px 16px; align-self: center; }
   /* 칸과 상자의 크기(점)와 자리는 side.ts가 철판을 보고 정한다 */

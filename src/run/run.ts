@@ -2,17 +2,17 @@
 // 영혼이 다하면 끝나고, 다음 런은 새 판으로 첫 층부터 시작한다. 문제집(목차)의 진행 기록과는 따로 저장한다.
 import { boardKey, type Board } from './boards';
 import { drawFloors, spareBoard, type Floor } from './floors';
-import { drawStock, relicOf, resale, type RelicId, type Shop } from './relics';
-import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, RED_BULB_SOUL, REROLL_COST, RESISTOR_CUT, REVERSE_COST, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
+import { drawStock, relicOf, type RelicId, type Shop } from './relics';
+import { CAPACITOR_SOUL, CIRCUIT_USES, DOUBLE_SPRING, FUSE_COST, MIRROR_RATE, MIRROR_REROLL, RED_BULB_SOUL, REROLL_COST, RESALE, RESISTOR_CUT, REVERSE_COST, RUN_BOARDS, RUN_FAIL_COST, RUN_SLOTS, RUN_SOUL_MAX, RUN_SOUL_START, RUN_SPAR_COST, RUN_WIN_REWARD, SHOP_STOCK, SPARE_USES, SPRING_UNDOS, TALLY_MAX, TANK_SOUL, UNDO_LIMIT } from './rules';
 
 const STORAGE_KEY = 'chmess.run.v3';
 
 /** 층 안의 자리. 세트의 몇 번째 판이거나 관문이다 */
 export type Place = { set: number; room: number } | 'gate';
 
-/** 지닌 유물 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
+/** 지닌 물건 하나. left는 부품을 앞으로 쓸 수 있는 횟수 */
 export interface Item { id: RelicId; left?: number }
-/** 유물이 판마다 기억하는 것 */
+/** 물건이 판마다 기억하는 것 */
 interface Memory { /** 연습한 횟수 */ spars: number; /** M6 볼트: 다음 연습이 공짜인가 */ loose?: boolean; /** 안전핀을 이 판에서 썼는가 */ pinned?: boolean; /** 연습에서 이겼는가 */ beaten?: boolean; /** 도전한 적이 있는가 */ dared?: boolean }
 
 export interface Run {
@@ -23,7 +23,7 @@ export interface Run {
   floor: number;
   /** 지금 층에서 세트마다 이긴 판의 수. 세트의 판은 차례로 열리므로 수만 있으면 된다 */
   done: number[];
-  /** 이번 런에서 이긴 판의 수. 거울의 눈이 된다 */
+  /** 이번 런에서 이긴 판의 수. 런이 끝나면 거울에서 쓸 진리가 된다 */
   wins: number;
   soul: number;
   items: Item[];
@@ -34,11 +34,14 @@ export interface Run {
   refund: number;
   /** 계수기에 저장한 무르기 */
   tally: number;
-  /** 층마다 몇 번씩 쓰는 유물을 이 층에서 쓴 횟수 */
+  /** 층마다 몇 번씩 쓰는 물건을 이 층에서 쓴 횟수 */
   used: Partial<Record<RelicId, number>>;
-  /** 이 층의 판마다 유물이 기억하는 것. 층을 내려가면 비운다 */
+  /** 이 층의 판마다 물건이 기억하는 것. 층을 내려가면 비운다 */
   memory: Record<string, Memory>;
+  /** 런이 끝난 뒤 욕실 거울의 상점. 처음 들여다볼 때 생기고, 새 런을 시작하면 산 것만 남는다 */
+  mirror?: Mirror;
 }
+interface Mirror { truth: number; stock: (RelicId | null)[]; bought: RelicId[] }
 
 export { boardKey };
 
@@ -46,9 +49,11 @@ const newShop = (items: Item[], before?: Shop): Shop => ({ stock: drawStock(SHOP
 
 const newScenery = () => 1 + Math.floor(Math.random() * 9972);
 
-const start = (): Run => {
-  const floors = drawFloors();
-  return { floors, scenery: newScenery(), floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items: [], shop: newShop([]), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
+const itemOf = (id: RelicId): Item => { const { uses } = relicOf(id); return uses ? { id, left: uses } : { id }; };
+/** 지난 런이 끝나고 거울에서 산 것을 지니고 시작한다. 쓰지 않은 진리는 사라진다 */
+const start = (bought: RelicId[] = []): Run => {
+  const floors = drawFloors(), items = bought.map(itemOf);
+  return { floors, scenery: newScenery(), floor: 0, done: floors[0].sets.map(() => 0), wins: 0, soul: RUN_SOUL_START, items, shop: newShop(items), spill: 0, refund: 0, tally: 0, used: {}, memory: {} };
 };
 
 function load(): Run | null {
@@ -83,12 +88,12 @@ function useUp(r: Run, id: RelicId) {
   item.left = (item.left ?? 1) - 1;
   if (item.left <= 0) r.items.splice(r.items.indexOf(item), 1);
 }
-/** 이 연습을 공짜로 만드는 것. 저절로 되는 유물을 먼저 쓰고, 써서 없어지는 전표는 마지막에 쓴다 */
+/** 이 연습을 공짜로 만드는 것. 저절로 되는 물건을 먼저 쓰고, 써서 없어지는 전표는 마지막에 쓴다 */
 function freeSparBy(r: Run, at: Place): RelicId | null {
   const m = memoryOf(r, at);
   if (has('idleGear') && !m.spars) return 'idleGear';
   if (has('looseScrew') && m.loose) return 'looseScrew';
-  if (has('coinReturn') && r.refund) return 'coinReturn';
+  if (has('slipPrinter') && r.refund) return 'slipPrinter';
   return has('practiceSlip') ? 'practiceSlip' : null;
 }
 /** 이 판에서 지면 영혼을 덜 잃게 하는 것 */
@@ -106,7 +111,7 @@ const failCost = (r: Run, at: Place) => {
 let round: { used: Partial<Record<RelicId, number>>; undos: number } = { used: {}, undos: 0 };
 const extra = () => (has('doubleSpring') ? DOUBLE_SPRING : 0);
 const COUNTED: readonly RelicId[] = ['mainspring', 'punchCard', 'tally', 'springBit'];
-/** 이 유물을 지금 몇 번 더 쓸 수 있는가. 쓸 자리인지는 화면이 본다 */
+/** 이 물건을 지금 몇 번 더 쓸 수 있는가. 쓸 자리인지는 화면이 본다 */
 function charges(r: Run, id: RelicId, at: Place): number {
   if (!has(id)) return 0;
   const once = 1 - (round.used[id] ?? 0), perFloor = (n: number) => Math.max(0, n - (r.used[id] ?? 0));
@@ -117,19 +122,28 @@ function charges(r: Run, id: RelicId, at: Place): number {
     case 'tally': return r.tally;
     case 'punchCard': return memoryOf(r, at).beaten ? once : 0;
     case 'reverseGear': return r.soul > REVERSE_COST && !COUNTED.some((other) => charges(r, other, at)) ? once : 0;
+    case 'coin': return has('coinReturn') ? once : 1;
     case 'clutch': case 'bookmark': case 'forecast': return once;
     default: return r.items.filter((i) => i.id === id).reduce((n, i) => n + (i.left ?? 1), 0);
   }
 }
 
-const alive = (r: Run | null): r is Run => !!r && r.soul > 0 && !!r.floors[r.floor];
+const mirrorStock = (owned: RelicId[], before?: (RelicId | null)[]) => drawStock(SHOP_STOCK, owned, before, Math.random, RUN_BOARDS / MIRROR_RATE);
+/** 끝난 런의 거울. 런이 끝나지 않았으면 없다 */
+function mirrorOf(): Mirror | null {
+  if (!data || alive(data)) return null;
+  if (!data.mirror) { data.mirror = { truth: data.wins, stock: mirrorStock([]), bought: [] }; save(); }
+  return data.mirror;
+}
+
+const alive = (r: Run | null): boolean => !!r && r.soul > 0 && !!r.floors[r.floor];
 
 export const run = {
   /** 이어서 할 런이 있는가 */
   active: () => alive(data),
   /** 지금 런. 없거나 끝났으면 새로 시작한다 */
   current(): Run {
-    if (!alive(data)) { data = start(); save(); }
+    if (!alive(data)) { data = start(data?.mirror?.bought); save(); }
     return data!;
   },
   board(at: Place): Board | undefined {
@@ -162,7 +176,7 @@ export const run = {
     const r = data!, by = freeSparBy(r, at), m = memoryOf(r, at);
     if (!by) r.soul -= RUN_SPAR_COST;
     else if (by === 'looseScrew') m.loose = false;
-    else if (by === 'coinReturn') r.refund--;
+    else if (by === 'slipPrinter') r.refund--;
     else if (by === 'practiceSlip') useUp(r, by);
     m.spars++;
     save();
@@ -203,7 +217,7 @@ export const run = {
     return got;
   },
 
-  // ---------- 직접 쓰는 유물 ----------
+  // ---------- 직접 쓰는 물건 ----------
   /** 연습이나 도전을 새로 시작한다 */
   startRound() { round = { used: {}, undos: 0 }; },
   dare(at: Place) { this.startRound(); memoryOf(data!, at).dared = true; save(); },
@@ -211,12 +225,12 @@ export const run = {
   dared: (at: Place) => !!memoryOf(data!, at).dared,
   charges: (id: RelicId, at: Place) => charges(data!, id, at),
   undosLeft: () => Math.max(0, UNDO_LIMIT + extra() - round.undos),
-  /** 유물을 한 번 쓴다 */
+  /** 물건을 한 번 쓴다 */
   spend(id: RelicId, at: Place): boolean {
     const r = data!, { act, uses } = relicOf(id);
     if (!charges(r, id, at) || (act === 'undo' && !this.undosLeft())) return false;
     if (act === 'undo') round.undos++;
-    if (uses) useUp(r, id);
+    if (uses && !(id === 'coin' && has('coinReturn'))) useUp(r, id);
     else if (id === 'tally') r.tally--;
     else if (id === 'mainspring' || id === 'mockCircuit' || id === 'spareParts') r.used[id] = (r.used[id] ?? 0) + 1;
     else round.used[id] = (round.used[id] ?? 0) + 1;
@@ -250,25 +264,25 @@ export const run = {
   /** 깔때기에 모은 영혼을 먼저 낸다 */
   buy(slot: number): boolean {
     if (this.cannotBuy(slot)) return false;
-    const r = data!, id = r.shop.stock[slot]!, { price, uses } = relicOf(id), spilled = Math.min(r.spill, price);
+    const r = data!, id = r.shop.stock[slot]!, { price } = relicOf(id), spilled = Math.min(r.spill, price);
     r.spill -= spilled;
     r.soul -= price - spilled;
-    r.items.push(uses ? { id, left: uses } : { id });
+    r.items.push(itemOf(id));
     r.shop.stock[slot] = null;
     save();
     return true;
   },
-  /** 비싼 유물은 되팔고 싼 부품은 버린다 */
+  /** 물건을 되판다 */
   drop(index: number) {
     const r = this.current(), item = r.items[index];
     if (!item) return;
     r.items.splice(index, 1);
     if (item.id === 'funnel') r.spill = 0;
-    if (item.id === 'coinReturn') r.refund = 0;
+    if (item.id === 'slipPrinter') r.refund = 0;
     if (item.id === 'tally') r.tally = 0;
     r.tally = Math.min(r.tally, TALLY_MAX + extra());
     r.soul = Math.min(r.soul, soulMax());
-    gain(r, resale(item.id));
+    gain(r, RESALE);
     save();
   },
   shopIsNew(): boolean { return !this.current().shop.seen; },
@@ -283,10 +297,40 @@ export const run = {
     const r = data!, cost = this.rerollCost();
     r.soul -= cost;
     if (!cost) r.shop.freeUsed = true;
-    if (has('coinReturn')) r.refund++;
+    if (has('slipPrinter')) r.refund++;
     r.shop.stock = newShop(r.items, r.shop).stock; r.shop.seen = true;
     save();
     return true;
+  },
+
+  // ---------- 욕실 거울의 상점: 런이 끝난 뒤, 이긴 판의 수(진리)로 다음 런에 지닐 것을 산다 ----------
+  mirror: {
+    truth: () => mirrorOf()?.truth ?? 0,
+    stock: () => mirrorOf()?.stock ?? [],
+    price: (id: RelicId) => relicOf(id).price * MIRROR_RATE,
+    cannotBuy(slot: number): 'sold' | 'full' | 'poor' | null {
+      const m = mirrorOf(), id = m?.stock[slot];
+      if (!m || !id) return 'sold';
+      return m.bought.length >= RUN_SLOTS ? 'full' : this.price(id) > m.truth ? 'poor' : null;
+    },
+    buy(slot: number): boolean {
+      if (this.cannotBuy(slot)) return false;
+      const m = mirrorOf()!, id = m.stock[slot]!;
+      m.truth -= this.price(id);
+      m.bought.push(id);
+      m.stock[slot] = null;
+      save();
+      return true;
+    },
+    canReroll: () => (mirrorOf()?.truth ?? 0) >= MIRROR_REROLL,
+    reroll(): boolean {
+      if (!this.canReroll()) return false;
+      const m = mirrorOf()!;
+      m.truth -= MIRROR_REROLL;
+      m.stock = mirrorStock(m.bought, m.stock);
+      save();
+      return true;
+    },
   },
   wins: () => data?.wins ?? 0,
   reset() { data = null; save(); },

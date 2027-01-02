@@ -1,4 +1,4 @@
-// 유물 그림: 32×32 점 그림에 잉크가 튄 자국을 더한다. 유물마다 늘 같은 자국이 나온다.
+// 물건 그림: 32×32 점 그림에 잉크가 튄 자국을 더한다. 물건마다 늘 같은 자국이 나온다.
 import { relicIds, type RelicId } from '../run/relics';
 import type { Sprite } from './sprite';
 
@@ -16,9 +16,14 @@ export function relicInk(id: RelicId): Uint8Array {
   if (!made) inked.set(id, made = ink(id));
   return made;
 }
+/** 잉크가 튀지 않은 그림 그대로. DRAWN×DRAWN */
+export function relicBits(id: RelicId): Uint8Array {
+  const bytes = atob(sprites[`../assets/relics/${id}.svg`].bits);
+  return Uint8Array.from({ length: DRAWN * DRAWN }, (_, i) => bytes.charCodeAt(i >> 3) >> (i & 7) & 1);
+}
 function ink(id: RelicId): Uint8Array {
-  const bytes = atob(sprites[`../assets/relics/${id}.svg`].bits), src = new Uint8Array(INKED * INKED);
-  for (let y = 0; y < DRAWN; y++) for (let x = 0; x < DRAWN; x++) { const i = y * DRAWN + x; if (bytes.charCodeAt(i >> 3) & 1 << (i & 7)) src[(y + M) * INKED + x + M] = 1; }
+  const bits = relicBits(id), src = new Uint8Array(INKED * INKED);
+  for (let y = 0; y < DRAWN; y++) for (let x = 0; x < DRAWN; x++) src[(y + M) * INKED + x + M] = bits[y * DRAWN + x];
   let seed = relicIds.indexOf(id) * 7919 + 17;
   const random = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
   const at = (a: Uint8Array, x: number, y: number) => x >= 0 && y >= 0 && x < INKED && y < INKED ? a[y * INKED + x] : 0;

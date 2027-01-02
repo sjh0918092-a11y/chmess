@@ -1,9 +1,9 @@
-// 런의 판 화면에서 여는 가게와, 지닌 유물을 눌렀을 때의 팝업. 메뉴와 같은 쇠 콘솔이다.
+// 런의 판 화면에서 여는 가게와, 지닌 물건을 눌렀을 때의 팝업. 메뉴와 같은 쇠 콘솔이다.
 import { effectText, relicTexts } from '../content/ko/relics';
 import { runUi } from '../content/ko/run';
 import { ui } from '../content/ko/ui';
-import { relicOf, resale, type RelicId } from '../run/relics';
-import { SHOP_STOCK } from '../run/rules';
+import { relicOf, type RelicId } from '../run/relics';
+import { RESALE, SHOP_STOCK } from '../run/rules';
 import { run } from '../run/run';
 import { createConsole, type Console } from './console/console';
 import { h } from './dom';
@@ -21,7 +21,7 @@ const STEP_MS = 420;
 /** 산 자리: 처음엔 빠르고, 멎을 자리를 살짝 지났다가 돌아온다 */
 const soldAt = (t: number) => { const k = Math.min(1, Math.max(0, t)), over = 1.008; return k < .88 ? over * (1 - (1 - k / .88) ** 2.2) : over - (over - 1) * (k - .88) / .12; };
 
-/** 상점 탭의 판: 드럼 셋이 도는 기계. wait는 판이 다 뒤집힐 때까지 남은 시간이다. changed는 영혼이나 유물이 바뀔 때마다 부른다 */
+/** 상점 탭의 판: 드럼 셋이 도는 기계. wait는 판이 다 뒤집힐 때까지 남은 시간이다. changed는 영혼이나 물건이 바뀔 때마다 부른다 */
 export function createShopBoard(changed: () => void, wait: () => number) {
   const canvas = h('canvas', { class: 'shop-art', width: 1, height: 1, 'aria-hidden': 'true' }), reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const reroll = h('button', { class: 'shop-key shop-reroll', type: 'button', onclick: () => { if (busy() || !run.reroll()) return; spin(performance.now()); draw(); changed(); } });
@@ -120,10 +120,10 @@ export function createShopBoard(changed: () => void, wait: () => number) {
   };
 }
 
-/** 눌러서 쓰는 유물이 지금 어떤지. ready가 아니면 단추가 꺼진다. note는 남은 횟수처럼 그때그때 달라지는 말이다 */
+/** 눌러서 쓰는 물건이 지금 어떤지. ready가 아니면 단추가 꺼진다. note는 남은 횟수처럼 그때그때 달라지는 말이다 */
 export interface RelicUse { label: string; ready: boolean; note: string; go(): void }
 
-/** 왼쪽 아래의 유물 칸들. 누르면 아래에서 콘솔이 올라와 효과와 사용, 되팔기가 나온다. use는 눌러서 쓰는 유물이면 돌려주고, canDrop이 아니면(도전 중) 되팔지 못한다 */
+/** 왼쪽 아래의 물건 칸들. 누르면 아래에서 콘솔이 올라와 효과와 사용, 되팔기가 나온다. use는 눌러서 쓰는 물건이면 돌려주고, canDrop이 아니면(도전 중) 되팔지 못한다 */
 export function createRelicSlots(count: number, { canOpen, canDrop, use, changed }: { canOpen(): boolean; canDrop(): boolean; use(id: RelicId): RelicUse | null; changed(): void }) {
   const name = h('p', { class: 'tag' }), effect = h('p', { class: 'goods-effect' }), note = h('p', { class: 'goods-note' });
   const drop = h('button', { type: 'button', onclick: () => box.close(() => { run.drop(chosen); draw(); changed(); }) });
@@ -137,7 +137,7 @@ export function createRelicSlots(count: number, { canOpen, canDrop, use, changed
     if (!canOpen()) return;
     const { id } = run.items()[i]; chosen = i;
     name.textContent = relicTexts[id].name; effect.textContent = effectText(id);
-    drop.textContent = relicOf(id).kind === 'rare' ? runUi.sell(resale(id)) : runUi.discard; drop.hidden = !canDrop();
+    drop.textContent = runUi.sell(RESALE); drop.hidden = !canDrop();
     refresh();
     box.open();
   } }, h('span', {})));
@@ -148,7 +148,7 @@ export function createRelicSlots(count: number, { canOpen, canDrop, use, changed
   }
   function draw() {
     slots.forEach((slot, i) => {
-      const item = run.items()[i], stored: Partial<Record<RelicId, number>> = { funnel: run.spill(), coinReturn: run.refund(), tally: run.tally() };
+      const item = run.items()[i], stored: Partial<Record<RelicId, number>> = { funnel: run.spill(), slipPrinter: run.refund(), tally: run.tally() };
       const kept = item ? stored[item.id] : 0, count = kept ? `${kept}` : item?.left && item.left > 1 ? `×${item.left}` : '';
       slot.disabled = !item; slot.dataset.relic = item?.id ?? ''; slot.dataset.count = count; // 그림은 side/side.ts가 그린다
       slot.firstElementChild!.textContent = item ? `${relicTexts[item.id].name} ${count}`.trim() : '';

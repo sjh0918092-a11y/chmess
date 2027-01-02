@@ -63,7 +63,7 @@
 | 골절의 배경 | `street/scene-road.webp`, `scene-alley.webp`, `scene-store.webp`, `scene-hall.webp`, `scene-lift.webp` | 720×720 | 골절. 길, 편의점, 아파트에서 찍은 사진 다섯 장에 인화지처럼 흰 테두리를 두름(`boneScene.ts`). 엘리베이터(`scene-lift`)는 한 그루짜리 판에만 쓰고, 나머지 넷은 런마다 무작위로 섞임. 골절 1~3은 편의점, 골목, 도로로 정해져 있음. `art-source/street/scene.py`가 수평을 맞추고 상표와 사람을 지우고 대비를 올림. 어두운 뼈가 있는 판은 사진을 더 밝게 찍음 |
 | 여우·사냥개 | `fox.svg`, `hound.svg` | 30×30 | 여우와 사냥개 |
 | 메인 체스판 | `title/board.webp`, `title/king.webp`, `title/shadow.webp` | 1176×784, 80×180, 290×90 | 메인 화면. 같은 자리에서 킹을 두고 찍은 사진과 치우고 찍은 사진(2352×1568)에서 만든 회색 그림을 절반으로 줄인 것. 킹은 두 사진의 차이로 오려 냈고, 그림자는 킹이 없을 때보다 얼마나 어두운지의 비율. 점무늬는 코드에서 찍음. 사진을 바꾸면 `boardPhoto.ts`의 `H`(판 좌표 변환)·`FRAME`·`KING_HOME`·`KING_AT`·`SHADOW_AT`도 맞춰야 함. 원본 사진은 저장소에 없음 |
-| 욕실 | `washstand.webp`, `bathroom.webp` | 1280×720 | 게임 오버에서 "욕실로 간다". 들어서는 컷과 거울 앞. 거울 속 인물을 바꿀 때는 거울이 빈 원본 `art-source/bathroom_empty_mirror.png`(게임에는 들어가지 않음)에 합성해 `bathroom.webp`를 다시 만들고, 눈 자리(`mirrorEyes.ts`)를 맞춤. 거울 모서리는 (329, -55), (953, -55), (939, 565), (371, 586) |
+| 욕실 | `washstand.webp`, `bathroom.webp` | 1280×720 | 게임 오버에서 "욕실로 간다". 들어서는 컷과 거울 앞. 거울 속 인물을 바꿀 때는 거울이 빈 원본 `art-source/bathroom_empty_mirror.png`(게임에는 들어가지 않음)에 합성해 `bathroom.webp`를 다시 만들고, 눈 자리(`mirrorEyes.ts`)와 런의 거울 자리(`mirrorLayout.ts`)를 맞춤. 거울 모서리는 (329, -55), (953, -55), (939, 565), (371, 586) |
 | 엔딩의 방 | `ending/*.webp` 10장 | 1280×720 | 엔딩에서 창까지 가는 장면. 회색이고 밝기 조절까지 끝난 그림이라 코드는 점무늬만 찍음(`endingDither.ts`). 첫 장면은 `ceiling.webp`를 함께 씀 |
 | 엔딩의 창밖 | `ending/morning.webp`, `morning-gray.webp`, `morning-mask.png` | 1920×1080 | 색이 다 든 그림, 색이 들기 전 그림, 어디가 방(검정)·하늘(회색)·도시(흰색)인지. 셋의 자리가 맞아야 함. 실제 창밖은 찍힌 곳을 알 수 있어 다른 도시 사진으로 바꿔 넣음 |
 | 버튼 아이콘 | `arrow-*.svg`, `flag.svg`, `backspace.svg` | 9~16 | 수순 이동, 기권, 돌 줍기 입력·계산기의 지우기 |

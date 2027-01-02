@@ -924,6 +924,28 @@ body:has(.wake) {
 @media (prefers-reduced-motion: reduce) { .ending .ending-menu { transition: none; } }
 .wake .btn { min-width: 200px; background: #0c0c0c; color: #c8c8c8; border-color: #8a8a8a; box-shadow: none; }
 .wake .btn:hover:not(:disabled) { background: #c8c8c8; color: #0c0c0c; }
+/* 욕실 거울의 상점(ui/mirrorShop.ts). 자리는 1920×1080에서의 픽셀이고, --s가 화면에서 그 한 픽셀의 크기다. 글꼴은 점이 깨지지 않게 12의 배수만 쓴다 */
+.mirror-board { position: absolute; left: var(--left); top: var(--top); color: #c8c8c8; opacity: 0; visibility: hidden; }
+.mirror-board.on { opacity: 1; visibility: visible; }
+.mirror-truth, .mirror-sign { position: absolute; left: calc(972px * var(--s)); margin: 0; transform: translateX(-50%); font-size: 24px; line-height: 1.5; }
+.mirror-truth { top: calc(112px * var(--s)); display: flex; align-items: center; gap: 10px; padding: 8px 20px; background: #0c0c0c; }
+.mirror-digits { display: flex; }
+.mirror-digits i { width: 16px; font-style: normal; text-align: center; }
+.mirror-item { position: absolute; left: calc(var(--x) * 1px * var(--s)); top: calc(220px * var(--s)); width: calc(206px * var(--s)); height: calc(221px * var(--s) + 44px); margin-left: calc(-103px * var(--s)); padding: 0; border: 0; background: none; color: #c8c8c8; cursor: var(--cursor-pointer); }
+.mirror-item[hidden] { display: none; }
+.mirror-item[aria-disabled=true] { color: #5a5a5a; cursor: var(--cursor-default); }
+.mirror-price { position: absolute; left: 50%; bottom: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; transform: translateX(-50%); background: #0c0c0c; font-size: 24px; line-height: 1; white-space: nowrap; }
+.mirror-item:hover .mirror-price, .mirror-item:focus-visible .mirror-price { background: #c8c8c8; color: #0c0c0c; }
+.mirror-board:not(.still) .mirror-item { visibility: hidden; }
+.mirror-sign { top: calc(631px * var(--s)); display: grid; justify-items: center; width: max-content; max-width: calc(840px * var(--s)); visibility: hidden; text-align: center; word-break: keep-all; text-wrap: balance; }
+.mirror-sign.on { visibility: inherit; }
+.mirror-sign > * { padding: 4px 20px; background: #0c0c0c; font-weight: 400; }
+.mirror-sign > span { padding: 8px 20px; font-size: 24px; }
+.wake .under-mirror { left: calc(var(--left) + 972px * var(--s)); right: auto; top: min(calc(var(--top) + 965px * var(--s)), calc(100% - 44px)); width: max-content; transform: translate(-50%, -50%); }
+.under-mirror .wake-choices { gap: calc(40px * var(--s)); }
+.wake .mirror-reroll { display: flex; align-items: center; min-width: 0; }
+.mirror-reroll .soul-icon + .soul-icon { margin: 0 10px 0 18px; }
+@media (min-width: 1800px) { .mirror-truth, .mirror-sign { font-size: 36px; } .mirror-digits i { width: 24px; } .wake .under-mirror .btn { min-height: 70px; padding: 0 26px; font-size: 36px; } }
 .talk-window {
   position: absolute; left: 6px; right: calc(640px - 484px); bottom: 3px; display: flex; min-height: 48px;
   background: var(--bg); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
@@ -1059,3 +1081,11 @@ body:has(.wake) {
 .draft-wires line { stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .draft-wires path { fill: var(--ink); }
 .draft-flip { display: block; margin: 16px auto 0; }
+
+/* ---------- 개발용: 난이도 매기기(ui/rateTool.ts) ---------- */
+.rate-ends { display: grid; grid-template-columns: 1fr auto 1fr; }
+.rate-ends :last-child { text-align: right; }
+.rate-keys { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; }
+.rate-keys button { min-height: 52px; padding: 0; border: 2px solid var(--ink); background: var(--bg); font-family: var(--serif, var(--text)); cursor: var(--cursor-pointer); }
+.rate-keys button:is(:hover, :focus-visible, .on) { background: var(--ink); color: var(--bg); }
+.rate-tool .row .btn:focus-visible { background: var(--ink); color: var(--bg); }

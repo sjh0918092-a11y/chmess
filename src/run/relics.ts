@@ -1,8 +1,8 @@
-// 유물의 목록과 값. 효과를 만든 것만 적는다. 여기 있는 것만 가게에 나온다. 전체 목록과 정한 까닭은 docs/ROGUELIKE.md에 있다.
+// 물건의 목록과 값. 효과를 만든 것만 적는다. 여기 있는 것만 가게에 나온다. 전체 목록과 정한 까닭은 docs/ROGUELIKE.md에 있다.
 
-/** rare는 비싼 유물(되팔 수 있고 하나만 지닌다), part는 싼 부품(일회용이고 버리기만 한다) */
+/** rare는 비싼 물건(하나만 지닌다), part는 싼 부품(일회용이고 여럿 지닐 수 있다) */
 export type RelicKind = 'rare' | 'part';
-/** 유물을 눌러서 하는 일. 없으면 지니기만 해도 듣는다 */
+/** 물건을 눌러서 하는 일. 없으면 지니기만 해도 듣는다 */
 export type RelicAct = 'undo' | 'mark' | 'preview' | 'lamp' | 'pass' | 'records' | 'crank' | 'reply' | 'swap';
 export interface Relic {
   kind: RelicKind; price: number;
@@ -23,7 +23,8 @@ export const relics = {
   spareTank: { kind: 'rare', price: 3 },
   funnel: { kind: 'rare', price: 3 },
   idleLever: { kind: 'rare', price: 2 },
-  coinReturn: { kind: 'rare', price: 4 },
+  slipPrinter: { kind: 'rare', price: 4 },
+  coinReturn: { kind: 'rare', price: 9, needs: ['coin'] },
   punchCard: { kind: 'rare', price: 4, act: 'undo' },
   clutch: { kind: 'rare', price: 2, act: 'pass' },
   capacitor: { kind: 'rare', price: 3 },
@@ -54,9 +55,6 @@ export type RelicId = keyof typeof relics;
 export const relicOf = (id: RelicId): Relic => relics[id];
 export const relicIds = Object.keys(relics) as RelicId[];
 
-/** 되팔 때 받는 값. 싼 부품은 못 판다 */
-export const resale = (id: RelicId) => (relicOf(id).kind === 'rare' ? Math.floor(relicOf(id).price / 2) : 0);
-
 export interface Shop {
   /** 진열한 것. 팔린 자리는 null이다 */
   stock: (RelicId | null)[];
@@ -66,9 +64,9 @@ export interface Shop {
   seen?: boolean;
 }
 
-/** 싼 부품과 비싼 유물을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 유물과 짝이 없는 유물은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다 */
-export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random): (RelicId | null)[] {
-  const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => { const { kind, needs } = relicOf(id); return (kind === 'part' || !owned.includes(id)) && (!needs || owned.some((has) => needs.includes(has))); });
+/** 싼 부품과 비싼 물건을 가리지 않고 서로 다른 것 count개를 뽑는다. 지닌 비싼 물건과 짝이 없는 물건은 빼고, 방금 진열했던 것은 다른 것이 있으면 피한다. top보다 비싼 것은 내놓지 않는다 */
+export function drawStock(count: number, owned: RelicId[], before: (RelicId | null)[] = [], random = Math.random, top = Infinity): (RelicId | null)[] {
+  const stock: (RelicId | null)[] = [], pool = relicIds.filter((id) => { const { kind, needs, price } = relicOf(id); return price <= top && (kind === 'part' || !owned.includes(id)) && (!needs || owned.some((has) => needs.includes(has))); });
   for (let i = 0; i < count; i++) {
     const left = pool.filter((id) => !stock.includes(id)), fresh = left.filter((id) => !before.includes(id)), from = fresh.length ? fresh : left;
     stock.push(from[Math.floor(random() * from.length)] ?? null);

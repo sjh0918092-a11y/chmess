@@ -7,6 +7,9 @@ import type { TakeawayParams } from '../families/takeaway';
 import { chapters, levels, type LevelDef } from '../levels/levels';
 import { truth } from '../levels/progression';
 import { progress } from '../store/progress';
+import type { RatedPlace } from '../store/playRatings';
+import { boards, kindOf } from './boards';
+import { floorPlans } from './rules';
 import { boardKey, run, type Place } from './run';
 
 /** 런의 판에만 있는 것 */
@@ -31,12 +34,12 @@ export interface Session {
   noSoulToSpar: string;
   /** 연습 대국에 영혼을 내지 않는다(시험 장) */
   freeSpar?: boolean;
-  /** 지금 연습 한 판의 값. 유물이 있으면 0일 수 있다 */
+  /** 지금 연습 한 판의 값. 물건이 있으면 0일 수 있다 */
   sparCost(): number;
   /** 연습에서 이겼을 때 */
   wonSpar?(): void;
   soul(): number;
-  /** 문제집의 진리. 런에서는 이번 런에서 이긴 판의 수에 하나를 더한 것이다(거울에는 눈이 적어도 하나 있다) */
+  /** 문제집의 진리. 런에서는 이번 런에서 이긴 판의 수다 */
   truth(): number;
   canSpar(): boolean;
   paySpar(): boolean;
@@ -83,6 +86,18 @@ export function placeNumber(at: Place): { index: number; count: number } {
   return { index: at === 'gate' ? count : sizes.slice(0, at.set).reduce((a, b) => a + b, 0) + at.room + 1, count };
 }
 
+/** 개발용 난이도 매기기에 넘길 지금 층의 판 */
+export function ratedPlace(at: Place): RatedPlace | null {
+  const board = run.board(at);
+  if (!board) return null;
+  const { floor } = run.current(), key = boardKey(board), plan = floorPlans[floor];
+  return {
+    floor: floor + 1, place: at === 'gate' ? at : { set: at.set + 1, room: at.room + 1 },
+    game: boardText(board).name.replace(/\u00a0/g, ' '), kind: kindOf(board), board: key, params: board.params,
+    difficulty: boards.find((b) => boardKey(b) === key)?.difficulty ?? null, target: at === 'gate' ? plan.gate : plan.set[at.room],
+  };
+}
+
 /** 지금 층의 열린 판을 레벨 화면에 넘길 모양으로 만든다. 잠겼거나 이긴 판이면 없다. ID에 판의 숫자가 들어 있어 기보가 판마다 따로 남는다 */
 export function runLevel(at: Place): { level: LevelDef; session: Session } | null {
   const board = run.board(at);
@@ -102,7 +117,7 @@ export function runLevel(at: Place): { level: LevelDef; session: Session } | nul
       intro: { id: 'run-intro-2', lines: runIntro },
       noSoulToSpar: runUi.lastSoul,
       soul: () => run.soul(),
-      truth: () => 1 + run.wins(),
+      truth: () => run.wins(),
       sparCost: () => run.sparCost(at),
       wonSpar: () => run.wonSpar(at),
       canSpar: () => run.canSpar(at),

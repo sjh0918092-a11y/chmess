@@ -74,7 +74,7 @@ export function createConeView(p: PinsParams): BoardView {
     scene.draw(el, [...p.row].flatMap((c, i) => {
       if (c !== 'I') return [];
       const half = (state!.row[i] === 'I' ? CONES[i % 2][1] : FALLEN[POSES[i % POSES.length]][1]) * scale() / 2, tall = WIDE * scale() * .07;
-      return [{ x: middle(i), y: floor() - tall - 1, half, cast: [.4, 1.2, tall / half] as [number, number, number] }];
+      return [{ x: middle(i), y: floor() - tall - 1, half, cast: [.2, 1.05, tall / half, .5] as [number, number, number, number] }];
     }), rgb('--bg'), ink, light);
   }
   function aim() {

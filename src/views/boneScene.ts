@@ -16,7 +16,7 @@ const PHOTOS = [alleyUrl, hallUrl, roadUrl, storeUrl];
 const BORDER = 9;
 type Rgb = [number, number, number];
 /** 화분이나 콘이 바닥에 닿는 자리. 사진의 점으로 적는다 */
-export interface Foot { x: number; y: number; half: number; /** 그림자가 왼쪽으로 비키는 거리, 가로와 세로의 반지름. half에 대한 비율이고 적지 않으면 화분의 것이다 */ cast?: [number, number, number] }
+export interface Foot { x: number; y: number; half: number; /** 그림자가 왼쪽으로 비키는 거리, 가로와 세로의 반지름(half에 대한 비율), 한가운데의 밝기(0이면 검정). 적지 않으면 화분의 것이다 */ cast?: [number, number, number, number] }
 
 /** 화분이 하나인 판의 사진 */
 export const lift = liftUrl;
@@ -43,8 +43,8 @@ export function createScene(src: string, floor: number) {
         let tone = floor + (1.04 - floor) * photo[py * w + px];
         // 물건의 그림자. 빛을 등진 왼쪽으로 눕는다
         for (const f of feet) {
-          const [shift, wide, tall] = f.cast ?? [.45, 1.5, .3], dx = (x - f.x + f.half * shift) / (f.half * wide), dy = (y - f.y) / (f.half * tall), d = dx * dx + dy * dy;
-          if (d < 1) tone *= .15 + .85 * d;
+          const [shift, wide, tall, dim] = f.cast ?? [.45, 1.5, .3, .15], dx = (x - f.x + f.half * shift) / (f.half * wide), dy = (y - f.y) / (f.half * tall), d = dx * dx + dy * dy;
+          if (d < 1) tone *= dim + (1 - dim) * d;
         }
         color = tone > threshold(x, y) ? paper : ink;
       }
